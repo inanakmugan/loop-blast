@@ -40,9 +40,12 @@ GameObject by hand (steps at the end).
 ## Files to create
 
 Assets/Scripts/Runtime/
-- GameBootstrap.cs - MonoBehaviour; the only scene object. Loads the
-  level and config, builds the view tree, owns the SimDriver and the
-  restart cycle.
+- GameBootstrap.cs - MonoBehaviour; the only scene object. Serialized
+  fields: SimConfig, level name (default "level_001"), and the sprite
+  material (Sprite-Unlit-Default from the URP package, assigned by the
+  owner; Shader.Find is not reliable in WebGL builds). Loads the level
+  and config, builds the view tree, owns the SimDriver and the restart
+  cycle.
 - LevelLoader.cs - static: loads `Levels/level_NNN` TextAsset from
   Resources, parses with LevelJson + LevelMapper, runs LevelValidator
   and throws with the codes on failure.
@@ -55,7 +58,8 @@ Assets/Scripts/Runtime/
 - Layout.cs - static consts in world units for the 9:16 reference:
   conveyor outer rect, conveyor thickness, board inner rect, gate
   position, slot row rect, queue area rect, HUD positions, camera
-  orthographic size and how it adapts to other aspects (fit width).
+  orthographic size and how it adapts to other aspects (contain: the
+  18x32 reference area is always fully visible).
 - SpriteLibrary.cs - static: the shared white square sprite and a
   rounded variant is not needed; one `Square` sprite, one material
   (`Sprite-Unlit-Default`), helper `MakeSquare(parent, name, color,
@@ -63,11 +67,11 @@ Assets/Scripts/Runtime/
 - GameView.cs - plain class: receives events from SimDriver and routes
   them to the sub-views; holds references to all sub-views; `Rebuild
   (SimState)` for restart.
-- BoardView.cs - creates one pooled CubeView per non-empty cell;
+- BoardRenderer.cs - creates one pooled CubeView per non-empty cell;
   maps cell (x, y) to world; on CubeDestroyed hides the cube and spawns
   a one-frame flash square; on Rebuild shows all.
-- CubeView.cs - SpriteRenderer wrapper with a MaterialPropertyBlock for
-  color; pooled.
+- CubeView.cs - SpriteRenderer wrapper; color via SpriteRenderer.color
+  (per-vertex, keeps batching); pooled.
 - ConveyorPath.cs - plain class, pure math: maps a lap position in
   [0, LapUnits) to a world point and a facing direction, using
   LapGeometry segments and Layout. Firing segments map linearly onto the
@@ -88,7 +92,8 @@ Assets/Scripts/Runtime/
 - SlotsView.cs - five slot frames, a red tint while
   SlotsFullWarningActive; `HitTest(worldPoint) -> slot?`; parked bots
   are positioned by BotView using `SlotAnchor(index)`.
-- HudView.cs - level label, tray counter "free/total", a small phase
+- HudView.cs - level label ("Level N", N parsed from the trailing digits
+  of LevelData.Id, falling back to Name), tray counter "free/total", a small phase
   label ("FINALE" when in Finale) using TextMeshPro on a world-space
   canvas or plain TMP world text; owner's choice is not needed, use
   TextMeshPro (not TextMeshProUGUI) world-space text objects to avoid
@@ -126,8 +131,10 @@ Assets/Tests/
 - Bot: square of 1.4 cells in its color, number centered in white with
   a dark outline; hidden Bot: #7A7A8A with "?"; Pending: not shown;
   a parked Bot sits in its slot frame.
-- Queue: columns centered under the slots; row 0 at full alpha, rows
-  1+ at 45% alpha; a vertical gap of 0.15 cell between rows.
+- Queue: columns centered under the slots; queue Bots have a fixed
+  size (1.8 world units) independent of the board's cell size; row 0 at
+  full alpha, rows 1+ at 45% alpha; a vertical gap of 0.15 of the Bot
+  size between rows.
 - Slots: five rounded-looking squares (plain squares are fine) in
   #3A3F5E with a #FF4D4D tint while the warning is active.
 - Overlays: 70% black full-screen square at sorting order 100; text and
@@ -178,10 +185,13 @@ Assets/Tests/
    tray counter moves 5/5 -> 4/5 -> ..., FINALE label appears when the
    trigger fires and bots speed up, the win overlay appears when the
    board is empty, "Play again" restarts.
-3. Lose path: use RingLevel? Not available at runtime; instead park
-   five bots on Level 1 deliberately (launch, let them park without
-   relaunching) to see the slots-full red tint, then let a sixth return
-   -> "Out of space" overlay -> Retry works.
+3. Lose path: Level 1 cannot be lost (six shooters, five trays: the
+   finale fires as soon as a 10-ammo shooter is spent, and nothing
+   parks in Finale). Use Assets/Resources/Levels/dev_lose.json (10x5,
+   A20 / B20 / A10, 2 trays, 1 slot): set Level Name to dev_lose,
+   launch A20 (parks with 4), then B20 without relaunching A20 -> it
+   returns with 6 and finds no slot -> "Out of space" overlay -> Retry
+   works. Set Level Name back to level_001 afterwards.
 4. Edit Mode tests green (ConveyorPath, LevelLoader).
 5. File > Build Profiles > Web > Build And Run: the level plays in the
    browser. Report the frame rate roughly and any console errors.

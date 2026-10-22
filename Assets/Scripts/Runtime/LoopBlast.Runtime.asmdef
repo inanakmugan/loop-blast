@@ -7,7 +7,8 @@
         "LoopBlast.Meta",
         "LoopBlast.Platform",
         "LoopBlast.Serialization",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

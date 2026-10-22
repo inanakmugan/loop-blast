@@ -23,15 +23,17 @@ Status legend used throughout this document:
 - Queue: the column-based waiting area below the Slots where unlaunched
   Shooters sit. Only the front row is selectable.
 - Conveyor: the rectangular loop around the Board. Shooters ride it
-  clockwise, one full lap, from the Gate back to the Gate.
+  counter-clockwise as seen on screen (bottom edge left to right, up
+  the right edge, top edge right to left, down the left edge), one full
+  lap, from the Gate back to the Gate.
 - Gate: the entry/exit point at the bottom-left corner of the Conveyor.
 - Tray: the platform a Shooter rides on. The Tray stack at the Gate shows
   free Trays as "free/total" (5/5 at start). A Shooter takes a Tray when
   launched and returns it when it leaves the Conveyor.
 - Slot: one of the five parking squares between the Conveyor and the
   Queue. A Shooter that finishes a lap with Ammo left parks in a Slot.
-- Lap: one full clockwise circuit: bottom edge -> right edge -> top edge
-  -> left edge -> Gate.
+- Lap: one full circuit: bottom edge -> right edge -> top edge -> left
+  edge -> Gate (counter-clockwise on screen).
 - Finale: the end-of-level mode entered when the Queue is empty.
 
 ## 2. Invariants
@@ -138,8 +140,9 @@ These hold for every valid level and the whole engine is built on them.
 
 ## 6. Conveyor and Trays
 
-- The Conveyor is a loop; Shooters enter at the Gate, travel clockwise,
-  and return to the Gate after exactly one lap.
+- The Conveyor is a loop; Shooters enter at the Gate, travel
+  counter-clockwise (bottom, right, top, left), and return to the Gate
+  after exactly one lap.
 - Tray stack shows free Trays, "free/total". Default total is 5. Launching
   a Shooter takes one Tray (counter -1); leaving the Conveyor returns it
   (counter +1). Shooters parked in Slots hold no Tray. VERIFIED (Level 1:
