@@ -1,0 +1,91 @@
+using LoopBlast.Simulation;
+using TMPro;
+using UnityEngine;
+
+namespace LoopBlast.Runtime
+{
+    /// <summary>
+    /// The end-of-level overlay: a full-screen dim, a title and one button. Shown
+    /// on Won or Lost; the button means "restart this level" in both cases.
+    /// </summary>
+    public sealed class OverlayView
+    {
+        /// <summary>Title after a win.</summary>
+        public const string WonTitle = "Level complete";
+
+        /// <summary>Button label after a win.</summary>
+        public const string WonButton = "Play again";
+
+        /// <summary>Title after a Slot overflow loss.</summary>
+        public const string SlotOverflowTitle = "Out of space";
+
+        /// <summary>Title after a stall loss (D15).</summary>
+        public const string StallTitle = "No shooter can reach its color";
+
+        /// <summary>Button label after a loss.</summary>
+        public const string LostButton = "Retry";
+
+        private readonly Transform root;
+        private readonly SpriteRenderer dim;
+        private readonly TextMeshPro title;
+        private readonly TextMeshPro buttonLabel;
+
+        /// <summary>True while the overlay is showing.</summary>
+        public bool IsVisible => root.gameObject.activeSelf;
+
+        /// <summary>Creates the hidden overlay under <paramref name="parent"/>.</summary>
+        public OverlayView(Transform parent)
+        {
+            root = new GameObject("Overlay").transform;
+            root.SetParent(parent, false);
+
+            dim = SpriteLibrary.MakeSquare(root, "Dim", Layout.OverlayDimColor, Vector2.one, Layout.Sorting.Overlay);
+
+            title = SpriteLibrary.MakeText(root, "Title", Layout.OverlayTitleFontSize, Layout.Sorting.OverlayContent);
+            title.transform.localPosition = Layout.OverlayTitlePosition;
+
+            var button = SpriteLibrary.MakeSquare(
+                root, "Button", Layout.OverlayButtonColor, Layout.OverlayButtonSize, Layout.Sorting.OverlayContent);
+            button.transform.localPosition = Layout.OverlayButtonPosition;
+
+            buttonLabel = SpriteLibrary.MakeText(root, "ButtonLabel", Layout.OverlayButtonFontSize, Layout.Sorting.OverlayText);
+            buttonLabel.transform.localPosition = Layout.OverlayButtonPosition;
+
+            root.gameObject.SetActive(false);
+        }
+
+        /// <summary>Shows the win overlay covering <paramref name="camera"/>'s view.</summary>
+        public void ShowWon(Camera camera) => Show(camera, WonTitle, WonButton);
+
+        /// <summary>Shows the loss overlay with the line for <paramref name="reason"/>.</summary>
+        public void ShowLost(Camera camera, LossReason reason) =>
+            Show(camera, reason == LossReason.Stall ? StallTitle : SlotOverflowTitle, LostButton);
+
+        /// <summary>Hides the overlay.</summary>
+        public void Hide() => root.gameObject.SetActive(false);
+
+        /// <summary>True when the overlay is showing and <paramref name="worldPoint"/> is on its button.</summary>
+        public bool HitButton(Vector2 worldPoint)
+        {
+            if (!IsVisible)
+            {
+                return false;
+            }
+
+            var center = Layout.OverlayButtonPosition;
+            var half = Layout.OverlayButtonSize / 2f;
+            return Mathf.Abs(worldPoint.x - center.x) <= half.x && Mathf.Abs(worldPoint.y - center.y) <= half.y;
+        }
+
+        private void Show(Camera camera, string titleText, string buttonText)
+        {
+            // The dim is sized to the camera at show time so it covers any aspect.
+            var height = camera.orthographicSize * 2f;
+            dim.transform.localPosition = (Vector2)camera.transform.position;
+            dim.transform.localScale = new Vector3(height * camera.aspect, height, 1f);
+            title.SetText(titleText);
+            buttonLabel.SetText(buttonText);
+            root.gameObject.SetActive(true);
+        }
+    }
+}

@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using LoopBlast.Core;
+using LoopBlast.Simulation;
+using UnityEngine;
+
+namespace LoopBlast.Runtime
+{
+    /// <summary>
+    /// Draws the Board: one pooled <see cref="CubeView"/> per non-empty cell and a
+    /// one-frame flash where a Cube is destroyed. It never decides which Cube is
+    /// hit; it only hides the Cube a CubeDestroyed event names.
+    /// </summary>
+    public sealed class BoardRenderer
+    {
+        private readonly Transform root;
+        private readonly List<CubeView> cubePool = new List<CubeView>();
+        private readonly Stack<SpriteRenderer> freeFlashes = new Stack<SpriteRenderer>();
+        private readonly List<SpriteRenderer> activeFlashes = new List<SpriteRenderer>();
+        private CubeView[,] cubeAt;
+        private Palette palette;
+        private Rect extent;
+        private float cellSize;
+
+        /// <summary>Creates an empty board renderer under <paramref name="parent"/>.</summary>
+        public BoardRenderer(Transform parent)
+        {
+            root = new GameObject("Board").transform;
+            root.SetParent(parent, false);
+        }
+
+        /// <summary>
+        /// Sizes the board for <paramref name="level"/> and assigns a pooled
+        /// CubeView to every non-empty cell, creating views only when the pool is
+        /// too small. Cubes stay hidden until <see cref="ResetFrom"/>.
+        /// </summary>
+        public void Build(LevelData level)
+        {
+            var board = level.Board;
+            palette = level.Palette;
+            cellSize = Layout.CellSize(board.Width, board.Height);
+            extent = Layout.BoardExtent(board.Width, board.Height);
+            cubeAt = new CubeView[board.Width, board.Height];
+
+            var used = 0;
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    if (!board[x, y].HasValue)
+                    {
+                        continue;
+                    }
+
+                    if (used == cubePool.Count)
+                    {
+                        cubePool.Add(new CubeView(root));
+                    }
+
+                    cubeAt[x, y] = cubePool[used];
+                    used++;
+                }
+            }
+
+            for (var i = 0; i < cubePool.Count; i++)
+            {
+                cubePool[i].Hide();
+            }
+        }
+
+        /// <summary>World centre of cell (x, y); row 0 is the top row.</summary>
+        public Vector2 CellToWorld(int x, int y) =>
+            new Vector2(extent.xMin + (x + 0.5f) * cellSize, extent.yMax - (y + 0.5f) * cellSize);
+
+        /// <summary>Shows exactly the Cubes still on <paramref name="board"/>; used at start and on restart.</summary>
+        public void ResetFrom(BoardView board)
+        {
+            ReleaseFlashes();
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    var view = cubeAt[x, y];
+                    if (view == null)
+                    {
+                        continue;
+                    }
+
+                    var color = board[x, y];
+                    if (color.HasValue)
+                    {
+                        view.Show(CellToWorld(x, y), cellSize * Layout.CubeCellFraction, SpriteLibrary.ParseHex(palette[color.Value].Hex));
+                    }
+                    else
+                    {
+                        view.Hide();
+                    }
+                }
+            }
+        }
+
+        /// <summary>Hides the destroyed Cube at <paramref name="cell"/> and flashes its cell for one frame.</summary>
+        public void DestroyCube(Coord cell)
+        {
+            cubeAt[cell.X, cell.Y]?.Hide();
+
+            var flash = freeFlashes.Count > 0
+                ? freeFlashes.Pop()
+                : SpriteLibrary.MakeSquare(root, "Flash", Layout.FlashColor, Vector2.one, Layout.Sorting.Flash);
+            var size = cellSize * Layout.FlashCellFraction;
+            flash.transform.localPosition = CellToWorld(cell.X, cell.Y);
+            flash.transform.localScale = new Vector3(size, size, 1f);
+            flash.gameObject.SetActive(true);
+            activeFlashes.Add(flash);
+        }
+
+        /// <summary>Returns last frame's flashes to the pool; call once at the start of every frame.</summary>
+        public void ReleaseFlashes()
+        {
+            for (var i = 0; i < activeFlashes.Count; i++)
+            {
+                activeFlashes[i].gameObject.SetActive(false);
+                freeFlashes.Push(activeFlashes[i]);
+            }
+
+            activeFlashes.Clear();
+        }
+    }
+}
