@@ -17,8 +17,8 @@ Status legend used throughout this document:
 - Cube: one grid cell with exactly one Color. Destroyed by one hit.
 - Color: a palette entry. Colors are exact; two shades of red are two
   different Colors with two different Shooter types.
-- Shooter: the unit the player launches; the mascot character is a
-  separate decision. Has one Color and an Ammo count.
+- Shooter: the unit the player launches, a Bot (D18). Has one Color
+  and an Ammo count.
 - Ammo: number of hits a Shooter can still make, shown above its head.
 - Queue: the column-based waiting area below the Slots where unlaunched
   Shooters sit. Only the front row is selectable.

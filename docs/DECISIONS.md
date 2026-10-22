@@ -186,3 +186,29 @@ sparkle in each place.
 Color; the other locations were not observed. A Shooter with nothing
 left to hit has no purpose and would only occupy a Slot or Tray, and
 leaving it would break the ammo == cubes invariant (D7). Owner's call.
+
+## D17: Shuffle moves hidden Shooters too
+
+**Decision.** Shuffle permutes every unlinked Shooter in the Queue,
+hidden "?" ones included. A hidden Shooter stays hidden in its new
+cell and reveals when it reaches the front row, as usual. Linked
+groups never move (verified reference behaviour).
+
+**Rationale.** Owner's call; the reference was not observed with "?"
+in the Queue at shuffle time. Excluding hidden Shooters would make
+Shuffle leak information (anything that did not move is a "?") and
+would weaken the booster on the levels where it matters most.
+
+## D18: The Shooter character is a Bot
+
+**Decision.** Shooters are small boxy robots ("Bots"): a single-color
+body, a screen face that shows the ammo number, two antennae. Variants:
+hidden Shooter = a Bot with a static/noise screen and a grey body;
+linked group = Bots joined by a cable; Super Shooter = a gold Bot with
+a jetpack. During the Runtime MVP a Bot is a colored square with the
+number on it; the real sprites come in Phase 7.
+
+**Rationale.** Fits the conveyor, factory and pixel theme and the name
+Loop Blast; the variants map onto natural robot features; the
+silhouette is distinct from the reference's character; simple geometry
+keeps art production cheap and squash/stretch easy.
