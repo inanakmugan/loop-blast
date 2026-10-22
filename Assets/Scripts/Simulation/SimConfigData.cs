@@ -33,6 +33,18 @@ namespace LoopBlast.Simulation
         /// <summary>Default for <see cref="FinaleTrigger"/>.</summary>
         public const FinaleTriggerRule DefaultFinaleTrigger = FinaleTriggerRule.RemainingAtMostTrays;
 
+        /// <summary>Default for <see cref="CornerWeightCells"/>.</summary>
+        public const double DefaultCornerWeightCells = 1.5;
+
+        /// <summary>Default for <see cref="GateWeightCells"/>.</summary>
+        public const double DefaultGateWeightCells = 1.0;
+
+        /// <summary>Default for <see cref="TraySpacingTicks"/>.</summary>
+        public const int DefaultTraySpacingTicks = 10;
+
+        /// <summary>Default for <see cref="StallCheckLaps"/>.</summary>
+        public const double DefaultStallCheckLaps = 1.0;
+
         /// <summary>A shared instance holding the default values.</summary>
         public static SimConfigData Default { get; } = new SimConfigData(
             DefaultTicksPerSecond,
@@ -41,7 +53,11 @@ namespace LoopBlast.Simulation
             DefaultParkDelaySeconds,
             DefaultTrayCount,
             DefaultSlotCount,
-            DefaultFinaleTrigger);
+            DefaultFinaleTrigger,
+            DefaultCornerWeightCells,
+            DefaultGateWeightCells,
+            DefaultTraySpacingTicks,
+            DefaultStallCheckLaps);
 
         /// <summary>Fixed simulation steps per second. At least 1.</summary>
         public readonly int TicksPerSecond;
@@ -64,6 +80,18 @@ namespace LoopBlast.Simulation
         /// <summary>Condition that starts Finale. Must be a defined rule.</summary>
         public readonly FinaleTriggerRule FinaleTrigger;
 
+        /// <summary>Length of each of the four Conveyor corners on the lap, in board cells. At least 0, finite.</summary>
+        public readonly double CornerWeightCells;
+
+        /// <summary>Length of the gate stretch between the left edge and the bottom edge, in board cells. At least 0, finite.</summary>
+        public readonly double GateWeightCells;
+
+        /// <summary>Ticks between consecutive members of a linked group entering the Conveyor. At least 1.</summary>
+        public readonly int TraySpacingTicks;
+
+        /// <summary>Laps' worth of movement without a hit after which the stall detector runs (D15). Greater than 0.</summary>
+        public readonly double StallCheckLaps;
+
         /// <summary>
         /// Creates a validated configuration. Throws
         /// <see cref="ArgumentOutOfRangeException"/> whose ParamName is the
@@ -76,7 +104,11 @@ namespace LoopBlast.Simulation
             double parkDelaySeconds,
             int trayCount,
             int slotCount,
-            FinaleTriggerRule finaleTrigger)
+            FinaleTriggerRule finaleTrigger,
+            double cornerWeightCells,
+            double gateWeightCells,
+            int traySpacingTicks,
+            double stallCheckLaps)
         {
             RequireCount(ticksPerSecond, nameof(ticksPerSecond), nameof(TicksPerSecond));
             RequireDuration(lapDurationSeconds, nameof(lapDurationSeconds), nameof(LapDurationSeconds));
@@ -90,6 +122,11 @@ namespace LoopBlast.Simulation
                     $"{nameof(FinaleTrigger)} must be a defined {nameof(FinaleTriggerRule)} value.");
             }
 
+            RequireNonNegative(cornerWeightCells, nameof(cornerWeightCells), nameof(CornerWeightCells));
+            RequireNonNegative(gateWeightCells, nameof(gateWeightCells), nameof(GateWeightCells));
+            RequireCount(traySpacingTicks, nameof(traySpacingTicks), nameof(TraySpacingTicks));
+            RequireDuration(stallCheckLaps, nameof(stallCheckLaps), nameof(StallCheckLaps));
+
             TicksPerSecond = ticksPerSecond;
             LapDurationSeconds = lapDurationSeconds;
             FinaleSpeedMultiplier = finaleSpeedMultiplier;
@@ -97,6 +134,10 @@ namespace LoopBlast.Simulation
             TrayCount = trayCount;
             SlotCount = slotCount;
             FinaleTrigger = finaleTrigger;
+            CornerWeightCells = cornerWeightCells;
+            GateWeightCells = gateWeightCells;
+            TraySpacingTicks = traySpacingTicks;
+            StallCheckLaps = stallCheckLaps;
         }
 
         // Written as "not greater than" so NaN is rejected too.
@@ -105,6 +146,16 @@ namespace LoopBlast.Simulation
             if (!(value > 0))
             {
                 throw new ArgumentOutOfRangeException(paramName, value, $"{fieldName} must be greater than 0.");
+            }
+        }
+
+        // Written as "not at least" so NaN is rejected too. Infinity is rejected
+        // because it cannot be converted to integer lap units.
+        private static void RequireNonNegative(double value, string paramName, string fieldName)
+        {
+            if (!(value >= 0) || double.IsInfinity(value))
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, $"{fieldName} must be at least 0 and finite.");
             }
         }
 

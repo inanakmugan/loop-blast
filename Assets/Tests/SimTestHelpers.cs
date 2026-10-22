@@ -1,0 +1,326 @@
+using System;
+using System.Collections.Generic;
+using LoopBlast.Core;
+using LoopBlast.Simulation;
+using NUnit.Framework;
+
+namespace LoopBlast.Tests
+{
+    /// <summary>
+    /// Fixtures, a runner and scripted policies for the simulation tests. Levels
+    /// are written as text: board rows with one symbol per cell ('.' empty), and
+    /// one string per Queue column such as "A10 ?B20" ('?' marks hidden).
+    /// The palette is made from the symbols used, in alphabetical order.
+    /// </summary>
+    public static class SimTestHelpers
+    {
+        /// <summary>Chooses the inputs for the tick about to be processed.</summary>
+        public delegate IReadOnlyList<SimInput> Policy(SimState state);
+
+        private static readonly IReadOnlyList<SimInput> NoInputs = Array.AsReadOnly(new SimInput[0]);
+
+        /// <summary>Never taps.</summary>
+        public static readonly Policy Idle = state => NoInputs;
+
+        /// <summary>
+        /// At most one tap per tick, only when a Tray is free: relaunch the
+        /// lowest relaunchable Slot, else launch the leftmost launchable front
+        /// group that fits on the free Trays. Seed of the solver's Greedy policy.
+        /// </summary>
+        public static readonly Policy GreedyFront = state =>
+        {
+            if ((state.Phase != SimPhase.Normal && state.Phase != SimPhase.Finale) || state.FreeTrays == 0)
+            {
+                return NoInputs;
+            }
+
+            for (var slot = 0; slot < state.SlotCount; slot++)
+            {
+                if (state.CanRelaunch(slot))
+                {
+                    return new[] { SimInput.LaunchFromSlot(slot) };
+                }
+            }
+
+            for (var column = 0; column < state.Queue.ColumnCount; column++)
+            {
+                if (state.Queue.IsFrontGroupLaunchable(column) && state.Queue.FrontGroup(column).Count <= state.FreeTrays)
+                {
+                    return new[] { SimInput.LaunchFromQueue(column) };
+                }
+            }
+
+            return NoInputs;
+        };
+
+        /// <summary>The default configuration.</summary>
+        public static SimConfigData Config => SimConfigData.Default;
+
+        /// <summary>A copy of the default configuration with some values replaced.</summary>
+        public static SimConfigData ConfigWith(
+            double? lapDurationSeconds = null,
+            double? finaleSpeedMultiplier = null,
+            double? parkDelaySeconds = null,
+            FinaleTriggerRule? finaleTrigger = null,
+            double? cornerWeightCells = null,
+            double? gateWeightCells = null,
+            int? traySpacingTicks = null,
+            double? stallCheckLaps = null)
+        {
+            var d = SimConfigData.Default;
+            return new SimConfigData(
+                d.TicksPerSecond,
+                lapDurationSeconds ?? d.LapDurationSeconds,
+                finaleSpeedMultiplier ?? d.FinaleSpeedMultiplier,
+                parkDelaySeconds ?? d.ParkDelaySeconds,
+                d.TrayCount,
+                d.SlotCount,
+                finaleTrigger ?? d.FinaleTrigger,
+                cornerWeightCells ?? d.CornerWeightCells,
+                gateWeightCells ?? d.GateWeightCells,
+                traySpacingTicks ?? d.TraySpacingTicks,
+                stallCheckLaps ?? d.StallCheckLaps);
+        }
+
+        /// <summary>
+        /// Builds a level from text. Each link is a list of (column, row) cells;
+        /// link ids are the list positions. Core constructors validate structure.
+        /// </summary>
+        public static LevelData Level(
+            string[] rows,
+            string[] queueColumns,
+            int trays = 5,
+            int slots = 5,
+            params (int Column, int Row)[][] links)
+        {
+            var symbols = new SortedSet<char>();
+            foreach (var row in rows)
+            {
+                foreach (var c in row)
+                {
+                    if (c != Board.EmptySymbol)
+                    {
+                        symbols.Add(c);
+                    }
+                }
+            }
+
+            var parsed = new List<(int Column, int Row, char Symbol, int Ammo, bool Hidden)>();
+            for (var column = 0; column < queueColumns.Length; column++)
+            {
+                var tokens = queueColumns[column].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                for (var row = 0; row < tokens.Length; row++)
+                {
+                    var token = tokens[row];
+                    var isHidden = token[0] == '?';
+                    if (isHidden)
+                    {
+                        token = token.Substring(1);
+                    }
+
+                    symbols.Add(token[0]);
+                    parsed.Add((column, row, token[0], int.Parse(token.Substring(1)), isHidden));
+                }
+            }
+
+            var entries = new List<PaletteEntry>();
+            foreach (var symbol in symbols)
+            {
+                entries.Add(new PaletteEntry(new ColorId(entries.Count), "color_" + symbol, symbol, "#808080"));
+            }
+
+            var palette = new Palette(entries);
+            var linkOf = new Dictionary<(int, int), int>();
+            for (var id = 0; id < links.Length; id++)
+            {
+                foreach (var member in links[id])
+                {
+                    linkOf[member] = id;
+                }
+            }
+
+            var cells = new List<QueueCell>();
+            foreach (var p in parsed)
+            {
+                palette.TryGetBySymbol(p.Symbol, out var entry);
+                int? linkId = linkOf.TryGetValue((p.Column, p.Row), out var found) ? found : (int?)null;
+                cells.Add(new QueueCell(p.Column, p.Row, new ShooterDef(entry.Id, p.Ammo, p.Hidden), linkId));
+            }
+
+            return new LevelData(
+                "sim_test",
+                "Sim Test",
+                palette,
+                Board.FromRows(rows, palette),
+                new QueueLayout(Math.Max(1, queueColumns.Length), cells),
+                trays,
+                slots);
+        }
+
+        /// <summary>The ColorId a level gave to a board or queue symbol.</summary>
+        public static ColorId ColorOf(LevelData level, char symbol)
+        {
+            Assert.IsTrue(level.Palette.TryGetBySymbol(symbol, out var entry), $"Symbol '{symbol}' is not in the palette.");
+            return entry.Id;
+        }
+
+        /// <summary>5x2 board of A (10 Cubes); Queue column 0: A10.</summary>
+        public static LevelData TinyLevel(int trays = 5, int slots = 5) => Level(
+            new[] { "AAAAA", "AAAAA" },
+            new[] { "A10" },
+            trays,
+            slots);
+
+        /// <summary>10x4 board, top two rows A and bottom two rows B (20 each); columns A10 B10 and B10 A10. Neither color is hidden.</summary>
+        public static LevelData TwoColorLevel(int trays = 5, int slots = 5) => Level(
+            new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" },
+            new[] { "A10 B10", "B10 A10" },
+            trays,
+            slots);
+
+        /// <summary>
+        /// 12x5 board: a ring of A (30) around a 10x3 block of B (30), so B is
+        /// hidden from every edge until A is cleared. Queue column 0:
+        /// B10 B20 A10 A10 A10. One Tray and one Slot by default.
+        /// </summary>
+        public static LevelData RingLevel(int trays = 1, int slots = 1) => Level(
+            new[]
+            {
+                "AAAAAAAAAAAA",
+                "ABBBBBBBBBBA",
+                "ABBBBBBBBBBA",
+                "ABBBBBBBBBBA",
+                "AAAAAAAAAAAA"
+            },
+            new[] { "B10 B20 A10 A10 A10" },
+            trays,
+            slots);
+
+        /// <summary>
+        /// 3x10 board, every row "BAB": a column of A (10) between two columns of
+        /// B (20). A is reachable only from the bottom and top of column 1, so an
+        /// A10 Shooter hits twice per lap and parks with 8. Columns: A10 and B20.
+        /// The lap is 100 units per cell at defaults.
+        /// </summary>
+        public static LevelData ColumnLevel(int trays = 5, int slots = 5) => Level(
+            Repeat("BAB", 10),
+            new[] { "A10", "B20" },
+            trays,
+            slots);
+
+        /// <summary>
+        /// 4x10 board, every row "BAAB": A (20) in the middle two columns, B (20)
+        /// outside. An A10 Shooter alone hits four times per lap. Columns:
+        /// A10 B10 and A10 B10; pass linked = true to link the two front A10s.
+        /// </summary>
+        public static LevelData PairLevel(int trays = 5, int slots = 5, bool linked = false) => linked
+            ? Level(Repeat("BAAB", 10), new[] { "A10 B10", "A10 B10" }, trays, slots, new[] { (0, 0), (1, 0) })
+            : Level(Repeat("BAAB", 10), new[] { "A10 B10", "A10 B10" }, trays, slots);
+
+        private static string[] Repeat(string row, int count)
+        {
+            var rows = new string[count];
+            for (var i = 0; i < count; i++)
+            {
+                rows[i] = row;
+            }
+
+            return rows;
+        }
+
+        /// <summary>A policy that replays recorded inputs per tick and is idle otherwise.</summary>
+        public static Policy Replay(IReadOnlyList<IReadOnlyList<SimInput>> log) =>
+            state => state.Tick < log.Count ? log[state.Tick] : NoInputs;
+
+        /// <summary>A policy that taps the given inputs at the given ticks and is idle otherwise.</summary>
+        public static Policy At(params (int Tick, SimInput Input)[] taps) => state =>
+        {
+            var inputs = new List<SimInput>();
+            foreach (var tap in taps)
+            {
+                if (tap.Tick == state.Tick)
+                {
+                    inputs.Add(tap.Input);
+                }
+            }
+
+            return inputs;
+        };
+
+        /// <summary>
+        /// Steps until Won, Lost or maxTicks steps. Events include
+        /// <see cref="Sim.InitialEvents"/> first; inputs are recorded per tick.
+        /// </summary>
+        public static RunResult Run(Sim sim, Policy policy, int maxTicks)
+        {
+            var result = new RunResult();
+            result.Events.AddRange(sim.InitialEvents);
+            for (var i = 0; i < maxTicks; i++)
+            {
+                if (sim.State.Phase == SimPhase.Won || sim.State.Phase == SimPhase.Lost)
+                {
+                    break;
+                }
+
+                var inputs = new List<SimInput>(policy(sim.State));
+                result.Inputs.Add(inputs);
+                result.Events.AddRange(sim.Step(inputs));
+            }
+
+            return result;
+        }
+
+        /// <summary>Steps <paramref name="ticks"/> times with no input; returns all events.</summary>
+        public static List<SimEvent> StepIdle(Sim sim, int ticks)
+        {
+            var events = new List<SimEvent>();
+            for (var i = 0; i < ticks; i++)
+            {
+                events.AddRange(sim.Step(null));
+            }
+
+            return events;
+        }
+
+        /// <summary>Steps once with the given inputs; returns a copy of the events.</summary>
+        public static List<SimEvent> StepWith(Sim sim, params SimInput[] inputs) => new List<SimEvent>(sim.Step(inputs));
+
+        /// <summary>Steps with no input until <paramref name="until"/> holds or maxTicks; returns all events.</summary>
+        public static List<SimEvent> StepUntil(Sim sim, Func<SimState, bool> until, int maxTicks)
+        {
+            var events = new List<SimEvent>();
+            for (var i = 0; i < maxTicks && !until(sim.State); i++)
+            {
+                events.AddRange(sim.Step(null));
+            }
+
+            Assert.IsTrue(until(sim.State), $"Condition not reached within {maxTicks} ticks.");
+            return events;
+        }
+
+        /// <summary>Events of one type, in order.</summary>
+        public static List<T> OfType<T>(IEnumerable<SimEvent> events) where T : SimEvent
+        {
+            var list = new List<T>();
+            foreach (var e in events)
+            {
+                if (e is T typed)
+                {
+                    list.Add(typed);
+                }
+            }
+
+            return list;
+        }
+
+        /// <summary>What a <see cref="Run"/> produced.</summary>
+        public sealed class RunResult
+        {
+            public List<SimEvent> Events { get; } = new List<SimEvent>();
+
+            public List<IReadOnlyList<SimInput>> Inputs { get; } = new List<IReadOnlyList<SimInput>>();
+
+            public int Ticks => Inputs.Count;
+        }
+    }
+}

@@ -1,0 +1,231 @@
+using System.Collections.Generic;
+using LoopBlast.Core;
+using LoopBlast.Simulation;
+using NUnit.Framework;
+using static LoopBlast.Tests.SimTestHelpers;
+
+namespace LoopBlast.Tests
+{
+    /// <summary>Exact stall detection, D15 and MECHANICS 7.1.</summary>
+    public sealed class StallDetectorTests
+    {
+        private const int LapEndTick = 329;
+
+        // Keeps the simulation's own lap check from ending the level, so the
+        // detector can be called on a hand-built position.
+        private static readonly SimConfigData NoAutoCheck = ConfigWith(stallCheckLaps: 100);
+
+        // RingLevel: launch B10 (parks in the only Slot), then B20 (the only Tray).
+        private static Sim RingScenario(int slots)
+        {
+            var sim = new Sim(RingLevel(trays: 1, slots: slots), NoAutoCheck);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            StepIdle(sim, LapEndTick);
+            Assert.AreEqual(ShooterLocation.Parked, sim.State.Shooters[0].Location);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            Assert.AreEqual(ShooterLocation.OnConveyor, sim.State.Shooters[1].Location);
+            return sim;
+        }
+
+        // MECHANICS 7.1, the owner's scenario: every Tray rides an unexposed Color,
+        // the Slots are full, and the Shooter that could open the Board waits in the Queue.
+        [Test]
+        public void IsStalled_RingTrayAndSlotFull_True()
+        {
+            var sim = RingScenario(slots: 1);
+
+            Assert.IsTrue(StallDetector.IsStalled(sim.State));
+        }
+
+        [Test]
+        public void IsStalled_RingWithOneFreeSlot_False()
+        {
+            // B20 can park, which frees the Tray for the A10 behind it.
+            var sim = RingScenario(slots: 2);
+
+            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+        }
+
+        [Test]
+        public void IsStalled_ExposedColorWithAmmoOnConveyor_False()
+        {
+            var sim = new Sim(TwoColorLevel(trays: 1), NoAutoCheck);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+
+            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+        }
+
+        [Test]
+        public void IsStalled_FreshRingWithTwoSlots_False()
+        {
+            // Both B Shooters can be parked, then an A10 can launch.
+            var sim = new Sim(RingLevel(trays: 1, slots: 2), Config);
+
+            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+        }
+
+        // The search looks ahead: with one Tray and one Slot the ring cannot be
+        // opened by any sequence of taps, even before the first launch.
+        [Test]
+        public void IsStalled_FreshRingWithOneSlot_True()
+        {
+            var sim = new Sim(RingLevel(trays: 1, slots: 1), Config);
+
+            Assert.IsTrue(StallDetector.IsStalled(sim.State));
+        }
+
+        // D15: a detected stall ends the level as a loss.
+        [Test]
+        public void Step_RingAfterLapWithoutHits_LostStall()
+        {
+            // With one Tray and one Slot, once B10 is parked neither B20 nor B10 can
+            // ever make room for the A10s, so the first lap check finds the stall.
+            var sim = new Sim(RingLevel(trays: 1, slots: 1), Config);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+
+            var events = StepIdle(sim, LapEndTick);
+
+            CollectionAssert.Contains(events, new Lost(LapEndTick, LossReason.Stall));
+            Assert.AreEqual(SimPhase.Lost, sim.State.Phase);
+            Assert.AreEqual(LossReason.Stall, sim.State.LossReason);
+        }
+
+        [Test]
+        public void IsStalled_WonOrLost_False()
+        {
+            var sim = new Sim(RingLevel(trays: 1, slots: 1), Config);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            StepIdle(sim, LapEndTick);
+            Assert.AreEqual(SimPhase.Lost, sim.State.Phase);
+
+            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+        }
+
+        // Exposed Color but no Ammo: a 0-Ammo member cannot hit anything.
+        [Test]
+        public void IsStalled_ExposedColorOnlyAtZeroAmmo_True()
+        {
+            // A linked pair (A at 0 Ammo, B at 5) holds both Trays, B10 holds the
+            // only Slot, B20 is next in the Queue.
+            var level = RingLevel(trays: 2, slots: 1);
+            var a = ColorOf(level, 'A');
+            var b = ColorOf(level, 'B');
+            var snapshot = new StallDetector.Snapshot(
+                2,
+                1,
+                level.Queue,
+                new[] { 1 },
+                new[]
+                {
+                    Group(true, (a, 0), (b, 5)),
+                    Group(false, (b, 10))
+                },
+                new[] { a });
+
+            Assert.IsTrue(StallDetector.IsStalled(snapshot));
+        }
+
+        // Vanish move: a spent group still riding to the gate will free its Tray.
+        [Test]
+        public void IsStalled_SpentGroupHoldsOnlyTray_False()
+        {
+            var level = RingLevel(trays: 1, slots: 1);
+            var a = ColorOf(level, 'A');
+            var b = ColorOf(level, 'B');
+            var snapshot = new StallDetector.Snapshot(
+                1,
+                1,
+                level.Queue,
+                new[] { 2 },
+                new[]
+                {
+                    Group(true, (a, 0)),
+                    Group(false, (b, 10))
+                },
+                new[] { a });
+
+            Assert.IsFalse(StallDetector.IsStalled(snapshot), "the A10 at the Queue front is reachable once the spent group vanishes");
+        }
+
+        // Shortcut guard: no Shooter anywhere can hit an exposed Color.
+        [Test]
+        public void IsStalled_NoShooterOfExposedColor_True()
+        {
+            var level = RingLevel(trays: 1, slots: 1);
+            var b = ColorOf(level, 'B');
+            var snapshot = new StallDetector.Snapshot(
+                1,
+                1,
+                level.Queue,
+                new[] { 5 },
+                new[] { Group(false, (b, 10)) },
+                new[] { new ColorId(0) });
+
+            Assert.IsTrue(StallDetector.IsStalled(snapshot));
+        }
+
+        [Test]
+        public void IsStalled_LinkedGroupNeedsTwoTrays_RespectsGroupSize()
+        {
+            // Two Trays, one held by an unexposed B on the Conveyor and no Slot
+            // free: the linked A pair at the Queue front needs both Trays.
+            var level = Level(
+                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB" },
+                new[] { "A10 B10", "A10" },
+                links: new[] { (0, 0), (1, 0) });
+            var a = ColorOf(level, 'A');
+            var b = ColorOf(level, 'B');
+            var stuck = new StallDetector.Snapshot(
+                2,
+                1,
+                level.Queue,
+                new[] { 0, 0 },
+                new[] { Group(true, (b, 5)), Group(false, (b, 5)) },
+                new[] { a });
+            var parkable = new StallDetector.Snapshot(
+                2,
+                2,
+                level.Queue,
+                new[] { 0, 0 },
+                new[] { Group(true, (b, 5)), Group(false, (b, 5)) },
+                new[] { a });
+
+            Assert.IsTrue(StallDetector.IsStalled(stuck));
+            Assert.IsFalse(StallDetector.IsStalled(parkable));
+        }
+
+        [Test]
+        public void IsStalled_Call_LeavesStateUnchanged()
+        {
+            var sim = RingScenario(slots: 1);
+            var state = sim.State;
+            var before = Describe(state);
+
+            StallDetector.IsStalled(state);
+
+            Assert.AreEqual(before, Describe(state));
+        }
+
+        private static StallDetector.SnapshotGroup Group(bool isOnConveyor, params (ColorId Color, int Ammo)[] members) =>
+            new StallDetector.SnapshotGroup(members, isOnConveyor);
+
+        private static string Describe(SimState state)
+        {
+            var parts = new List<string>
+            {
+                $"tick {state.Tick} phase {state.Phase} trays {state.FreeTrays} slots {state.FreeSlots} cubes {state.BoardView.TotalCubeCount}"
+            };
+            for (var c = 0; c < state.Queue.ColumnCount; c++)
+            {
+                parts.Add($"front {c}={state.Queue.FrontIndex(c)}");
+            }
+
+            foreach (var s in state.Shooters)
+            {
+                parts.Add($"shooter {s.Id} {s.Location} pos {s.Position} slot {s.SlotIndex} ammo {s.Ammo}");
+            }
+
+            return string.Join("; ", parts);
+        }
+    }
+}

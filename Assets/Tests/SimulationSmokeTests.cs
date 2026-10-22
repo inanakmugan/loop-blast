@@ -34,7 +34,11 @@ namespace LoopBlast.Tests
                 defaults.ParkDelaySeconds,
                 defaults.TrayCount,
                 defaults.SlotCount,
-                defaults.FinaleTrigger));
+                defaults.FinaleTrigger,
+                defaults.CornerWeightCells,
+                defaults.GateWeightCells,
+                defaults.TraySpacingTicks,
+                defaults.StallCheckLaps));
 
             Assert.AreEqual("lapDurationSeconds", exception.ParamName);
             StringAssert.Contains(nameof(SimConfigData.LapDurationSeconds), exception.Message);
