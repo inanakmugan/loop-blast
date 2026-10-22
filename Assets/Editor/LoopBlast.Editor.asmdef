@@ -1,0 +1,24 @@
+{
+    "name": "LoopBlast.Editor",
+    "rootNamespace": "LoopBlast.EditorTools",
+    "references": [
+        "LoopBlast.Core",
+        "LoopBlast.Simulation",
+        "LoopBlast.Solver",
+        "LoopBlast.Meta",
+        "LoopBlast.Platform",
+        "LoopBlast.Serialization",
+        "LoopBlast.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

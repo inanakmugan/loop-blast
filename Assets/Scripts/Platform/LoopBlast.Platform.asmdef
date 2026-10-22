@@ -1,0 +1,17 @@
+{
+    "name": "LoopBlast.Platform",
+    "rootNamespace": "LoopBlast.Platform",
+    "references": [
+        "LoopBlast.Core",
+        "LoopBlast.Meta"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

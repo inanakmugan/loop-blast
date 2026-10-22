@@ -1,0 +1,16 @@
+{
+    "name": "LoopBlast.Serialization",
+    "rootNamespace": "LoopBlast.Serialization",
+    "references": [
+        "LoopBlast.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
