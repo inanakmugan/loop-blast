@@ -1,0 +1,181 @@
+using System.Collections.Generic;
+using LoopBlast.Core;
+using LoopBlast.Serialization;
+using NUnit.Framework;
+
+namespace LoopBlast.Tests
+{
+    /// <summary>
+    /// Builds a small valid level and lets a test break exactly one thing.
+    /// Default: 6x10 board, color A (symbol 'A') in the left three columns and
+    /// color B ('B') in the right three, 30 cubes each; a 3-column queue of
+    /// ammo-10 shooters, row 0 A B A and row 1 B A B; 5 trays, 5 slots.
+    /// </summary>
+    public sealed class LevelBuilder
+    {
+        public static readonly ColorId A = new ColorId(0);
+        public static readonly ColorId B = new ColorId(1);
+
+        private const int DefaultAmmo = 10;
+
+        private readonly List<PaletteEntry> palette = new List<PaletteEntry>
+        {
+            new PaletteEntry(A, "alpha", 'A', "#FF0000"),
+            new PaletteEntry(B, "beta", 'B', "#0000FF")
+        };
+
+        private readonly char[][] rows;
+        private readonly Dictionary<(int Column, int Row), (ColorId Color, int Ammo, bool Hidden, int? LinkId)> shooters;
+        private int columnCount = 3;
+        private int trayCount = 5;
+        private int slotCount = 5;
+
+        public LevelBuilder()
+        {
+            rows = new char[10][];
+            for (var y = 0; y < rows.Length; y++)
+            {
+                rows[y] = "AAABBB".ToCharArray();
+            }
+
+            shooters = new Dictionary<(int, int), (ColorId, int, bool, int?)>
+            {
+                [(0, 0)] = (A, DefaultAmmo, false, null),
+                [(1, 0)] = (B, DefaultAmmo, false, null),
+                [(2, 0)] = (A, DefaultAmmo, false, null),
+                [(0, 1)] = (B, DefaultAmmo, false, null),
+                [(1, 1)] = (A, DefaultAmmo, false, null),
+                [(2, 1)] = (B, DefaultAmmo, false, null)
+            };
+        }
+
+        /// <summary>Changes the ammo of the existing shooter at (column, row).</summary>
+        public LevelBuilder WithAmmo(int column, int row, int ammo)
+        {
+            var shooter = shooters[(column, row)];
+            shooters[(column, row)] = (shooter.Color, ammo, shooter.Hidden, shooter.LinkId);
+            return this;
+        }
+
+        /// <summary>Sets board cell (x, y) to a palette symbol, or '.' for empty.</summary>
+        public LevelBuilder WithCell(int x, int y, char symbol)
+        {
+            rows[y][x] = symbol;
+            return this;
+        }
+
+        /// <summary>Empties every board cell.</summary>
+        public LevelBuilder WithEmptyBoard()
+        {
+            for (var y = 0; y < rows.Length; y++)
+            {
+                for (var x = 0; x < rows[y].Length; x++)
+                {
+                    rows[y][x] = Board.EmptySymbol;
+                }
+            }
+
+            return this;
+        }
+
+        /// <summary>Joins the existing shooters at the given (column, row) cells into one link.</summary>
+        public LevelBuilder WithLink(int linkId, params (int Column, int Row)[] members)
+        {
+            foreach (var member in members)
+            {
+                var shooter = shooters[member];
+                shooters[member] = (shooter.Color, shooter.Ammo, shooter.Hidden, linkId);
+            }
+
+            return this;
+        }
+
+        /// <summary>Appends a palette color that no cube or shooter uses.</summary>
+        public LevelBuilder WithExtraColor(string name, char symbol)
+        {
+            palette.Add(new PaletteEntry(new ColorId(palette.Count), name, symbol, "#00FF00"));
+            return this;
+        }
+
+        public LevelBuilder WithTrayCount(int count)
+        {
+            trayCount = count;
+            return this;
+        }
+
+        public LevelBuilder WithSlotCount(int count)
+        {
+            slotCount = count;
+            return this;
+        }
+
+        public LevelData Build()
+        {
+            var builtPalette = new Palette(palette);
+            var textRows = new string[rows.Length];
+            for (var y = 0; y < rows.Length; y++)
+            {
+                textRows[y] = new string(rows[y]);
+            }
+
+            var cells = new List<QueueCell>();
+            foreach (var pair in shooters)
+            {
+                var shooter = new ShooterDef(pair.Value.Color, pair.Value.Ammo, pair.Value.Hidden);
+                cells.Add(new QueueCell(pair.Key.Column, pair.Key.Row, shooter, pair.Value.LinkId));
+            }
+
+            return new LevelData(
+                "test_level",
+                "Test Level",
+                builtPalette,
+                Board.FromRows(textRows, builtPalette),
+                new QueueLayout(columnCount, cells),
+                trayCount,
+                slotCount);
+        }
+
+        /// <summary>The built level as a file DTO.</summary>
+        public LevelDto BuildDto() => LevelMapper.ToDto(Build());
+    }
+
+    /// <summary>Field-by-field DTO comparison shared by the serialization tests.</summary>
+    public static class LevelDtoAssert
+    {
+        public static void AreEqual(LevelDto expected, LevelDto actual)
+        {
+            Assert.AreEqual(expected.formatVersion, actual.formatVersion, "formatVersion");
+            Assert.AreEqual(expected.id, actual.id, "id");
+            Assert.AreEqual(expected.name, actual.name, "name");
+            Assert.AreEqual(expected.trayCount, actual.trayCount, "trayCount");
+            Assert.AreEqual(expected.slotCount, actual.slotCount, "slotCount");
+
+            Assert.AreEqual(expected.palette.Length, actual.palette.Length, "palette length");
+            for (var i = 0; i < expected.palette.Length; i++)
+            {
+                Assert.AreEqual(expected.palette[i].id, actual.palette[i].id, $"palette[{i}].id");
+                Assert.AreEqual(expected.palette[i].name, actual.palette[i].name, $"palette[{i}].name");
+                Assert.AreEqual(expected.palette[i].symbol, actual.palette[i].symbol, $"palette[{i}].symbol");
+                Assert.AreEqual(expected.palette[i].hex, actual.palette[i].hex, $"palette[{i}].hex");
+            }
+
+            Assert.AreEqual(expected.board.width, actual.board.width, "board.width");
+            Assert.AreEqual(expected.board.height, actual.board.height, "board.height");
+            CollectionAssert.AreEqual(expected.board.rows, actual.board.rows, "board.rows");
+
+            Assert.AreEqual(expected.queue.columnCount, actual.queue.columnCount, "queue.columnCount");
+            Assert.AreEqual(expected.queue.cells.Length, actual.queue.cells.Length, "queue.cells length");
+            for (var i = 0; i < expected.queue.cells.Length; i++)
+            {
+                var e = expected.queue.cells[i];
+                var a = actual.queue.cells[i];
+                Assert.AreEqual(e.column, a.column, $"cells[{i}].column");
+                Assert.AreEqual(e.row, a.row, $"cells[{i}].row");
+                Assert.AreEqual(e.color, a.color, $"cells[{i}].color");
+                Assert.AreEqual(e.ammo, a.ammo, $"cells[{i}].ammo");
+                Assert.AreEqual(e.hidden, a.hidden, $"cells[{i}].hidden");
+                Assert.AreEqual(e.linkId, a.linkId, $"cells[{i}].linkId");
+            }
+        }
+    }
+}
