@@ -1,0 +1,248 @@
+# Loop Blast - Architecture
+
+Unity 6000.3.25f1 LTS (same editor as Gate Rush), URP 2D, C#.
+Targets: WebGL (itch.io) and Android.
+Second portfolio project after Gate Rush; inherits its layering discipline
+and changes what the game needs changed. See DECISIONS D4 for the
+reasoning.
+
+## 1. Layers
+
+Five assemblies, dependencies point downward only. Core, Simulation and
+Meta reference no Unity namespaces; they compile in a plain .NET test
+project.
+
+```
+Runtime       (Unity: MonoBehaviours, views, VFX, audio, input, UI)
+Editor        (Unity Editor: Level Editor window and tooling)
+    |               |
+    v               v
+Solver        (pure C#, editor/test only: policies and metrics)
+Platform      (service interfaces: save, ads, haptics, clock)
+    |
+    v
+Meta          (hearts, coins, boosters, progression, economy rules)
+    |
+    v
+Simulation    (deterministic game loop: conveyor, firing, slots, finale)
+    |
+    v
+Core          (data model: LevelData, Board, Shooter, Queue, Coord)
+```
+
+Assembly definitions (folder names under Assets/Scripts match):
+- LoopBlast.Core           - pure C#, no references.
+- LoopBlast.Simulation     - pure C#, refs Core.
+- LoopBlast.Solver         - pure C#, refs Core, Simulation. Editor and
+                             test only; never reachable from a player
+                             build (same rule as Gate Rush).
+- LoopBlast.Meta           - pure C#, refs Core.
+- LoopBlast.Platform       - pure C#, service interfaces; refs Core, Meta.
+- LoopBlast.Serialization  - refs UnityEngine (JsonUtility); DTOs only.
+- LoopBlast.Runtime        - MonoBehaviours, presentation, input, UI.
+- LoopBlast.Editor         - Assets/Editor: Level Editor window and
+                             tooling. The in-game editor screen lives in
+                             Runtime and shares view code via Runtime.
+- LoopBlast.Tests          - Assets/Tests, Edit Mode.
+
+Rule: Core, Simulation, Solver, Meta and Platform have
+`noEngineReferences` enabled; `using UnityEngine` is a compile error.
+Use the project's own `Coord` struct and `System.*` types.
+
+## 2. Core
+
+Pure data, no behaviour beyond validation and simple queries.
+
+- `ColorId` : small int index into the level palette.
+- `Cell` : (x, y). `Board` : width, height, `ColorId?[,]` cells, cube
+  count per color, bounds.
+- `ShooterDef` : color, ammo, flags (Hidden), `LinkId?`.
+- `QueueLayout` : column count, `ShooterDef[column][row]`, links as
+  (LinkId -> list of (column,row)).
+- `LevelData` : id, palette, board, queue layout, trayCount (default 5),
+  slotCount (default 5), conveyor speed multipliers, tuning overrides.
+- `LevelValidator` : I1 (ammo == cubes per color), I1a (cube count per
+  color is a multiple of 10), link geometry sanity, palette use, board
+  bounds. Returns a list of errors, never throws.
+
+Serialization: JSON via a Core-owned DTO, one file per level under
+`Assets/Levels/`. Board stored as rows of palette indices with `.` for
+empty. The format is human-diffable so level changes show in PRs.
+
+## 3. Simulation
+
+The heart of the project. A fixed-step, deterministic state machine that
+both the game and the solver run.
+
+- `SimState` : board (mutable copy), queue state, shooters on conveyor
+  (each with lap position in [0,1) and ammo), slots, free trays, phase
+  (Normal / Finale / Won / Lost), elapsed ticks.
+- `SimConfig` : tick length (e.g. 1/60 s), lap duration, finale speed
+  multiplier, park delay, cell firing resolution. All values from
+  MECHANICS section 11 as defaults.
+- `SimInput` : a tap at a tick: `LaunchFromQueue(column)`,
+  `LaunchFromSlot(index)`, `UseBooster(kind, args)`.
+- `Sim.Step(state, inputs)` : advances one tick. Order per tick:
+  1. Apply inputs (validity checked: tray free, front row, link fully
+     horizontal, slot occupied...). Invalid inputs are ignored and
+     reported, never fatal.
+  2. Move shooters along the lap by `speed * dt`.
+  3. For each shooter, for each cell boundary crossed this tick, cast the
+     perpendicular ray and resolve hits (I2).
+  4. Shooters reaching lap end: ammo 0 -> removed; ammo > 0 -> park in a
+     slot (group needs group-size free slots) or, in Finale, continue
+     lapping. No slot -> phase = Lost.
+  5. Finale trigger (rule selected in SimConfig: RemainingAtMostTrays
+     (default) or QueueEmpty) and phase Normal -> phase = Finale,
+     speed x2.
+  6. Board empty -> phase = Won.
+  7. Stall check (D15): when a full lap has passed with zero hits, or on
+     a park/launch event, run `StallDetector.IsStalled(state)`: a BFS
+     over (queue index per column, shooters on conveyor vs slots) with
+     moves park / relaunch / launch-from-front-row (link rule applied),
+     looking for any reachable launch of a Shooter whose Color is in the
+     exposed set E (first visible Color along each ray from all four
+     edges). Shortcut: if N = conveyor + slots >= trays + slots, no Tray
+     can ever free and only E-colored Shooters already on the Conveyor
+     count. If stalled -> phase = Lost with LossReason.Stall.
+- Events: the sim emits a compact event list per tick (CubeDestroyed,
+  ShooterLaunched, ShooterParked, ShooterVanished, SlotsFullWarning,
+  FinaleEntered, Won, Lost). Runtime consumes events; it never
+  inspects sim internals to decide what to animate.
+- Determinism: integers and fixed-point where positions are compared
+  against cell boundaries; no floating accumulation across ticks (store
+  lap position as integer sub-cells). Same inputs -> same event list. A
+  test asserts this by replaying recorded input logs.
+
+Lap geometry: the lap is a 1-D parameter. Cell crossings are precomputed
+per level: for each edge, the lap-parameter intervals that correspond to
+each board column/row. Firing resolution is "once per cell interval
+entered", which matches the measured cadence and makes the rule
+independent of frame rate.
+
+## 4. Solver
+
+A library on top of Simulation. It answers three separate questions, and
+each is a separate API so we never again blur "solvable" with "playable"
+(the Gate Rush lesson):
+
+- `Validate(level)` : I1 and structural checks. Cheap, always run.
+- `Playable(level, policy)` : run the sim with a scripted policy and
+  report whether it reaches Won without Lost. Policies:
+  - Greedy: launch the front-row shooter whose color currently has the
+    most exposed cubes; relaunch parked shooters first.
+  - Patient: like Greedy but never launches when free slots < N.
+  - Random seeds: K random policies for a rough success rate.
+- `Pressure(level)` : difficulty metrics from the Playable runs: max
+  slots used, min free trays, number of forced waits, time to finale,
+  total level time, stall events (laps with zero hits while no Tray is
+  free, see MECHANICS 7.1); plus static metrics from the board alone: per-color
+  layer depth (how many other colors must be cleared before a color is
+  reachable from each edge) and per-color exposure at start. These feed
+  the level editor's difficulty readout.
+
+The solver is not a search over all tap sequences; it is a set of
+deterministic policy replays. If a level needs exhaustive search to be
+proven playable it is too hard for a player, which is itself the answer.
+
+## 5. Meta
+
+- Wallet (coins), Hearts (count, max, regen timer), BoosterInventory,
+  Progression (highest level, per-level best), RewardRules (40 per win,
+  ad x2, continue cost 900, booster unlock levels).
+- Pure rules with injected clock; Platform provides persistence.
+- Scope of meta cloned is a DECISIONS item; the layer exists either way.
+
+## 6. Platform
+
+Interfaces in Platform, implementations per target:
+- `ISaveStore` : PlayerPrefs/JSON on WebGL, file on Android.
+- `IAds` : stub on WebGL, placeholder/mediation-ready on Android.
+- `IHaptics` : no-op on WebGL, vibration on Android.
+- `IAnalytics` : log-only.
+- `IClock`.
+
+## 7. Runtime (Presentation)
+
+- One scene for gameplay, one for menus, additive loading.
+- Board: cubes rendered as sprites with a single material and a
+  per-instance color (SpriteRenderer + MaterialPropertyBlock or a custom
+  instanced mesh). 400 cubes with per-hit pop VFX must stay well under
+  frame budget on mid Android.
+- Object pools for cubes, projectiles, pop particles, shooters.
+- Shooters: a `ShooterView` follows the sim's lap parameter mapped to the
+  conveyor spline; projectile VFX is spawned on `CubeDestroyed` events.
+- Finale: speed change via a tween on the view-side speed, triggered by
+  `FinaleEntered`; the sim's speed is already x2 the same tick.
+- Input: single tap; hit-test queue columns and slots; forward to sim as
+  `SimInput`. No gameplay logic in input code.
+- Juice checklist: cube pop + small debris, shooter squash on launch and
+  land, slot red flash, finale speed-up whoosh, super shooter flyover with
+  sequential cube bursts, camera pull-back for super shooter.
+
+## 8. Level Editor
+
+Lives in LoopBlast.Editor; works both as an Editor window and as an
+in-game screen (same UI toolkit views, different hosts) so levels can be
+authored on device.
+
+Inputs:
+- Pixel paint: palette picker, pencil, fill, eraser, rectangle, resize
+  board, mirror. Paints `ColorId` cells directly.
+- Image import: PNG -> grid. Palette is defined by the designer first;
+  pixels are matched to the nearest palette entry and anything beyond a
+  tolerance is flagged, never silently merged (colors are exact, see
+  MECHANICS section 3).
+
+Queue authoring:
+- Auto-generate: split each color's cube count into 10/20/30/40 chunks by
+  a chosen profile (many small / few large / mixed), lay them out in N
+  columns, then mark Hidden and Linked entries by hand or by percentage.
+- Manual edit of any cell: color, ammo, hidden flag, link membership.
+
+Content production:
+- Level content is produced in collaboration, as Gate Rush levels were:
+  pixel art and queue drafts are generated in chat as text grids or PNG
+  files against the level's palette, imported through the editor,
+  validated by the live panel, then tuned by hand and play-tested.
+- Text grid format for drafts: one character per cell, `.` for empty,
+  one letter per palette entry, e.g. `..PPCC..`.
+
+Live panel (updates on every edit):
+- Validator errors (I1 per color with the exact delta).
+- Playable result per policy, with the event timeline of the failing run
+  when it fails.
+- Pressure metrics.
+- One-click "play this level" in the Editor.
+
+## 9. Testing
+
+- Core: validator cases, serialization round-trip.
+- Simulation: rule tests per MECHANICS section (ray stops at first cube,
+  no ammo spent on other colors, park/vanish, slots full warning vs loss,
+  finale trigger and exit-closed behaviour, linked group slot usage,
+  determinism replay).
+- Solver: Level 1 reference data must validate and be Playable under
+  Greedy.
+- Runtime: play-mode smoke test only.
+
+## 10. Platform Targets
+
+- WebGL: itch.io build, main public link. Compression Brotli, 2D
+  renderer, no threads.
+- Android: development build for feel and haptics from the start; store
+  readiness only if a studio asks. Min API per Unity default, portrait
+  locked, 60 fps target on mid-range devices.
+- Aspect handling: 9:16 reference, safe-area aware HUD, board scaled to
+  fit the conveyor's inner rect on any aspect.
+
+## 11. Working Model
+
+- Design decisions are made in chat and recorded in DECISIONS.md.
+- Implementation is done by Claude Code inside Rider from English prompts
+  written in chat; plans and reports as plain text, no tables.
+- Code, commits, PRs in English; commit titles with type prefixes; no AI
+  attribution lines.
+- Docs-only changes go to main; code changes get a branch and PR.
+- Roadmap order is followed as recorded; phases are not reordered
+  mid-project.

@@ -1,0 +1,91 @@
+# Loop Blast - Roadmap
+
+Phases are executed in order. Each phase is split into modules with their
+own spec in docs/Modules/ before implementation starts. A phase is done
+when its exit check passes in the Unity Editor.
+
+## Phase 0 - Project skeleton
+
+- Folder layout and assembly definitions per ARCHITECTURE section 1, with
+  noEngineReferences on the pure assemblies and Solver excluded from
+  player builds.
+- Test Runner wired; one smoke test per assembly.
+- SimConfig ScriptableObject with the MEASURED defaults.
+- Exit: project compiles for Editor, WebGL and Android targets with zero
+  warnings from our code; Test Runner green.
+
+## Phase 1 - Core data
+
+- Coord, ColorId, Board, ShooterDef, QueueLayout, LevelData.
+- LevelValidator: I1, I1a, link geometry, palette, bounds.
+- JSON DTOs and round-trip serialization; level file format documented.
+- Level 1 reference data entered from MECHANICS section 11 and validated.
+- Exit: Level 1 loads from JSON, validates, round-trips byte-identical.
+
+## Phase 2 - Simulation
+
+- SimState, SimInput, Sim.Step with the tick order from ARCHITECTURE
+  section 3: inputs, movement, firing, lap end, finale, win/lose.
+- Lap geometry precompute (cell crossing intervals per edge).
+- Trays and slots as independent resources; slots-full warning; loss.
+- Finale: speed x2, exit closed, parked shooters stay until tapped.
+- Event stream.
+- Tests for every VERIFIED rule in MECHANICS sections 4-8, plus the
+  determinism replay test.
+- Exit: a headless test plays Level 1 to Won with a scripted input log.
+
+## Phase 3 - Solver
+
+- Validate / Playable / Pressure APIs.
+- Policies: Greedy, Patient, Random(seed).
+- Static metrics: per-color layer depth and exposure.
+- Exit: Level 1 is Playable under Greedy; metrics printed for it.
+
+## Phase 4 - Runtime MVP
+
+- Scene, camera, safe-area HUD (pause, level, coins).
+- Board view: pooled cube sprites, single material, per-instance color.
+- Conveyor spline and ShooterView following the lap parameter.
+- Queue and Slot views; tap input routed to SimInput.
+- Win / lose / slots-full presentation, restart.
+- Exit: Level 1 playable end to end in the Editor and in a WebGL build.
+
+## Phase 5 - Level Editor
+
+- Editor window: pixel paint tools, resize, mirror, palette.
+- PNG import against a designer-defined palette with outlier flags.
+- Queue auto-generation profiles and manual editing.
+- Live panel: validator, Playable per policy, Pressure, play-this-level.
+- In-game editor screen sharing the same views (dev builds only).
+- Exit: a new level authored, validated and played without leaving Unity.
+
+## Phase 6 - Queue features and boosters
+
+- Hidden shooters (reveal on reaching the front row).
+- Linked groups: geometry rule, consecutive trays, group parking.
+- Boosters: Add Tray, Hand, Shuffle, Super Shooter (sim side first, then
+  presentation). Open questions OQ1-OQ3 must be answered before this
+  phase starts.
+- Exit: Levels 8, 14, 16 and 19 reference situations reproduced in tests.
+
+## Phase 7 - Feel and performance
+
+- Cube pop VFX and debris, shooter squash/stretch, slot flash, finale
+  whoosh, Super Shooter flyover with sequential bursts, camera pull-back.
+- Haptics on Android.
+- Profiling on a mid-range Android device: 60 fps with a 20x20 board.
+- Exit: owner signs off on feel against the reference; profiler numbers
+  recorded in DECISIONS.
+
+## Phase 8 - Meta and menus
+
+- Scope per D13 (to be decided before this phase).
+- Hearts, coins, booster inventory, progression, level select, settings.
+- Exit: full session loop from main menu through several levels.
+
+## Phase 9 - Content and release
+
+- 15-20 authored levels with a difficulty curve measured by Pressure.
+- WebGL build on itch.io; Android development APK.
+- README with play link, gameplay video, editor screenshots.
+- Exit: public link live; portfolio material ready.
