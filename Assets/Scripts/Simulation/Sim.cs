@@ -550,6 +550,7 @@ namespace LoopBlast.Simulation
             }
 
             state.TicksSinceLastHit = 0;
+            state.StallChecks++;
             if (StallDetector.IsStalled(state))
             {
                 state.Phase = SimPhase.Lost;

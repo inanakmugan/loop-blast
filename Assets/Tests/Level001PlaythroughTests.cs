@@ -1,8 +1,5 @@
-using LoopBlast.Core;
-using LoopBlast.Serialization;
 using LoopBlast.Simulation;
 using NUnit.Framework;
-using UnityEngine;
 using static LoopBlast.Tests.SimTestHelpers;
 
 namespace LoopBlast.Tests
@@ -12,18 +9,11 @@ namespace LoopBlast.Tests
     {
         private const int MaxTicks = 60 * 600;
 
-        private static LevelData LoadLevel()
-        {
-            var asset = Resources.Load<TextAsset>("Levels/level_001");
-            Assert.IsNotNull(asset, "Resources/Levels/level_001.json not found.");
-            return LevelMapper.ToModel(LevelJson.Read(asset.text));
-        }
-
         // I3: all Ammo spent, Board empty and level won are the same event.
         [Test]
         public void Run_GreedyFront_WinsWithFinaleBeforeWon()
         {
-            var sim = new Sim(LoadLevel(), Config);
+            var sim = new Sim(Level001(), Config);
 
             var result = Run(sim, GreedyFront, MaxTicks);
 

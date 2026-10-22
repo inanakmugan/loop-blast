@@ -40,7 +40,7 @@ namespace LoopBlast.Simulation
             var exposed = new HashSet<ColorId>();
             foreach (var edge in AllEdges)
             {
-                var count = edge == Edge.Bottom || edge == Edge.Top ? board.Width : board.Height;
+                var count = RayGeometry.RayCount(edge, board.Width, board.Height);
                 var line = new ColorId?[count];
                 for (var i = 0; i < count; i++)
                 {

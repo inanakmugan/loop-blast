@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using LoopBlast.Core;
+using LoopBlast.Serialization;
 using LoopBlast.Simulation;
+using LoopBlast.Solver;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace LoopBlast.Tests
 {
@@ -25,33 +28,10 @@ namespace LoopBlast.Tests
         /// <summary>
         /// At most one tap per tick, only when a Tray is free: relaunch the
         /// lowest relaunchable Slot, else launch the leftmost launchable front
-        /// group that fits on the free Trays. Seed of the solver's Greedy policy.
+        /// group that fits on the free Trays. Delegates to the solver's
+        /// <see cref="FrontFirstPolicy"/> so the two never drift.
         /// </summary>
-        public static readonly Policy GreedyFront = state =>
-        {
-            if ((state.Phase != SimPhase.Normal && state.Phase != SimPhase.Finale) || state.FreeTrays == 0)
-            {
-                return NoInputs;
-            }
-
-            for (var slot = 0; slot < state.SlotCount; slot++)
-            {
-                if (state.CanRelaunch(slot))
-                {
-                    return new[] { SimInput.LaunchFromSlot(slot) };
-                }
-            }
-
-            for (var column = 0; column < state.Queue.ColumnCount; column++)
-            {
-                if (state.Queue.IsFrontGroupLaunchable(column) && state.Queue.FrontGroup(column).Count <= state.FreeTrays)
-                {
-                    return new[] { SimInput.LaunchFromQueue(column) };
-                }
-            }
-
-            return NoInputs;
-        };
+        public static readonly Policy GreedyFront = new FrontFirstPolicy().Decide;
 
         /// <summary>The default configuration.</summary>
         public static SimConfigData Config => SimConfigData.Default;
@@ -155,6 +135,17 @@ namespace LoopBlast.Tests
                 new QueueLayout(Math.Max(1, queueColumns.Length), cells),
                 trays,
                 slots);
+        }
+
+        /// <summary>The Level 1 reference data from Resources/Levels/level_001.json.</summary>
+        public static LevelData Level001() => LevelMapper.ToModel(LevelJson.Read(Level001Json()));
+
+        /// <summary>The raw JSON text of Level 1, for serialization tests.</summary>
+        public static string Level001Json()
+        {
+            var asset = Resources.Load<TextAsset>("Levels/level_001");
+            Assert.IsNotNull(asset, "Resources/Levels/level_001.json not found.");
+            return asset.text;
         }
 
         /// <summary>The ColorId a level gave to a board or queue symbol.</summary>

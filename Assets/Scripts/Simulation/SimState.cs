@@ -48,6 +48,9 @@ namespace LoopBlast.Simulation
         /// <summary>Ticks since the last Cube was destroyed, reset when the stall check runs.</summary>
         public int TicksSinceLastHit { get; internal set; }
 
+        /// <summary>How many times the stall detector has run this level; the solver reports it as a pressure signal.</summary>
+        public int StallChecks { get; internal set; }
+
         /// <summary>Every Shooter launched so far, indexed by Id.</summary>
         public IReadOnlyList<ShooterInstance> Shooters { get; }
 

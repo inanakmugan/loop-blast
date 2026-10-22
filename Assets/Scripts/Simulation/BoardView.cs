@@ -78,55 +78,15 @@ namespace LoopBlast.Simulation
         /// </summary>
         public Coord? FirstCube(Edge edge, int index)
         {
-            switch (edge)
+            foreach (var cell in RayGeometry.Cells(edge, index, Width, Height))
             {
-                case Edge.Bottom:
-                    RequireIndex(index, Width, edge);
-                    for (var y = Height - 1; y >= 0; y--)
-                    {
-                        if (cells[index, y].HasValue)
-                        {
-                            return new Coord(index, y);
-                        }
-                    }
-
-                    return null;
-                case Edge.Right:
-                    RequireIndex(index, Height, edge);
-                    for (var x = Width - 1; x >= 0; x--)
-                    {
-                        if (cells[x, index].HasValue)
-                        {
-                            return new Coord(x, index);
-                        }
-                    }
-
-                    return null;
-                case Edge.Top:
-                    RequireIndex(index, Width, edge);
-                    for (var y = 0; y < Height; y++)
-                    {
-                        if (cells[index, y].HasValue)
-                        {
-                            return new Coord(index, y);
-                        }
-                    }
-
-                    return null;
-                case Edge.Left:
-                    RequireIndex(index, Height, edge);
-                    for (var x = 0; x < Width; x++)
-                    {
-                        if (cells[x, index].HasValue)
-                        {
-                            return new Coord(x, index);
-                        }
-                    }
-
-                    return null;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(edge), edge, "Unknown edge.");
+                if (cells[cell.X, cell.Y].HasValue)
+                {
+                    return cell;
+                }
             }
+
+            return null;
         }
 
         // Removes the Cube at cell; the caller has checked that it exists.
@@ -136,14 +96,6 @@ namespace LoopBlast.Simulation
             cells[cell.X, cell.Y] = null;
             cubeCounts[color]--;
             TotalCubeCount--;
-        }
-
-        private static void RequireIndex(int index, int count, Edge edge)
-        {
-            if (index < 0 || index >= count)
-            {
-                throw new ArgumentOutOfRangeException(nameof(index), index, $"{edge} edge index must be 0..{count - 1}.");
-            }
         }
     }
 }

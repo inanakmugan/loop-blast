@@ -1,7 +1,6 @@
 using LoopBlast.Core;
 using LoopBlast.Serialization;
 using NUnit.Framework;
-using UnityEngine;
 
 namespace LoopBlast.Tests
 {
@@ -11,14 +10,9 @@ namespace LoopBlast.Tests
         private static readonly ColorId Pink = new ColorId(0);
         private static readonly ColorId Cyan = new ColorId(1);
 
-        private static string LoadText()
-        {
-            var asset = Resources.Load<TextAsset>("Levels/level_001");
-            Assert.IsNotNull(asset, "Resources/Levels/level_001.json not found.");
-            return asset.text;
-        }
+        private static string LoadText() => SimTestHelpers.Level001Json();
 
-        private static LevelData LoadModel() => LevelMapper.ToModel(LevelJson.Read(LoadText()));
+        private static LevelData LoadModel() => SimTestHelpers.Level001();
 
         private static string Normalise(string text) => text.Replace("\r\n", "\n").TrimEnd();
 
