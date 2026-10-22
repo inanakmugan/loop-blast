@@ -136,9 +136,12 @@ each is a separate API so we never again blur "solvable" with "playable"
 - `Pressure(level)` : difficulty metrics from the Playable runs: max
   slots used, min free trays, number of forced waits, time to finale,
   total level time, stall events (laps with zero hits while no Tray is
-  free, see MECHANICS 7.1); plus static metrics from the board alone: per-color
-  layer depth (how many other colors must be cleared before a color is
-  reachable from each edge) and per-color exposure at start. These feed
+  free, see MECHANICS 7.1); plus static metrics from the board alone:
+  per-color layer depth (how many other colors must be cleared before a
+  color is reachable from each edge), per-color exposure at start, and
+  trapped remainder per color (Ammo the front-most Shooter of that color
+  would keep after clearing everything currently exposed, weighted by
+  the depth of the cubes it still needs; see MECHANICS 13). These feed
   the level editor's difficulty readout.
 
 The solver is not a search over all tap sequences; it is a set of
