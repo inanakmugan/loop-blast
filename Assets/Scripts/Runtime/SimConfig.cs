@@ -18,6 +18,10 @@ namespace LoopBlast.Runtime
         [SerializeField] private int trayCount = SimConfigData.DefaultTrayCount;
         [SerializeField] private int slotCount = SimConfigData.DefaultSlotCount;
         [SerializeField] private FinaleTriggerRule finaleTrigger = SimConfigData.DefaultFinaleTrigger;
+        [SerializeField] private double cornerWeightCells = SimConfigData.DefaultCornerWeightCells;
+        [SerializeField] private double gateWeightCells = SimConfigData.DefaultGateWeightCells;
+        [SerializeField] private int traySpacingTicks = SimConfigData.DefaultTraySpacingTicks;
+        [SerializeField] private double stallCheckLaps = SimConfigData.DefaultStallCheckLaps;
 
         /// <summary>
         /// Builds the engine-free configuration the simulation consumes. Throws
@@ -30,6 +34,10 @@ namespace LoopBlast.Runtime
             parkDelaySeconds,
             trayCount,
             slotCount,
-            finaleTrigger);
+            finaleTrigger,
+            cornerWeightCells,
+            gateWeightCells,
+            traySpacingTicks,
+            stallCheckLaps);
     }
 }

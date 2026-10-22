@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+
+namespace LoopBlast.Simulation
+{
+    /// <summary>
+    /// Everything about a level in progress. The single mutable object of the
+    /// simulation: public members only read, and only <see cref="Sim"/> changes
+    /// it, one tick at a time. The view should animate from events, not by
+    /// diffing this state; it is exposed for policies, tests and HUD counters.
+    /// </summary>
+    public sealed class SimState
+    {
+        private readonly List<ShooterInstance> shooters = new List<ShooterInstance>();
+        private readonly List<ShooterGroup> groups = new List<ShooterGroup>();
+        private readonly int[] slots;
+
+        /// <summary>The tick the next <see cref="Sim.Step"/> will process.</summary>
+        public int Tick { get; internal set; }
+
+        /// <summary>Current phase.</summary>
+        public SimPhase Phase { get; internal set; } = SimPhase.Normal;
+
+        /// <summary>Why the level was lost, or null when it was not.</summary>
+        public LossReason? LossReason { get; internal set; }
+
+        /// <summary>Position units per tick: <see cref="LapGeometry.UnitsPerTick"/> in Normal, more in Finale.</summary>
+        public int Speed { get; internal set; }
+
+        /// <summary>Tray total from the level.</summary>
+        public int TrayCount { get; }
+
+        /// <summary>Trays not held by a Pending or OnConveyor Shooter.</summary>
+        public int FreeTrays => TrayCount - TraysInUse;
+
+        /// <summary>Slot count from the level.</summary>
+        public int SlotCount => slots.Length;
+
+        /// <summary>Slots not holding a Shooter.</summary>
+        public int FreeSlots => slots.Length - ParkedCount;
+
+        /// <summary>True while the Slots-full warning is showing.</summary>
+        public bool SlotsFullWarningActive { get; internal set; }
+
+        /// <summary>Ticks from parking until a Shooter can be relaunched.</summary>
+        public int ParkDelayTicks { get; }
+
+        /// <summary>Ticks since the last Cube was destroyed, reset when the stall check runs.</summary>
+        public int TicksSinceLastHit { get; internal set; }
+
+        /// <summary>Every Shooter launched so far, indexed by Id.</summary>
+        public IReadOnlyList<ShooterInstance> Shooters { get; }
+
+        /// <summary>Every group launched so far, indexed by GroupId.</summary>
+        public IReadOnlyList<ShooterGroup> Groups { get; }
+
+        /// <summary>The Board with destroyed Cubes removed.</summary>
+        public BoardView BoardView { get; }
+
+        /// <summary>The Queue with its per-column cursors.</summary>
+        public QueueState Queue { get; }
+
+        /// <summary>The lap segments of this level.</summary>
+        public LapGeometry Lap { get; }
+
+        /// <summary>The configuration this level runs with.</summary>
+        public SimConfigData Config { get; }
+
+        internal int TraysInUse { get; set; }
+
+        internal int ParkedCount { get; set; }
+
+        // Shooters that are not Gone; used by the Finale trigger.
+        internal int AliveCount { get; set; }
+
+        internal SimState(BoardView board, QueueState queue, LapGeometry lap, SimConfigData config, int trayCount, int slotCount, int parkDelayTicks)
+        {
+            BoardView = board;
+            Queue = queue;
+            Lap = lap;
+            Config = config;
+            TrayCount = trayCount;
+            slots = new int[slotCount];
+            for (var i = 0; i < slots.Length; i++)
+            {
+                slots[i] = -1;
+            }
+
+            ParkDelayTicks = parkDelayTicks;
+            Speed = LapGeometry.UnitsPerTick;
+            Shooters = shooters.AsReadOnly();
+            Groups = groups.AsReadOnly();
+        }
+
+        /// <summary>The Shooter parked in <paramref name="slot"/>, or null when empty. Throws outside 0..SlotCount-1.</summary>
+        public ShooterInstance ParkedAt(int slot)
+        {
+            if (slot < 0 || slot >= slots.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(slot), slot, $"Slots are 0..{slots.Length - 1}.");
+            }
+
+            var id = slots[slot];
+            return id < 0 ? null : shooters[id];
+        }
+
+        /// <summary>
+        /// True when tapping <paramref name="slot"/> now would relaunch: the phase
+        /// accepts input, the Slot is occupied, the park delay has passed, and the
+        /// whole group fits on the free Trays. Out-of-range slots are false.
+        /// </summary>
+        public bool CanRelaunch(int slot)
+        {
+            if (Phase == SimPhase.Won || Phase == SimPhase.Lost || slot < 0 || slot >= slots.Length || slots[slot] < 0)
+            {
+                return false;
+            }
+
+            var shooter = shooters[slots[slot]];
+            return Tick - shooter.ParkedAtTick >= ParkDelayTicks && groups[shooter.GroupId].MemberCount <= FreeTrays;
+        }
+
+        internal int SlotOccupant(int slot) => slots[slot];
+
+        internal void SetSlot(int slot, int shooterId) => slots[slot] = shooterId;
+
+        internal void AddShooter(ShooterInstance shooter) => shooters.Add(shooter);
+
+        internal void AddGroup(ShooterGroup group) => groups.Add(group);
+    }
+}
