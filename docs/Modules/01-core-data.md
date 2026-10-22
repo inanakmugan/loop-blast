@@ -31,7 +31,7 @@ Assets/Scripts/Core/
 
 Assets/Scripts/Serialization/
 - LevelDto.cs (all DTO classes in one file: LevelDto, PaletteEntryDto,
-  BoardDto, QueueCellDto)
+  BoardDto, QueueDto, QueueCellDto)
 - LevelJson.cs
 - LevelMapper.cs
 
@@ -84,10 +84,11 @@ requires Ids to be exactly 0..n-1 in order. `PaletteEntry this[ColorId]`,
 
 `public sealed class Board`: `int Width`, `int Height`, `ColorId?
 this[Coord]` and `ColorId? this[int x, int y]` (null = empty cell), `int
-CubeCount`, `int CubeCount(ColorId)`, `IEnumerable<Coord> Cells` (all
+TotalCubeCount`, `int CubeCount(ColorId)`, `IEnumerable<Coord> Cells` (all
 coords), `bool IsInside(Coord)`. Coordinates: x is the column from the
-left, y is the row from the top; (0,0) is the top-left cell. Construct
-from `ColorId?[,]` (copied, never shared) or from text rows plus a
+left, y is the row from the top; (0,0) is the top-left cell. Width and
+Height are >= 1. Construct from `ColorId?[,]` indexed `[x, y]` (copied,
+never shared) or from text rows plus a
 Palette via the static factory `Board.FromRows(IReadOnlyList<string>
 rows, Palette palette)`; rows must all have the same length, symbols
 must exist in the palette, '.' is empty. Out-of-range indexer access
@@ -118,15 +119,22 @@ is a validator concern, not a constructor concern.
 ### LevelData
 
 `public sealed class LevelData`: `string Id` (non-empty, `[a-z0-9_]+`),
-`string Name`, `Palette Palette`, `Board Board`, `QueueLayout Queue`,
-`int TrayCount` (>= 1), `int SlotCount` (>= 1). Plain data holder.
+`string Name` (non-null, may be empty), `Palette Palette`, `Board Board`,
+`QueueLayout Queue`, `int TrayCount` (>= 1), `int SlotCount` (>= 1). The
+constructor also throws ArgumentException, naming the cell or queue
+position, if any board cube or shooter uses a ColorId outside the
+Palette (structural, so not a validator code).
 
 ### ValidationError
 
 `public sealed class ValidationError`: `string Code` (stable, e.g.
 `AmmoMismatch`), `string Message` (human readable, names the element),
-`ColorId? Color`, `Coord? Cell`, `int? Column`, `int? Row` (whichever
-apply). ToString returns `Code: Message`.
+`ColorId? Color`, `Coord? Cell`, `int? Column`, `int? Row`, `int? LinkId`
+(whichever apply). Error codes are `public const string` members of
+LevelValidator; structural bounds (AmmoUnit = 10, tray and slot bounds
+1..10, queue columns 1..4) are public consts on the owning type. They
+are format limits, not tunables, so the no-magic-numbers rule is
+satisfied by naming them once. ToString returns `Code: Message`.
 
 ### LevelValidator
 
@@ -145,10 +153,8 @@ never throws for a well-formed LevelData. Rules and their codes:
   where each consecutive pair is adjacent (horizontal, vertical or
   diagonal neighbours), i.e. the members cannot be ordered so that each
   touches the next.
-- `LinkCrossesColumns`: a link member column outside 0..ColumnCount-1
-  (cannot happen after the QueueLayout constructor, keep for
-  completeness; may be omitted if provably unreachable - say so in the
-  report).
+- `LinkCrossesColumns`: unreachable after the QueueLayout constructor;
+  the constant exists, no check is implemented.
 - `TrayCountOutOfRange`: TrayCount < 1 or > 10. `SlotCountOutOfRange`:
   same bounds.
 
@@ -161,8 +167,10 @@ values documented below).
 
 ### File format
 
-One file per level, `Assets/Resources/Levels/level_NNN.json`,
-pretty-printed, this shape:
+One file per level, `Assets/Resources/Levels/level_NNN.json`, written
+in JsonUtility's own pretty-print layout (4-space indent, one field per
+line) so that the round-trip test can compare text. The shape, shown
+compactly here:
 
 ```
 {
@@ -242,16 +250,18 @@ Pink 90 cubes, cyan 90 cubes. Queue, 2 columns, front row first:
 - column 0: P40, C40, P10
 - column 1: C40, P40, C10
 
-No hidden shooters, no links. trayCount 5, slotCount 5. Write the JSON
-by hand to match the format above exactly; the round-trip test then
-guards it.
+No hidden shooters, no links. trayCount 5, slotCount 5. Cells are
+listed column 0 rows 0..2 then column 1 rows 0..2. Write the JSON in
+JsonUtility's layout; the round-trip test guards it.
 
 ## Tests
 
 Edit Mode, NUnit, one class per production type, names
 `Method_Condition_Expected`, Arrange-Act-Assert. `LevelBuilder` is a
-fluent test helper that builds a valid small level (e.g. 4x4, two
-colors, matching queue) and lets a test break one thing
+fluent test helper that builds a valid small level (default: 6x10
+board, color A in the left three columns and B in the right three, 30
+cubes each; queue 3 columns x 2 rows of ammo-10 shooters, A B A over
+B A B; 5 trays, 5 slots) and lets a test break one thing
 (`.WithAmmo(column,row,ammo)`, `.WithCell(x,y,color)`, `.WithLink(...)`,
 `.WithTrayCount(n)`) so validator tests read as one line of setup.
 
@@ -268,9 +278,10 @@ Required coverage:
   column in column order; Links groups members.
 - LevelValidator: one test per error code, each proving the code is
   reported with the right element, plus `Validate_ValidLevel_NoErrors`.
-  LinkNotChain: a horizontal pair passes, a diagonal pair passes, two
-  cells with a gap fail, an L-shaped triple passes (chain), a triple
-  where the middle cell is missing fails.
+  LinkNotChain, cells as (column,row): horizontal pair (0,0)-(1,0)
+  passes; diagonal pair (0,0)-(1,1) passes; gap pair (0,0)-(2,0) fails;
+  L-shaped triple (0,0),(1,0),(1,1) passes; triple (0,0),(2,0),(2,1)
+  fails.
 - LevelJson: Read of wrong formatVersion throws FormatException; Write
   then Read yields an equal DTO (field-by-field).
 - LevelMapper: ToDto(ToModel(dto)) equals dto; sentinel -1 maps to null
@@ -281,7 +292,8 @@ Required coverage:
   validate it: zero errors; assert 16x15, pink 90, cyan 90, queue totals
   90/90, 2 columns, front row P40 and C40; and assert that
   `LevelJson.Write(LevelMapper.ToDto(model))` equals the file text
-  modulo line endings (normalise CRLF to LF before comparing).
+  after normalising CRLF to LF and trimming trailing whitespace on both
+  sides.
 
 ## Exit check (owner runs in the Editor)
 

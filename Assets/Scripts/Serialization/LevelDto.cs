@@ -1,0 +1,101 @@
+using System;
+
+namespace LoopBlast.Serialization
+{
+    /// <summary>
+    /// JSON shape of one level file. Field order is the file's key order.
+    /// No logic; LevelMapper converts to and from the Core model.
+    /// </summary>
+    [Serializable]
+    public sealed class LevelDto
+    {
+        /// <summary>Must equal LevelJson.FormatVersion.</summary>
+        public int formatVersion;
+
+        /// <summary>Level id, a-z, 0-9 and '_' only (e.g. "level_001").</summary>
+        public string id;
+
+        /// <summary>Display name; may be empty.</summary>
+        public string name;
+
+        /// <summary>Palette entries in id order.</summary>
+        public PaletteEntryDto[] palette;
+
+        /// <summary>The board picture.</summary>
+        public BoardDto board;
+
+        /// <summary>The starting Queue.</summary>
+        public QueueDto queue;
+
+        /// <summary>Tray total at the Gate.</summary>
+        public int trayCount;
+
+        /// <summary>Number of Slots.</summary>
+        public int slotCount;
+    }
+
+    /// <summary>JSON shape of one palette entry.</summary>
+    [Serializable]
+    public sealed class PaletteEntryDto
+    {
+        /// <summary>Palette index, 0..n-1 in order.</summary>
+        public int id;
+
+        /// <summary>Designer-facing color name, unique in the palette.</summary>
+        public string name;
+
+        /// <summary>Exactly one character; JsonUtility has no reliable char support.</summary>
+        public string symbol;
+
+        /// <summary>Display color as "#RRGGBB".</summary>
+        public string hex;
+    }
+
+    /// <summary>JSON shape of the board: rows top to bottom, one symbol per cell, '.' for empty.</summary>
+    [Serializable]
+    public sealed class BoardDto
+    {
+        /// <summary>Number of columns; must equal the length of every row.</summary>
+        public int width;
+
+        /// <summary>Number of rows; must equal rows.Length.</summary>
+        public int height;
+
+        /// <summary>Board text rows, top to bottom, characters left to right.</summary>
+        public string[] rows;
+    }
+
+    /// <summary>JSON shape of the queue.</summary>
+    [Serializable]
+    public sealed class QueueDto
+    {
+        /// <summary>Number of Queue columns, 1..4.</summary>
+        public int columnCount;
+
+        /// <summary>Queue cells, sorted by column, then row.</summary>
+        public QueueCellDto[] cells;
+    }
+
+    /// <summary>JSON shape of one queue cell.</summary>
+    [Serializable]
+    public sealed class QueueCellDto
+    {
+        /// <summary>Queue column, 0 is leftmost.</summary>
+        public int column;
+
+        /// <summary>Row within the column, 0 is the front row.</summary>
+        public int row;
+
+        /// <summary>Palette index of the Shooter's Color.</summary>
+        public int color;
+
+        /// <summary>Starting Ammo of the Shooter.</summary>
+        public int ammo;
+
+        /// <summary>True for a Surprise Shooter.</summary>
+        public bool hidden;
+
+        /// <summary>Link group id, or LevelMapper.NoLinkId (-1) when unlinked.</summary>
+        public int linkId;
+    }
+}
