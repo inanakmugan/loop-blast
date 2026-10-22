@@ -90,9 +90,9 @@ the existing fields:
   `round(UnitsPerTick * FinaleSpeedMultiplier)` in Finale. No floats
   anywhere in the loop; the multiplier is converted once at
   construction.
-- Clockwise from the gate at the bottom-left: bottom edge left to right,
-  right edge bottom to top, top edge right to left, left edge top to
-  bottom, then the gate stretch back to the start.
+- From the gate at the bottom-left, counter-clockwise on screen: bottom
+  edge left to right, right edge bottom to top, top edge right to left,
+  left edge top to bottom, then the gate stretch back to the start.
 
 ### LapGeometry
 
