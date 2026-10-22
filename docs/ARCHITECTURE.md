@@ -65,9 +65,10 @@ Pure data, no behaviour beyond validation and simple queries.
   color is a multiple of 10), link geometry sanity, palette use, board
   bounds. Returns a list of errors, never throws.
 
-Serialization: JSON via a Core-owned DTO, one file per level under
-`Assets/Levels/`. Board stored as rows of palette indices with `.` for
-empty. The format is human-diffable so level changes show in PRs.
+Serialization: JSON via a Serialization-owned DTO, one file per level
+under `Assets/Resources/Levels/`. Board stored as rows of palette symbol
+characters with `.` for empty. The format is human-diffable so level
+changes show in PRs.
 
 ## 3. Simulation
 
