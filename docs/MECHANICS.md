@@ -75,13 +75,14 @@ These hold for every valid level and the whole engine is built on them.
   edge it is on, into the Board: bottom edge fires up, right edge fires
   left, top edge fires down, left edge fires right. VERIFIED.
 - The ray stops at the first Cube it meets in that column/row.
-  - If that Cube has the Shooter's Color: the Cube is destroyed, Ammo -1,
-    and the ray immediately continues to the next Cube behind it (so a
-    Shooter can eat a whole line of its own Color while passing).
+  - If that Cube has the Shooter's Color: the Cube is destroyed, Ammo -1.
   - Otherwise: nothing happens, no Ammo is spent. VERIFIED.
-- Fire rate is tied to movement: at most one shot per grid column (on
-  horizontal edges) or per grid row (on vertical edges) that the Shooter
-  passes. MEASURED (pink 40 -> 32 while passing 8 pink columns).
+- Exactly one shot opportunity per grid column (on horizontal edges) or
+  per grid row (on vertical edges) that the Shooter passes; the ray does
+  not continue to the next Cube in the same crossing. MEASURED: pink
+  40 -> 32 while passing 8 columns whose first Cube was pink, i.e. one
+  hit per column even though each column held several pink Cubes. A
+  line of one Color is therefore peeled one Cube per lap per column.
 - The hit is decided at fire time; the projectile is visual. ASSUMED, and
   adopted as the Loop Blast rule (see I4).
 - Because rays stop at the first Cube, the Board is a layered peeling
@@ -364,8 +365,11 @@ All from the 576x1280 @ 30 fps walkthrough video unless noted.
 
 ## 13. Level Design Patterns
 
-Observed ways the reference turns the same rules into difficulty. These
-are the knobs the level editor and the Pressure metrics should expose.
+Observed ways the reference turns the same rules into difficulty. They
+are a toolbox for the level editor and the Pressure metrics to expose,
+not a recipe: no pattern is required on any level, Hard or otherwise,
+and a level that uses the same trick as the previous one is a worse
+level for it.
 
 - Remainder trap (Hard levels, VERIFIED by the owner). A Color's Cubes
   are split so that most sit on the outside and a few sit deep inside

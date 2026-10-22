@@ -25,10 +25,13 @@ when its exit check passes in the Unity Editor.
 ## Phase 2 - Simulation
 
 - SimState, SimInput, Sim.Step with the tick order from ARCHITECTURE
-  section 3: inputs, movement, firing, lap end, finale, win/lose.
+  section 3: inputs, movement, firing, lap end, finale, win/lose, stall.
 - Lap geometry precompute (cell crossing intervals per edge).
 - Trays and slots as independent resources; slots-full warning; loss.
+- Queue with hidden shooters (reveal on front row) and linked groups
+  (horizontal-front-row launch rule, consecutive trays, group parking).
 - Finale: speed x2, exit closed, parked shooters stay until tapped.
+- Exact stall detection (D15) as a loss.
 - Event stream.
 - Tests for every VERIFIED rule in MECHANICS sections 4-8, plus the
   determinism replay test.
@@ -59,14 +62,13 @@ when its exit check passes in the Unity Editor.
 - In-game editor screen sharing the same views (dev builds only).
 - Exit: a new level authored, validated and played without leaving Unity.
 
-## Phase 6 - Queue features and boosters
+## Phase 6 - Boosters
 
-- Hidden shooters (reveal on reaching the front row).
-- Linked groups: geometry rule, consecutive trays, group parking.
 - Boosters: Add Tray, Hand, Shuffle, Super Shooter (sim side first, then
-  presentation). Open questions OQ1-OQ3 must be answered before this
-  phase starts.
-- Exit: Levels 8, 14, 16 and 19 reference situations reproduced in tests.
+  presentation). Hidden and linked shooters already exist in the
+  simulation from Phase 2; this phase adds their presentation.
+- Exit: Levels 8, 14, 16 and 19 reference situations reproduced in tests
+  and playable in the Editor.
 
 ## Phase 7 - Feel and performance
 
