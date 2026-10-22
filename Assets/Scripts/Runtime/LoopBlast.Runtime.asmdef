@@ -1,0 +1,21 @@
+{
+    "name": "LoopBlast.Runtime",
+    "rootNamespace": "LoopBlast.Runtime",
+    "references": [
+        "LoopBlast.Core",
+        "LoopBlast.Simulation",
+        "LoopBlast.Meta",
+        "LoopBlast.Platform",
+        "LoopBlast.Serialization",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

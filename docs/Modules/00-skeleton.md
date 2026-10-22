@@ -23,17 +23,21 @@ Assets/Scripts/Core/
 
 Assets/Scripts/Simulation/
 - LoopBlast.Simulation.asmdef
+- FinaleTriggerRule.cs
 - SimConfigData.cs
 
 Assets/Scripts/Solver/
 - LoopBlast.Solver.asmdef
+- SolverAssemblyInfo.cs (temporary marker)
 
 Assets/Scripts/Meta/
 - LoopBlast.Meta.asmdef
+- MetaAssemblyInfo.cs (temporary marker)
 
 Assets/Scripts/Platform/
 - LoopBlast.Platform.asmdef
 - IClock.cs
+- PlatformAssemblyInfo.cs (temporary marker)
 
 Assets/Scripts/Serialization/
 - LoopBlast.Serialization.asmdef
@@ -60,7 +64,11 @@ Do not create .meta files; the open Editor generates them.
 
 ## Assembly definitions
 
-All names are exact. `rootNamespace` equals the assembly name.
+All names are exact. `rootNamespace` equals the assembly name, except
+LoopBlast.Editor whose rootNamespace is `LoopBlast.EditorTools` so that
+`Editor` never shadows `UnityEditor.Editor` in custom inspectors.
+Serialization and Editor contain no scripts in this module; an empty
+asmdef compiles without warnings.
 
 LoopBlast.Core
 - references: none
@@ -103,9 +111,11 @@ LoopBlast.Runtime
 - autoReferenced: true
 
 LoopBlast.Editor
-- references: all of the above
+- references: every LoopBlast.* assembly (Core, Simulation, Solver,
+  Meta, Platform, Serialization, Runtime); no Unity.InputSystem
 - includePlatforms: Editor
 - noEngineReferences: false
+- autoReferenced: false
 
 LoopBlast.Tests
 - references: LoopBlast.Core, LoopBlast.Simulation, LoopBlast.Solver,
@@ -115,6 +125,7 @@ LoopBlast.Tests
 - defineConstraints: UNITY_INCLUDE_TESTS
 - precompiledReferences: nunit.framework.dll
 - overrideReferences: true
+- autoReferenced: false
 
 Use `"references"` by name (not GUID) so the files are readable in
 diffs. Unity resolves names.
@@ -123,8 +134,8 @@ diffs. Unity resolves names.
 
 ### Coord (Core)
 
-`public readonly struct Coord : IEquatable<Coord>` with `int X`, `int Y`,
-constructor, `Equals`, `GetHashCode`, `==`, `!=`, `ToString()` as
+`public readonly struct Coord : IEquatable<Coord>` with get-only
+properties `int X`, `int Y`, constructor, `Equals`, `GetHashCode`, `==`, `!=`, `ToString()` as
 `(x, y)`, static `Zero`, and `Offset(int dx, int dy)`. No operators
 beyond equality; no Unity types. XML docs on the type and public
 members per docs/CONVENTIONS.md.
@@ -132,9 +143,16 @@ members per docs/CONVENTIONS.md.
 ### SimConfigData (Simulation)
 
 `public sealed class SimConfigData` - plain C# with public readonly
-fields and a constructor that validates (all durations > 0, multipliers
->= 1, counts >= 1) and throws `ArgumentOutOfRangeException` naming the
-field. Fields and defaults (from docs/MECHANICS.md section 11):
+fields and a constructor taking all seven values as required parameters.
+It validates: counts >= 1 (TicksPerSecond, DefaultTrayCount,
+DefaultSlotCount), durations satisfy `value > 0` written so that NaN
+fails, FinaleSpeedMultiplier >= 1, FinaleTrigger is a defined enum
+value. Violations throw `ArgumentOutOfRangeException` with the
+constructor parameter as paramName and the field name in the message.
+Durations and multipliers are `double`. The default values are `public
+const` members on SimConfigData (`DefaultTicksPerSecond` etc.) so they
+exist in exactly one place; `Default` and the SimConfig asset both read
+them. Fields and defaults (from docs/MECHANICS.md section 11):
 
 - `TicksPerSecond` = 60
 - `LapDurationSeconds` = 5.5
@@ -143,7 +161,8 @@ field. Fields and defaults (from docs/MECHANICS.md section 11):
 - `DefaultTrayCount` = 5
 - `DefaultSlotCount` = 5
 - `FinaleTrigger` = `FinaleTriggerRule.RemainingAtMostTrays`
-  (enum in Simulation: `RemainingAtMostTrays`, `QueueEmpty`)
+  (enum in its own file FinaleTriggerRule.cs: `RemainingAtMostTrays`,
+  `QueueEmpty`)
 
 A static `SimConfigData.Default` property returns an instance with
 these values. Time stays in seconds here; conversion to ticks is the
@@ -152,10 +171,10 @@ simulation's job in Phase 2, not this module's.
 ### SimConfig (Runtime)
 
 `[CreateAssetMenu(menuName = "Loop Blast/Sim Config")]` ScriptableObject
-with `[SerializeField] private` fields mirroring SimConfigData and a
-`ToData()` method that builds a `SimConfigData` (so validation runs when
-the asset is used). Defaults in the serialized fields equal the
-SimConfigData defaults. Create one asset at
+with `[SerializeField] private` fields mirroring SimConfigData (same
+types: int, double, enum; Unity serializes double) and a `ToData()`
+method that builds a `SimConfigData` (so validation runs when the asset
+is used). Field initializers read the `SimConfigData.Default*` consts. Create one asset at
 `Assets/Resources/SimConfig.asset` from the menu, in the Editor, not by
 writing YAML.
 
@@ -170,13 +189,13 @@ One Edit Mode test class per engine-free assembly, NUnit, under
 `LoopBlast.Tests` namespace, named `<Assembly>SmokeTests`:
 
 - CoreSmokeTests: `Coord_Equality_ComparesByValue`,
-  `Coord_Offset_AddsDeltas`.
+  `Coord_Offset_AddsDeltas`, `Coord_ToString_FormatsAsTuple`.
 - SimulationSmokeTests: `SimConfigData_Default_HasMeasuredValues`,
   `SimConfigData_Constructor_RejectsNonPositiveLap`.
 - SolverSmokeTests: `SolverAssembly_IsReachableFromTests` (a trivial
   test that references a public static marker in Solver, e.g.
-  `SolverAssemblyInfo.Name == "LoopBlast.Solver"`; add that one-line
-  static class to Solver).
+  `SolverAssemblyInfo.Name == "LoopBlast.Solver"`; the marker is its
+  own file, listed above).
 - MetaSmokeTests and PlatformSmokeTests: same marker pattern
   (`MetaAssemblyInfo`, `PlatformAssemblyInfo`).
 

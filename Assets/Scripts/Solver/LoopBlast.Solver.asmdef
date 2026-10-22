@@ -1,0 +1,19 @@
+{
+    "name": "LoopBlast.Solver",
+    "rootNamespace": "LoopBlast.Solver",
+    "references": [
+        "LoopBlast.Core",
+        "LoopBlast.Simulation"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
