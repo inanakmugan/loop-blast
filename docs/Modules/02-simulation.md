@@ -27,7 +27,11 @@ Assets/Scripts/Simulation/
 - Edge.cs (enum: Bottom, Right, Top, Left)
 - LapSegment.cs
 - LapGeometry.cs
+- BoardView.cs (the sim's mutable board copy with a read-only public
+  surface and FirstCube(edge, index) ray casts)
 - ExposureMap.cs
+- IsExternalInit.cs (internal shim so C# 9 positional records compile;
+  events are records with compiler-generated value equality)
 - SimPhase.cs (enum: Normal, Finale, Won, Lost)
 - LossReason.cs (enum: SlotOverflow, Stall)
 - InputRejectReason.cs (enum, see Inputs)
@@ -48,8 +52,8 @@ Assets/Tests/
 - SimTestHelpers.cs (level fixtures, a scripted policy, a runner)
 - LapGeometryTests.cs
 - ExposureMapTests.cs
-- SimConfigDataTests.cs (extend SimulationSmokeTests or replace it;
-  keep the two smoke tests passing)
+- SimConfigDataTests.cs (new fields); SimulationSmokeTests.cs keeps its
+  two tests, only the constructor call is updated
 - LaunchTests.cs
 - FiringTests.cs
 - ParkAndLossTests.cs
@@ -79,9 +83,13 @@ the existing fields:
 - The conveyor is screen-fixed in the reference; the board scales to fit
   inside it. So the lap takes the same time on every board: `LapTicks =
   round(LapDurationSeconds * TicksPerSecond)` = 330 at defaults.
-- A shooter's position on the lap is an `int` in `[0, LapTicks)`,
-  advancing by `Speed` units per tick: 1 in Normal, `FinaleSpeedMultiplier`
-  (2) in Finale. No floats anywhere in the loop.
+- Positions use sub-units so that non-integer multipliers work:
+  `UnitsPerTick = 10` (const), `LapUnits = LapTicks * UnitsPerTick`. A
+  shooter's position is an `int` in `[0, LapUnits)`, advancing by
+  `Speed` units per tick: `UnitsPerTick` in Normal,
+  `round(UnitsPerTick * FinaleSpeedMultiplier)` in Finale. No floats
+  anywhere in the loop; the multiplier is converted once at
+  construction.
 - Clockwise from the gate at the bottom-left: bottom edge left to right,
   right edge bottom to top, top edge right to left, left edge top to
   bottom, then the gate stretch back to the start.
@@ -92,7 +100,7 @@ Built once per level from Board.Width, Board.Height and the config.
 Weights, in cell units: W cells on the bottom, corner, H cells on the
 right, corner, W cells on the top, corner, H cells on the left, corner,
 gate. Total weight `Wt = 2W + 2H + 4*CornerWeightCells + GateWeightCells`.
-Segment i covers `[floor(LapTicks * cum_i / Wt), floor(LapTicks *
+Segment i covers `[floor(LapUnits * cum_i / Wt), floor(LapUnits *
 cum_(i+1) / Wt))` where `cum_i` is the cumulative weight before segment
 i; computed in integer arithmetic (multiply then divide, no doubles at
 the boundary). Segments are `LapSegment { Edge? Edge, int Index, int
@@ -105,9 +113,11 @@ is the column (Bottom, Top) or row (Right, Left) the ray enters:
 - Left: rows 0..H-1, ray goes right from column 0 to W-1.
 
 `LapGeometry.SegmentAt(int position)` returns the segment index (binary
-search or a precomputed lookup array of length LapTicks; either is
+search or a precomputed lookup array of length LapUnits; either is
 fine, must be O(1) or O(log n)). Every position belongs to exactly one
-segment; the last segment ends at LapTicks.
+segment; the last segment ends at LapUnits. The weights are converted
+once to integer thousandths of a cell so the boundary arithmetic is
+pure integer (long).
 
 ## Firing
 
@@ -135,7 +145,8 @@ LevelData.Board at construction; LevelData itself is never mutated.
 - Hidden: a cell with `Hidden == true` is "revealed" the moment it becomes
   the front of its column (at construction for row 0, otherwise when the
   cell before it is launched). Emit ShooterRevealed(column, row, color,
-  ammo) at that moment. Revealed state is tracked in QueueState; the
+  ammo) at that moment; reveals that happen at construction are exposed
+  as `Sim.InitialEvents` (tick 0), not inside a Step. Revealed state is tracked in QueueState; the
   shooter is otherwise normal.
 - Links: a group is launchable only when every member is the front of
   its column (which implies they are all in the same row and the link is
@@ -187,21 +198,29 @@ tick put two shooters at position 0 in the same tick (MECHANICS 6).
 2. Promote Pending shooters whose entry tick has come to OnConveyor at
    position 0 (they take their segment-0 shot in step 3).
 3. For each OnConveyor shooter in Id order: advance position by Speed;
-   for each segment entered, fire (see Firing). If position reaches or
-   passes LapTicks: lap end (step 4) for that shooter.
-4. Lap end, per group: a group's lap ends when its LAST member reaches
-   lap end (earlier members wait at LapTicks-1, still OnConveyor, not
-   firing). Then:
-   - every member with Ammo == 0 and no member with Ammo > 0 in the
-     group: all vanish (Gone), trays returned, ShooterVanished per member.
-   - otherwise, in Finale: all members wrap to position - LapTicks and
-     keep going (exit closed); members at 0 ammo keep riding with their
-     group.
-   - otherwise (Normal): need `MemberCount` free slots. If available:
-     park all members (Parked, SlotIndex, ParkedAtTick), trays returned,
+   for each segment entered, fire (see Firing). A shooter promoted this
+   tick enters at 0, fires segment 0 and ends the tick at position
+   Speed, so a lap is exactly LapTicks ticks at normal speed. If position
+   reaches or passes LapUnits: lap end (step 4) for that shooter.
+4. Lap end. In Normal phase a group's lap ends when its LAST member
+   reaches lap end (earlier members wait at LapUnits-1, still
+   OnConveyor, not firing). Then:
+   - every member at Ammo == 0: all vanish (Gone), trays returned,
+     ShooterVanished per member.
+   - otherwise: need `MemberCount` free slots. If available: park all
+     members (Parked, SlotIndex, ParkedAtTick), trays returned,
      ShooterParked per member. If not: phase = Lost, LossReason =
      SlotOverflow, emit Lost; stop processing further shooters.
-   A single-shooter group with Ammo == 0 vanishes; with Ammo > 0 parks.
+   In Finale there is no waiting: each member that reaches lap end
+   wraps on its own to `position - LapUnits` (keeping the group's
+   spacing) and immediately fires the segments its overflow covers; a
+   member at Ammo 0 keeps riding with its group. Whenever any member
+   passes the gate in Finale, check the group: if every member is at
+   Ammo 0, the whole group vanishes at that moment (members anywhere
+   on the lap included). Members that were waiting at lap end when
+   Finale is entered wrap to position 0 on the next tick.
+   A single-shooter group with Ammo == 0 vanishes; with Ammo > 0 parks
+   (Normal) or wraps (Finale).
 5. Slots-full warning: if FreeSlots == 0 and the warning is not active,
    emit SlotsFullWarning(true); when FreeSlots > 0 again and it was
    active, emit SlotsFullWarning(false).
@@ -222,7 +241,10 @@ tick put two shooters at position 0 in the same tick (MECHANICS 6).
 
 Events are appended to a per-step list returned by Step; the list is
 cleared at the start of each Step. Event order is the order things
-happened.
+happened. SimState may expose small extras the view and policies need
+(Groups, ParkDelayTicks, TicksSinceLastHit, CanRelaunch(slot)) and
+QueueState may expose FrontGroup(column) and
+IsFrontGroupLaunchable(column).
 
 ## ExposureMap
 
@@ -246,15 +268,23 @@ Moves:
 - Relaunch a parked group (needs free trays >= its size).
 - Launch the front group of a column (link rule, needs free trays >=
   size); advances the member columns.
+- Vanish: a conveyor group whose members are all at Ammo 0 is removed,
+  freeing its trays (it will vanish on its own at the gate). Applying
+  this once before the search is equivalent to a move.
 Progress found (return false, not stalled) if at any reached state a
-group OnConveyor contains a member whose color is in ExposedColors,
-including the initial state. Return true if the search exhausts.
+group OnConveyor contains a member whose color is in ExposedColors and
+whose Ammo > 0, including the initial state. Return true if the search
+exhausts.
 
 Bounds: groups off-queue <= TrayCount + SlotCount (<= 20), columns <= 4,
 so the state space is small. Use a HashSet of encoded states and a
 queue; no recursion needed. Shortcut allowed: if no shooter anywhere
-(queue included) has a color in ExposedColors, return true at once.
-ExposedColors is computed once per call.
+(queue included) has Ammo > 0 and a color in ExposedColors, return true
+at once (unreachable from a valid level because of I1, kept as a guard).
+ExposedColors is computed once per call. The detector works on an
+internal snapshot type; expose an `internal` overload taking the
+snapshot and add `[assembly: InternalsVisibleTo("LoopBlast.Tests")]` so
+synthetic detector tests do not need a full Sim.
 
 A level that is Won or already Lost is never checked.
 
@@ -272,6 +302,13 @@ x, int y]`, `TotalCubeCount`, `CubeCount(ColorId)`), `QueueState Queue`,
 `Sim` is constructed with `(LevelData level, SimConfigData config)`;
 the constructor throws if `LevelValidator.Validate(level)` returns
 errors (the sim refuses invalid levels; message lists the codes).
+`Sim.InitialEvents` holds the events produced at construction (row-0
+reveals). After Won or Lost, Step rejects every input with
+PhaseNotAccepting, moves nothing and still increments Tick; it never
+throws. Trays and slots come from LevelData; the config's TrayCount and
+SlotCount are editor defaults for new levels and are not read by Sim.
+Relaunching from a slot keeps the shooter Ids and the GroupId; link
+members are ordered left to right by column for MemberIds and entry.
 
 ## Events
 
@@ -294,14 +331,18 @@ value equality for tests) in SimEvent.cs, all carrying `Tick`:
 
 ## Tests
 
-Fixtures in SimTestHelpers: `TinyLevel()` (3x2 board, one color A with
-6 cubes... must be multiples of 10: use a 5x2 board, one color A, 10
-cubes, queue A10 in one column) and `TwoColorLevel()` (two colors
-layered so one is hidden behind the other from every edge, e.g. a 10x4
-board: outer ring of A, inner 8x2 of B = A 24 ... adjust so counts are
-multiples of 10: A 20 and B 20 is a 10x4 board with the top two rows A
-and bottom two rows B, where B is exposed only from the bottom; good
-enough). The helper also has `Run(sim, policy, maxTicks)` with a
+Fixtures in SimTestHelpers, built by a small text helper
+`Level(rows, queueColumns, trays, slots, links)` whose palette is made
+from the symbols used:
+- `TinyLevel()`: 5x2 board of A (10 cubes), queue column 0: A10.
+- `TwoColorLevel()`: 10x4 board, top two rows A, bottom two rows B (20
+  each), queue column 0: A10 B10, column 1: B10 A10. Neither color is
+  hidden; a plain two-color fixture.
+- `RingLevel()`: 12x5 board, a ring of A (30) around an inner 10x3 of B
+  (30); B is hidden from every edge until A is cleared. Queue column 0:
+  B10 B20 A10 A10 A10, trays 1, slots 1 by default (overridable). The
+  stall scenario: launch B10 (parks in the only slot), launch B20
+  (tray gone, slot full) -> IsStalled true; with slots 2 -> false. The helper also has `Run(sim, policy, maxTicks)` with a
 `Policy` delegate `(SimState) -> IReadOnlyList<SimInput>` and two ready
 policies: `Idle` and `GreedyFront` (launch any relaunchable parked
 shooter first, then the leftmost launchable front group, whenever a
@@ -329,22 +370,27 @@ Required cases (names indicative):
   no free slot -> Lost(SlotOverflow); shifting after a relaunch emits
   SlotsShifted; SlotNotReady before ParkDelay, accepted after.
 - Finale: RemainingAtMostTrays fires when remaining <= trays and not
-  before; QueueEmpty rule fires on empty queue; speed doubles; a parked
-  shooter does not auto-launch; a shooter at lap end wraps instead of
-  parking; ammo-0 shooter still vanishes in finale.
+  before; QueueEmpty rule fires on empty queue; speed doubles; a
+  multiplier of 1.5 gives 15 units per tick; a parked shooter does not
+  auto-launch; a shooter at lap end wraps instead of parking and fires
+  its overflow segments on the wrap tick; a linked pair keeps its
+  spacing across the wrap; an all-zero group vanishes when a member
+  passes the gate.
 - Win: the last CubeDestroyed and Won are in the same tick.
-- StallDetector: the owner's scenario (all trays on the conveyor with
-  unexposed colors, slots nearly full, queue holding the needed color)
-  returns true; same with one free slot returns false (park, relaunch
-  the needed one); a level with an exposed color on the conveyor returns
-  false; the shortcut case returns true; the detector is pure (state
-  unchanged after the call).
+- StallDetector: the RingLevel scenario returns true; same with slots 2
+  returns false; a level with an exposed color (Ammo > 0) on the
+  conveyor returns false; an all-zero group on the conveyor does not
+  cause a false stall (Vanish move); the shortcut case returns true via
+  the internal snapshot overload; the detector is pure (state unchanged
+  after the call).
 - Determinism: run GreedyFront on TwoColorLevel twice from fresh sims,
   assert the full event lists are equal; run with inputs recorded to a
   list then replayed through Idle + injected inputs, assert equality.
 - Level001Playthrough: load level_001.json (Resources), run GreedyFront
   with maxTicks = 60 * 600; assert phase Won, board empty, every
-  shooter Gone, and that FinaleEntered occurred before Won. Also assert
+  shooter at Ammo 0 and none Parked (Won lands in the same tick as the
+  last hit, so spent shooters may still be on the conveyor; removing
+  them is the view's job), and that FinaleEntered occurred before Won. Also assert
   no InputRejected other than NotEnoughTrays / SlotNotReady (the policy
   may poll).
 

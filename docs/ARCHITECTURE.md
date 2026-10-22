@@ -103,9 +103,9 @@ both the game and the solver run.
      moves park / relaunch / launch-from-front-row (link rule applied),
      looking for any reachable launch of a Shooter whose Color is in the
      exposed set E (first visible Color along each ray from all four
-     edges). Shortcut: if N = conveyor + slots >= trays + slots, no Tray
-     can ever free and only E-colored Shooters already on the Conveyor
-     count. If stalled -> phase = Lost with LossReason.Stall.
+     edges), with a Vanish move for all-zero groups; the shortcut and the
+     exact move set are in docs/Modules/02-simulation.md. If stalled ->
+     phase = Lost with LossReason.Stall.
 - Events: the sim emits a compact event list per tick (CubeDestroyed,
   ShooterLaunched, ShooterParked, ShooterVanished, SlotsFullWarning,
   FinaleEntered, Won, Lost). Runtime consumes events; it never
