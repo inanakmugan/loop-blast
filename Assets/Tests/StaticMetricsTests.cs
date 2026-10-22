@@ -1,0 +1,158 @@
+using LoopBlast.Solver;
+using NUnit.Framework;
+using static LoopBlast.Tests.SimTestHelpers;
+
+namespace LoopBlast.Tests
+{
+    public sealed class StaticMetricsTests
+    {
+        // MECHANICS 4: rays stop at the first Cube, so B inside the A ring is
+        // one layer deep from every side.
+        [Test]
+        public void Compute_RingLevel_InnerColorOneLayerDeep()
+        {
+            var metrics = StaticMetrics.Compute(RingLevel());
+            var a = metrics.Colors[0];
+            var b = metrics.Colors[1];
+
+            Assert.AreEqual(0, a.LayerDepth);
+            Assert.AreEqual(30, a.ExposedAtStart);
+            Assert.AreEqual(30, a.FreeCubes);
+            Assert.AreEqual(1, b.LayerDepth);
+            Assert.AreEqual(0, b.ExposedAtStart);
+            Assert.AreEqual(0, b.FreeCubes);
+            Assert.AreEqual(1, b.MaxLayerDepth);
+            Assert.AreEqual(10, b.FrontAmmo);
+            Assert.AreEqual(10, b.TrappedRemainder);
+            Assert.AreEqual(1, b.TrappedDepth);
+        }
+
+        [Test]
+        public void Compute_Level001_BothColorsFreeFromTheirOwnSide()
+        {
+            var metrics = StaticMetrics.Compute(Level001());
+
+            Assert.AreEqual(2, metrics.Colors.Count);
+            foreach (var color in metrics.Colors)
+            {
+                // 8 from the top, 8 from the bottom, 13 more from the near side.
+                Assert.AreEqual(29, color.ExposedAtStart, color.Name);
+                Assert.AreEqual(90, color.FreeCubes, color.Name);
+                Assert.AreEqual(0, color.LayerDepth, color.Name);
+                Assert.AreEqual(0, color.MaxLayerDepth, color.Name);
+                Assert.AreEqual(40, color.FrontAmmo, color.Name);
+                Assert.AreEqual(0, color.TrappedRemainder, color.Name);
+                Assert.AreEqual(0, color.TrappedDepth, color.Name);
+                Assert.AreEqual(90, color.CubeCount, color.Name);
+                Assert.AreEqual(90, color.AmmoTotal, color.Name);
+                Assert.AreEqual(3, color.ShooterCount, color.Name);
+            }
+
+            Assert.AreEqual("pink", metrics.Colors[0].Name);
+            Assert.AreEqual("cyan", metrics.Colors[1].Name);
+        }
+
+        [Test]
+        public void Compute_Level001_BoardLevelNumbers()
+        {
+            var metrics = StaticMetrics.Compute(Level001());
+
+            Assert.AreEqual(16, metrics.Width);
+            Assert.AreEqual(15, metrics.Height);
+            Assert.AreEqual(180, metrics.TotalCubes);
+            Assert.AreEqual(2, metrics.ColorCount);
+            Assert.AreEqual(2, metrics.QueueColumns);
+            Assert.AreEqual(0, metrics.HiddenCount);
+            Assert.AreEqual(0, metrics.LinkCount);
+            Assert.AreEqual(5, metrics.TrayCount);
+            Assert.AreEqual(5, metrics.SlotCount);
+        }
+
+        [Test]
+        public void Compute_SingleDeepCube_MaxLayerDepthIsNearestSideDistance()
+        {
+            // One B at (2, 3) of a 9x7 A field: 2 A Cubes to its left, 6 to its
+            // right, 3 above and 3 below. Metrics do not need a valid level.
+            var level = Level(
+                new[]
+                {
+                    "AAAAAAAAA",
+                    "AAAAAAAAA",
+                    "AAAAAAAAA",
+                    "AABAAAAAA",
+                    "AAAAAAAAA",
+                    "AAAAAAAAA",
+                    "AAAAAAAAA"
+                },
+                new[] { "A10", "B10" });
+
+            var b = StaticMetrics.Compute(level).Colors[1];
+
+            Assert.AreEqual(2, b.MaxLayerDepth);
+            Assert.AreEqual(2, b.LayerDepth);
+            Assert.AreEqual(2, b.TrappedDepth);
+            Assert.AreEqual(0, b.ExposedAtStart);
+        }
+
+        [Test]
+        public void Compute_SameColorInFront_DoesNotCountTowardDepth()
+        {
+            // B behind a B and an A from the left, but behind only B Cubes from
+            // the top: depth 0 by its easiest side.
+            var level = Level(
+                new[]
+                {
+                    "AB.",
+                    "ABB",
+                    "AAA"
+                },
+                new[] { "A10" });
+
+            var b = StaticMetrics.Compute(level).Colors[1];
+
+            Assert.AreEqual(0, b.MaxLayerDepth);
+            Assert.AreEqual(3, b.FreeCubes);
+        }
+
+        [Test]
+        public void Compute_FrontAmmo_LowestRowThenLowestColumn()
+        {
+            var level = Level(
+                new[] { "AAAAAAAAAA", "BBBBBBBBBB" },
+                new[] { "A10 B20", "B30 A20" });
+
+            var metrics = StaticMetrics.Compute(level);
+
+            Assert.AreEqual(10, metrics.Colors[0].FrontAmmo);
+            Assert.AreEqual(30, metrics.Colors[1].FrontAmmo);
+            Assert.AreEqual(2, metrics.Colors[1].ShooterCount);
+            Assert.AreEqual(50, metrics.Colors[1].AmmoTotal);
+        }
+
+        [Test]
+        public void Compute_TrappedRemainder_NeverNegative()
+        {
+            // RingLevel's A10 front Shooter faces 30 free A Cubes.
+            var a = StaticMetrics.Compute(RingLevel()).Colors[0];
+
+            Assert.AreEqual(10, a.FrontAmmo);
+            Assert.AreEqual(0, a.TrappedRemainder);
+        }
+
+        [Test]
+        public void Compute_HiddenAndLinked_Counted()
+        {
+            var level = Level(
+                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" },
+                new[] { "A10 ?B10", "A10 B10" },
+                5,
+                5,
+                new[] { (0, 0), (1, 0) });
+
+            var metrics = StaticMetrics.Compute(level);
+
+            Assert.AreEqual(1, metrics.HiddenCount);
+            Assert.AreEqual(1, metrics.LinkCount);
+        }
+    }
+}

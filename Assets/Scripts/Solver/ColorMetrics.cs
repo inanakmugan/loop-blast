@@ -1,0 +1,80 @@
+using LoopBlast.Core;
+
+namespace LoopBlast.Solver
+{
+    /// <summary>
+    /// Static difficulty numbers for one Color, from the Board and Queue alone
+    /// (ARCHITECTURE section 4, MECHANICS 13). Depths count only Cubes of other
+    /// Colors, because a Shooter peels same-Color Cubes on later laps.
+    /// </summary>
+    public sealed class ColorMetrics
+    {
+        /// <summary>The Color.</summary>
+        public ColorId Color { get; }
+
+        /// <summary>Palette name, for reports.</summary>
+        public string Name { get; }
+
+        /// <summary>Cubes of this Color on the Board.</summary>
+        public int CubeCount { get; }
+
+        /// <summary>Total Queue Ammo of this Color; equals <see cref="CubeCount"/> on a valid level (I1).</summary>
+        public int AmmoTotal { get; }
+
+        /// <summary>Queue Shooters of this Color, hidden ones included.</summary>
+        public int ShooterCount { get; }
+
+        /// <summary>Distinct Cubes of this Color that are the first Cube on at least one ray at level start.</summary>
+        public int ExposedAtStart { get; }
+
+        /// <summary>Cubes of this Color reachable through their own Color alone: per-cube depth 0.</summary>
+        public int FreeCubes { get; }
+
+        /// <summary>Fewest other-Color Cubes in front of any Cube of this Color, over every ray; 0 means exposed at start.</summary>
+        public int LayerDepth { get; }
+
+        /// <summary>The deepest Cube of this Color by its easiest side: max over Cubes of the per-cube depth.</summary>
+        public int MaxLayerDepth { get; }
+
+        /// <summary>Ammo of the first Shooter of this Color by Queue row, then column; 0 if none.</summary>
+        public int FrontAmmo { get; }
+
+        /// <summary>
+        /// Ammo the front Shooter would still hold after clearing every Cube of
+        /// its Color reachable through its own Color: max(0, FrontAmmo - FreeCubes).
+        /// The remainder trap of MECHANICS 13.
+        /// </summary>
+        public int TrappedRemainder { get; }
+
+        /// <summary>Smallest per-cube depth above 0 among Cubes of this Color; 0 when every Cube is free.</summary>
+        public int TrappedDepth { get; }
+
+        internal ColorMetrics(
+            ColorId color,
+            string name,
+            int cubeCount,
+            int ammoTotal,
+            int shooterCount,
+            int exposedAtStart,
+            int freeCubes,
+            int layerDepth,
+            int maxLayerDepth,
+            int frontAmmo,
+            int trappedRemainder,
+            int trappedDepth)
+        {
+            Color = color;
+            Name = name;
+            CubeCount = cubeCount;
+            AmmoTotal = ammoTotal;
+            ShooterCount = shooterCount;
+            ExposedAtStart = exposedAtStart;
+            FreeCubes = freeCubes;
+            LayerDepth = layerDepth;
+            MaxLayerDepth = maxLayerDepth;
+            FrontAmmo = frontAmmo;
+            TrappedRemainder = trappedRemainder;
+            TrappedDepth = trappedDepth;
+        }
+    }
+}
