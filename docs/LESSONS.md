@@ -1,0 +1,108 @@
+# Lessons carried over from Gate Rush
+
+Gate Rush (the owner's first portfolio project, Unity 6, URP 2D, WebGL)
+closed on 2026-10-25 with 30 levels, 3,385 Edit Mode tests, 82 decisions
+and 49 module specs. These are the lessons that apply here, condensed.
+Rules that follow from them live in CLAUDE.md and CONVENTIONS.md; this
+file keeps the reasons.
+
+## Working loop
+
+- One module per session: spec, plan, review, implement, report, test in
+  the Editor, `git status`, commits. The owner decides when a session
+  ends and gets a self-contained handoff prompt at that moment.
+- Specs are written when their phase arrives. A spec written three
+  phases early carries assumptions the intervening work invalidates.
+- Order phases by risk and value. The first WebGL build must come early:
+  a stripping or platform problem costs an afternoon when found early
+  and a week when found late. (Loop Blast: done in Phase 4.)
+- Every bug fix gets a regression test in the same session.
+
+## Editor work
+
+- No Inspector field hunting. Long manual Inspector sequences are
+  error-prone and tiring; every Editor change becomes a menu command
+  that compares before saving and can be re-run safely. Builders that
+  rewrite unchanged assets make every rebuild noisy in review; compare
+  first.
+- Developer commands (load level by name, jump, clear save) pay for
+  themselves immediately in testing and screenshots. Add them early and
+  note the undo path.
+- Fixed Game view resolution 1080x1920 for screenshots; Unity Recorder
+  for video (Movie, MP4, constant 30 fps); GIFs from the video with
+  ffmpeg (360x640, 12 fps, palettegen + paletteuse).
+
+## Unity traps seen
+
+- `overrideSorting` on a root canvas is not persisted when set from
+  code; write it through the serialized field and test the serialized
+  value.
+- TMP font assets rewrite their own scale ratios and show as modified;
+  `ProjectSettings.asset` changes after a build because the Input
+  System adds `InputSystem_Actions` to preloaded assets. Neither is a
+  real change: inspect, then discard or commit separately.
+
+## WebGL performance
+
+- Effects are a handful of pooled sprites moved by tweens: no particle
+  systems, no post-processing, no render textures, no new materials.
+- No GameObject creation or destruction during play; debris comes from
+  one pool per view with per-event caps.
+- Optional extras that double draw calls ship off by default.
+- UI motion re-batches only its own canvas and only for its duration.
+- A board-wide win celebration delayed the result panel and added
+  nothing; win = panel in, coins flying to the counter.
+
+## Audio on WebGL (Phase 7 here)
+
+- Unity Web builds transcode clips to AAC regardless of the import
+  setting. AAC needs at least 1024 samples and can mangle the first
+  1024; 10 ms clicks never played, a 60 ms clip whose hit was in the
+  first 23 ms played muffled.
+- Prepare short clips as uncompressed WAV: 1024 samples of silence, the
+  sound untouched, silence after, ~100 ms total; import as PCM. Padding
+  an already-compressed file leaves crackle after Unity re-encodes.
+- Normalize is not applied to PCM; re-balance by ear after switching.
+- The Inspector preview is not a valid test; listen in Play mode and in
+  the Web build. The `.data.br` of a build can be decompressed and its
+  AAC clips extracted to compare levels with the source.
+- Per-move sounds are judged over a whole level, not one move: felt,
+  not heard.
+
+## Process traps
+
+- A docs commit once landed on an already-merged branch: confirm main
+  in `git status` before any docs commit.
+- The tool that writes files to the owner's computer sometimes wrote
+  stale content. After every write, re-read and compare (size or
+  `cmp`); if it differs, write again from a fresh output folder. For
+  binaries compare decoded pixels or samples, not bytes, because the
+  transfer may add a provenance block.
+- Keep a copy of the original before overwriting a file in place.
+- Measure, do not guess: change one variable at a time when hunting a
+  cause.
+
+## Visuals (Phase 7 here)
+
+- Hand-placed highlight and shadow bands looked flat; a height field lit
+  by one light (ambient, diffuse, specular, ambient occlusion, rounded
+  edge profile) gave a soft plastic toy-brick look from a few physical
+  values. Reference-render in Python first, then port to C# and compare
+  pixel by pixel.
+- Tint one grey sprite set per shape; bake fixed-color parts.
+- UI art generated from a written style guide with AI help, then cut
+  and cleaned by hand; declare Graphics (and Code) in the itch.io AI
+  disclosure.
+
+## itch.io (Phase 9 here)
+
+- Upload the ZIP with `index.html`, `Build` and `TemplateData` at its
+  root. Brotli, decompression fallback off, viewport equal to the
+  build's default canvas, mobile friendly, portrait, fullscreen button
+  on, autostart off, SharedArrayBuffer off.
+- Every new upload is served from a new path, so browser saves reset;
+  say so in the README and on the page.
+- Page: cover 630x500, 3-5 portrait screenshots, how to play, controls,
+  what is new, credits, privacy text identical to the in-game one,
+  release status, pricing, AI disclosure, tags.
+- Public text never names the reference game or its studio.

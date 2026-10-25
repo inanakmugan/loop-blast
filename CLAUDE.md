@@ -14,8 +14,8 @@ WebGL and Android.
 @./docs/MECHANICS.md
 @./docs/CONVENTIONS.md
 
-`docs/DECISIONS.md`, `docs/ROADMAP.md` and `docs/STRINGS.md` are not
-auto-loaded. Read them on request or when a task touches a decision you want
+`docs/DECISIONS.md`, `docs/ROADMAP.md`, `docs/STRINGS.md` and
+`docs/LESSONS.md` are not auto-loaded. Read them on request or when a task touches a decision you want
 to understand. Module specifications live in `docs/Modules/` once written.
 
 ## Working agreement
@@ -33,7 +33,8 @@ to understand. Module specifications live in `docs/Modules/` once written.
 4. **Tests ship with the module.** Every `Core`, `Simulation`, `Solver`,
    `Meta`, and `Serialization` module lands with Edit Mode tests in the same
    session.
-5. **Never run git commands.** The owner commits manually through GitHub
+5. **Never run git commands, not even read-only ones** (`git status`,
+   `git diff`, `git log`). The owner commits manually through GitHub
    Desktop. Do not stage, commit, branch, or push. You may suggest a commit
    message; you may not execute one.
 6. **Never edit files in `docs/`** unless explicitly asked. Those files are the
@@ -41,6 +42,21 @@ to understand. Module specifications live in `docs/Modules/` once written.
 7. **Never launch Unity from the shell.** The editor is typically already open
    and a second instance will conflict on the project lock. Ask the owner to
    compile and run tests in the Unity Editor and report results back.
+8. **Edit files only with the file tools** (Read, Edit, Write). No shell or
+   PowerShell string replacement, nothing that expands `$`. Verifying with a
+   throwaway .NET project in your scratchpad, outside the repo, is allowed.
+9. **Verify API signatures** against the installed package sources in
+   Library/PackageCache before using them; do not rely on memory for Unity
+   6000.3 or package APIs.
+10. **No Inspector field hunting for the owner.** When an Editor-side change
+    is needed (scene objects, prefab values, asset fields), write a menu
+    command under `Loop Blast > ...` that compares before it saves and can
+    be run safely any number of times, instead of listing manual Inspector
+    steps. Manual steps are a last resort and must be exact menu paths.
+11. **Reports** state the test count (labelled "estimated" if you could not
+    run them), the owner's Unity steps in order, and every deviation from
+    the spec with its reason. Plans and reports are plain text in the chat:
+    no tables, diagrams, HTML or artifacts.
 
 ## Hard rules
 
@@ -56,6 +72,9 @@ to understand. Module specifications live in `docs/Modules/` once written.
   produce the same event list. No floating-point accumulation across ticks,
   no wall-clock reads, no `UnityEngine.Random`. Animation never influences
   outcome; the view follows simulation events.
+- **No mutable statics.** Static members are const, readonly immutable data,
+  or pure functions. Every `+=` subscription has its `-=` in the matching
+  place.
 - **Level invariants are enforced, not assumed.** Per color, shooter ammo
   equals cube count and cube count is a multiple of 10. The validator rejects
   anything else; the simulation may assert on it.

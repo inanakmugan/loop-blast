@@ -26,7 +26,10 @@ Carried over from Gate Rush with the changes the simulation needs.
 - Every subscription in `OnEnable` has a matching unsubscription in
   `OnDisable`.
 - No `GameObject.Find`, no `SendMessage`, no singletons reachable from the
-  engine-free assemblies.
+  engine-free assemblies. No mutable statics anywhere.
+- Editor-side setup is a menu command under `Loop Blast > ...` that
+  compares before saving and is safe to re-run; prefab and scene values
+  live as named constants in that command, never as one-off scripts.
 - Persistence goes through `ISaveStore`, never `PlayerPrefs` directly.
 - Sprites default to `Sprite-Unlit-Default`. `Lit` only with a `Light 2D`.
   Prefer bloom for glow.
@@ -81,6 +84,31 @@ Carried over from Gate Rush with the changes the simulation needs.
 - Every bug fix gets a regression test.
 - Determinism test: replay a recorded input log twice, assert identical
   event lists.
+
+## Module specs
+
+- A spec is written when its phase is reached, not earlier.
+- After implementation the spec is not rewritten; a section
+  "Resolved during implementation" is appended listing the answers given
+  during the plan review and the deviations accepted in the report.
+- Settings that need no module yet are noted in the nearest module spec
+  as "Later (...)".
+
+## Decisions
+
+- `## DNN: title`, then **Decision.** and **Rationale.**; add **Rejected.**
+  when an alternative was seriously considered, so "why not X" never has
+  to be asked again. Append-only; a change is a new entry.
+
+## Git hygiene
+
+- TMP font assets and `ProjectSettings/ProjectSettings.asset` change by
+  themselves (font scale ratios; Input System preloaded assets after a
+  build). Check what changed before each commit: discard, or commit
+  separately as `chore(...)`; never fold into a feature commit.
+- `docs/*.md` are CRLF on disk; git normalises. Keep line endings as found.
+- Docs-only commits go to main; confirm the branch in `git status` before
+  giving a docs commit.
 
 ## Commits
 

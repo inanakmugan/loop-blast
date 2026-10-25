@@ -4,7 +4,7 @@ Phases are executed in order. Each phase is split into modules with their
 own spec in docs/Modules/ before implementation starts. A phase is done
 when its exit check passes in the Unity Editor.
 
-## Phase 0 - Project skeleton
+## Phase 0 - Project skeleton (Done)
 
 - Folder layout and assembly definitions per ARCHITECTURE section 1, with
   noEngineReferences on the pure assemblies and Solver excluded from
@@ -14,7 +14,7 @@ when its exit check passes in the Unity Editor.
 - Exit: project compiles for Editor, WebGL and Android targets with zero
   warnings from our code; Test Runner green.
 
-## Phase 1 - Core data
+## Phase 1 - Core data (Done)
 
 - Coord, ColorId, Board, ShooterDef, QueueLayout, LevelData.
 - LevelValidator: I1, I1a, link geometry, palette, bounds.
@@ -22,7 +22,7 @@ when its exit check passes in the Unity Editor.
 - Level 1 reference data entered from MECHANICS section 11 and validated.
 - Exit: Level 1 loads from JSON, validates, round-trips byte-identical.
 
-## Phase 2 - Simulation
+## Phase 2 - Simulation (Done)
 
 - SimState, SimInput, Sim.Step with the tick order from ARCHITECTURE
   section 3: inputs, movement, firing, lap end, finale, win/lose, stall.
@@ -37,14 +37,14 @@ when its exit check passes in the Unity Editor.
   determinism replay test.
 - Exit: a headless test plays Level 1 to Won with a scripted input log.
 
-## Phase 3 - Solver
+## Phase 3 - Solver (Done)
 
 - Validate / Playable / Pressure APIs.
 - Policies: Greedy, Patient, Random(seed).
 - Static metrics: per-color layer depth and exposure.
 - Exit: Level 1 is Playable under Greedy; metrics printed for it.
 
-## Phase 4 - Runtime MVP
+## Phase 4 - Runtime MVP (Done)
 
 - Scene, camera, safe-area HUD (pause, level, coins).
 - Board view: pooled cube sprites, single material, per-instance color.
@@ -54,6 +54,13 @@ when its exit check passes in the Unity Editor.
 - Exit: Level 1 playable end to end in the Editor and in a WebGL build.
 
 ## Phase 5 - Level Editor
+
+- First: a `Loop Blast > Setup Game Scene` menu command that builds or
+  repairs Game.unity (camera, GameBootstrap, references) by comparing and
+  saving only on difference; replaces the manual steps from Phase 4.
+- Developer commands under `Loop Blast > Dev`: load any level by name,
+  jump to a level, clear saved data; added here because every later phase
+  needs them for testing and screenshots.
 
 - Editor window: pixel paint tools, resize, mirror, palette.
 - PNG import against a designer-defined palette with outlier flags.
