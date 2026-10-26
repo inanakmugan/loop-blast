@@ -129,6 +129,37 @@ namespace LoopBlast.Tests
             Assert.AreEqual(Vector2.down, left);
         }
 
+        // Rigid group: an arrived member leaves along the exit stub from the lap
+        // end, at the gate segment's speed, straight down toward the Slot row.
+        [Test]
+        public void EvaluateExit_Zero_IsLapEndPoint()
+        {
+            var lap = Lap(16, 15);
+            var path = ConveyorPath.ForLevel(lap);
+
+            var point = path.EvaluateExit(0f, Layout.ExitStubLength);
+
+            Assert.AreEqual(path.BoardExtent.xMin, point.x, Tolerance);
+            Assert.AreEqual(path.Centerline.yMin, point.y, Tolerance);
+        }
+
+        [Test]
+        public void EvaluateExit_PastStub_ClampedStraightDown()
+        {
+            var lap = Lap(16, 15);
+            var path = ConveyorPath.ForLevel(lap);
+            var gate = lap.Segments[lap.Segments.Count - 1];
+            var gateLength = path.BoardExtent.xMin - path.Centerline.xMin;
+
+            var near = path.EvaluateExit(1f, Layout.ExitStubLength);
+            var far = path.EvaluateExit(lap.LapUnits, Layout.ExitStubLength);
+
+            Assert.AreEqual(path.Centerline.yMin - gateLength / (gate.End - gate.Start), near.y, Tolerance);
+            Assert.AreEqual(path.BoardExtent.xMin, far.x, Tolerance);
+            Assert.AreEqual(path.Centerline.yMin - Layout.ExitStubLength, far.y, Tolerance);
+            Assert.Greater(Layout.ExitStubLength, 0f);
+        }
+
         [Test]
         public void Constructor_BoardOutsideCenterline_Throws()
         {

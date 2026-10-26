@@ -15,7 +15,7 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(1.5, config.CornerWeightCells);
             Assert.AreEqual(1.0, config.GateWeightCells);
-            Assert.AreEqual(10, config.TraySpacingTicks);
+            Assert.AreEqual(100, config.TrayGapUnits, "ten ticks at normal speed");
             Assert.AreEqual(1.0, config.StallCheckLaps);
         }
 
@@ -54,12 +54,12 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void Constructor_ZeroTraySpacing_Throws()
+        public void Constructor_ZeroTrayGap_Throws()
         {
-            var exception = Assert.Throws<ArgumentOutOfRangeException>(() => ConfigWith(traySpacingTicks: 0));
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() => ConfigWith(trayGapUnits: 0));
 
-            Assert.AreEqual("traySpacingTicks", exception.ParamName);
-            StringAssert.Contains(nameof(SimConfigData.TraySpacingTicks), exception.Message);
+            Assert.AreEqual("trayGapUnits", exception.ParamName);
+            StringAssert.Contains(nameof(SimConfigData.TrayGapUnits), exception.Message);
         }
 
         [Test]

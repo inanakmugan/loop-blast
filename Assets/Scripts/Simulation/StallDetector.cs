@@ -163,16 +163,19 @@ namespace LoopBlast.Simulation
             private readonly List<bool> baseProgress = new List<bool>();
             private readonly List<bool> baseOnConveyor = new List<bool>();
             private readonly int columnCount;
+            private readonly int[] frontRows;
 
             public Search(Snapshot snapshot)
             {
                 this.snapshot = snapshot;
                 exposed = new HashSet<ColorId>(snapshot.ExposedColors);
                 columnCount = snapshot.Queue.ColumnCount;
+                frontRows = new int[columnCount];
 
-                // Vanish move, applied up front: a fully spent group on the
-                // Conveyor will vanish at the gate and free its Trays; keeping it
-                // can never help, so it is dropped before the search.
+                // Vanish move, applied up front: a group vanishes on the hit that
+                // spends its last Ammo and never holds a Tray afterwards, so a
+                // spent group (only possible in a hand-built snapshot) is dropped
+                // before the search.
                 for (var g = 0; g < snapshot.Groups.Count; g++)
                 {
                     var group = snapshot.Groups[g];
@@ -331,27 +334,23 @@ namespace LoopBlast.Simulation
             }
 
             // The front group of column under the given advances, or null when the
-            // column is empty or the link rule is not met.
+            // column is empty or the link rule (D20) is not met.
             private IReadOnlyList<QueueCell> FrontGroup(int column, int[] advances)
             {
                 var queue = snapshot.Queue;
-                var row = snapshot.FrontIndex[column] + advances[column];
-                var cell = queue.Get(column, row);
+                var cell = queue.Get(column, snapshot.FrontIndex[column] + advances[column]);
                 if (!cell.HasValue)
                 {
                     return null;
                 }
 
-                var members = MembersOf(cell.Value);
-                for (var k = 0; k < members.Count; k++)
+                for (var c = 0; c < columnCount; c++)
                 {
-                    if (snapshot.FrontIndex[members[k].Column] + advances[members[k].Column] != members[k].Row)
-                    {
-                        return null;
-                    }
+                    frontRows[c] = snapshot.FrontIndex[c] + advances[c];
                 }
 
-                return members;
+                var members = MembersOf(cell.Value);
+                return QueueRules.IsGroupLaunchable(members, frontRows) ? members : null;
             }
 
             private IReadOnlyList<QueueCell> MembersOf(QueueCell cell) =>

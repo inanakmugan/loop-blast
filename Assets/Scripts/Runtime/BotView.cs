@@ -36,8 +36,9 @@ namespace LoopBlast.Runtime
         /// Shows a launched Shooter where the simulation has it: on the Conveyor at
         /// its lap position plus <paramref name="lapOffset"/> (interpolation since the
         /// last tick), in its Slot when Parked, hidden when Pending or Gone. When
-        /// <paramref name="wrapLap"/> is false an offset past the lap end is clamped
-        /// instead of wrapped, because a Normal-phase Bot leaves the Conveyor there.
+        /// <paramref name="wrapLap"/> is false a position past the lap end follows
+        /// the exit stub toward the Slot row instead of wrapping, because a
+        /// Normal-phase Bot leaves the Conveyor there while its group finishes.
         /// </summary>
         public void Apply(
             ShooterInstance shooter, Palette palette, ConveyorPath path, SlotsView slots, float lapOffset, bool wrapLap, float size)
@@ -48,12 +49,19 @@ namespace LoopBlast.Runtime
                 case ShooterLocation.OnConveyor:
                     var lapUnits = path.LapUnits;
                     var lapPosition = shooter.Position + lapOffset;
-                    if (lapPosition >= lapUnits)
+                    if (lapPosition < lapUnits)
                     {
-                        lapPosition = wrapLap ? lapPosition - lapUnits : lapUnits - 1;
+                        position = path.Evaluate(lapPosition);
+                    }
+                    else if (wrapLap)
+                    {
+                        position = path.Evaluate(lapPosition % lapUnits);
+                    }
+                    else
+                    {
+                        position = path.EvaluateExit(lapPosition - lapUnits, Layout.ExitStubLength);
                     }
 
-                    position = path.Evaluate(lapPosition);
                     break;
                 case ShooterLocation.Parked:
                     position = slots.SlotAnchor(shooter.SlotIndex);

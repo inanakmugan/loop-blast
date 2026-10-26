@@ -13,6 +13,9 @@ namespace LoopBlast.Solver
     /// </summary>
     public sealed class PressureReport
     {
+        /// <summary>Start of the line printed for every run whose <see cref="PlayResult.HitDemandMatches"/> is false (D21).</summary>
+        public const string HitDemandMismatchPrefix = "HIT DEMAND MISMATCH";
+
         private const string NoValue = "-";
 
         /// <summary>The level the report is about.</summary>
@@ -43,7 +46,11 @@ namespace LoopBlast.Solver
             Runs = Array.AsReadOnly(copy);
         }
 
-        /// <summary>A header line, one line per Color, one line per run; every line ends with LF.</summary>
+        /// <summary>
+        /// A header line, one line per Color, one line per run, then one
+        /// <see cref="HitDemandMismatchPrefix"/> line per run that failed the D21
+        /// cross-check; every line ends with LF.
+        /// </summary>
         public string ToText()
         {
             var s = Static;
@@ -63,6 +70,15 @@ namespace LoopBlast.Solver
                 var loss = r.LossReason.HasValue ? r.LossReason.Value.ToString() : NoValue;
                 Line(text, FormattableString.Invariant(
                     $"run {r.PolicyName} outcome {r.Outcome} ticks {r.Ticks} finale {finale} parks {r.Parks} maxSlots {r.MaxSlotsUsed} minTrays {r.MinFreeTrays} stallChecks {r.StallChecks} loss {loss}"));
+            }
+
+            foreach (var r in Runs)
+            {
+                if (!r.HitDemandMatches)
+                {
+                    Line(text, FormattableString.Invariant(
+                        $"{HitDemandMismatchPrefix} run {r.PolicyName} hits {r.Hits} demand {HitDemand.Total(Level)}"));
+                }
             }
 
             return text.ToString();

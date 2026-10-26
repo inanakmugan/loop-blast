@@ -71,19 +71,21 @@ namespace LoopBlast.Tests
             public IReadOnlyList<SimInput> Decide(SimState state) => null;
         }
 
-        // Locks the Module 02 Level 1 numbers.
+        // Locks the Level 1 numbers. Module 02 recorded won 573, Finale 331, 2 parks,
+        // 2 relaunches; Shooters now vanish the moment their Ammo reaches 0, which
+        // frees Trays mid-lap, so FrontFirst never parks.
         [Test]
-        public void Run_Level001FrontFirst_WonAtModule02Ticks()
+        public void Run_Level001FrontFirst_WonAtRecordedTicks()
         {
             var result = PlayRunner.Run(Level001(), Config, new FrontFirstPolicy(), LevelSolver.DefaultMaxTicks);
 
             Assert.AreEqual(PlayOutcome.Won, result.Outcome);
-            Assert.AreEqual(573, result.WonTick);
-            Assert.AreEqual(331, result.FinaleTick);
-            Assert.AreEqual(2, result.Parks);
-            Assert.AreEqual(574, result.Ticks);
+            Assert.AreEqual(415, result.WonTick);
+            Assert.AreEqual(207, result.FinaleTick);
+            Assert.AreEqual(0, result.Parks);
+            Assert.AreEqual(416, result.Ticks);
             Assert.AreEqual(6, result.Launches);
-            Assert.AreEqual(2, result.Relaunches);
+            Assert.AreEqual(0, result.Relaunches);
             Assert.IsNull(result.LossReason);
             Assert.AreEqual("FrontFirst", result.PolicyName);
         }
@@ -116,15 +118,38 @@ namespace LoopBlast.Tests
         public void Run_TinyLevelOneTray_TraysAtZeroEveryTick()
         {
             // The A10 takes the only Tray at tick 0 and clears all ten Cubes before
-            // its lap ends, so every tick ends with no free Tray and no Slot used.
+            // its lap ends, so every tick ends with no free Tray and no Slot used,
+            // except the last: the hit that empties it also returns its Tray.
             var result = PlayRunner.Run(TinyLevel(trays: 1), Config, new FrontFirstPolicy(), 1000);
 
             Assert.AreEqual(PlayOutcome.Won, result.Outcome);
             Assert.AreEqual(0, result.MinFreeTrays);
-            Assert.AreEqual(result.Ticks, result.TicksAtZeroTrays);
+            Assert.AreEqual(result.Ticks - 1, result.TicksAtZeroTrays);
             Assert.AreEqual(0, result.MaxSlotsUsed);
             Assert.AreEqual(0, result.TicksSlotsFull);
             Assert.AreEqual(1, result.Launches);
+        }
+
+        // D21: PlayRunner counts CubeDestroyed events and cross-checks them.
+        [Test]
+        public void Run_TinyLevelWon_HitsEqualHitDemand()
+        {
+            var result = PlayRunner.Run(TinyLevel(), Config, new FrontFirstPolicy(), 1000);
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(10, result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+        }
+
+        // A run that is not won never fails the cross-check, whatever it hit.
+        [Test]
+        public void Run_Timeout_HitDemandMatchesTrue()
+        {
+            var result = PlayRunner.Run(TinyLevel(), Config, new FrontFirstPolicy(), 5);
+
+            Assert.AreEqual(PlayOutcome.Timeout, result.Outcome);
+            Assert.Less(result.Hits, 10);
+            Assert.IsTrue(result.HitDemandMatches);
         }
 
         [Test]

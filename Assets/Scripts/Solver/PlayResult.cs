@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using LoopBlast.Simulation;
+
+[assembly: InternalsVisibleTo("LoopBlast.Tests")]
 
 namespace LoopBlast.Solver
 {
@@ -55,6 +58,16 @@ namespace LoopBlast.Solver
         /// <summary>How many times the stall detector ran (<see cref="SimState.StallChecks"/>).</summary>
         public int StallChecks { get; }
 
+        /// <summary>CubeDestroyed events in the run: the Ammo actually spent (I2).</summary>
+        public int Hits { get; }
+
+        /// <summary>
+        /// The D21 cross-check: false only when the run was Won and
+        /// <see cref="Hits"/> differs from the level's computed Hit Demand, which
+        /// means the Hit Demand formula and the simulation disagree.
+        /// </summary>
+        public bool HitDemandMatches { get; }
+
         /// <summary>Every input the policy returned, with the tick it was applied at, in order.</summary>
         public IReadOnlyList<(int Tick, SimInput Input)> Inputs { get; }
 
@@ -77,6 +90,8 @@ namespace LoopBlast.Solver
             int ticksAtZeroTrays,
             int ticksSlotsFull,
             int stallChecks,
+            int hits,
+            bool hitDemandMatches,
             IReadOnlyList<(int Tick, SimInput Input)> inputs,
             IReadOnlyList<SimEvent> events)
         {
@@ -95,6 +110,8 @@ namespace LoopBlast.Solver
             TicksAtZeroTrays = ticksAtZeroTrays;
             TicksSlotsFull = ticksSlotsFull;
             StallChecks = stallChecks;
+            Hits = hits;
+            HitDemandMatches = hitDemandMatches;
             Inputs = inputs;
             Events = events;
         }

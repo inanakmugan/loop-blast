@@ -47,6 +47,39 @@ namespace LoopBlast.Tests
             Assert.Throws<ArgumentException>(() => new QueueLayout(2, cells));
         }
 
+        // D20: the column limit is above 4; 6 leaves room over the 5 seen.
+        [Test]
+        public void Constructor_SixColumns_Accepted()
+        {
+            var cells = new[] { Cell(0, 0), Cell(1, 0), Cell(2, 0), Cell(3, 0), Cell(4, 0), Cell(5, 0) };
+
+            var queue = new QueueLayout(6, cells);
+
+            Assert.AreEqual(QueueLayout.MaxColumnCount, queue.ColumnCount);
+            Assert.AreEqual(6, queue.FrontRow.Count);
+        }
+
+        [Test]
+        public void Constructor_SevenColumns_Throws()
+        {
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new QueueLayout(7, new[] { Cell(0, 0) }));
+
+            StringAssert.Contains("1..6", exception.Message);
+        }
+
+        // D20: links may join any cells; the layout only groups them.
+        [Test]
+        public void Links_NonAdjacentMembers_Accepted()
+        {
+            var cells = new[] { Cell(0, 0, 3), Cell(0, 1), Cell(2, 0), Cell(2, 1), Cell(2, 2, 3) };
+
+            var queue = new QueueLayout(3, cells);
+
+            Assert.AreEqual(2, queue.Links[3].Count);
+            Assert.AreEqual(2, queue.Links[3][1].Column);
+            Assert.AreEqual(2, queue.Links[3][1].Row);
+        }
+
         [Test]
         public void FrontRow_EmptyColumnInBetween_OneCellPerNonEmptyColumnInColumnOrder()
         {

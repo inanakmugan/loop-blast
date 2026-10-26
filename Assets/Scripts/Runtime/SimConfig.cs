@@ -20,7 +20,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private FinaleTriggerRule finaleTrigger = SimConfigData.DefaultFinaleTrigger;
         [SerializeField] private double cornerWeightCells = SimConfigData.DefaultCornerWeightCells;
         [SerializeField] private double gateWeightCells = SimConfigData.DefaultGateWeightCells;
-        [SerializeField] private int traySpacingTicks = SimConfigData.DefaultTraySpacingTicks;
+        [SerializeField] private int trayGapUnits = SimConfigData.DefaultTrayGapUnits;
         [SerializeField] private double stallCheckLaps = SimConfigData.DefaultStallCheckLaps;
 
         /// <summary>
@@ -37,7 +37,7 @@ namespace LoopBlast.Runtime
             finaleTrigger,
             cornerWeightCells,
             gateWeightCells,
-            traySpacingTicks,
+            trayGapUnits,
             stallCheckLaps);
     }
 }

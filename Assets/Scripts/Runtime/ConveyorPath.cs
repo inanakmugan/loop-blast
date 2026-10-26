@@ -134,6 +134,38 @@ namespace LoopBlast.Runtime
         /// <summary>The world point at lap <paramref name="position"/>.</summary>
         public Vector2 Evaluate(float position) => Evaluate(position, out _);
 
+        /// <summary>
+        /// The world point of a Normal-phase member that is <paramref name="unitsPastLapEnd"/>
+        /// lap units past lap end while its group finishes the lap: a straight
+        /// stub from the lap end down toward the Slot row, travelled at the gate
+        /// segment's world speed so the hand-off is seamless (the lap's average
+        /// speed when the gate has zero length), clamped at
+        /// <paramref name="stubLength"/>.
+        /// </summary>
+        public Vector2 EvaluateExit(float unitsPastLapEnd, float stubLength)
+        {
+            var gate = lap.Segments.Count - 1;
+            var segment = lap.Segments[gate];
+            var distance = Mathf.Clamp(unitsPastLapEnd * WorldPerUnit(gate, segment), 0f, stubLength);
+            return Point(gate, pointCounts[gate] - 1) + Vector2.down * distance;
+        }
+
+        private float WorldPerUnit(int index, LapSegment segment)
+        {
+            if (segment.End > segment.Start)
+            {
+                return lengths[index] / (segment.End - segment.Start);
+            }
+
+            var total = 0f;
+            for (var i = 0; i < lengths.Length; i++)
+            {
+                total += lengths[i];
+            }
+
+            return total / lap.LapUnits;
+        }
+
         private Vector2 Point(int segment, int p) => points[segment * MaxPointsPerSegment + p];
 
         private void SetFiring(int segment, Edge edge, int index)

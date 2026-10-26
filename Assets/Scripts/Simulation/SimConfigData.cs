@@ -30,8 +30,8 @@ namespace LoopBlast.Simulation
         /// <summary>Default for <see cref="SlotCount"/>.</summary>
         public const int DefaultSlotCount = 5;
 
-        /// <summary>Default for <see cref="FinaleTrigger"/>.</summary>
-        public const FinaleTriggerRule DefaultFinaleTrigger = FinaleTriggerRule.RemainingAtMostTrays;
+        /// <summary>Default for <see cref="FinaleTrigger"/> (D19).</summary>
+        public const FinaleTriggerRule DefaultFinaleTrigger = FinaleTriggerRule.RemainingAtMostSlots;
 
         /// <summary>Default for <see cref="CornerWeightCells"/>.</summary>
         public const double DefaultCornerWeightCells = 1.5;
@@ -39,8 +39,11 @@ namespace LoopBlast.Simulation
         /// <summary>Default for <see cref="GateWeightCells"/>.</summary>
         public const double DefaultGateWeightCells = 1.0;
 
-        /// <summary>Default for <see cref="TraySpacingTicks"/>.</summary>
-        public const int DefaultTraySpacingTicks = 10;
+        /// <summary>
+        /// Default for <see cref="TrayGapUnits"/>: the distance ten ticks cover at
+        /// normal speed, the spacing linked members had before it became a distance.
+        /// </summary>
+        public const int DefaultTrayGapUnits = 10 * LapGeometry.UnitsPerTick;
 
         /// <summary>Default for <see cref="StallCheckLaps"/>.</summary>
         public const double DefaultStallCheckLaps = 1.0;
@@ -56,7 +59,7 @@ namespace LoopBlast.Simulation
             DefaultFinaleTrigger,
             DefaultCornerWeightCells,
             DefaultGateWeightCells,
-            DefaultTraySpacingTicks,
+            DefaultTrayGapUnits,
             DefaultStallCheckLaps);
 
         /// <summary>Fixed simulation steps per second. At least 1.</summary>
@@ -86,8 +89,13 @@ namespace LoopBlast.Simulation
         /// <summary>Length of the gate stretch between the left edge and the bottom edge, in board cells. At least 0, finite.</summary>
         public readonly double GateWeightCells;
 
-        /// <summary>Ticks between consecutive members of a linked group entering the Conveyor. At least 1.</summary>
-        public readonly int TraySpacingTicks;
+        /// <summary>
+        /// Lap-unit distance between consecutive members of a linked group: one
+        /// Tray length. Members ride as one rigid unit, so this gap holds at any
+        /// speed from entry to park. At least 1; the simulation also requires a
+        /// whole group to fit on one lap.
+        /// </summary>
+        public readonly int TrayGapUnits;
 
         /// <summary>Laps' worth of movement without a hit after which the stall detector runs (D15). Greater than 0.</summary>
         public readonly double StallCheckLaps;
@@ -107,7 +115,7 @@ namespace LoopBlast.Simulation
             FinaleTriggerRule finaleTrigger,
             double cornerWeightCells,
             double gateWeightCells,
-            int traySpacingTicks,
+            int trayGapUnits,
             double stallCheckLaps)
         {
             RequireCount(ticksPerSecond, nameof(ticksPerSecond), nameof(TicksPerSecond));
@@ -124,7 +132,7 @@ namespace LoopBlast.Simulation
 
             RequireNonNegative(cornerWeightCells, nameof(cornerWeightCells), nameof(CornerWeightCells));
             RequireNonNegative(gateWeightCells, nameof(gateWeightCells), nameof(GateWeightCells));
-            RequireCount(traySpacingTicks, nameof(traySpacingTicks), nameof(TraySpacingTicks));
+            RequireCount(trayGapUnits, nameof(trayGapUnits), nameof(TrayGapUnits));
             RequireDuration(stallCheckLaps, nameof(stallCheckLaps), nameof(StallCheckLaps));
 
             TicksPerSecond = ticksPerSecond;
@@ -136,7 +144,7 @@ namespace LoopBlast.Simulation
             FinaleTrigger = finaleTrigger;
             CornerWeightCells = cornerWeightCells;
             GateWeightCells = gateWeightCells;
-            TraySpacingTicks = traySpacingTicks;
+            TrayGapUnits = trayGapUnits;
             StallCheckLaps = stallCheckLaps;
         }
 

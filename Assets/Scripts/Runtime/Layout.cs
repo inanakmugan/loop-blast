@@ -54,8 +54,12 @@ namespace LoopBlast.Runtime
         /// <summary>Vertical centre of the Queue's front row.</summary>
         public const float QueueFrontRowY = -9.9f;
 
-        /// <summary>Distance between Queue column centres.</summary>
-        public const float QueueColumnPitch = 3f;
+        /// <summary>
+        /// Distance between Queue column centres; equal to <see cref="SlotPitch"/>
+        /// so a 5-column Queue lines up under the 5 Slots. Six columns of
+        /// <see cref="QueueBotSize"/> span 14.3 units, inside the 18-unit width.
+        /// </summary>
+        public const float QueueColumnPitch = SlotPitch;
 
         /// <summary>Fixed Queue Bot size, independent of the board's cell size.</summary>
         public const float QueueBotSize = 1.8f;
@@ -222,6 +226,13 @@ namespace LoopBlast.Runtime
             var h = height * cell;
             return new Rect(ConveyorCenter.x - w / 2f, ConveyorCenter.y - h / 2f, w, h);
         }
+
+        /// <summary>
+        /// Length of the exit stub a Bot follows past lap end while its linked
+        /// group finishes the lap: from the bottom centreline straight down to the
+        /// top of the Slot row.
+        /// </summary>
+        public static float ExitStubLength => ConveyorCenterline.yMin - (SlotRowY + SlotSize / 2f);
 
         /// <summary>World position of the gate marker: the bottom-left corner of the centreline.</summary>
         public static Vector2 GatePosition => ConveyorCenterline.min;

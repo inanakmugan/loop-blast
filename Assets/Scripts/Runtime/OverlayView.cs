@@ -16,11 +16,11 @@ namespace LoopBlast.Runtime
         /// <summary>Button label after a win.</summary>
         public const string WonButton = "Play again";
 
-        /// <summary>Title after a Slot overflow loss.</summary>
-        public const string SlotOverflowTitle = "Out of space";
+        /// <summary>Title after a Slot overflow loss (MECHANICS 7).</summary>
+        public const string SlotOverflowTitle = "Out of space!";
 
-        /// <summary>Title after a stall loss (D15).</summary>
-        public const string StallTitle = "No shooter can reach its color";
+        /// <summary>Title after a stall loss (D15), presented as Locked (D23).</summary>
+        public const string StallTitle = "Locked!";
 
         /// <summary>Button label after a loss.</summary>
         public const string LostButton = "Retry";

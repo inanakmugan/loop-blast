@@ -45,7 +45,7 @@ namespace LoopBlast.Tests
             CollectionAssert.IsEmpty(errors);
         }
 
-        // I1: per color, total queue ammo equals cube count.
+        // I1 / D21: per color, total queue ammo equals Hit Demand (the cube count today).
         [Test]
         public void Validate_AmmoExceedsCubes_ReportsAmmoMismatchForThatColor()
         {
@@ -58,13 +58,13 @@ namespace LoopBlast.Tests
             StringAssert.Contains("30", error.Message);
         }
 
-        // I1a: cube count per color is a multiple of 10.
+        // I1a / D21: Hit Demand per color is a multiple of 10.
         [Test]
-        public void Validate_CubeCountNotMultipleOf10_ReportsColor()
+        public void Validate_HitDemandNotMultipleOf10_ReportsColor()
         {
             var level = new LevelBuilder().WithCell(0, 0, '.').Build();
 
-            var error = Single(LevelValidator.Validate(level), LevelValidator.CubeCountNotMultipleOf10);
+            var error = Single(LevelValidator.Validate(level), LevelValidator.HitDemandNotMultipleOf10);
 
             Assert.AreEqual(LevelBuilder.A, error.Color);
             StringAssert.Contains("29", error.Message);
@@ -142,17 +142,13 @@ namespace LoopBlast.Tests
             CollectionAssert.IsEmpty(LevelValidator.Validate(level));
         }
 
+        // D20: members need not be neighbours; the adjacent-chain check is gone.
         [Test]
-        public void Validate_LinkPairWithGap_ReportsLinkNotChain()
+        public void Validate_NonAdjacentLinkPair_NoErrors()
         {
             var level = new LevelBuilder().WithLink(4, (0, 0), (2, 0)).Build();
 
-            var error = Single(LevelValidator.Validate(level), LevelValidator.LinkNotChain);
-
-            Assert.AreEqual(4, error.LinkId);
-            Assert.AreEqual(0, error.Column);
-            Assert.AreEqual(0, error.Row);
-            StringAssert.Contains("(column 2, row 0)", error.Message);
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
         }
 
         [Test]
@@ -163,16 +159,47 @@ namespace LoopBlast.Tests
             CollectionAssert.IsEmpty(LevelValidator.Validate(level));
         }
 
+        // D20: a triple with no member between two of its cells is still a valid link.
         [Test]
-        public void Validate_LinkTripleMissingMiddle_ReportsLinkNotChain()
+        public void Validate_LinkTripleMissingMiddle_NoErrors()
         {
             var level = new LevelBuilder().WithLink(2, (0, 0), (2, 0), (2, 1)).Build();
 
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
+        }
+
+        // D19: Slots must not exceed Trays.
+        [Test]
+        public void Validate_SlotsExceedTrays_ReportsBothCounts()
+        {
+            var level = new LevelBuilder().WithTrayCount(4).WithSlotCount(5).Build();
+
             var errors = LevelValidator.Validate(level);
 
-            var error = Single(errors, LevelValidator.LinkNotChain);
-            Assert.AreEqual(2, error.LinkId);
-            Assert.IsFalse(HasCode(errors, LevelValidator.AmmoMismatch));
+            var error = Single(errors, LevelValidator.SlotsExceedTrays);
+            StringAssert.Contains("SlotCount 5", error.Message);
+            StringAssert.Contains("TrayCount 4", error.Message);
+            Assert.AreEqual(1, errors.Count);
+        }
+
+        [Test]
+        public void Validate_SlotsEqualTrays_NoSlotsExceedTrays()
+        {
+            var level = new LevelBuilder().WithTrayCount(3).WithSlotCount(3).Build();
+
+            Assert.IsFalse(HasCode(LevelValidator.Validate(level), LevelValidator.SlotsExceedTrays));
+        }
+
+        // D20: the Queue column limit is raised above 4 (5 seen in the reference).
+        [Test]
+        public void Validate_FiveColumnQueue_NoErrors()
+        {
+            var level = SimTestHelpers.Level(
+                new[] { "AAAAAAAAAA", "BBBBBBBBBB", "AAAAAAAAAA", "BBBBBBBBBB", "AAAAAAAAAA" },
+                new[] { "A10", "B10", "A10", "B10", "A10" });
+
+            Assert.AreEqual(5, level.Queue.ColumnCount);
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
         }
     }
 }

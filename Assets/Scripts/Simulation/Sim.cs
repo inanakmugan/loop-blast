@@ -28,8 +28,9 @@ namespace LoopBlast.Simulation
 
         /// <summary>
         /// Starts <paramref name="level"/>. Throws ArgumentException listing the
-        /// validator codes when the level breaks an invariant; the simulation
-        /// never runs an invalid level.
+        /// validator codes when the level breaks an invariant, or naming the link
+        /// when a linked group does not fit on one lap at the configured
+        /// TrayGapUnits; the simulation never runs an invalid level.
         /// </summary>
         public Sim(LevelData level, SimConfigData config)
         {
@@ -57,6 +58,16 @@ namespace LoopBlast.Simulation
             }
 
             var lap = new LapGeometry(level.Board.Width, level.Board.Height, config);
+            foreach (var link in level.Queue.Links)
+            {
+                var span = (long)config.TrayGapUnits * (link.Value.Count - 1);
+                if (span >= lap.LapUnits)
+                {
+                    throw new ArgumentException(
+                        $"Level '{level.Id}': link {link.Key} has {link.Value.Count} members, which at TrayGapUnits {config.TrayGapUnits} span {span} lap units; the lap has {lap.LapUnits}.",
+                        nameof(config));
+                }
+            }
             var parkDelayTicks = (int)Math.Round(config.ParkDelaySeconds * config.TicksPerSecond, MidpointRounding.AwayFromZero);
             state = new SimState(
                 new BoardView(level.Board),
@@ -187,7 +198,7 @@ namespace LoopBlast.Simulation
                 var shooter = new ShooterInstance(state.Shooters.Count, def.Color, def.Ammo, groupId)
                 {
                     Location = ShooterLocation.Pending,
-                    EntryTick = tick + k * state.Config.TraySpacingTicks
+                    AheadId = k == 0 ? -1 : memberIds[k - 1]
                 };
                 memberIds[k] = shooter.Id;
                 state.AddShooter(shooter);
@@ -198,12 +209,16 @@ namespace LoopBlast.Simulation
             state.TraysInUse += members.Count;
             state.AliveCount += members.Count;
 
+            // Members are sorted by column, then row: a vertical group advances its
+            // column once per member, and only the cell that is the column's front
+            // after the last member has left can be revealed (D20, MECHANICS 5.1).
             for (var k = 0; k < members.Count; k++)
             {
                 var memberColumn = members[k].Column;
                 var newFront = queue.Advance(memberColumn);
                 events.Add(new QueueAdvanced(tick, memberColumn, queue.FrontIndex(memberColumn)));
-                if (newFront.HasValue && newFront.Value.Shooter.Hidden)
+                var isLastInColumn = k + 1 == members.Count || members[k + 1].Column != memberColumn;
+                if (isLastInColumn && newFront.HasValue && newFront.Value.Shooter.Hidden)
                 {
                     var revealed = newFront.Value;
                     events.Add(new ShooterRevealed(tick, memberColumn, revealed.Row, revealed.Shooter.Color, revealed.Shooter.Ammo));
@@ -239,7 +254,7 @@ namespace LoopBlast.Simulation
                 state.SetSlot(fromSlot, -1);
                 member.SlotIndex = -1;
                 member.Location = ShooterLocation.Pending;
-                member.EntryTick = tick + k * state.Config.TraySpacingTicks;
+                member.AheadId = k == 0 ? -1 : group.MemberIds[k - 1];
                 events.Add(new ShooterLaunched(tick, member.Id, group.GroupId, member.Color, member.Ammo, fromSlot));
             }
 
@@ -273,19 +288,36 @@ namespace LoopBlast.Simulation
             }
         }
 
+        // A leader enters at 0 on its launch tick. Every other member enters as
+        // soon as the member ahead is TrayGapUnits along, exactly that far behind
+        // it; all Shooters then move by the same speed, so the group rides as one
+        // rigid unit at any speed (D20). Runs before movement.
         private void PromotePending(int tick)
         {
             var shooters = state.Shooters;
+            var gap = state.Config.TrayGapUnits;
             for (var i = 0; i < shooters.Count; i++)
             {
                 var shooter = shooters[i];
-                if (shooter.Location != ShooterLocation.Pending || shooter.EntryTick > tick)
+                if (shooter.Location != ShooterLocation.Pending)
                 {
                     continue;
                 }
 
+                var position = 0;
+                if (shooter.AheadId >= 0)
+                {
+                    var ahead = shooters[shooter.AheadId];
+                    if (ahead.Location != ShooterLocation.OnConveyor || ahead.Position < gap)
+                    {
+                        continue;
+                    }
+
+                    position = ahead.Position - gap;
+                }
+
                 shooter.Location = ShooterLocation.OnConveyor;
-                shooter.Position = 0;
+                shooter.Position = position;
                 shooter.LastSegment = -1;
                 shooter.IsAtLapEnd = false;
                 events.Add(new ShooterEntered(tick, shooter.Id));
@@ -308,7 +340,7 @@ namespace LoopBlast.Simulation
                 {
                     MoveInFinale(shooter, tick);
                 }
-                else if (!shooter.IsAtLapEnd)
+                else
                 {
                     MoveInNormal(shooter, tick);
                     if (state.Phase == SimPhase.Lost)
@@ -319,12 +351,21 @@ namespace LoopBlast.Simulation
             }
         }
 
-        // Normal: a Shooter reaching the gate waits there until its whole group
-        // has arrived; then the group vanishes or parks (MECHANICS 5.2, 7).
+        // Normal: a Shooter reaching lap end is marked arrived, stops firing and
+        // keeps advancing past LapUnits at the shared speed, so the gap to the
+        // members behind never changes. The group parks or loses on the tick its
+        // last member arrives (MECHANICS 5.2, 7). A group whose last Ammo is spent
+        // has already vanished in Fire, before it can reach lap end.
         private void MoveInNormal(ShooterInstance shooter, int tick)
         {
             var lap = state.Lap;
             var newPosition = shooter.Position + state.Speed;
+            if (shooter.IsAtLapEnd)
+            {
+                shooter.Position = newPosition;
+                return;
+            }
+
             if (newPosition < lap.LapUnits)
             {
                 FireThrough(shooter, lap.SegmentAt(newPosition), tick);
@@ -333,7 +374,12 @@ namespace LoopBlast.Simulation
             }
 
             FireThrough(shooter, lap.Segments.Count - 1, tick);
-            shooter.Position = lap.LapUnits - 1;
+            if (shooter.Location == ShooterLocation.Gone)
+            {
+                return;
+            }
+
+            shooter.Position = newPosition;
             shooter.IsAtLapEnd = true;
             ResolveLapEnd(state.Groups[shooter.GroupId], tick);
         }
@@ -347,12 +393,6 @@ namespace LoopBlast.Simulation
                 {
                     return;
                 }
-            }
-
-            if (IsSpent(group))
-            {
-                Vanish(group, tick);
-                return;
             }
 
             if (state.FreeSlots < group.MemberCount)
@@ -379,50 +419,42 @@ namespace LoopBlast.Simulation
         }
 
         // Finale: the exit is closed. Each member wraps on its own and keeps its
-        // spacing; whenever a member passes the gate, a fully spent group
-        // vanishes wherever its members are (MECHANICS section 8).
+        // spacing until its group's last Ammo is spent, when Fire removes the
+        // whole group (MECHANICS section 8).
         private void MoveInFinale(ShooterInstance shooter, int tick)
         {
             var lap = state.Lap;
             if (shooter.IsAtLapEnd)
             {
-                // Was waiting at the gate when Finale began: it re-enters at 0
-                // like a Shooter entering this tick.
+                // Was past lap end, waiting for its group, when Finale began: it
+                // continues lapping from where it is, so the gap is unchanged. It
+                // fires from there on: the segment it is in counts as entered now,
+                // segments it fully passed while arrived are not fired at.
                 shooter.IsAtLapEnd = false;
-                shooter.Position = 0;
-                shooter.LastSegment = -1;
-                if (VanishIfSpent(shooter, tick))
-                {
-                    return;
-                }
+                shooter.Position -= lap.LapUnits;
+                shooter.LastSegment = lap.SegmentAt(shooter.Position) - 1;
             }
 
             var newPosition = shooter.Position + state.Speed;
             while (newPosition >= lap.LapUnits)
             {
                 FireThrough(shooter, lap.Segments.Count - 1, tick);
-                newPosition -= lap.LapUnits;
-                shooter.LastSegment = -1;
-                if (VanishIfSpent(shooter, tick))
+                if (shooter.Location == ShooterLocation.Gone)
                 {
                     return;
                 }
+
+                newPosition -= lap.LapUnits;
+                shooter.LastSegment = -1;
             }
 
             FireThrough(shooter, lap.SegmentAt(newPosition), tick);
-            shooter.Position = newPosition;
-        }
-
-        private bool VanishIfSpent(ShooterInstance shooter, int tick)
-        {
-            var group = state.Groups[shooter.GroupId];
-            if (!IsSpent(group))
+            if (shooter.Location == ShooterLocation.Gone)
             {
-                return false;
+                return;
             }
 
-            Vanish(group, tick);
-            return true;
+            shooter.Position = newPosition;
         }
 
         private bool IsSpent(ShooterGroup group)
@@ -462,6 +494,10 @@ namespace LoopBlast.Simulation
             for (var segment = shooter.LastSegment + 1; segment <= targetSegment; segment++)
             {
                 Fire(shooter, state.Lap.Segments[segment], tick);
+                if (shooter.Location == ShooterLocation.Gone)
+                {
+                    return;
+                }
             }
 
             if (targetSegment > shooter.LastSegment)
@@ -488,6 +524,16 @@ namespace LoopBlast.Simulation
             shooter.Ammo--;
             hitThisTick = true;
             events.Add(new CubeDestroyed(tick, shooter.Id, cell.Value, shooter.Color, shooter.Ammo));
+
+            // A Shooter leaves the Conveyor the moment its Ammo reaches 0; a linked
+            // group leaves when its last member with Ammo does, and until then a
+            // 0-Ammo member rides on with it. Trays return this tick, so the
+            // Finale check later in the tick already counts the vanish.
+            var group = state.Groups[shooter.GroupId];
+            if (shooter.Ammo == 0 && IsSpent(group))
+            {
+                Vanish(group, tick);
+            }
         }
 
         private void UpdateSlotsFullWarning(int tick)
@@ -516,14 +562,20 @@ namespace LoopBlast.Simulation
                 return;
             }
 
+            var remaining = state.Queue.Remaining + state.AliveCount;
             bool isTriggered;
-            if (state.Config.FinaleTrigger == FinaleTriggerRule.QueueEmpty)
+            switch (state.Config.FinaleTrigger)
             {
-                isTriggered = state.Queue.Remaining == 0;
-            }
-            else
-            {
-                isTriggered = state.Queue.Remaining + state.AliveCount <= state.TrayCount;
+                case FinaleTriggerRule.QueueEmpty:
+                    isTriggered = state.Queue.Remaining == 0;
+                    break;
+                case FinaleTriggerRule.RemainingAtMostTrays:
+                    isTriggered = remaining <= state.TrayCount;
+                    break;
+                case FinaleTriggerRule.RemainingAtMostSlots:
+                default:
+                    isTriggered = remaining <= state.SlotCount;
+                    break;
             }
 
             if (isTriggered)

@@ -19,7 +19,10 @@ namespace LoopBlast.Simulation
     /// <param name="FromSlot">The Slot it left, or null when launched from the Queue.</param>
     public sealed record ShooterLaunched(int Tick, int ShooterId, int GroupId, ColorId Color, int Ammo, int? FromSlot) : SimEvent(Tick);
 
-    /// <summary>A launched Shooter reached the Gate and is now on the Conveyor at position 0.</summary>
+    /// <summary>
+    /// A launched Shooter is now on the Conveyor: a leader at position 0, a linked
+    /// follower exactly TrayGapUnits behind the member ahead of it.
+    /// </summary>
     /// <param name="Tick">Tick of entry.</param>
     /// <param name="ShooterId">The entering Shooter.</param>
     public sealed record ShooterEntered(int Tick, int ShooterId) : SimEvent(Tick);
@@ -39,7 +42,11 @@ namespace LoopBlast.Simulation
     /// <param name="Ammo">Its remaining Ammo, shown above its head.</param>
     public sealed record ShooterParked(int Tick, int ShooterId, int SlotIndex, int Ammo) : SimEvent(Tick);
 
-    /// <summary>A spent Shooter left the Conveyor and returned its Tray.</summary>
+    /// <summary>
+    /// A spent Shooter left the Conveyor and returned its Tray, on the tick of the
+    /// hit that spent its group's last Ammo, wherever it was (an unlinked Shooter
+    /// is a group of one).
+    /// </summary>
     /// <param name="Tick">Tick of vanishing.</param>
     /// <param name="ShooterId">The vanished Shooter.</param>
     public sealed record ShooterVanished(int Tick, int ShooterId) : SimEvent(Tick);

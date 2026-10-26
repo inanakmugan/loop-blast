@@ -101,7 +101,8 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, sim.State.Shooters.Count);
         }
 
-        // MECHANICS 5.2: a vertical or diagonal link cannot launch.
+        // MECHANICS 5.2 / D20: a diagonal link cannot launch while its back member
+        // has a non-member in front of it.
         [Test]
         public void LaunchFromQueue_DiagonalLink_RejectedGroupNotLaunchable()
         {
@@ -119,7 +120,8 @@ namespace LoopBlast.Tests
         }
 
         // MECHANICS 5.2 / D11: a horizontal link launches together, one Tray per
-        // member, on consecutive Trays separated by TraySpacingTicks.
+        // member, on consecutive Trays; the follower enters once the leader is
+        // TrayGapUnits along, exactly that far behind it.
         [Test]
         public void LaunchFromQueue_HorizontalLink_LaunchesAllWithSpacing()
         {
@@ -138,9 +140,10 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, sim.State.Queue.FrontIndex(0));
             Assert.AreEqual(1, sim.State.Queue.FrontIndex(1));
 
-            var later = StepIdle(sim, Config.TraySpacingTicks);
+            var later = StepIdle(sim, GapTicks);
 
-            CollectionAssert.Contains(later, new ShooterEntered(Config.TraySpacingTicks, 1));
+            CollectionAssert.Contains(later, new ShooterEntered(GapTicks, 1));
+            Assert.AreEqual(Config.TrayGapUnits, sim.State.Shooters[0].Position - sim.State.Shooters[1].Position);
         }
 
         [Test]
@@ -154,6 +157,54 @@ namespace LoopBlast.Tests
             var advanced = OfType<QueueAdvanced>(events);
             Assert.AreEqual(0, advanced[0].Column);
             Assert.AreEqual(1, advanced[1].Column);
+        }
+
+        // MECHANICS 5.2 / D20: a vertical pair launches together. It takes one Tray
+        // per member, advances its column once per member, and the front member
+        // boards first (the stated default; boarding order is OPEN, OQ14).
+        [Test]
+        public void LaunchFromQueue_VerticalPair_TwoTraysColumnAdvancesTwiceFrontBoardsFirst()
+        {
+            var level = Level(
+                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" },
+                new[] { "A10 B10 A10", "B10" },
+                links: new[] { (0, 0), (0, 1) });
+            var a = ColorOf(level, 'A');
+            var b = ColorOf(level, 'B');
+            var sim = new Sim(level, Config);
+
+            var events = StepWith(sim, SimInput.LaunchFromQueue(0));
+
+            var launched = OfType<ShooterLaunched>(events);
+            Assert.AreEqual(2, launched.Count);
+            Assert.AreEqual(a, launched[0].Color, "front member first");
+            Assert.AreEqual(b, launched[1].Color);
+            Assert.AreEqual(3, sim.State.FreeTrays);
+            Assert.AreEqual(2, sim.State.Queue.FrontIndex(0));
+            CollectionAssert.AreEqual(
+                new[] { new QueueAdvanced(0, 0, 1), new QueueAdvanced(0, 0, 2) },
+                OfType<QueueAdvanced>(events));
+            Assert.AreEqual(ShooterLocation.OnConveyor, sim.State.Shooters[0].Location);
+            Assert.AreEqual(ShooterLocation.Pending, sim.State.Shooters[1].Location);
+            Assert.AreEqual(0, sim.State.Shooters[1].AheadId, "boards behind the front member");
+        }
+
+        // D20 / MECHANICS 5.1: a hidden member launched as the back of a vertical
+        // pair is never revealed by the Queue; only the column's new front is.
+        [Test]
+        public void LaunchFromQueue_VerticalPairHiddenBackMember_RevealsOnlyNewFront()
+        {
+            var level = Level(
+                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" },
+                new[] { "A10 ?B10 ?A10", "B10" },
+                links: new[] { (0, 0), (0, 1) });
+            var a = ColorOf(level, 'A');
+            var sim = new Sim(level, Config);
+
+            var events = StepWith(sim, SimInput.LaunchFromQueue(0));
+
+            Assert.AreEqual(0, OfType<InputRejected>(events).Count);
+            CollectionAssert.AreEqual(new[] { new ShooterRevealed(0, 0, 2, a, 10) }, OfType<ShooterRevealed>(events));
         }
 
         // MECHANICS 5.1: a hidden Shooter is revealed when it reaches the front row.
