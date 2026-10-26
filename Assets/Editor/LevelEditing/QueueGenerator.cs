@@ -96,9 +96,9 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             var paletteCount = draft.Palette.Count;
-            if (!TryBuildBoard(draft, out var board, out var boardError))
+            if (!draft.TryBuildBoard(out var board, out var boardProblems))
             {
-                return QueueGeneratorResult.Failure(boardError);
+                return QueueGeneratorResult.Failure(boardProblems[0]);
             }
 
             var demand = HitDemand.PerColor(board, paletteCount);
@@ -178,35 +178,6 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             return QueueGeneratorResult.Success(columns);
-        }
-
-        private static bool TryBuildBoard(LevelDraft draft, out Board board, out string error)
-        {
-            var grid = new ColorId?[draft.Width, draft.Height];
-            for (var y = 0; y < draft.Height; y++)
-            {
-                for (var x = 0; x < draft.Width; x++)
-                {
-                    var value = draft[x, y];
-                    if (value == LevelDraft.EmptyCell)
-                    {
-                        continue;
-                    }
-
-                    if (value < 0 || value >= draft.Palette.Count)
-                    {
-                        board = null;
-                        error = $"Board cell ({x}, {y}) uses color index {value}, which is not in the {draft.Palette.Count}-entry palette.";
-                        return false;
-                    }
-
-                    grid[x, y] = new ColorId(value);
-                }
-            }
-
-            board = new Board(grid);
-            error = null;
-            return true;
         }
 
         // Multiples of the ammo unit that sum exactly to demand.

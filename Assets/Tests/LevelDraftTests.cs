@@ -1,3 +1,4 @@
+using LoopBlast.Core;
 using LoopBlast.EditorTools.LevelEditing;
 using LoopBlast.Serialization;
 using NUnit.Framework;
@@ -109,6 +110,51 @@ namespace LoopBlast.Tests
             Assert.AreEqual(LevelDraft.DefaultTrayCount, draft.TrayCount);
             Assert.AreEqual(LevelDraft.DefaultSlotCount, draft.SlotCount);
             Assert.IsTrue(draft.TryBuild().Succeeded);
+        }
+
+        [Test]
+        public void TryBuildBoard_DraftWithoutQueue_BuildsBoardWithCubeCounts()
+        {
+            var draft = Draft("AAB", ".C.");
+
+            var built = draft.TryBuildBoard(out var board, out var problems);
+
+            Assert.IsTrue(built);
+            Assert.AreEqual(0, problems.Count);
+            Assert.AreEqual(3, board.Width);
+            Assert.AreEqual(2, board.Height);
+            Assert.AreEqual(2, board.CubeCount(new ColorId(A)));
+            Assert.AreEqual(1, board.CubeCount(new ColorId(B)));
+            Assert.AreEqual(1, board.CubeCount(new ColorId(C)));
+        }
+
+        [Test]
+        public void TryBuildBoard_CellsOutsidePalette_ReportsEachCellWithoutThrowing()
+        {
+            var draft = Draft("AB", "BA");
+            draft.SetCell(1, 0, 7);
+            draft.SetCell(0, 1, 9);
+
+            var built = draft.TryBuildBoard(out var board, out var problems);
+
+            Assert.IsFalse(built);
+            Assert.IsNull(board);
+            Assert.AreEqual(2, problems.Count);
+            StringAssert.Contains("(1, 0)", problems[0]);
+            StringAssert.Contains("(0, 1)", problems[1]);
+        }
+
+        [Test]
+        public void TryBuild_CellOutsidePalette_ReportsTheSameProblemAsTryBuildBoard()
+        {
+            var draft = Draft("AB").WithQueue("A10", "B10");
+            draft.SetCell(0, 0, 5);
+            draft.TryBuildBoard(out _, out var boardProblems);
+
+            var result = draft.TryBuild();
+
+            Assert.IsFalse(result.Succeeded);
+            CollectionAssert.AreEqual(boardProblems, result.Problems);
         }
     }
 }

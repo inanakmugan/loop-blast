@@ -21,8 +21,13 @@ namespace LoopBlast.Simulation
         /// <summary>Default for <see cref="FinaleSpeedMultiplier"/> (MEASURED).</summary>
         public const double DefaultFinaleSpeedMultiplier = 2.0;
 
-        /// <summary>Default for <see cref="ParkDelaySeconds"/> (MEASURED).</summary>
-        public const double DefaultParkDelaySeconds = 1.2;
+        /// <summary>
+        /// Default for <see cref="ParkDelaySeconds"/>: none. The owner verified in the
+        /// reference that a Shooter landing in a Slot can be relaunched at once; the
+        /// measured ~1.2 s was the landing animation, and a delay makes levels
+        /// unwinnable under pressure.
+        /// </summary>
+        public const double DefaultParkDelaySeconds = 0;
 
         /// <summary>Default for <see cref="TrayCount"/>.</summary>
         public const int DefaultTrayCount = 5;
@@ -71,7 +76,7 @@ namespace LoopBlast.Simulation
         /// <summary>Conveyor speed factor applied in Finale. At least 1.</summary>
         public readonly double FinaleSpeedMultiplier;
 
-        /// <summary>Time from parking in a Slot until the Shooter can be relaunched. Greater than 0.</summary>
+        /// <summary>Time from parking in a Slot until the Shooter can be relaunched. At least 0 and finite; 0 means at once.</summary>
         public readonly double ParkDelaySeconds;
 
         /// <summary>Tray total used when a level does not override it. At least 1.</summary>
@@ -121,7 +126,7 @@ namespace LoopBlast.Simulation
             RequireCount(ticksPerSecond, nameof(ticksPerSecond), nameof(TicksPerSecond));
             RequireDuration(lapDurationSeconds, nameof(lapDurationSeconds), nameof(LapDurationSeconds));
             RequireMultiplier(finaleSpeedMultiplier, nameof(finaleSpeedMultiplier), nameof(FinaleSpeedMultiplier));
-            RequireDuration(parkDelaySeconds, nameof(parkDelaySeconds), nameof(ParkDelaySeconds));
+            RequireNonNegative(parkDelaySeconds, nameof(parkDelaySeconds), nameof(ParkDelaySeconds));
             RequireCount(trayCount, nameof(trayCount), nameof(TrayCount));
             RequireCount(slotCount, nameof(slotCount), nameof(SlotCount));
             if (!Enum.IsDefined(typeof(FinaleTriggerRule), finaleTrigger))

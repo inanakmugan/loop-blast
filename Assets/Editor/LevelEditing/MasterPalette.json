@@ -1,0 +1,20 @@
+{
+    "colors": [
+        { "name": "red", "symbol": "R", "hex": "#E53935" },
+        { "name": "orange", "symbol": "O", "hex": "#FB8C00" },
+        { "name": "yellow", "symbol": "Y", "hex": "#FDD835" },
+        { "name": "lime", "symbol": "L", "hex": "#9CCC65" },
+        { "name": "green", "symbol": "G", "hex": "#43A047" },
+        { "name": "teal", "symbol": "T", "hex": "#26A69A" },
+        { "name": "cyan", "symbol": "C", "hex": "#4FD8F0" },
+        { "name": "blue", "symbol": "B", "hex": "#1E88E5" },
+        { "name": "navy", "symbol": "N", "hex": "#283593" },
+        { "name": "purple", "symbol": "V", "hex": "#8E24AA" },
+        { "name": "pink", "symbol": "P", "hex": "#F063B0" },
+        { "name": "brown", "symbol": "D", "hex": "#8D6E63" },
+        { "name": "beige", "symbol": "E", "hex": "#F3D9A4" },
+        { "name": "white", "symbol": "W", "hex": "#F5F5F5" },
+        { "name": "grey", "symbol": "S", "hex": "#9E9E9E" },
+        { "name": "black", "symbol": "K", "hex": "#333333" }
+    ]
+}

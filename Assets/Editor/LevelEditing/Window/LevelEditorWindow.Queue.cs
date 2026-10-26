@@ -1,0 +1,492 @@
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+
+namespace LoopBlast.EditorTools.LevelEditing
+{
+    // Right panel: the queue grid (front row at the top), the selected Shooter's fields and the queue actions.
+    // The grid is drawn into one rect laid out by QueueGridLayout, so clicks, drags and the drop indicator use the
+    // same geometry as the drawing. Click "+" to add, double-click to edit, drag to move, right-click for more.
+    public sealed partial class LevelEditorWindow
+    {
+        private const float QueueCellSize = 38f;
+        private const float QueueCellSpacing = 4f;
+        private const float QueueHeaderHeight = 18f;
+        private const float HiddenMarkSize = 14f;
+        private const float LinkLineWidth = 3f;
+        private const float QueueColumnsMinHeight = 120f;
+
+        // Room kept below the grid for the title, the selected Shooter's fields and the three button rows.
+        private const float QueueControlsReserve = 180f;
+
+        // Extra height for the grid's scroll area beyond its content, so a queue that fits shows no scrollbar.
+        private const float QueueColumnsSlack = 6f;
+
+        // Mouse travel before a press on a Shooter becomes a drag, so a plain click never moves anything.
+        private const float QueueDragThreshold = 4f;
+        private const float QueueDropIndicatorThickness = 3f;
+        private const float DraggedShooterAlpha = 0.35f;
+        private const int DoubleClick = 2;
+        private const string HiddenMark = "?";
+        private const string PlaceholderMark = "+";
+
+        [SerializeField] private int lastShooterAmmo = NewShooterAmmo;
+
+        private (int Column, int Row)? queuePress;
+        private Vector2 queuePressPoint;
+        private bool isQueueDragging;
+        private (int Column, int InsertRow)? queueDrop;
+
+        // True after a click in the queue grid, until a click anywhere else in the window; the Delete key acts only then.
+        private bool queueHasFocus;
+
+        // The grid gets its own scroll area: as tall as its content, but no taller than the column allows after the
+        // fields and buttons, which follow directly below. When the window is too short even for that, the whole
+        // panel scrolls instead of clipping.
+        private void DrawQueuePanel(float width, float height)
+        {
+            var draft = session.Current;
+            var inner = InnerWidth(width);
+            var lengths = ColumnLengths(draft);
+            var contentHeight = new QueueGridLayout(Vector2.zero, lengths, QueueCellSize, QueueCellSpacing, QueueHeaderHeight).Height + QueueColumnsSlack;
+            var maxColumnsHeight = Math.Max(QueueColumnsMinHeight, height - QueueControlsReserve);
+            var columnsHeight = Math.Min(contentHeight, maxColumnsHeight);
+            using (new EditorGUILayout.VerticalScope(GUILayout.Width(width), GUILayout.Height(height)))
+            using (var panelScroll = VerticalScroll(queuePanelScroll, GUILayout.ExpandHeight(true)))
+            using (new EditorGUILayout.VerticalScope(GUILayout.Width(inner)))
+            {
+                queuePanelScroll = panelScroll.scrollPosition;
+                EditorGUILayout.LabelField("Queue (front row at the top)", EditorStyles.boldLabel);
+                using (var scroll = VerticalScroll(queueScroll, GUILayout.Height(columnsHeight)))
+                {
+                    queueScroll = scroll.scrollPosition;
+                    var probe = new QueueGridLayout(Vector2.zero, lengths, QueueCellSize, QueueCellSpacing, QueueHeaderHeight);
+                    var rect = GUILayoutUtility.GetRect(probe.Width, probe.Height, GUILayout.Width(probe.Width), GUILayout.Height(probe.Height));
+                    var layout = new QueueGridLayout(rect.position, lengths, QueueCellSize, QueueCellSpacing, QueueHeaderHeight);
+                    HandleQueueInput(layout, draft);
+                    if (Event.current.type == EventType.Repaint)
+                    {
+                        DrawQueueGrid(layout, draft);
+                    }
+                }
+
+                EditorGUILayout.LabelField("Click + to add, double-click to edit, drag to move, right-click for more. Ctrl-click adds to the selection.",
+                    EditorStyles.wordWrappedMiniLabel);
+                DrawSelectedShooterFields(draft);
+                DrawQueueActions(draft, inner);
+            }
+        }
+
+        private static int[] ColumnLengths(LevelDraft draft)
+        {
+            var lengths = new int[draft.ColumnCount];
+            for (var c = 0; c < lengths.Length; c++)
+            {
+                lengths[c] = draft.Column(c).Count;
+            }
+
+            return lengths;
+        }
+
+        private void HandleQueueInput(QueueGridLayout layout, LevelDraft draft)
+        {
+            var controlId = GUIUtility.GetControlID(FocusType.Passive);
+            var e = Event.current;
+            switch (e.GetTypeForControl(controlId))
+            {
+                case EventType.MouseDown:
+                    if (!layout.TryCellAt(e.mousePosition, out var c, out var r))
+                    {
+                        return;
+                    }
+
+                    queueHasFocus = true;
+                    GUIUtility.keyboardControl = 0;
+                    var isPlaceholder = r == layout.Length(c);
+                    if (e.button == LeftButton && isPlaceholder)
+                    {
+                        OpenAddPopup(c, layout.CellRect(c, r));
+                    }
+                    else if (e.button == LeftButton && e.clickCount == DoubleClick)
+                    {
+                        selection.Select((c, r));
+                        OpenEditPopup(draft, c, r, layout.CellRect(c, r));
+                    }
+                    else if (e.button == LeftButton)
+                    {
+                        if (e.control || e.command)
+                        {
+                            selection.Add((c, r));
+                        }
+                        else
+                        {
+                            selection.Select((c, r));
+                        }
+
+                        queuePress = (c, r);
+                        queuePressPoint = e.mousePosition;
+                        isQueueDragging = false;
+                        queueDrop = null;
+                        GUIUtility.hotControl = controlId;
+                    }
+                    else if (e.button == RightButton && !isPlaceholder)
+                    {
+                        if (!selection.Contains((c, r)))
+                        {
+                            selection.Select((c, r));
+                        }
+
+                        ShowShooterMenu(draft, c, r);
+                    }
+
+                    e.Use();
+                    Repaint();
+                    break;
+
+                case EventType.MouseDrag:
+                    if (GUIUtility.hotControl != controlId || !queuePress.HasValue)
+                    {
+                        return;
+                    }
+
+                    if (!isQueueDragging && Vector2.Distance(e.mousePosition, queuePressPoint) >= QueueDragThreshold)
+                    {
+                        isQueueDragging = true;
+                    }
+
+                    if (isQueueDragging)
+                    {
+                        // Outside the grid there is no target, so releasing there cancels the drag.
+                        queueDrop = layout.TryDropAt(e.mousePosition, out var dropColumn, out var insertRow) ? (dropColumn, insertRow) : ((int, int)?)null;
+                    }
+
+                    e.Use();
+                    Repaint();
+                    break;
+
+                case EventType.MouseUp:
+                    if (GUIUtility.hotControl != controlId)
+                    {
+                        return;
+                    }
+
+                    GUIUtility.hotControl = 0;
+                    if (isQueueDragging && queuePress.HasValue && queueDrop.HasValue)
+                    {
+                        DropShooter(queuePress.Value, queueDrop.Value);
+                    }
+
+                    EndQueueDrag();
+                    e.Use();
+                    Repaint();
+                    break;
+
+                case EventType.KeyDown:
+                    if (GUIUtility.hotControl == controlId && e.keyCode == KeyCode.Escape)
+                    {
+                        GUIUtility.hotControl = 0;
+                        EndQueueDrag();
+                        e.Use();
+                        Repaint();
+                    }
+
+                    break;
+            }
+        }
+
+        private void EndQueueDrag()
+        {
+            queuePress = null;
+            isQueueDragging = false;
+            queueDrop = null;
+        }
+
+        // One QueueTools.Move; Move keeps the Shooter's flags and link, so it stays in its group.
+        private void DropShooter((int Column, int Row) from, (int Column, int InsertRow) drop)
+        {
+            if (!QueueGridLayout.MoveTarget(from.Column, from.Row, drop.Column, drop.InsertRow, out var toRow))
+            {
+                return;
+            }
+
+            QueueEdit("Move Shooter", d => QueueTools.Move(d, from.Column, from.Row, drop.Column, toRow), (drop.Column, toRow));
+        }
+
+        private void OpenAddPopup(int column, Rect cellRect)
+        {
+            var draft = session.Current;
+            var model = new ShooterPopupModel(draft.Palette.Count, currentColor, lastShooterAmmo);
+            PopupWindow.Show(cellRect, new ShooterPopup($"Add to column {column}", PaletteColors(draft), PaletteTooltips(draft), model, (color, ammo) =>
+            {
+                lastShooterAmmo = ammo;
+                if (session.Apply("Add Shooter", d => QueueTools.Insert(d, column, d.Column(column).Count, color, ammo)).IsSuccess)
+                {
+                    selection.Select((column, session.Current.Column(column).Count - 1));
+                }
+
+                Repaint();
+            }));
+        }
+
+        private void OpenEditPopup(LevelDraft draft, int column, int row, Rect cellRect)
+        {
+            var shooter = draft.Column(column)[row];
+            var model = new ShooterPopupModel(draft.Palette.Count, shooter.ColorIndex, shooter.Ammo);
+            PopupWindow.Show(cellRect, new ShooterPopup($"Edit column {column}, row {row}", PaletteColors(draft), PaletteTooltips(draft), model, (color, ammo) =>
+            {
+                lastShooterAmmo = ammo;
+                session.Apply("Edit Shooter", d =>
+                {
+                    QueueTools.SetColor(d, column, row, color);
+                    QueueTools.SetAmmo(d, column, row, ammo);
+                });
+                Repaint();
+            }));
+        }
+
+        private void ShowShooterMenu(LevelDraft draft, int column, int row)
+        {
+            var shooter = draft.Column(column)[row];
+            var menu = new GenericMenu();
+            menu.AddItem(new GUIContent("Delete"), false, () => DeleteShooters(selection.Shooters(session.Current)));
+            menu.AddItem(new GUIContent("Hidden"), shooter.Hidden, () =>
+                session.Apply("Set Hidden", d => QueueTools.SetHidden(d, column, row, !shooter.Hidden)));
+            if (shooter.LinkId.HasValue)
+            {
+                menu.AddItem(new GUIContent("Unlink"), false, () => session.Apply("Unlink", d => QueueTools.Unlink(d, column, row)));
+            }
+            else
+            {
+                menu.AddDisabledItem(new GUIContent("Unlink"));
+            }
+
+            menu.ShowAsContext();
+        }
+
+        // Removes the given Shooters as one step, back to front within each column so earlier rows keep their index.
+        private void DeleteShooters(IReadOnlyList<(int Column, int Row)> cells)
+        {
+            if (cells.Count == 0)
+            {
+                return;
+            }
+
+            var ordered = new List<(int Column, int Row)>(cells);
+            ordered.Sort((a, b) => a.Column != b.Column ? a.Column.CompareTo(b.Column) : b.Row.CompareTo(a.Row));
+            if (session.Apply(ordered.Count == 1 ? "Delete Shooter" : "Delete Shooters", d =>
+                {
+                    foreach (var cell in ordered)
+                    {
+                        QueueTools.Remove(d, cell.Column, cell.Row);
+                    }
+                }).IsSuccess)
+            {
+                selection.Clear();
+            }
+
+            Repaint();
+        }
+
+        private static string[] PaletteTooltips(LevelDraft draft)
+        {
+            var tooltips = new string[draft.Palette.Count];
+            for (var i = 0; i < tooltips.Length; i++)
+            {
+                tooltips[i] = $"{draft.Palette[i].Name} {draft.Palette[i].Hex}";
+            }
+
+            return tooltips;
+        }
+
+        private void DrawQueueGrid(QueueGridLayout layout, LevelDraft draft)
+        {
+            var colors = PaletteColors(draft);
+            for (var c = 0; c < layout.ColumnCount; c++)
+            {
+                GUI.Label(layout.HeaderRect(c), $"C{c}", CenteredLabel);
+                var column = draft.Column(c);
+                for (var r = 0; r <= column.Count; r++)
+                {
+                    var rect = layout.CellRect(c, r);
+                    if (r < column.Count)
+                    {
+                        var isDragged = isQueueDragging && queuePress.HasValue && queuePress.Value == (c, r);
+                        DrawShooterCell(rect, column[r], colors, isDragged ? DraggedShooterAlpha : 1f);
+                    }
+                    else
+                    {
+                        EditorGUI.DrawRect(rect, EmptyCellColor);
+                        GUI.Label(rect, PlaceholderMark, CenteredLabel);
+                    }
+
+                    if (r < column.Count && selection.Contains((c, r)))
+                    {
+                        DrawOutline(rect, SelectionColor);
+                    }
+                }
+            }
+
+            DrawLinkLines(draft, layout);
+            if (isQueueDragging && queuePress.HasValue && queueDrop.HasValue &&
+                QueueGridLayout.MoveTarget(queuePress.Value.Column, queuePress.Value.Row, queueDrop.Value.Column, queueDrop.Value.InsertRow, out _))
+            {
+                EditorGUI.DrawRect(layout.IndicatorRect(queueDrop.Value.Column, queueDrop.Value.InsertRow, QueueDropIndicatorThickness), SelectionColor);
+            }
+        }
+
+        private void DrawShooterCell(Rect rect, DraftShooter shooter, Color[] colors, float alpha)
+        {
+            var color = shooter.ColorIndex >= 0 && shooter.ColorIndex < colors.Length ? colors[shooter.ColorIndex] : EmptyCellColor;
+            color.a = alpha;
+            EditorGUI.DrawRect(rect, color);
+            var previous = GUI.contentColor;
+            var text = TextColorOn(color);
+            text.a = alpha;
+            GUI.contentColor = text;
+            GUI.Label(rect, shooter.Ammo.ToString(), CenteredLabel);
+            if (shooter.Hidden)
+            {
+                GUI.Label(new Rect(rect.xMax - HiddenMarkSize, rect.y, HiddenMarkSize, HiddenMarkSize), HiddenMark, CenteredLabel);
+            }
+
+            GUI.contentColor = previous;
+        }
+
+        // One polyline per link group through its members in (column, row) order.
+        private static void DrawLinkLines(LevelDraft draft, QueueGridLayout layout)
+        {
+            var groups = new SortedDictionary<int, List<Vector3>>();
+            for (var c = 0; c < draft.ColumnCount; c++)
+            {
+                var column = draft.Column(c);
+                for (var r = 0; r < column.Count; r++)
+                {
+                    if (!column[r].LinkId.HasValue)
+                    {
+                        continue;
+                    }
+
+                    if (!groups.TryGetValue(column[r].LinkId.Value, out var points))
+                    {
+                        points = new List<Vector3>();
+                        groups.Add(column[r].LinkId.Value, points);
+                    }
+
+                    points.Add(layout.CellRect(c, r).center);
+                }
+            }
+
+            var previous = Handles.color;
+            Handles.color = LinkLineColor;
+            foreach (var points in groups.Values)
+            {
+                if (points.Count > 1)
+                {
+                    Handles.DrawAAPolyLine(LinkLineWidth, points.ToArray());
+                }
+            }
+
+            Handles.color = previous;
+        }
+
+        private void DrawSelectedShooterFields(LevelDraft draft)
+        {
+            if (selection.IsEmpty || !QueueSelection.IsShooter(draft, selection.Primary))
+            {
+                return;
+            }
+
+            var (column, row) = selection.Primary;
+            var shooter = draft.Column(column)[row];
+            EditorGUILayout.LabelField($"Column {column}, row {row}" + (shooter.LinkId.HasValue ? $", link {shooter.LinkId.Value}" : string.Empty));
+            var names = PaletteNames(draft);
+            if (names.Length > 0)
+            {
+                var color = EditorGUILayout.Popup("Color", shooter.ColorIndex, names);
+                if (color != shooter.ColorIndex)
+                {
+                    session.Apply("Set Shooter color", d => QueueTools.SetColor(d, column, row, color));
+                }
+            }
+
+            var ammo = EditorGUILayout.DelayedIntField("Ammo", shooter.Ammo);
+            if (ammo != shooter.Ammo)
+            {
+                session.Apply("Set Ammo", d => QueueTools.SetAmmo(d, column, row, ammo));
+            }
+
+            var hidden = EditorGUILayout.Toggle("Hidden", shooter.Hidden);
+            if (hidden != shooter.Hidden)
+            {
+                session.Apply("Set Hidden", d => QueueTools.SetHidden(d, column, row, hidden));
+            }
+        }
+
+        private void DrawQueueActions(LevelDraft draft, float rowWidth)
+        {
+            var hasCell = !selection.IsEmpty;
+            var primary = hasCell ? selection.Primary : (Column: 0, Row: 0);
+            var isShooter = hasCell && QueueSelection.IsShooter(draft, primary);
+            var (c, r) = primary;
+            var half = GUILayout.Width(ButtonWidth(rowWidth, 2, GUI.skin.button));
+            var full = GUILayout.Width(ButtonWidth(rowWidth, 1, GUI.skin.button));
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Link selected", half))
+                {
+                    var members = selection.Shooters(draft);
+                    if (members.Count < QueueGenerator.LinkPairSize)
+                    {
+                        session.SetMessage("Select at least two Shooters (Ctrl-click) to link them.", true);
+                    }
+                    else
+                    {
+                        session.Apply("Link", d => QueueTools.Link(d, members));
+                    }
+                }
+
+                using (new EditorGUI.DisabledScope(!isShooter))
+                {
+                    if (GUILayout.Button("Unlink", half))
+                    {
+                        session.Apply("Unlink", d => QueueTools.Unlink(d, c, r));
+                    }
+                }
+            }
+
+            var count = draft.ColumnCount;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button($"Columns - ({count})", half))
+                {
+                    session.Apply("Column count", d => QueueTools.SetColumnCount(d, count - 1));
+                }
+
+                if (GUILayout.Button($"Columns + ({count})", half))
+                {
+                    session.Apply("Column count", d => QueueTools.SetColumnCount(d, count + 1));
+                }
+            }
+
+            if (GUILayout.Button("Clear queue", full))
+            {
+                if (session.Apply("Clear queue", QueueTools.Clear).IsSuccess)
+                {
+                    selection.Clear();
+                }
+            }
+        }
+
+        // A queue edit that keeps the selection on the Shooter it touched.
+        private void QueueEdit(string label, Action<LevelDraft> change, (int Column, int Row) selectAfter)
+        {
+            if (session.Apply(label, change).IsSuccess)
+            {
+                selection.Select(selectAfter);
+                selection.Clamp(session.Current);
+            }
+        }
+    }
+}

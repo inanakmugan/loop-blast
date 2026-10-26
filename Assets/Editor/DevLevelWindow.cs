@@ -15,17 +15,41 @@ namespace LoopBlast.EditorTools
     {
         private const string WindowTitle = "Play Level";
         private const string NoOverrideText = "No override (scene value)";
+        private const string OverrideMark = "  (override)";
 
         private IReadOnlyList<string> levels = Array.Empty<string>();
         private Vector2 scroll;
 
-        // Play is deferred to Update: opening a scene or entering Play mode inside OnGUI breaks the layout pass.
-        private string pendingLevel;
+        // Play and Edit are deferred to Update: opening a scene, entering Play mode or showing a dialog inside OnGUI
+        // breaks the layout pass. Unity keeps an EditorWindow's private strings across a domain reload, so these are
+        // [NonSerialized] and cleared on enable, on disable (which runs before a reload) and on every Play mode
+        // change: a Play clicked before a recompile must never run after it.
+        [NonSerialized] private string pendingLevel;
+        [NonSerialized] private string pendingEdit;
 
         [MenuItem("Loop Blast/Dev/Play Level...")]
         private static void Open() => GetWindow<DevLevelWindow>(WindowTitle);
 
-        private void OnEnable() => Refresh();
+        private void OnEnable()
+        {
+            ClearPending();
+            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            Refresh();
+        }
+
+        private void OnDisable()
+        {
+            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+            ClearPending();
+        }
+
+        private void OnPlayModeStateChanged(PlayModeStateChange change) => ClearPending();
+
+        private void ClearPending()
+        {
+            pendingLevel = null;
+            pendingEdit = null;
+        }
 
         private void Refresh() => levels = LevelCatalog.List(LevelCatalog.DefaultFolder);
 
@@ -65,10 +89,20 @@ namespace LoopBlast.EditorTools
                 {
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        EditorGUILayout.LabelField(level);
+                        // The active override is shown in bold, so it is visible at a glance.
+                        var isOverride = hasOverride && level == current;
+                        EditorGUILayout.LabelField(isOverride ? level + OverrideMark : level, isOverride ? EditorStyles.boldLabel : EditorStyles.label);
                         if (GUILayout.Button("Play"))
                         {
                             pendingLevel = level;
+                        }
+
+                        using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+                        {
+                            if (GUILayout.Button("Edit"))
+                            {
+                                pendingEdit = level;
+                            }
                         }
                     }
                 }
@@ -77,6 +111,16 @@ namespace LoopBlast.EditorTools
 
         private void Update()
         {
+            if (pendingEdit != null)
+            {
+                var edit = pendingEdit;
+                pendingEdit = null;
+                if (!EditorApplication.isPlayingOrWillChangePlaymode)
+                {
+                    LevelEditing.LevelEditorWindow.OpenLevel(edit);
+                }
+            }
+
             if (pendingLevel == null)
             {
                 return;
@@ -92,6 +136,13 @@ namespace LoopBlast.EditorTools
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 EditorUtility.DisplayDialog(WindowTitle, "Exit Play mode first.", "OK");
+                return;
+            }
+
+            // Unity holds a Play request made during compilation and enters Play mode after the reload.
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {
+                EditorUtility.DisplayDialog(WindowTitle, "Scripts are compiling or assets are importing; press Play again when Unity is idle.", "OK");
                 return;
             }
 

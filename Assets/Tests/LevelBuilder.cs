@@ -91,9 +91,9 @@ namespace LoopBlast.Tests
         }
 
         /// <summary>Appends a palette color that no cube or shooter uses.</summary>
-        public LevelBuilder WithExtraColor(string name, char symbol)
+        public LevelBuilder WithExtraColor(string name, char symbol, string hex = "#00FF00")
         {
-            palette.Add(new PaletteEntry(new ColorId(palette.Count), name, symbol, "#00FF00"));
+            palette.Add(new PaletteEntry(new ColorId(palette.Count), name, symbol, hex));
             return this;
         }
 

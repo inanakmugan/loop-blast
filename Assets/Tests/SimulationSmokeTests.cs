@@ -6,8 +6,9 @@ namespace LoopBlast.Tests
 {
     public sealed class SimulationSmokeTests
     {
-        // Expected values are the MEASURED defaults in MECHANICS section 11,
-        // written out here so a change to the constants fails this test.
+        // Expected values are the MEASURED defaults in MECHANICS section 11, except the
+        // park delay: 0, owner verified that a parked Shooter can be relaunched at once.
+        // Written out here so a change to the constants fails this test.
         [Test]
         public void SimConfigData_Default_HasMeasuredValues()
         {
@@ -16,7 +17,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(60, config.TicksPerSecond);
             Assert.AreEqual(5.5, config.LapDurationSeconds);
             Assert.AreEqual(2.0, config.FinaleSpeedMultiplier);
-            Assert.AreEqual(1.2, config.ParkDelaySeconds);
+            Assert.AreEqual(0.0, config.ParkDelaySeconds);
             Assert.AreEqual(5, config.TrayCount);
             Assert.AreEqual(5, config.SlotCount);
             Assert.AreEqual(FinaleTriggerRule.RemainingAtMostSlots, config.FinaleTrigger, "D19");

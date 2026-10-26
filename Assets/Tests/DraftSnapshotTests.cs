@@ -1,0 +1,81 @@
+using System;
+using LoopBlast.EditorTools.LevelEditing;
+using NUnit.Framework;
+using static LoopBlast.Tests.DraftFixtures;
+
+namespace LoopBlast.Tests
+{
+    public sealed class DraftSnapshotTests
+    {
+        [Test]
+        public void ToDtoThenFromDto_HalfFinishedDraft_ContentEqual()
+        {
+            var draft = HalfFinished();
+
+            var restored = DraftSnapshot.FromDto(DraftSnapshot.ToDto(draft));
+
+            Assert.IsTrue(restored.ContentEquals(draft));
+            Assert.AreEqual("Not A Valid Id", restored.Id);
+            Assert.AreEqual(9, restored[2, 0]);
+            Assert.IsNull(restored.Column(0)[2].LinkId);
+            Assert.AreEqual(0, restored.Column(0)[0].LinkId);
+            Assert.AreEqual(0, restored.Column(1).Count);
+            Assert.IsFalse(restored.TryBuild().Succeeded);
+        }
+
+        [Test]
+        public void ToDtoThenFromDto_NoQueueColumns_StillNone()
+        {
+            var draft = Draft("AB");
+            draft.ColumnList.Clear();
+
+            var restored = DraftSnapshot.FromDto(DraftSnapshot.ToDto(draft));
+
+            Assert.AreEqual(0, restored.ColumnCount);
+            Assert.IsTrue(restored.ContentEquals(draft));
+        }
+
+        [Test]
+        public void FromDto_GridNotMatchingSize_FormatException()
+        {
+            var dto = DraftSnapshot.ToDto(Draft("AB", "BA"));
+            dto.cells = new[] { 0, 1, 1 };
+
+            Assert.Throws<FormatException>(() => DraftSnapshot.FromDto(dto));
+        }
+
+        [Test]
+        public void FromDto_MissingPalette_FormatException()
+        {
+            var dto = DraftSnapshot.ToDto(Draft("AB"));
+            dto.palette = null;
+
+            Assert.Throws<FormatException>(() => DraftSnapshot.FromDto(dto));
+        }
+
+        [Test]
+        public void FromDto_SymbolNotOneCharacter_FormatException()
+        {
+            var dto = DraftSnapshot.ToDto(Draft("AB"));
+            dto.palette[0].symbol = "AB";
+
+            Assert.Throws<FormatException>(() => DraftSnapshot.FromDto(dto));
+        }
+
+        // An invalid id, a board cell outside the palette, an unused color (C), a linked pair, a lone link member
+        // and an empty second column: a draft that cannot build and must still survive a reload.
+        internal static LevelDraft HalfFinished()
+        {
+            var draft = Draft("AB.", "..A").WithQueue("A10 B20 A30", "");
+            QueueTools.Link(draft, new[] { (0, 0), (0, 1) });
+            draft.ColumnList[0][2] = draft.ColumnList[0][2].WithLinkId(null);
+            draft.ColumnList[0].Add(new DraftShooter(1, 40, true, 5));
+            draft.SetCell(2, 0, 9);
+            draft.Id = "Not A Valid Id";
+            draft.Name = "work in progress";
+            draft.TrayCount = 7;
+            draft.SlotCount = 3;
+            return draft;
+        }
+    }
+}

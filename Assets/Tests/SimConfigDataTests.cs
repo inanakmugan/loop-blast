@@ -54,6 +54,23 @@ namespace LoopBlast.Tests
         }
 
         [Test]
+        public void Constructor_ZeroParkDelay_Accepted()
+        {
+            Assert.AreEqual(0.0, ConfigWith(parkDelaySeconds: 0).ParkDelaySeconds);
+        }
+
+        [TestCase(-0.1)]
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        public void Constructor_NegativeNaNOrInfiniteParkDelay_Throws(double seconds)
+        {
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() => ConfigWith(parkDelaySeconds: seconds));
+
+            Assert.AreEqual("parkDelaySeconds", exception.ParamName);
+            StringAssert.Contains(nameof(SimConfigData.ParkDelaySeconds), exception.Message);
+        }
+
+        [Test]
         public void Constructor_ZeroTrayGap_Throws()
         {
             var exception = Assert.Throws<ArgumentOutOfRangeException>(() => ConfigWith(trayGapUnits: 0));

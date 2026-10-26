@@ -62,7 +62,12 @@ namespace LoopBlast.Tests
         // the A10 hits twice per lap and parks with A still exposed, while the
         // new front, C10, is blind. Three Trays and three Slots keep the level out
         // of Finale (five Shooters) and leave two Slots free once A parks.
-        private static Sim WalledWithParkedA()
+        // A non-zero park delay set explicitly (the default is 0), for the tests of how policies treat the setting.
+        private const double ExplicitParkDelaySeconds = 1.2;
+
+        private static SimConfigData DelayedConfig => ConfigWith(parkDelaySeconds: ExplicitParkDelaySeconds);
+
+        private static Sim WalledWithParkedA(SimConfigData config = null)
         {
             var level = Level(
                 new[]
@@ -80,7 +85,7 @@ namespace LoopBlast.Tests
                 },
                 new[] { "A10 C10 B10 B10 B10" },
                 trays: 3);
-            var sim = new Sim(level, Config);
+            var sim = new Sim(level, config ?? Config);
             StepWith(sim, SimInput.LaunchFromQueue(0));
             StepUntil(sim, s => s.FreeSlots < s.SlotCount, 1000);
             var parked = sim.State.ParkedAt(0);
@@ -222,7 +227,7 @@ namespace LoopBlast.Tests
         [Test]
         public void Patient_ExposedParkedInsideParkDelay_WaitsInsteadOfLaunchingBlind()
         {
-            var sim = WalledWithParkedA();
+            var sim = WalledWithParkedA(DelayedConfig);
             Assert.IsFalse(sim.State.CanRelaunch(0), "precondition: still inside the park delay");
 
             var patient = new PatientPolicy().Decide(sim.State);
@@ -235,9 +240,19 @@ namespace LoopBlast.Tests
         [Test]
         public void Patient_ExposedParkedAfterParkDelay_RelaunchesIt()
         {
-            var sim = WalledWithParkedA();
+            var sim = WalledWithParkedA(DelayedConfig);
             StepUntil(sim, s => s.CanRelaunch(0), 1000);
 
+            CollectionAssert.AreEqual(new[] { SimInput.LaunchFromSlot(0) }, new PatientPolicy().Decide(sim.State));
+        }
+
+        // Default config: no park delay, so the exposed parked Shooter is relaunched right away.
+        [Test]
+        public void Patient_ExposedParkedWithDefaultNoDelay_RelaunchesAtOnce()
+        {
+            var sim = WalledWithParkedA();
+
+            Assert.IsTrue(sim.State.CanRelaunch(0));
             CollectionAssert.AreEqual(new[] { SimInput.LaunchFromSlot(0) }, new PatientPolicy().Decide(sim.State));
         }
 
