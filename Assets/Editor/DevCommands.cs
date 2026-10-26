@@ -1,0 +1,130 @@
+using System;
+using System.IO;
+using System.Text;
+using LoopBlast.Core;
+using LoopBlast.Runtime;
+using LoopBlast.Serialization;
+using LoopBlast.Solver;
+using UnityEditor;
+using UnityEngine;
+
+namespace LoopBlast.EditorTools
+{
+    /// <summary>
+    /// Batch checks over every level in the catalog: validity, and the solver's
+    /// pressure report. Each level is reported on its own, so one broken file
+    /// never hides the state of the others.
+    /// </summary>
+    public static class DevCommands
+    {
+        private const string ValidateCommandName = "Validate All Levels";
+        private const string ReportCommandName = "Solver Report All Levels";
+
+        [MenuItem("Loop Blast/Dev/Validate All Levels")]
+        private static void ValidateAllLevels()
+        {
+            var names = LevelCatalog.List(LevelCatalog.DefaultFolder);
+            var invalid = 0;
+            foreach (var name in names)
+            {
+                if (TryLoad(name, out _, out var problem))
+                {
+                    Debug.Log($"{name}: OK");
+                }
+                else
+                {
+                    invalid++;
+                    Debug.LogError($"{name}: {problem}");
+                }
+            }
+
+            var summary = $"{ValidateCommandName}: {names.Count} levels, {invalid} invalid";
+            if (invalid == 0)
+            {
+                Debug.Log(summary);
+            }
+            else
+            {
+                Debug.LogError(summary);
+            }
+        }
+
+        [MenuItem("Loop Blast/Dev/Solver Report All Levels")]
+        private static void SolverReportAllLevels()
+        {
+            var simConfig = AssetDatabase.LoadAssetAtPath<SimConfig>(SceneSetup.SimConfigPath);
+            if (simConfig == null)
+            {
+                Debug.LogError($"{ReportCommandName}: SimConfig not found at {SceneSetup.SimConfigPath}.");
+                return;
+            }
+
+            var config = simConfig.ToData();
+            var names = LevelCatalog.List(LevelCatalog.DefaultFolder);
+            try
+            {
+                for (var i = 0; i < names.Count; i++)
+                {
+                    var name = names[i];
+                    EditorUtility.DisplayProgressBar(ReportCommandName, name, (float)i / names.Count);
+                    if (!TryLoad(name, out var level, out _))
+                    {
+                        Debug.Log($"{name}: skipped, invalid (see {ValidateCommandName}).");
+                        continue;
+                    }
+
+                    try
+                    {
+                        var report = LevelSolver.Pressure(level, config);
+                        Debug.Log($"{name}:\n{report.ToText()}");
+                    }
+                    catch (Exception exception)
+                    {
+                        // A solver failure on one level must not stop the report for the rest.
+                        Debug.LogError($"{name}: solver failed: {exception}");
+                    }
+                }
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+        }
+
+        /// <summary>
+        /// LevelLoader's parsing path without its throw on validation: parse with
+        /// LevelJson and LevelMapper, then run LevelValidator. Returns false with
+        /// a description when the file cannot be read or parsed, or is invalid.
+        /// </summary>
+        private static bool TryLoad(string name, out LevelData level, out string problem)
+        {
+            try
+            {
+                var json = File.ReadAllText(LevelCatalog.PathOf(LevelCatalog.DefaultFolder, name));
+                level = LevelMapper.ToModel(LevelJson.Read(json));
+            }
+            catch (Exception exception)
+            {
+                level = null;
+                problem = $"could not be parsed: {exception.Message}";
+                return false;
+            }
+
+            var errors = LevelValidator.Validate(level);
+            if (errors.Count == 0)
+            {
+                problem = null;
+                return true;
+            }
+
+            var text = new StringBuilder($"{errors.Count} validation error(s)");
+            for (var i = 0; i < errors.Count; i++)
+            {
+                text.Append("\n- ").Append(errors[i]);
+            }
+
+            problem = text.ToString();
+            return false;
+        }
+    }
+}
