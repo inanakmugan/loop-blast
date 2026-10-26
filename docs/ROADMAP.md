@@ -58,9 +58,10 @@ when its exit check passes in the Unity Editor.
 - First: a `Loop Blast > Setup Game Scene` menu command that builds or
   repairs Game.unity (camera, GameBootstrap, references) by comparing and
   saving only on difference; replaces the manual steps from Phase 4.
-- Developer commands under `Loop Blast > Dev`: load any level by name,
-  jump to a level, clear saved data; added here because every later phase
-  needs them for testing and screenshots.
+- Developer commands under `Loop Blast > Dev`: play any level by name,
+  validate all levels, solver report for all levels; added here because
+  every later phase needs them for testing and screenshots. Spec:
+  docs/Modules/05-scene-and-dev-tools.md.
 - Rule and format update from the Level 20-129 observations, before the
   editor: Finale trigger on Slots and Slots <= Trays (D19); linked group
   launch rule, non-adjacent links, more than 4 Queue columns (D20); Hit
@@ -102,6 +103,7 @@ when its exit check passes in the Unity Editor.
 - Event framework with Pixel Pass and Win Streak; Pixel Race last and
   optional. One streak-loss warning, one reward queue.
 - Art prompts for menus, shop and avatars (D26).
+- `Loop Blast > Dev > Clear Saved Data`, once the save system exists.
 - Exit: full session loop from main menu through several levels.
 
 ## Phase 9 - Content and release

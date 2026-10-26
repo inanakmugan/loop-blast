@@ -216,8 +216,8 @@ Inputs:
 Queue authoring:
 - Auto-generate: split each color's Hit Demand into 10/20/30/40/50
   chunks by a chosen profile (many small / few large / mixed), lay them
-  out in N
-  columns, then mark Hidden and Linked entries by hand or by percentage.
+  out in N columns, then mark Hidden and Linked entries by hand or by
+  percentage.
 - Manual edit of any cell: color, ammo, hidden flag, lock, link
   membership.
 
