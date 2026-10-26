@@ -154,6 +154,56 @@ namespace LoopBlast.Solver
             return new StaticMetrics(level, Array.AsReadOnly(colors));
         }
 
+        /// <summary>
+        /// Per Color 0..colorCount-1, the same number as <see cref="ColorMetrics.LayerDepth"/>:
+        /// the fewest other-Color Cubes in front of any Cube of the Color; 0 for a
+        /// Color with no Cubes. Needs only the Board, so the level editor can order
+        /// a generated queue before the level has one. Throws ArgumentException
+        /// naming the cell when a Cube's Color is not below <paramref name="colorCount"/>.
+        /// </summary>
+        public static int[] LayerDepthPerColor(Board board, int colorCount)
+        {
+            if (board == null)
+            {
+                throw new ArgumentNullException(nameof(board));
+            }
+
+            if (colorCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(colorCount), colorCount, "Color count must not be negative.");
+            }
+
+            foreach (var cell in board.Cells)
+            {
+                var color = board[cell];
+                if (color.HasValue && color.Value.Value >= colorCount)
+                {
+                    throw new ArgumentException($"Cell {cell} uses {color.Value}, outside the {colorCount} colors.", nameof(board));
+                }
+            }
+
+            var depth = CubeDepths(board, colorCount, out _);
+            var layerDepth = new int[colorCount];
+            var hasCube = new bool[colorCount];
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    var color = board[x, y];
+                    if (!color.HasValue)
+                    {
+                        continue;
+                    }
+
+                    var c = color.Value.Value;
+                    layerDepth[c] = hasCube[c] ? Math.Min(layerDepth[c], depth[x, y]) : depth[x, y];
+                    hasCube[c] = true;
+                }
+            }
+
+            return layerDepth;
+        }
+
         // Per-cube depth d: over the four rays through a Cube, the fewest Cubes
         // of other Colors between the edge and it. Also marks the Cubes that are
         // first on some ray.
