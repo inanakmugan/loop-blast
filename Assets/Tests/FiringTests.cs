@@ -137,7 +137,7 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(0, sim.State.Shooters[0].Ammo);
             Assert.AreEqual(10, sim.State.BoardView.CubeCount(a), "exactly its Ammo was spent");
-            Assert.AreEqual(a, sim.State.BoardView[0, 0], "column 0 was passed with no Ammo left");
+            Assert.AreEqual(a, sim.State.BoardView[0, 0], "the Shooter vanished on its last hit, before reaching column 0 again");
         }
     }
 }

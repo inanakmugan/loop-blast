@@ -16,9 +16,9 @@ namespace LoopBlast.Tests
         private static readonly SimConfigData NoAutoCheck = ConfigWith(stallCheckLaps: 100);
 
         // RingLevel: launch B10 (parks in the only Slot), then B20 (the only Tray).
-        private static Sim RingScenario(int slots)
+        private static Sim RingScenario()
         {
-            var sim = new Sim(RingLevel(trays: 1, slots: slots), NoAutoCheck);
+            var sim = new Sim(RingLevel(trays: 1, slots: 1), NoAutoCheck);
             StepWith(sim, SimInput.LaunchFromQueue(0));
             StepIdle(sim, LapEndTick);
             Assert.AreEqual(ShooterLocation.Parked, sim.State.Shooters[0].Location);
@@ -32,7 +32,7 @@ namespace LoopBlast.Tests
         [Test]
         public void IsStalled_RingTrayAndSlotFull_True()
         {
-            var sim = RingScenario(slots: 1);
+            var sim = RingScenario();
 
             Assert.IsTrue(StallDetector.IsStalled(sim.State));
         }
@@ -40,10 +40,20 @@ namespace LoopBlast.Tests
         [Test]
         public void IsStalled_RingWithOneFreeSlot_False()
         {
-            // B20 can park, which frees the Tray for the A10 behind it.
-            var sim = RingScenario(slots: 2);
+            // B20 can park, which frees the Tray for the A10 behind it. One Tray
+            // and two Slots is no longer a valid level (SlotsExceedTrays, D19), so
+            // the position is built by hand: B10 parked, B20 riding, A10 in front.
+            var level = RingLevel(trays: 1);
+            var b = ColorOf(level, 'B');
+            var snapshot = new StallDetector.Snapshot(
+                1,
+                2,
+                level.Queue,
+                new[] { 2 },
+                new[] { Group(false, (b, 10)), Group(true, (b, 20)) },
+                new[] { ColorOf(level, 'A') });
 
-            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+            Assert.IsFalse(StallDetector.IsStalled(snapshot));
         }
 
         [Test]
@@ -58,10 +68,56 @@ namespace LoopBlast.Tests
         [Test]
         public void IsStalled_FreshRingWithTwoSlots_False()
         {
-            // Both B Shooters can be parked, then an A10 can launch.
-            var sim = new Sim(RingLevel(trays: 1, slots: 2), Config);
+            // Both B Shooters can be parked, then an A10 can launch. Built by hand
+            // because one Tray and two Slots fails SlotsExceedTrays (D19).
+            var level = RingLevel(trays: 1);
+            var snapshot = new StallDetector.Snapshot(
+                1,
+                2,
+                level.Queue,
+                new[] { 0 },
+                new StallDetector.SnapshotGroup[0],
+                new[] { ColorOf(level, 'A') });
+
+            Assert.IsFalse(StallDetector.IsStalled(snapshot));
+        }
+
+        // D20: a vertical pair launches, so a state whose only progress is the
+        // exposed back member of a vertical pair is not a stall.
+        [Test]
+        public void IsStalled_OnlyProgressIsVerticalPair_False()
+        {
+            // The front B10 is blind behind the A ring; the A10 directly behind it
+            // is linked to it and exposed.
+            var level = Level(
+                new[]
+                {
+                    "AAAAAAAAAAAA",
+                    "ABBBBBBBBBBA",
+                    "ABBBBBBBBBBA",
+                    "ABBBBBBBBBBA",
+                    "AAAAAAAAAAAA"
+                },
+                new[] { "B10 A10 A10 A10 B20" },
+                trays: 2,
+                links: new[] { (0, 0), (0, 1) });
+            var sim = new Sim(level, NoAutoCheck);
 
             Assert.IsFalse(StallDetector.IsStalled(sim.State));
+        }
+
+        // D20: diagonal links block their columns. Two crossed diagonal pairs
+        // each wait for a cell the other one holds, and nothing else can advance.
+        [Test]
+        public void IsStalled_BlockedOnlyByDiagonalLinks_True()
+        {
+            var level = Level(
+                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" },
+                new[] { "A10 B10", "A10 B10" },
+                links: new[] { new[] { (0, 0), (1, 1) }, new[] { (1, 0), (0, 1) } });
+            var sim = new Sim(level, NoAutoCheck);
+
+            Assert.IsTrue(StallDetector.IsStalled(sim.State));
         }
 
         // The search looks ahead: with one Tray and one Slot the ring cannot be
@@ -125,7 +181,8 @@ namespace LoopBlast.Tests
             Assert.IsTrue(StallDetector.IsStalled(snapshot));
         }
 
-        // Vanish move: a spent group still riding to the gate will free its Tray.
+        // Vanish move: a spent group never holds a Tray (it vanishes on its last
+        // hit), so a hand-built spent group on the Conveyor is dropped.
         [Test]
         public void IsStalled_SpentGroupHoldsOnlyTray_False()
         {
@@ -197,7 +254,7 @@ namespace LoopBlast.Tests
         [Test]
         public void IsStalled_Call_LeavesStateUnchanged()
         {
-            var sim = RingScenario(slots: 1);
+            var sim = RingScenario();
             var state = sim.State;
             var before = Describe(state);
 

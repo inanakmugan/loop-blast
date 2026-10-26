@@ -17,6 +17,19 @@ namespace LoopBlast.Tests
             }
         }
 
+        private static IPolicy PolicyNamed(string name)
+        {
+            foreach (var candidate in LevelSolver.DefaultPolicies())
+            {
+                if (candidate.Name == name)
+                {
+                    return candidate;
+                }
+            }
+
+            throw new ArgumentException($"No default policy named {name}.", nameof(name));
+        }
+
         // I1 broken: 10 A Cubes, 20 A Ammo.
         private static LevelData InvalidLevel() => Level(new[] { "AAAAAAAAAA" }, new[] { "A20" });
 
@@ -81,6 +94,33 @@ namespace LoopBlast.Tests
 
             TestContext.WriteLine($"{result.PolicyName}: {result.Outcome} at tick {result.WonTick}, parks {result.Parks}");
             Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+        }
+
+        // D21 cross-check: a won run spends exactly the computed Hit Demand.
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_Level001_HitDemandMatchesUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(Level001(), Config, PolicyNamed(policyName));
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(180, result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+        }
+
+        // D21 cross-check on the D20 link test level.
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevLinks_HitDemandMatchesUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(DevLinks(), Config, PolicyNamed(policyName));
+
+            TestContext.WriteLine($"{result.PolicyName}: {result.Outcome} at tick {result.WonTick}, hits {result.Hits}");
+            Assert.IsTrue(result.HitDemandMatches);
+        }
+
+        [Test]
+        public void Validate_DevLinks_NoErrors()
+        {
+            CollectionAssert.IsEmpty(LevelSolver.Validate(DevLinks()));
         }
 
         [Test]

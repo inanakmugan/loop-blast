@@ -7,9 +7,9 @@ namespace LoopBlast.Simulation
     /// <summary>
     /// The Queue during play: the level's immutable layout plus a cursor per
     /// column. Only the front cell of each column is selectable (MECHANICS 5);
-    /// a linked group is launchable only when every member is at its column's
-    /// front, which is exactly "horizontal and fully exposed" (5.2). A hidden
-    /// cell counts as revealed once it has been the front of its column (5.1).
+    /// whether its group can launch is <see cref="QueueRules.IsGroupLaunchable"/>
+    /// (D20, 5.2). A hidden cell counts as revealed once it has been the front
+    /// of its column (5.1).
     /// </summary>
     public sealed class QueueState
     {
@@ -96,25 +96,11 @@ namespace LoopBlast.Simulation
             return row < groupOf[column].Length ? groupOf[column][row] : NoCells;
         }
 
-        /// <summary>True when the column has a front Shooter and every member of its group is at the front of its own column.</summary>
-        public bool IsFrontGroupLaunchable(int column)
-        {
-            var group = FrontGroup(column);
-            if (group.Count == 0)
-            {
-                return false;
-            }
-
-            for (var i = 0; i < group.Count; i++)
-            {
-                if (frontIndex[group[i].Column] != group[i].Row)
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
+        /// <summary>
+        /// True when the column has a front Shooter and its group passes
+        /// <see cref="QueueRules.IsGroupLaunchable"/> for the current front rows.
+        /// </summary>
+        public bool IsFrontGroupLaunchable(int column) => QueueRules.IsGroupLaunchable(FrontGroup(column), frontIndex);
 
         // The cell (column, row) and its link members, for any cell of the layout.
         internal IReadOnlyList<QueueCell> GroupOf(int column, int row) => groupOf[column][row];

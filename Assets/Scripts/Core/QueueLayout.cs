@@ -6,16 +6,20 @@ namespace LoopBlast.Core
 {
     /// <summary>
     /// The starting Queue: a fixed number of columns, each a contiguous stack of
-    /// Shooters from the front row (row 0) back. Structure is checked here; link
-    /// geometry is a <see cref="LevelValidator"/> concern.
+    /// Shooters from the front row (row 0) back. Structure is checked here. Links
+    /// may join any cells (D20); whether a group can launch is
+    /// <see cref="QueueRules.IsGroupLaunchable"/>'s call.
     /// </summary>
     public sealed class QueueLayout
     {
         /// <summary>Fewest Queue columns a level can have.</summary>
         public const int MinColumnCount = 1;
 
-        /// <summary>Most Queue columns a level can have (MECHANICS section 5).</summary>
-        public const int MaxColumnCount = 4;
+        /// <summary>
+        /// Most Queue columns a level can have. The reference shows up to 5
+        /// (MECHANICS section 5); its maximum is OPEN, so 6 leaves room (D20).
+        /// </summary>
+        public const int MaxColumnCount = 6;
 
         private readonly QueueCell[] sortedCells;
         private readonly int[] columnStart;

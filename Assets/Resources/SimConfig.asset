@@ -18,4 +18,4 @@ MonoBehaviour:
   parkDelaySeconds: 1.2
   trayCount: 5
   slotCount: 5
-  finaleTrigger: 0
+  finaleTrigger: 2

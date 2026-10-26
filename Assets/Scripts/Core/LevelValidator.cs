@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using static System.FormattableString;
 
 namespace LoopBlast.Core
@@ -10,15 +9,15 @@ namespace LoopBlast.Core
     /// limits, so that broken levels are rejected at load time rather than
     /// discovered in play. Reports every violation it finds; never throws for a
     /// constructed <see cref="LevelData"/>. Errors come in a fixed order (rule
-    /// order below, colors by id, queue cells by column then row, links by id).
+    /// order below, colors by id, queue cells by column then row).
     /// </summary>
     public static class LevelValidator
     {
-        /// <summary>Summed queue Ammo of a Color differs from its Cube count (I1).</summary>
+        /// <summary>Summed queue Ammo of a Color differs from its Hit Demand (I1, D21).</summary>
         public const string AmmoMismatch = "AmmoMismatch";
 
-        /// <summary>A Color's Cube count is not a multiple of <see cref="AmmoUnit"/> (I1a).</summary>
-        public const string CubeCountNotMultipleOf10 = "CubeCountNotMultipleOf10";
+        /// <summary>A Color's Hit Demand is not a multiple of <see cref="AmmoUnit"/> (I1a).</summary>
+        public const string HitDemandNotMultipleOf10 = "HitDemandNotMultipleOf10";
 
         /// <summary>A queue Shooter's Ammo is not a multiple of <see cref="AmmoUnit"/>.</summary>
         public const string AmmoNotMultipleOf10 = "AmmoNotMultipleOf10";
@@ -28,9 +27,6 @@ namespace LoopBlast.Core
 
         /// <summary>The board has no Cubes.</summary>
         public const string EmptyBoard = "EmptyBoard";
-
-        /// <summary>A link's members cannot be ordered so that each touches the next.</summary>
-        public const string LinkNotChain = "LinkNotChain";
 
         /// <summary>
         /// A link member column outside the queue. Kept for completeness; it cannot
@@ -44,7 +40,13 @@ namespace LoopBlast.Core
         /// <summary>SlotCount outside <see cref="MinSlotCount"/>..<see cref="MaxSlotCount"/>.</summary>
         public const string SlotCountOutOfRange = "SlotCountOutOfRange";
 
-        /// <summary>Queue Ammo and per-Color Cube counts come in multiples of this (MECHANICS 5, I1a).</summary>
+        /// <summary>
+        /// SlotCount is greater than TrayCount (D19). Required so that everything
+        /// left when the Finale closes the exit can ride at once.
+        /// </summary>
+        public const string SlotsExceedTrays = "SlotsExceedTrays";
+
+        /// <summary>Queue Ammo and per-Color Hit Demand come in multiples of this (MECHANICS 5, I1a).</summary>
         public const int AmmoUnit = 10;
 
         /// <summary>Format limit: fewest Trays a level may have.</summary>
@@ -71,6 +73,7 @@ namespace LoopBlast.Core
             var palette = level.Palette;
             var board = level.Board;
             var cells = level.Queue.Cells;
+            var demand = HitDemand.PerColor(level);
 
             if (board.TotalCubeCount == 0)
             {
@@ -89,12 +92,11 @@ namespace LoopBlast.Core
             for (var c = 0; c < palette.Count; c++)
             {
                 var color = new ColorId(c);
-                var cubes = board.CubeCount(color);
-                if (ammoByColor[c] != cubes)
+                if (ammoByColor[c] != demand[c])
                 {
-                    var delta = ammoByColor[c] - cubes;
+                    var delta = ammoByColor[c] - demand[c];
                     errors.Add(new ValidationError(AmmoMismatch,
-                        Invariant($"{Describe(palette, color)} has {ammoByColor[c]} queue ammo but {cubes} cubes (delta {delta:+0;-0})."),
+                        Invariant($"{Describe(palette, color)} has {ammoByColor[c]} queue ammo but {demand[c]} hit demand (delta {delta:+0;-0})."),
                         color: color));
                 }
             }
@@ -102,11 +104,10 @@ namespace LoopBlast.Core
             for (var c = 0; c < palette.Count; c++)
             {
                 var color = new ColorId(c);
-                var cubes = board.CubeCount(color);
-                if (cubes % AmmoUnit != 0)
+                if (demand[c] % AmmoUnit != 0)
                 {
-                    errors.Add(new ValidationError(CubeCountNotMultipleOf10,
-                        Invariant($"{Describe(palette, color)} has {cubes} cubes, remainder {cubes % AmmoUnit} when divided by {AmmoUnit}."),
+                    errors.Add(new ValidationError(HitDemandNotMultipleOf10,
+                        Invariant($"{Describe(palette, color)} has hit demand {demand[c]}, remainder {demand[c] % AmmoUnit} when divided by {AmmoUnit}."),
                         color: color));
                 }
             }
@@ -132,19 +133,6 @@ namespace LoopBlast.Core
                 }
             }
 
-            var linkIds = new List<int>(level.Queue.Links.Keys);
-            linkIds.Sort();
-            for (var i = 0; i < linkIds.Count; i++)
-            {
-                var members = level.Queue.Links[linkIds[i]];
-                if (!IsChain(members))
-                {
-                    errors.Add(new ValidationError(LinkNotChain,
-                        Invariant($"Link {linkIds[i]} members {DescribeMembers(members)} cannot be ordered so that each touches the next."),
-                        column: members[0].Column, row: members[0].Row, linkId: linkIds[i]));
-                }
-            }
-
             if (level.TrayCount < MinTrayCount || level.TrayCount > MaxTrayCount)
             {
                 errors.Add(new ValidationError(TrayCountOutOfRange,
@@ -157,83 +145,15 @@ namespace LoopBlast.Core
                     Invariant($"SlotCount is {level.SlotCount}, allowed {MinSlotCount}..{MaxSlotCount}.")));
             }
 
+            if (level.SlotCount > level.TrayCount)
+            {
+                errors.Add(new ValidationError(SlotsExceedTrays,
+                    Invariant($"SlotCount {level.SlotCount} is greater than TrayCount {level.TrayCount}; Slots must not exceed Trays (D19).")));
+            }
+
             return errors.AsReadOnly();
         }
 
-        // A chain exists when the members' adjacency graph (8-neighbour) has a
-        // Hamiltonian path. Links have 2-3 members, so backtracking from every
-        // start is trivially cheap.
-        private static bool IsChain(IReadOnlyList<QueueCell> members)
-        {
-            var count = members.Count;
-            var adjacent = new bool[count, count];
-            for (var a = 0; a < count; a++)
-            {
-                for (var b = 0; b < count; b++)
-                {
-                    var dColumn = Math.Abs(members[a].Column - members[b].Column);
-                    var dRow = Math.Abs(members[a].Row - members[b].Row);
-                    adjacent[a, b] = Math.Max(dColumn, dRow) == 1;
-                }
-            }
-
-            var visited = new bool[count];
-            for (var start = 0; start < count; start++)
-            {
-                visited[start] = true;
-                if (ExtendPath(start, 1, adjacent, visited))
-                {
-                    return true;
-                }
-
-                visited[start] = false;
-            }
-
-            return false;
-        }
-
-        private static bool ExtendPath(int current, int length, bool[,] adjacent, bool[] visited)
-        {
-            if (length == visited.Length)
-            {
-                return true;
-            }
-
-            for (var next = 0; next < visited.Length; next++)
-            {
-                if (visited[next] || !adjacent[current, next])
-                {
-                    continue;
-                }
-
-                visited[next] = true;
-                if (ExtendPath(next, length + 1, adjacent, visited))
-                {
-                    return true;
-                }
-
-                visited[next] = false;
-            }
-
-            return false;
-        }
-
         private static string Describe(Palette palette, ColorId color) => $"Color '{palette[color].Name}' ({color})";
-
-        private static string DescribeMembers(IReadOnlyList<QueueCell> members)
-        {
-            var text = new StringBuilder();
-            for (var i = 0; i < members.Count; i++)
-            {
-                if (i > 0)
-                {
-                    text.Append(", ");
-                }
-
-                text.Append(Invariant($"(column {members[i].Column}, row {members[i].Row})"));
-            }
-
-            return text.ToString();
-        }
     }
 }

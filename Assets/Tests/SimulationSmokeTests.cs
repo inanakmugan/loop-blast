@@ -19,7 +19,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1.2, config.ParkDelaySeconds);
             Assert.AreEqual(5, config.TrayCount);
             Assert.AreEqual(5, config.SlotCount);
-            Assert.AreEqual(FinaleTriggerRule.RemainingAtMostTrays, config.FinaleTrigger);
+            Assert.AreEqual(FinaleTriggerRule.RemainingAtMostSlots, config.FinaleTrigger, "D19");
         }
 
         [Test]
@@ -37,7 +37,7 @@ namespace LoopBlast.Tests
                 defaults.FinaleTrigger,
                 defaults.CornerWeightCells,
                 defaults.GateWeightCells,
-                defaults.TraySpacingTicks,
+                defaults.TrayGapUnits,
                 defaults.StallCheckLaps));
 
             Assert.AreEqual("lapDurationSeconds", exception.ParamName);

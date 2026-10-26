@@ -46,6 +46,7 @@ namespace LoopBlast.Solver
             var minFreeTrays = state.FreeTrays;
             var ticksAtZeroTrays = 0;
             var ticksSlotsFull = 0;
+            var hits = 0;
             var ticks = 0;
 
             while (ticks < maxTicks && state.Phase != SimPhase.Won && state.Phase != SimPhase.Lost)
@@ -69,6 +70,9 @@ namespace LoopBlast.Solver
                     events.Add(e);
                     switch (e)
                     {
+                        case CubeDestroyed _:
+                            hits++;
+                            break;
                         case ShooterParked _:
                             parks++;
                             break;
@@ -139,6 +143,8 @@ namespace LoopBlast.Solver
                 ticksAtZeroTrays,
                 ticksSlotsFull,
                 state.StallChecks,
+                hits,
+                outcome != PlayOutcome.Won || hits == HitDemand.Total(level),
                 inputs.AsReadOnly(),
                 events.AsReadOnly());
         }

@@ -6,7 +6,11 @@ namespace LoopBlast.Simulation
         /// <summary>The Queue column is out of range or empty.</summary>
         NoFrontShooter,
 
-        /// <summary>A member of the front Shooter's link is not at the front of its column (MECHANICS 5.2).</summary>
+        /// <summary>
+        /// The front Shooter's link group fails the launch rule (D20, MECHANICS
+        /// 5.2): some member is neither in its column's front row nor directly
+        /// behind another member of the group in that column.
+        /// </summary>
         GroupNotLaunchable,
 
         /// <summary>The group needs more free Trays than there are; a wait, never a loss.</summary>

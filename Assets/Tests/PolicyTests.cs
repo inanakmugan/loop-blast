@@ -60,7 +60,8 @@ namespace LoopBlast.Tests
         // A column of A (10) reachable only from the top and bottom, two C
         // columns (10) walled in by B (30). One Queue column A10 C10 B10 B10 B10:
         // the A10 hits twice per lap and parks with A still exposed, while the
-        // new front, C10, is blind. Two Trays keep the level out of Finale.
+        // new front, C10, is blind. Three Trays and three Slots keep the level out
+        // of Finale (five Shooters) and leave two Slots free once A parks.
         private static Sim WalledWithParkedA()
         {
             var level = Level(
@@ -78,7 +79,7 @@ namespace LoopBlast.Tests
                     "BBABB"
                 },
                 new[] { "A10 C10 B10 B10 B10" },
-                trays: 2);
+                trays: 3);
             var sim = new Sim(level, Config);
             StepWith(sim, SimInput.LaunchFromQueue(0));
             StepUntil(sim, s => s.FreeSlots < s.SlotCount, 1000);
@@ -198,9 +199,10 @@ namespace LoopBlast.Tests
         [Test]
         public void GreedyExposed_BlindInFinale_LaunchesDespiteFewSlots()
         {
-            // RingLevel with five Trays: five Shooters left, so Finale starts on the
-            // first tick and nothing will park.
-            var sim = new Sim(RingLevel(trays: 5, slots: 1), Config);
+            // RingLevel with five Trays: five Shooters left, so under the reference
+            // Trays rule Finale starts on the first tick and nothing will park. The
+            // rule is pinned because the D19 default needs remaining <= Slots.
+            var sim = new Sim(RingLevel(trays: 5, slots: 1), ConfigWith(finaleTrigger: FinaleTriggerRule.RemainingAtMostTrays));
             StepIdle(sim, 1);
             Assert.AreEqual(SimPhase.Finale, sim.State.Phase);
 

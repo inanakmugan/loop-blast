@@ -36,6 +36,9 @@ namespace LoopBlast.Tests
         /// <summary>The default configuration.</summary>
         public static SimConfigData Config => SimConfigData.Default;
 
+        /// <summary>Ticks a follower trails its leader by at normal speed: TrayGapUnits / UnitsPerTick.</summary>
+        public static int GapTicks => Config.TrayGapUnits / LapGeometry.UnitsPerTick;
+
         /// <summary>A copy of the default configuration with some values replaced.</summary>
         public static SimConfigData ConfigWith(
             double? lapDurationSeconds = null,
@@ -44,7 +47,7 @@ namespace LoopBlast.Tests
             FinaleTriggerRule? finaleTrigger = null,
             double? cornerWeightCells = null,
             double? gateWeightCells = null,
-            int? traySpacingTicks = null,
+            int? trayGapUnits = null,
             double? stallCheckLaps = null)
         {
             var d = SimConfigData.Default;
@@ -58,19 +61,21 @@ namespace LoopBlast.Tests
                 finaleTrigger ?? d.FinaleTrigger,
                 cornerWeightCells ?? d.CornerWeightCells,
                 gateWeightCells ?? d.GateWeightCells,
-                traySpacingTicks ?? d.TraySpacingTicks,
+                trayGapUnits ?? d.TrayGapUnits,
                 stallCheckLaps ?? d.StallCheckLaps);
         }
 
         /// <summary>
         /// Builds a level from text. Each link is a list of (column, row) cells;
         /// link ids are the list positions. Core constructors validate structure.
+        /// Slots default to the Tray count, so a fixture with few Trays stays
+        /// valid under SlotsExceedTrays (D19); every fixture below does the same.
         /// </summary>
         public static LevelData Level(
             string[] rows,
             string[] queueColumns,
             int trays = 5,
-            int slots = 5,
+            int? slots = null,
             params (int Column, int Row)[][] links)
         {
             var symbols = new SortedSet<char>();
@@ -134,17 +139,22 @@ namespace LoopBlast.Tests
                 Board.FromRows(rows, palette),
                 new QueueLayout(Math.Max(1, queueColumns.Length), cells),
                 trays,
-                slots);
+                slots ?? trays);
         }
 
         /// <summary>The Level 1 reference data from Resources/Levels/level_001.json.</summary>
         public static LevelData Level001() => LevelMapper.ToModel(LevelJson.Read(Level001Json()));
 
         /// <summary>The raw JSON text of Level 1, for serialization tests.</summary>
-        public static string Level001Json()
+        public static string Level001Json() => LevelJsonText("level_001");
+
+        /// <summary>The link test level from Resources/Levels/dev_links.json (vertical and diagonal pairs, D20).</summary>
+        public static LevelData DevLinks() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_links")));
+
+        private static string LevelJsonText(string name)
         {
-            var asset = Resources.Load<TextAsset>("Levels/level_001");
-            Assert.IsNotNull(asset, "Resources/Levels/level_001.json not found.");
+            var asset = Resources.Load<TextAsset>("Levels/" + name);
+            Assert.IsNotNull(asset, $"Resources/Levels/{name}.json not found.");
             return asset.text;
         }
 
@@ -156,14 +166,14 @@ namespace LoopBlast.Tests
         }
 
         /// <summary>5x2 board of A (10 Cubes); Queue column 0: A10.</summary>
-        public static LevelData TinyLevel(int trays = 5, int slots = 5) => Level(
+        public static LevelData TinyLevel(int trays = 5, int? slots = null) => Level(
             new[] { "AAAAA", "AAAAA" },
             new[] { "A10" },
             trays,
             slots);
 
         /// <summary>10x4 board, top two rows A and bottom two rows B (20 each); columns A10 B10 and B10 A10. Neither color is hidden.</summary>
-        public static LevelData TwoColorLevel(int trays = 5, int slots = 5) => Level(
+        public static LevelData TwoColorLevel(int trays = 5, int? slots = null) => Level(
             new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" },
             new[] { "A10 B10", "B10 A10" },
             trays,
@@ -174,7 +184,7 @@ namespace LoopBlast.Tests
         /// hidden from every edge until A is cleared. Queue column 0:
         /// B10 B20 A10 A10 A10. One Tray and one Slot by default.
         /// </summary>
-        public static LevelData RingLevel(int trays = 1, int slots = 1) => Level(
+        public static LevelData RingLevel(int trays = 1, int? slots = null) => Level(
             new[]
             {
                 "AAAAAAAAAAAA",
@@ -193,7 +203,7 @@ namespace LoopBlast.Tests
         /// A10 Shooter hits twice per lap and parks with 8. Columns: A10 and B20.
         /// The lap is 100 units per cell at defaults.
         /// </summary>
-        public static LevelData ColumnLevel(int trays = 5, int slots = 5) => Level(
+        public static LevelData ColumnLevel(int trays = 5, int? slots = null) => Level(
             Repeat("BAB", 10),
             new[] { "A10", "B20" },
             trays,
@@ -204,7 +214,7 @@ namespace LoopBlast.Tests
         /// outside. An A10 Shooter alone hits four times per lap. Columns:
         /// A10 B10 and A10 B10; pass linked = true to link the two front A10s.
         /// </summary>
-        public static LevelData PairLevel(int trays = 5, int slots = 5, bool linked = false) => linked
+        public static LevelData PairLevel(int trays = 5, int? slots = null, bool linked = false) => linked
             ? Level(Repeat("BAAB", 10), new[] { "A10 B10", "A10 B10" }, trays, slots, new[] { (0, 0), (1, 0) })
             : Level(Repeat("BAAB", 10), new[] { "A10 B10", "A10 B10" }, trays, slots);
 
