@@ -9,6 +9,7 @@
         "LoopBlast.Platform",
         "LoopBlast.Serialization",
         "LoopBlast.Runtime",
+        "LoopBlast.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

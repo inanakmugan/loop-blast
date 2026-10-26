@@ -46,7 +46,7 @@ namespace LoopBlast.Runtime
             }
 
             config = simConfig.ToData();
-            level = LevelLoader.Load(levelName);
+            level = LevelLoader.Load(ResolveLevelName());
 
             viewCamera = Camera.main;
             if (viewCamera == null)
@@ -72,6 +72,24 @@ namespace LoopBlast.Runtime
             driver = new SimDriver(view);
             tapInput = new TapInput(viewCamera, view.Overlay, view.Slots, view.Queue);
             Restart();
+        }
+
+        private string ResolveLevelName()
+        {
+#if UNITY_EDITOR
+            // Set by Loop Blast > Dev > Play Level...; player builds compile without it.
+            var overrideName = UnityEditor.SessionState.GetString(LevelSelection.EditorOverrideKey, string.Empty);
+            var resolved = LevelSelection.Resolve(levelName, overrideName);
+            if (!string.IsNullOrWhiteSpace(overrideName))
+            {
+                // Visible every time, so a forgotten override cannot pass for the scene value.
+                Debug.Log($"Dev override: playing {resolved}");
+            }
+
+            return resolved;
+#else
+            return levelName;
+#endif
         }
 
         private void Update()
