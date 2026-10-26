@@ -95,3 +95,59 @@ Format: key - TR - EN (EN missing where the video did not show it).
 - day_n - "Gun N" - "Day N"
 - total_days - "TOPLAM GUN" - (not shown in EN)
 - tap_to_claim - "Almak icin Dokun" - (not shown in EN)
+- refill_hearts_title - "Kalplerini Doldur!" - (not shown in EN)
+- next_heart_in - "Sonraki kalp suresi:" - (not shown in EN)
+- watch_ad_heart - "Al +1" (ad icon, heart) - (not shown in EN)
+- refill_now - "Simdi Doldur! 900" (coin icon) - (not shown in EN)
+
+## Tutorials and dialogs (Levels 1-29)
+
+- tutorial_highlight_tray - "Bes domuzcuk ayni anda konveyorde
+  ilerleyebilir!" (Tray counter highlighted) - (not shown in EN)
+- slots_frame_flash - (no text, red frames) - same
+- locked_title - "KILITLENDIN!" - (not shown in EN)
+- locked_body - "Kilitleri acarak oyuna devam edin!" - (not shown in EN)
+- open_locks_tip - "Kilitleri Ac!" - (not shown in EN)
+- lose_arena_streak - "Piksel Arena'da serini kaybedeceksin!" - (not
+  shown in EN)
+- lose_checkpoint - "Kontrol noktasi ilerlemeni kaybedeceksin" - (not
+  shown in EN)
+- hand_banner - "EL" - (not shown in EN)
+- very_hard_level - "Cok Zor" - (not shown in EN)
+- popular - "POPULER" - (not shown in EN)
+- best - "EN IYI" - (not shown in EN)
+
+## New features
+
+- feature_hard_pixels - "Sert Pikseller" / "Yok etmek icin daha cok atis
+  lazim!" - (not shown in EN)
+- feature_keys - "Anahtarlar" / "Kilitleri acmak icin anahtarlari serbest
+  birakin!" - (not shown in EN)
+- feature_door - "Kapi" / "Atis yaparak kapiyi geri cekin!" - (not shown
+  in EN)
+- feature_pixel_pipe - "Piksel Borusu" / "Pikseller yok edildiginde
+  yerlerine yenilerini koyar!" - (not shown in EN)
+- feature_surprise_pixel - "Surpriz Piksel" / "Onunu acip rengini ortaya
+  cikarin!" - (not shown in EN)
+- feature_snake - "Yilan" / "Yilani yuvasina dondurmek icin atis yap!" -
+  (not shown in EN)
+- feature_wall - "Duvar" / "Aticilarin goruslerini engeller." - (not
+  shown in EN)
+
+## Profile, events and rewards
+
+- change_username - "Kullanici Adini Degistir" - (not shown in EN)
+- are_you_sure - "Emin misin?" - (not shown in EN)
+- congratulations - "Tebrikler!" - (not shown in EN)
+- start_rewards - "Baslangic Odulleri" - (not shown in EN)
+- collect - "Topla" - (not shown in EN)
+- activate - "Aktiflestir" - (not shown in EN)
+- free_track - "Bedava" - (not shown in EN)
+- pixel_pass - "Piksel Bileti" - (not shown in EN)
+- win_streak_tips - "Seviyeleri arka arkaya tamamla" / "Her basarisizlik
+  kontrol noktasi ilerlemeni sifirlar" / "Hata yapmadan yuksel" /
+  "Harika oduller kazan" - (not shown in EN)
+- race_tips - "Seviyeleri gecin!" / "Diger yariscilari gec!" / "Asama
+  odullerini kazan!" / "Digerlerinden once 3 bolumu gec, odulleri kazan
+  ve bir sonraki asamaya yuksel!" - (not shown in EN)
+- race_started - "Basladi" - (not shown in EN)

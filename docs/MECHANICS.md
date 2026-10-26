@@ -1,9 +1,13 @@
 # Loop Blast - Mechanics
 
 Reference: the genre's reference title (not named in this repository),
-build 0.36.3 (600), Turkish locale, as played by the project owner.
-Secondary evidence: a Levels 1-10 walkthrough video of a slightly older
-English build; where the two differ, 0.36.3 wins.
+build 0.36.3 (600), Turkish locale, as played by the project owner up to
+Level 129. Secondary evidence: a Levels 1-10 walkthrough video of a
+slightly older English build; where the two differ, 0.36.3 wins.
+
+This document records what the reference does. What Loop Blast clones,
+changes or drops is decided in DECISIONS; where a section states a Loop
+Blast rule it names the decision.
 
 Status legend used throughout this document:
 - VERIFIED: observed directly in the reference game (screenshots or video).
@@ -13,13 +17,18 @@ Status legend used throughout this document:
 
 ## 1. Terminology
 
-- Board: the pixel-art picture in the middle of the screen, a grid of Cubes.
-- Cube: one grid cell with exactly one Color. Destroyed by one hit.
+- Board: the pixel-art picture in the middle of the screen, a grid of
+  Cells. A Cell is empty or holds one Board Element.
+- Board Element: anything that occupies Cells on the Board. Cubes are the
+  common case; the others are listed in section 3.1.
+- Cube: one Cell with exactly one Color. Destroyed by one hit.
 - Color: a palette entry. Colors are exact; two shades of red are two
   different Colors with two different Shooter types.
+- Hit Demand: the number of hits of a given Color a Board Element needs
+  before it is gone (a Cube: 1 of its Color). See I1 and D21.
 - Shooter: the unit the player launches, a Bot (D18). Has one Color
   and an Ammo count.
-- Ammo: number of hits a Shooter can still make, shown above its head.
+- Ammo: number of hits a Shooter can still make, shown on the Shooter.
 - Queue: the column-based waiting area below the Slots where unlaunched
   Shooters sit. Only the front row is selectable.
 - Conveyor: the rectangular loop around the Board. Shooters ride it
@@ -34,23 +43,29 @@ Status legend used throughout this document:
   Queue. A Shooter that finishes a lap with Ammo left parks in a Slot.
 - Lap: one full circuit: bottom edge -> right edge -> top edge -> left
   edge -> Gate (counter-clockwise on screen).
-- Finale: the end-of-level mode entered when the Queue is empty.
+- Finale: the end-of-level mode, section 8.
 
 ## 2. Invariants
 
 These hold for every valid level and the whole engine is built on them.
 
-- I1. For every Color: total Ammo of Shooters of that Color == number of
-  Cubes of that Color on the Board. VERIFIED on Level 1 (pink 90/90,
-  cyan 90/90).
-- I1a. Corollary: because Queue Ammo values are 10/20/30/40, the Cube
-  count of every Color is a multiple of 10. Pixel art must be drawn to
-  this constraint; the validator reports the per-color remainder.
-- I2. A Shooter never fires at a Cube of another Color and never wastes a
-  shot, so every unit of Ammo destroys exactly one Cube. VERIFIED.
-- I3. Consequently "all Ammo spent", "Board empty" and "level won" are the
-  same event. A level cannot end with Cubes left and no Ammo. VERIFIED by
-  the owner over ~20 levels.
+- I1. For every Color: total Ammo of Shooters of that Color == total Hit
+  Demand of that Color on the Board. With Cubes only this is "Ammo ==
+  Cube count" (VERIFIED on Level 1: pink 90/90, cyan 90/90). Each Board
+  Element type states its own Hit Demand (section 3.1); one function
+  computes it for the validator, the editor and the solver (D21).
+- I1a. Queue Ammo values are multiples of 10 (10..50 seen). VERIFIED for
+  every level observed up to 129. Consequently the total Hit Demand per
+  Color is a multiple of 10. Individual elements need not be (Hard Pixels
+  of 6 and 11 exist). If a Queue Ammo value that is not a multiple of 10
+  is ever seen, I1a is dropped and only I1 remains.
+- I2. A Shooter never fires at an element that does not accept its Color
+  and never wastes a shot, so every unit of Ammo removes exactly one unit
+  of Hit Demand. VERIFIED.
+- I3. Consequently "all Ammo spent", "Board cleared" and "level won" are
+  the same event. A level cannot end with elements left and no Ammo.
+  VERIFIED by the owner up to Level 129. Walls (section 3.1) have no Hit
+  Demand and are not counted.
 - I4. The simulation is deterministic: given a level and a timestamped
   list of player taps, the outcome is fixed. Animation is presentation
   only. ASSUMED as a design rule for Loop Blast (it is how the reference
@@ -59,35 +74,99 @@ These hold for every valid level and the whole engine is built on them.
 ## 3. Board
 
 - Rectangular grid of variable size per level. Level 1 is 16 columns by
-  15 rows (MEASURED). Later levels are roughly 20x20; some use irregular
-  silhouettes with empty cells (Level 5 remainder, Level 18 side strips).
+  15 rows (MEASURED). Later levels are roughly 20x20, Hard levels up to
+  ~24x24; some use irregular silhouettes with empty cells.
 - In the reference every level is authored pixel art (snowman, avocado,
-  paw print, fish, crown...); boards are pictures, not random
-  distributions. VERIFIED. How Loop Blast produces its own pictures is a
-  pipeline question, see ARCHITECTURE section 8.
+  owl, cactus...); boards are pictures, not random distributions.
+  VERIFIED. How Loop Blast produces its own pictures is a pipeline
+  question, see ARCHITECTURE section 8.
 - Empty cells are allowed anywhere; a Cube row can have gaps.
-- Color count grows with level: 2 (L1-2), 3 (L3-7), 4-6 (L8+). VERIFIED.
+- Color count grows with level: 2 (L1-2), 3 (L3-7), 4-6 (L8+), up to 8
+  on Hard levels. VERIFIED.
 - Cubes are destroyed one at a time; there is no chain or cascade.
-- Cubes do not fall or shift when a neighbour is destroyed. VERIFIED (holes
-  stay where they are, see Level 5 and Level 19 mid-level screenshots).
+- Cubes do not fall or shift when a neighbour is destroyed. VERIFIED.
+
+### 3.1 Board Elements
+
+Each element is introduced by a "New Feature" card at its unlock level.
+For every element: what blocks the ray, which Color it accepts, its Hit
+Demand.
+
+- Cube. Blocks every ray. Accepts its own Color. Hit Demand 1.
+- Hard Pixel (Level 30, "Hard Pixels unlocked! Needs more shots to
+  destroy!"). A Cube with a number N on it; the number is the remaining
+  hits and drops by 1 per hit; at 0 it is gone. Accepts only its own
+  Color; blocks every other ray like a Cube. VERIFIED. Can span several
+  Cells: 1x1, 3x1, 1x3 and 3x3 seen. A multi-cell Hard Pixel takes one
+  hit per grid column or row the Shooter passes, so a 3-wide one takes 3
+  hits from one pass along that edge. VERIFIED (Level 54: 12/11/10 ->
+  5/5/4). Hit Demand N.
+- Key and Lock (Level 40, "Release the keys to open the locks!"). A Key
+  sits in a Board Cell (inside a pocket of Cubes, or ringed by Cubes); a
+  Lock covers a Queue cell and hides the Shooter under it (Color and
+  Ammo shown when unlocked). VERIFIED. Keys and Locks are equal in number
+  on every level. VERIFIED. When a Key is released it flies to a Lock in
+  the front row and opens it; if no Lock is in the front row the Key
+  waits and flies when one arrives. VERIFIED. A locked Shooter cannot be
+  launched. Key Hit Demand 0 (ASSUMED). When exactly a Key counts as
+  released, and which Key goes to which Lock, are OPEN (OQ10, OQ11);
+  working hypothesis: a Key is released when a ray from any edge would
+  reach it with nothing in between (same test as Surprise Pixels).
+- Door (Level 55, "Shoot to pull back the door!"). A straight bar of one
+  Color along a Board edge (full edge length seen), with a housing at
+  one end. It covers the Cells behind it and blocks every other Color's
+  ray. A Shooter of its Color passing along it hits it once per column
+  or row, and each hit pulls the Door back toward its housing, exposing
+  the Cells behind. When fully retracted the housing disappears too.
+  VERIFIED. Several Doors can be stacked parallel on one edge (Level 82:
+  three, opened from the outside in). Hit Demand = its length in Cells.
+  ASSUMED (OQ12).
+- Pixel Pipe (Level 70, "Puts new pixels in place of destroyed ones!").
+  A block of one Color with a capacity number. Not shot at, and blocks
+  every ray. While its capacity is above 0, every Cube of its Color that
+  is destroyed anywhere on the Board is immediately refilled in the same
+  Cell from the Pipe, capacity -1 per refill. At 0 the Pipe disappears.
+  VERIFIED. Usually on the outside of the picture, but can sit inside it
+  (Level 119: capacity 110 in the centre). Some Pipes change Color when
+  empty and continue with a new capacity (several times in a row);
+  once, a recoloured Pipe refilled Cells whose Cubes of the new Color had
+  been destroyed earlier. VERIFIED but not understood (OQ13). Hit Demand
+  of a single-color Pipe = its capacity, added to its Color. Loop Blast
+  rule (D22): single-color Pipes only in the first version.
+- Surprise Pixel (Level 85, "Clear its front to reveal its color!"). A
+  Cube drawn grey with "?" until it is exposed, then shown in its true
+  Color. VERIFIED. Behaves as a Cube in every other way; the Color is in
+  the level data and only hidden from the player. Hit Demand 1. ASSUMED
+  exposure test: a ray from some edge reaches it with nothing in
+  between.
+- Snake (Level 100, "Shoot to send the snake back to its nest!"). A
+  bent body of one Color with a head at one end and a nest block at the
+  other, laid through Board Cells. A ray of its Color that meets any
+  body Cell counts as a hit; each hit pulls the Snake one step back
+  toward its nest; vacated Cells stay empty; the nest disappears at the
+  end. VERIFIED. Blocks other Colors' rays (ASSUMED, same as Door). Hit
+  Demand = body length in Cells. ASSUMED (OQ12).
+- Wall (Level 120, "Blocks the shooters' view."). Indestructible; no
+  Color; blocks every ray; never removed. VERIFIED. Hit Demand 0. It is
+  a design tool that restricts the angles from which a region can be
+  hit (section 13).
 
 ## 4. Shooting Rule
 
 - A Shooter on the Conveyor continuously casts a ray perpendicular to the
   edge it is on, into the Board: bottom edge fires up, right edge fires
   left, top edge fires down, left edge fires right. VERIFIED.
-- The ray stops at the first Cube it meets in that column/row.
-  - If that Cube has the Shooter's Color: the Cube is destroyed, Ammo -1.
+- The ray stops at the first occupied Cell it meets in that column/row.
+  - If that element accepts the Shooter's Color: one hit, Ammo -1.
   - Otherwise: nothing happens, no Ammo is spent. VERIFIED.
 - Exactly one shot opportunity per grid column (on horizontal edges) or
   per grid row (on vertical edges) that the Shooter passes; the ray does
-  not continue to the next Cube in the same crossing. MEASURED: pink
-  40 -> 32 while passing 8 columns whose first Cube was pink, i.e. one
-  hit per column even though each column held several pink Cubes. A
-  line of one Color is therefore peeled one Cube per lap per column.
+  not continue to the next element in the same crossing. MEASURED: pink
+  40 -> 32 while passing 8 columns whose first Cube was pink. A line of
+  one Color is therefore peeled one Cube per lap per column.
 - The hit is decided at fire time; the projectile is visual. ASSUMED, and
   adopted as the Loop Blast rule (see I4).
-- Because rays stop at the first Cube, the Board is a layered peeling
+- Because rays stop at the first element, the Board is a layered peeling
   problem from four sides: a Color hidden behind other Colors cannot be
   hit until the outer layers are cleared. This is where all level
   difficulty comes from.
@@ -97,46 +176,66 @@ These hold for every valid level and the whole engine is built on them.
 
 ## 5. Queue
 
-- Layout: 2, 3 or 4 columns (L1: 2, L2-L7: 3, L9: 4), rows extend
-  downward off-screen. VERIFIED.
+- Layout: 2 to 5 columns seen (L1: 2, L2-L7: 3, L9+: 4, 5 from about
+  Level 28). VERIFIED. The maximum is OPEN. Rows extend downward
+  off-screen.
 - Only the front (top) row is selectable; every column's front Shooter is
-  selectable at once. Rows behind are dimmed and not tappable. VERIFIED
-  (Level 1 tutorial hand points at the second column's front Shooter).
-- When a front Shooter is launched, the column shifts up by one.
-- Ammo values in the Queue are multiples of 10: 10, 20, 30, 40 in early
-  levels, 50 seen on Level 24 (Hard). VERIFIED.
+  selectable at once. Rows behind are dimmed but their Color and Ammo
+  are readable. VERIFIED.
+- When a front Shooter is launched, the column shifts up by one. An empty
+  column leaves a dark round placeholder. VERIFIED.
+- Ammo values in the Queue are multiples of 10: 10..50. VERIFIED.
   Values in Slots are whatever is left after a lap (1, 2, 11, 37...).
 - Queue composition per Color follows I1.
 
 ### 5.1 Surprise Shooter ("?")
 
-- Unlocked as a feature at Level 8 ("Surprise Shooter unlocked - a shooter
-  with hidden properties"). VERIFIED.
+- Unlocked at Level 8 ("Surprise Shooter unlocked - a shooter with hidden
+  properties"). VERIFIED.
 - Shown as a purple "?" unit: Color and Ammo hidden.
-- Revealed when it reaches the front row of its column. VERIFIED by the
-  owner. (The Level 18 screenshot shows "?" in the front row; this is
-  taken to be the moment before the reveal animation.)
+- Revealed when it reaches the front row of its column. VERIFIED.
 - Behaves as a normal Shooter once revealed.
 
 ### 5.2 Linked Shooters
 
-- Unlocked as a feature at Level 14 ("Linked Shooter unlocked - they move
-  together"). VERIFIED.
-- Two or three Shooters joined by a bar. Links can be horizontal (within
-  one row), vertical (within one column) or diagonal. VERIFIED (Level 16
-  and 19 screenshots show all three).
-- A linked group can only be launched when all its members are in the
-  front row, i.e. when the link is horizontal and fully exposed. Vertical
-  or diagonal links cannot be launched until the Queue has advanced enough
-  to make them horizontal. VERIFIED by the owner.
-- Launching the group takes one Tray per member; the members ride on
-  consecutive Trays. VERIFIED by the owner.
+- Unlocked at Level 14 ("Linked Shooter unlocked - they move together").
+  VERIFIED.
+- Two or more Shooters joined by a cable. Groups of 2, 3 and 5 seen (5:
+  a full front row on a 5-column Queue, Level 99). No upper limit is
+  known. Members can have different Colors and can be Surprise
+  Shooters. VERIFIED.
+- Members need not be neighbours: cables span several rows and columns
+  (Level 54, 69). Horizontal, vertical and diagonal links all occur.
+  VERIFIED.
+- Launch rule (VERIFIED by the owner):
+  - Horizontal: launchable when every member is in the front row.
+  - Vertical pair: launchable when the front member is in the front row
+    and the other is directly behind it in the same column.
+  - Diagonal, or any member further back in another column: not
+    launchable. The front member blocks its column until the other
+    columns advance enough to bring all members into a launchable
+    shape. This is a strong source of difficulty (Level 54: three of
+    four front Shooters blocked by diagonal links).
+  - Vertical groups of 3 or more, and mixed shapes: OPEN.
+  - Loop Blast implements one rule that covers every verified case
+    (D20): a group is launchable when each member is in the front row or
+    directly behind another member of the same group in its column.
+- Launching takes one Tray per member; the members ride on consecutive
+  Trays. Order of a vertical pair on the Conveyor is OPEN. VERIFIED for
+  Trays.
 - Members keep their own Color and Ammo and fire independently.
 - On exit the group parks as a group and occupies one Slot per member. A
-  member at 0 Ammo does not vanish while a linked partner still has Ammo;
-  the whole group stays parked. VERIFIED (Level 19 loss: white 0 linked to
-  black 10 held a Slot).
-- A member can itself be a Surprise Shooter (Level 19: a fully "?" chain).
+  member at 0 Ammo stays with its group until all members are spent. Not
+  enough free Slots for the whole group is a loss. VERIFIED.
+- Tapping any member of a parked group relaunches the whole group, even
+  when the group is split between the temporary Slot row and the normal
+  Slots (section 7). VERIFIED.
+- Shuffle never moves linked Shooters (section 9).
+
+### 5.3 Locked Shooters
+
+- See Key and Lock in section 3.1. A Lock occupies a Queue cell; the
+  locked Shooter cannot be launched or picked until a Key opens it.
 
 ## 6. Conveyor and Trays
 
@@ -145,21 +244,17 @@ These hold for every valid level and the whole engine is built on them.
   after exactly one lap.
 - Tray stack shows free Trays, "free/total". Default total is 5. Launching
   a Shooter takes one Tray (counter -1); leaving the Conveyor returns it
-  (counter +1). Shooters parked in Slots hold no Tray. VERIFIED (Level 1:
-  cyan 12 parked, counter 5/5; Level 4: 5 Slots full + 3 on Conveyor,
-  counter 2/5).
+  (counter +1). Shooters parked in Slots hold no Tray. VERIFIED.
 - With 0 free Trays, taps on the Queue and Slots do nothing; the player
   waits. Running out of Trays is never a loss. VERIFIED.
-- Tutorial text, Level 2: "Five shooters can travel on the conveyor at the
-  same time."
 - Lap time at normal speed: ~5.5 s, constant speed, no slowdown in
-  corners. MEASURED (Level 1, two laps: 4.6-10.0 s and 11.2-16.8 s).
-- No minimum spacing or launch cooldown: Shooters can be launched as
-  fast as the player taps, back to back. VERIFIED by the owner. (Rapid
-  blind launching is usually how a Hard level is lost, but that is
-  design, not a rule.)
+  corners. MEASURED.
+- No minimum spacing or launch cooldown. VERIFIED.
 - Time from parking in a Slot to being relaunchable: ~1.2 s including the
   landing animation. MEASURED.
+- Add Tray can be used several times in one level (7/7 seen); the cap is
+  OPEN. Slots do not change, so more Trays means more Shooters returning
+  to the same five Slots. VERIFIED by the owner.
 
 ## 7. Slots and the Lose Condition
 
@@ -168,242 +263,280 @@ These hold for every valid level and the whole engine is built on them.
   at the Gate and never needs a Slot. VERIFIED.
 - When a Slot empties, Shooters to its right shift left. VERIFIED.
 - Tapping a parked Shooter relaunches it (takes a Tray). VERIFIED.
-- Slots full: the Slot row flashes red and the game shows "Slots are full!
-  Pick a shooter to send back, or lose!". The game keeps running. This is
-  a last-chance state, not a loss: if a Tray is free, relaunching a parked
-  Shooter frees a Slot. VERIFIED.
-- LOSS: a Shooter (or linked group) finishes its lap with Ammo > 0 and
-  there is no free Slot (not enough free Slots for the group). VERIFIED by
-  the owner and by the Level 8 and Level 19 loss screens. This is the only
-  loss seen in the first ~20 levels; later levels may add others (OQ8).
-- On loss the game offers a continue ("Out of space! Clear the conveyor
-  and open the slots to continue"): first time free, afterwards 900
-  coins. Declining shows "Level N - Defeated, -1 heart, Retry". VERIFIED.
-  What the continue actually does to the board state is OPEN (the dialog
-  text says it clears the Conveyor and opens the Slots).
-- "Give up" from the pause menu also costs 1 heart. VERIFIED.
+- Slots full: while every Slot is taken and Shooters are on the Conveyor
+  the Slot frames flash red. Every time. VERIFIED. The tutorial bubble
+  "Slots are full! Pick a shooter to send back, or lose!" is shown only
+  the first time (Level 4). VERIFIED.
+- LOSS "Out of space": a Shooter (or linked group) finishes its lap with
+  Ammo > 0 and there are not enough free Slots. VERIFIED.
+- LOSS "Locked": no move is possible at all (every front-row Shooter is
+  locked or in an unlaunchable link, Conveyor and Slots empty). The
+  reference shows "Locked! Open the locks to continue!" with the same
+  continue offer. VERIFIED (Level 112), although the owner held Hand
+  boosters that could have resolved it; the reference does not take
+  boosters into account. See 7.1.
+- Continue offer, shared by both losses; title and body follow the loss
+  reason; a fixed illustration, not the real board; "Tap to see the
+  game" hides the dialog to look at the board. VERIFIED.
+  - Price: the very first continue in the game is free (Level 4). After
+    that 900 coins for the first continue of an attempt and 1900 for the
+    second in the same attempt; the third is OPEN; a new attempt starts
+    at 900 again. VERIFIED.
+  - Effect after "Out of space" (OQ4, VERIFIED, Level 69): a temporary
+    Slot row opens above the normal Slots and the excess parked Shooters
+    move up into it, leaving 4 of the 5 normal Slots filled and 1 free.
+    Shooters in the temporary row can be tapped and launched, but they
+    return to the normal Slots; nothing is ever parked in the temporary
+    row again. A linked group may be split between the two rows.
+  - Effect after "Locked": not observed (OPEN).
+  - The 900 button stays enabled with fewer coins; what happens on tap
+    is OPEN.
+  - Below the dialog, a swipeable strip of paid offers (Defeat Offer
+    2,700 coins + 1 of each booster; Pixel Pass) and, when events are
+    active, the streak the player is about to lose ("You will lose your
+    streak in the Arena", "You will lose your checkpoint progress").
+- Declining shows "Level N - Defeated, -1 heart, Retry". With unlimited
+  hearts active the broken heart is replaced by the infinity heart and
+  no heart is lost. VERIFIED.
+- Give up: restart or leave from the pause menu shows "Give up - you will
+  lose 1 heart" plus one extra warning per active streak event. VERIFIED.
 
 ### 7.1 Stall state (soft-lock)
 
-- The reference can reach a state that is neither won nor lost and cannot
-  progress: every Tray is held by a Shooter on the Conveyor, none of those
-  Shooters can see a Cube of its own Color (their Colors are fully behind
-  other Colors), and the Slots are full enough that each landing Shooter
-  must be relaunched at once to avoid the loss. The Queue still holds the
-  Shooters that could open the Board, but no Tray ever frees up. The
-  player can keep tapping forever; nothing changes. VERIFIED by the owner
-  on a Hard level after launching several wrong Shooters in quick
-  succession. The reference shows no message and does not end the level.
-- Formal condition: freeTrays == 0 AND for every Shooter on the Conveyor
-  its ray cannot reach a Cube of its Color from any edge AND the player
-  cannot leave a landing Shooter parked without triggering the loss on
-  the next landing. Weaker form (detectable without look-ahead): a full
-  lap passes with zero hits while freeTrays == 0.
-- Loop Blast detects this exactly (reachability over Trays, Slots and
-  Queue advancement) and treats it as a loss with a reason line and the
-  usual Continue offer; see DECISIONS D15 and ARCHITECTURE section 3.
-  The solver's Pressure output reports stall events per policy.
+- Besides the plain "Locked" case, the reference can reach a state that
+  is neither won nor lost and cannot progress: every Tray is held by a
+  Shooter on the Conveyor, none of those Shooters can see an element of
+  its Color, and the Slots are full enough that each landing Shooter must
+  be relaunched at once. The player can keep tapping forever; the
+  reference shows nothing. VERIFIED by the owner on a Hard level.
+- Loop Blast detects every dead state exactly (reachability over Trays,
+  Slots, Queue advancement, link and lock rules) and ends the level
+  through the "Locked" loss flow; boosters are not taken into account,
+  as in the reference (D15, D23).
 
 ## 8. Finale Mode
 
-- Trigger: the number of remaining Shooters (Queue + Slots + Conveyor)
-  becomes <= the Tray count, i.e. everything left can ride the Conveyor
-  at once, so Slots are no longer needed. VERIFIED by the owner in play;
-  video evidence (Levels 1, 4, 7) is consistent, including the ~0.7 s
-  gap between the Queue emptying and the speed-up on Level 7. The
-  simulation keeps the trigger rule as a SimConfig choice (default
-  RemainingAtMostTrays; QueueEmpty kept for experiments).
-- Effect: Conveyor speed doubles (~200 -> ~400 px/s on the video; lap
-  ~5.5 s -> ~2.7 s). MEASURED.
+- Reference trigger: the number of remaining Shooters (Queue + Slots +
+  Conveyor) becomes <= the Tray count. VERIFIED by the owner; video
+  evidence is consistent.
+- Loop Blast trigger (D19): remaining Shooters <= Slot count. With the
+  default 5/5 this is identical; Add Tray no longer moves the Finale
+  earlier. The validator requires Slot count <= Tray count, so everything
+  left can still ride at once and the Finale cannot lock.
+- Effect: Conveyor speed doubles (lap ~5.5 s -> ~2.7 s). MEASURED.
 - Shooters on the Conveyor no longer park: the exit is closed and they
-  keep lapping until their Ammo hits 0. MEASURED (Slots stay empty for
-  1.5-2 laps while Shooters keep circling).
+  keep lapping until their Ammo hits 0. MEASURED.
 - Shooters already parked in Slots do not auto-launch; the player taps
-  them. VERIFIED by the owner.
-- Speed transition is instant as far as the eye can tell (owner saw no
-  acceleration). Implement as instant in the simulation with an
-  optional short view-side tween (default 0.25 s, tunable). VERIFIED.
-- Because of I3, Finale always ends in a win. There is no loss path in
-  Finale.
+  them. VERIFIED.
+- Speed transition is instant; the view may tween (default 0.25 s).
+  VERIFIED.
+- Because of I3, Finale always ends in a win.
 
 ## 9. Boosters
 
-Each Booster is unlocked at a fixed level, granted once for free with a
-"Claim!" dialog, then shown on the Booster bar at the bottom with a count
-badge and a "+" to buy more. Booster bar shows locked entries as "Lv N".
+Each Booster is unlocked at a fixed level and introduced by a dialog
+(big icon, name, one line, "Claim!") that grants one for free, followed
+by a forced tutorial step "Tap the booster!" with the hand on its
+button. The Booster bar appears at Level 7; locked entries show "Lv N".
+A count badge shows the inventory; at 0 a green "+" offers a purchase.
+Inventory persists across levels. VERIFIED.
 
 Unlock levels in 0.36.3 (the video build differs: 6 / 8 / 14 / 18):
-- Level 7: Add Tray - "Add an extra tray to the conveyor!" Raises the Tray
-  total by one for the current level: counter 5/5 -> 6/6. VERIFIED
-  (video build and 0.36.3, Level 24 screenshot). Slots are unchanged.
+- Level 7: Add Tray - "Add an extra tray to the conveyor!" Tray total +1
+  for the current level only. VERIFIED. Repeatable (section 6).
 - Level 12: Hand - "Pick any shooter or item in the queue." Removes the
-  front-row restriction for one pick (also usable on a linked group or a
-  "?"). ASSUMED scope: one pick per use.
-- Level 15: Shuffle - "Shuffle the shooters in the queue!" Permutes the
-  positions of all unlinked Shooters across the whole Queue (not only the
-  visible rows: Shooters from deeper rows came to the front). Linked
-  groups keep their cells and their shape; a diagonal link stays
-  diagonal, so Shuffle does not help make a link launchable. VERIFIED
-  (Level 15 video, before/after). Loop Blast rule (D17): unlinked hidden
-  "?" Shooters take part in the shuffle and stay hidden in their new
-  cells until they reach the front row. Animation: the Shooters fly up,
-  swirl and land in their new cells, ~0.5 s.
+  front-row restriction for one pick. While active the layout changes:
+  the Board slides up under the HUD, the whole Queue is shown at full
+  color with outlined Shooters, and a "HAND" banner is shown. VERIFIED.
+  Whether a "?" picked from a back row reveals on pick or on launch is
+  OPEN.
+- Level 15: Shuffle - "Shuffle the shooters in the queue!" Permutes all
+  unlinked Shooters across the whole Queue; linked groups keep their
+  cells. VERIFIED. Loop Blast rule (D17): hidden "?" Shooters take part
+  and stay hidden. Behaviour with Locks is OPEN.
 - Level 18: Super Shooter - "Pick a color and destroy it with super
-  powers!" Flow (VERIFIED, Level 18 video): tap the booster; the camera
-  pulls back and the Board slides up; a launcher appears inside the
-  Conveyor at the bottom centre; a tooltip asks for a Color; the game
-  waits for the pick (no time limit observed, ~4 s in the video). On the
-  pick, the caped Shooter flies in and sits in the launcher, then sprays
-  a fan of 3-5 parallel projectiles upward, sweeping left to right for
-  ~2 s; every Cube of the chosen Color flies off in that sweep. The
-  launcher then disappears and the camera returns. Finally every Shooter
-  of that Color in the Queue is removed with a sparkle (the row behind
-  moves up and reveals), so I1 still holds afterwards. Simulation rule:
-  remove all Cubes of Color C, remove all Shooters of Color C from Queue,
-  Slots and Conveyor (Trays returned). The Color is picked by tapping a
-  Cube of that Color on the Board. VERIFIED by the owner. Design note,
-  not a rule: this input works because the reference's boards use large
-  contiguous Color regions; on a board where Colors are finely
-  interleaved (single Cubes scattered among others) tapping the intended
-  Color is hard, especially with the camera pulled back. Loop Blast
-  should either keep the input and let the level editor warn when the
-  largest region of a Color is small, or add a palette strip as a second
-  input; to be decided when the booster is implemented (Phase 6).
-  Loop Blast rule (D16): Shooters of that Color are removed from
-  everywhere - Queue (hidden ones included), Slots and Conveyor - and
-  their Trays are returned. Not observed in the reference for Slots and
-  Conveyor; owner's decision on design grounds.
+  powers!" Camera pulls back, Board slides, booster bar hides, a caped
+  Shooter appears in a launcher at the bottom centre of the Conveyor; the
+  player taps a Cube of the Color; the Shooter sweeps the Board and every
+  Cube of that Color flies off; Shooters of that Color leave the Queue
+  with a sparkle. VERIFIED. Loop Blast rule (D16): Shooters of that
+  Color are removed from Queue, Slots and Conveyor. Effect on Hard
+  Pixels, Doors, Snakes and Pipes of that Color is OPEN; Loop Blast must
+  remove the Color's whole Hit Demand to keep I1.
+- Design note (input): tapping a Cube to pick a Color works because the
+  reference uses large contiguous regions; on finely interleaved boards
+  Loop Blast may add a palette strip (decided in the boosters phase).
 
-Boosters are consumables; counts persist across levels (meta inventory).
+## 10. Level Flow and Meta (reference)
 
-## 10. Level Flow and Meta Hooks
+What the reference has; the Loop Blast scope is D24.
 
-- HUD in play: pause, "Level N", coin counter with "+".
-- Win: "Level N Completed! Rewards: 40 coins. Continue." From Level 10 a
-  second button offers "80 coins x2" for watching an ad. VERIFIED.
-- Lose: see section 7. Hearts: 5 max ("MAX" shown when full). Below max
-  a countdown to the next heart is shown next to the count; one heart
-  regenerates every 30 minutes (countdown starts at 29:55). VERIFIED.
-  Tapping the heart opens "Refill your hearts!": watch an ad for +1
-  heart, or pay 900 coins to refill fully. VERIFIED.
-  Unlimited hearts for a timed period is also a thing: the HUD shows an
-  infinity heart with a countdown after a daily reward (owner received 1
-  hour; the screenshot shows "29d 53sn" remaining). VERIFIED.
-- Starting coins: 500. Continue cost: 900. VERIFIED.
-- Level map (main screen): vertical path of hexagonal level nodes; the
-  next level is highlighted; some levels are marked "Zor" (Hard) with a
-  purple node (Level 24 is the first). Side medallions preview upcoming
-  features with their unlock level: Level 23 (gift box), 31 (unknown
-  icon), 36 (key), 41 (unknown), 71 (chocolate/goo cube), 76 (padlocked
-  cube). These are most likely new cube or obstacle types, and are the
-  prime candidates for OQ8. VERIFIED that they exist; contents OPEN.
-- Daily rewards: 7-day calendar (Day 1..7, Day 7 larger), rewards hidden
-  until claimed; a cumulative-days track with milestones at 8 (unlimited
-  hearts for 3 h), 15 (200 coins), 23 (1 Super Shooter) and a bonus gift
-  at the end. Entry via a "Bonus" gift button on the map, which is shown
-  only while today's reward is unclaimed and disappears once claimed
-  (returns the next day). VERIFIED.
-- No-ads IAP ("Reklamsiz", 399,99 TRY): removes interstitials, allows
-  offline play, keeps rewarded ads. VERIFIED. So the reference has
-  interstitial ads between levels; not seen in the first 20 levels.
-- Pause menu (Settings): sound slider, vibration toggle, privacy, contact,
-  Restart, Return to main menu.
-- Main menu: profile (avatar grid, name), hearts, coins, Play button,
-  bottom tabs Shop / Play / Leaderboard.
-- Shop: coin packs 1,000 / 5,000 / 10,000 / 25,000 / 50,000 / 100,000.
-- Leaderboard: Monthly and Master tabs, World / Turkey filters, podium for
-  top 3, score roughly equals levels completed ("Complete levels to earn
-  score"). Monthly reset timer shown.
-- Defeat offer after a loss: bundle of 2,700 coins + 1 of each Booster,
-  shown as a paid pack.
-- Tutorial lines (TR, with EN from the video build) are kept in
-  docs/STRINGS.md once that file exists; the key ones:
-  - L1: "Pick a shooter and start clearing pixels!" /
-        "Tap shooter to place into the conveyor"
-  - L1: "Wait for shooter to travel"
-  - L1: "The shooter has ammo left. You can use it!" /
-        "Shooters go back to slots. Be careful to not fill up the slots!"
-  - L2: "Five shooters can travel on the conveyor at the same time!"
-  - L4: "Slots are full! Pick a shooter to send back, or lose!"
-  - L7/L12/L15: "Tap the booster!"
+In level:
+- HUD: pause, "Level N", coins with "+" (opens the shop).
+- Difficulty tiers: normal (blue), Hard (purple, first Level 24), Very
+  Hard (red, first Level 29). The tier recolours the whole level UI:
+  pause button, level label, booster bar, every dialog, the loss dialogs
+  (with a skull pattern). Rewards do not change (40 coins). VERIFIED.
+- Tutorials are of two kinds: forced steps (dim overlay with a cut-out
+  around the target, pointing hand, mascot speech bubble, only the
+  target is tappable) and info cards (dim overlay, tap anywhere to
+  continue). VERIFIED. Level 1: pick a Shooter; ammo left, use it from
+  the Slot. Level 2: five Shooters at once (Tray counter highlighted).
+  Level 4: Slots full bubble. Boosters: claim then "Tap the booster!".
+- New element or Queue feature: "New Feature" card with a big render,
+  name, "unlocked!", one line, "Continue". VERIFIED.
+- Level-start offer: a booster bundle (e.g. Hand x3 for 1900 coins) can
+  pop up when a level opens; the level waits behind it. VERIFIED.
+- Win: "Level N Completed! Rewards: 40 coins. Continue." From about Level
+  10 a second button doubles the reward for an ad. VERIFIED.
+- Pause menu (Settings): sound slider, vibration toggle, privacy,
+  contact, Restart, Return to main menu, version and user id. VERIFIED.
 
-Meta scope for Loop Blast is a separate decision (see DECISIONS); this
-section records what the reference has, not what will be cloned.
+Economy:
+- Starting coins 500; 40 per win. Hearts: 5 max, one every 30 minutes;
+  refill dialog: +1 for an ad or full refill for 900 coins; below max a
+  red "+" and a countdown show next to the heart. Unlimited hearts for a
+  period come from rewards (15 min, 30 min, 1 h, 3 h seen). VERIFIED.
+- Leaderboard score: +1 per level won. VERIFIED (~17 after ~18 levels).
+
+Main screen:
+- Vertical path of hexagon level nodes, "Play" button, bottom tabs Shop /
+  Play / Leaderboard, profile avatar, hearts, coins, settings.
+- Side medallions preview upcoming features with their unlock level and,
+  once active, show a timer or a counter. VERIFIED.
+- Rewards from events and side screens are handed out on the main screen
+  in a dim overlay: "Congratulations! Rewards ... Tap to collect".
+  VERIFIED.
+
+Profile and social:
+- Avatar grid (costumed mascots and game items), username with a
+  confirmation step; the username prompt reappears when an event needs
+  it. VERIFIED.
+- Leaderboard: intro card, Monthly / Master tabs, World / Turkey filter,
+  podium of 3, own row pinned at the bottom, monthly reset timer.
+
+Shop and offers:
+- Coin packs 1,000 / 5,000 / 10,000 / 25,000 / 50,000 / 100,000 (99,99 ..
+  4999,99 TRY). Later the shop adds a "Popular" no-ads banner at the top
+  and no-ads bundles at the bottom (no-ads + coins + boosters + unlimited
+  hearts). The shop content grows with progress. VERIFIED.
+- No-ads (399,99 TRY): removes interstitials (shown after every level
+  otherwise), allows offline play, keeps rewarded ads; also a map
+  medallion. VERIFIED.
+- Defeat Offer after a loss (2,700 coins + 1 of each booster, 299,99
+  TRY). VERIFIED.
+
+Daily rewards (map "Bonus" medallion, shown while unclaimed): intro card,
+7-day calendar with hidden rewards, a cumulative-days track with
+milestones at 8 / 15 / 23. VERIFIED.
+
+Events (each opens with an intro card and has a map medallion with a
+timer):
+- Pixel Arena (Level 31): ~5-player group, short timer, shields per win,
+  streak multiplier x1 / x2 / x3 / x5 / x10, prizes for the top 5.
+- Pixel Pass (Level 36): season pass; keys per win fill tiers; a free
+  track and a paid track (499,99 TRY) with avatar, frame, coins,
+  boosters, unlimited hearts.
+- Cosmic Journey (Level 41): win streak with checkpoints; a loss resets
+  progress to the last checkpoint; chests at checkpoints.
+- Fairy Forest: side puzzle; each win grants Fairy Shots; a shot breaks a
+  tile of a 5x5 grid revealing gems, flowers (clear a row and a column)
+  or nothing; all gems complete a stage; stage and grand rewards.
+- Pixel Race: 5 racers (simulated), be first to win 3 levels (stage II:
+  5); a loss drops you out; grants 15 minutes of unlimited hearts once
+  per day on joining.
+- Fire Mission: 100 players, win 7 levels without a loss; survivors
+  share 10,000 coins; player count shrinks as others fail.
+- Temple Mission: 5 stages of tasks tied to other events (collect a
+  shield, win a race stage, finish a Fairy stage, destroy 1000 pixels);
+  each stage fills a chest.
+- Medal Rush: 1-hour race of 5; medals per win; first-try wins raise a
+  x1 / x25 / x100 multiplier; a loss resets it.
+Every streak-based event adds its own warning to the give-up and continue
+dialogs. VERIFIED.
 
 ## 11. Measured Reference Values
 
 All from the 576x1280 @ 30 fps walkthrough video unless noted.
 
 - Lap time, normal: 5.5 s. Lap time, Finale: ~2.7 s (x2 speed).
-- Conveyor speed, normal: ~400 px/s on a 576 px wide frame, i.e. the
-  Shooter crosses ~70% of screen width per second.
 - Bottom edge traversal: ~1.2 s. Side edge traversal: ~1.6 s.
 - Park -> relaunchable: ~1.2 s.
-- Level 1 board: 16x15 cells, cell pitch 25 px at 576 px width, 180
-  Cubes (90 pink, 90 cyan), queue 2 columns: P40 C40 / C40 P40 / P10 C10.
+- Level 1 board: 16x15 cells, 180 Cubes (90 pink, 90 cyan), queue 2
+  columns: P40 C40 / C40 P40 / P10 C10 (confirmed in 0.36.3).
 - Fire cadence: one shot per cell passed (~20 cells/s at normal speed).
 - Projectile flight: ~0.1-0.15 s, visual only.
 
 ## 12. Level Progression Reference (0.36.3)
 
-- L1: 2 colors, 2-column queue, tutorial.
-- L2: 2 colors, 3-column queue, "five shooters at once" tutorial.
-- L3-L5: 3 colors, nested patterns.
-- L6: 3 colors (cyan/black/white), first picture-like board.
-- L7: Add Tray booster unlocked.
-- L8: Surprise Shooter feature unlocked; 4+ colors.
-- L9: 5 colors, "?" in second row.
-- L10: ad-doubled reward appears on the win screen.
-- L11: 6 colors (avocado).
-- L12: Hand booster unlocked.
-- L13: 3 colors, large blue/yellow picture.
-- L14: Linked Shooter feature unlocked.
-- L15: Shuffle booster unlocked.
-- L16: 2- and 3-member horizontal links in the queue.
-- L18: Super Shooter booster unlocked; irregular board with side strips.
-- L19: fully hidden linked chains; owner's first "real" loss.
-- L23: first previewed feature (gift box icon) - contents OPEN.
-- L24: first level marked "Zor" (Hard): purple HUD theme, ~24x24 board,
-  8 colors, 4-column queue, ammo values up to 50; Trays/Slots unchanged.
+Reference only; the Loop Blast unlock schedule is D27.
+
+- L1: 2 colors, 2-column queue, tutorial. L2: 3-column queue.
+- L4: Slots-full tutorial; first continue (free).
+- L7: Add Tray. L8: Surprise Shooter. L10: ad-doubled reward.
+- L12: Hand. L14: Linked Shooter. L15: Shuffle. L18: Super Shooter.
+- L19: hidden linked chains. L24: first Hard. L28: 5-column queue.
+- L29: first Very Hard.
+- L30: Hard Pixel. L31: Pixel Arena. L36: Pixel Pass.
+- L40: Key and Lock. L41: Cosmic Journey.
+- L54: diagonal links blocking most of the front row.
+- L55: Door. L69: continue with the temporary Slot row.
+- L70: Pixel Pipe; Fire Mission around this level.
+- L82: three stacked Doors. L85: Surprise Pixel.
+- L99: 5-member linked group; two Pipes of 70.
+- L100: Snake. L112: "Locked" loss.
+- L119: Pipe of 110 inside the picture. L120: Wall.
+- L125: the hardest level the owner played (Very Hard, Surprise Pixel
+  clusters, white majority).
+- Map previews at 23, 71, 76 not yet matched to a feature.
 
 ## 13. Level Design Patterns
 
 Observed ways the reference turns the same rules into difficulty. They
 are a toolbox for the level editor and the Pressure metrics to expose,
-not a recipe: no pattern is required on any level, Hard or otherwise,
-and a level that uses the same trick as the previous one is a worse
-level for it.
+not a recipe: no pattern is required on any level, and a level that
+uses the same trick as the previous one is a worse level for it.
 
-- Remainder trap (Hard levels, VERIFIED by the owner). A Color's Cubes
-  are split so that most sit on the outside and a few sit deep inside
-  (e.g. 38 outside, 2 behind other Colors). The Shooter of that Color is
-  in the front row, so the player must launch it to reach the Shooters
-  behind; it clears the outside, comes back with 2 Ammo and occupies a
-  Slot until the inner Cubes are exposed, often for most of the level.
-  Several such traps at once eat the Slots. Counter-play: delay that
-  Shooter (advance other columns first), or use Hand to pick behind it.
-  Same Cube and Ammo totals as an easy level; only depth distribution and
-  Queue order differ.
-- Layer peeling. Colors nested in rings (Levels 4-5) force an order: the
-  inner Color's Shooters are useless until the ring outside is gone.
-- Queue width and hidden/linked density raise information and geometry
-  pressure on top of the above.
+- Remainder trap (Hard levels). A Color's Cubes are split so most sit
+  outside and a few deep inside; its front-row Shooter comes back with a
+  few Ammo and holds a Slot for most of the level.
+- Layer peeling. Colors nested in rings force an order.
+- Link blocking. Diagonal or far links freeze a column until other
+  columns advance; several at once leave one real choice (Level 54).
+- Big groups. A 5-member group fills every Tray and needs every Slot if
+  it returns with Ammo (Level 99).
+- Lock gating. Keys placed behind Colors whose Shooters sit behind Locks
+  make the order of play decide whether the level stays alive; a bad
+  order ends in "Locked" (Level 112).
+- Refill pressure. A Pipe keeps its Color's Cubes in place, so that
+  Color's Shooters return with Ammo and hold Slots far longer than the
+  Cube count suggests.
+- Stacked Doors. Several Doors on one edge impose a fixed opening order.
+- Walls. Restrict the angles a region can be hit from; the editor warns
+  if any element cannot be reached from any edge with all Walls in place.
+- Information hiding. "?" Shooters, Locks and Surprise Pixels hide what
+  the player would plan with.
 
 ## 14. Open Questions
 
-Answer these in play; each answer becomes a DECISIONS entry.
+Answer these in play; each answer becomes a DECISIONS entry or a
+VERIFIED line above.
 
-- OQ1. Closed: Add Tray -> 6/6 Trays (Level 24 screenshot).
-- OQ2. Closed by D17.
-- OQ3. Closed by D16.
-- OQ4. What exactly does the paid/free Continue do to the board state?
-- OQ5. Closed: "Hard" is a purple theme plus a bigger board, more
-  colors and a wider queue; Trays and Slots are unchanged (Level 24:
-  5 Slots, 6/6 with Add Tray). Reopen if a Hard level shows otherwise.
-- OQ6. Closed: no spacing, no cooldown.
-- OQ7. Closed: instant (view may tween).
-- OQ8. Are there other loss conditions or new board elements in later
-  levels? The map previews features at Levels 23, 31, 36, 41, 71 and 76
-  (gift box, key, padlocked cube...). Only the slot-overflow loss has
-  been seen in the first ~20 levels. Record each as it unlocks.
-- OQ9. Closed: remaining Shooters <= Trays.
+- OQ4. Closed for "Out of space" (temporary Slot row); open for "Locked".
+- OQ8. Partly closed: elements and losses up to Level 129 recorded in
+  sections 3.1 and 7. Map previews at 23, 71, 76 unmatched.
+- OQ10. When exactly is a Key released (exposure from one edge? last
+  neighbour destroyed? needs a passing Shooter?) and does it cost Ammo?
+- OQ11. Which Key goes to which Lock (order, nearest, fixed pairing)?
+- OQ12. Door and Snake: is the Hit Demand exactly the length in Cells?
+  (Count one Door's Cells and the hits it takes.)
+- OQ13. Pixel Pipe color chains: order, and the refill of previously
+  destroyed Cells after a recolour.
+- OQ14. Queue column maximum; vertical links of 3+; mixed link shapes;
+  boarding order of a vertical pair.
+- OQ15. Hand on a back-row "?"; Shuffle with Locks; Super Shooter on
+  non-Cube elements.
+- OQ16. Add Tray cap; third continue price; Add Tray price.
+- OQ17. Tutorial step 1: are other front-row Shooters blocked?
+- Closed earlier: OQ1 (Add Tray 6/6), OQ2 (D17), OQ3 (D16), OQ5 (Hard
+  tier), OQ6 (no spacing), OQ7 (instant), OQ9 (Finale trigger, D19).

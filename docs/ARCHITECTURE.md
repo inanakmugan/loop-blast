@@ -41,8 +41,7 @@ Assembly definitions (folder names under Assets/Scripts match):
 - LoopBlast.Serialization  - refs UnityEngine (JsonUtility); DTOs only.
 - LoopBlast.Runtime        - MonoBehaviours, presentation, input, UI.
 - LoopBlast.Editor         - Assets/Editor: Level Editor window and
-                             tooling. The in-game editor screen lives in
-                             Runtime and shares view code via Runtime.
+                             tooling (no in-game editor, D6).
 - LoopBlast.Tests          - Assets/Tests, Edit Mode.
 
 Rule: Core, Simulation, Solver, Meta and Platform have
@@ -56,14 +55,23 @@ Pure data, no behaviour beyond validation and simple queries.
 - `ColorId` : small int index into the level palette.
 - `Cell` : (x, y). `Board` : width, height, `ColorId?[,]` cells, cube
   count per color, bounds.
-- `ShooterDef` : color, ammo, flags (Hidden), `LinkId?`.
+- Board elements beyond Cubes (MECHANICS 3.1: Hard Pixel, Key, Door,
+  Pixel Pipe, Surprise Pixel, Snake, Wall) are a separate element layer
+  on top of the Cube grid, each with its Cells and parameters. Each type
+  states which rays it blocks, which Color it accepts and its Hit Demand
+  (D21); `HitDemand.ForLevel(level)` is the only place that sums it.
+  Added type by type in the board elements phase; the format reserves
+  the layer from the editor phase on.
+- `ShooterDef` : color, ammo, flags (Hidden, Locked), `LinkId?`.
 - `QueueLayout` : column count, `ShooterDef[column][row]`, links as
   (LinkId -> list of (column,row)).
 - `LevelData` : id, palette, board, queue layout, trayCount (default 5),
   slotCount (default 5), conveyor speed multipliers, tuning overrides.
-- `LevelValidator` : I1 (ammo == cubes per color), I1a (cube count per
-  color is a multiple of 10), link geometry sanity, palette use, board
-  bounds. Returns a list of errors, never throws.
+- `LevelValidator` : I1 (ammo == Hit Demand per color, D21), I1a (queue
+  ammo multiples of 10), link membership, Slot count <= Tray count
+  (D19), Keys == Locks, every element reachable from some edge with all
+  Walls in place, palette use, board bounds. Returns a list of errors,
+  never throws.
 
 Serialization: JSON via a Serialization-owned DTO, one file per level
 under `Assets/Resources/Levels/`. Board stored as rows of palette symbol
@@ -84,18 +92,18 @@ both the game and the solver run.
 - `SimInput` : a tap at a tick: `LaunchFromQueue(column)`,
   `LaunchFromSlot(index)`, `UseBooster(kind, args)`.
 - `Sim.Step(state, inputs)` : advances one tick. Order per tick:
-  1. Apply inputs (validity checked: tray free, front row, link fully
-     horizontal, slot occupied...). Invalid inputs are ignored and
-     reported, never fatal.
+  1. Apply inputs (validity checked: tray free, front row, group
+     launchable per D20, not locked, slot occupied...). Invalid inputs
+     are ignored and reported, never fatal.
   2. Move shooters along the lap by `speed * dt`.
   3. For each shooter, for each cell boundary crossed this tick, cast the
      perpendicular ray and resolve hits (I2).
   4. Shooters reaching lap end: ammo 0 -> removed; ammo > 0 -> park in a
      slot (group needs group-size free slots) or, in Finale, continue
-     lapping. No slot -> phase = Lost.
-  5. Finale trigger (rule selected in SimConfig: RemainingAtMostTrays
-     (default) or QueueEmpty) and phase Normal -> phase = Finale,
-     speed x2.
+     lapping. No slot -> phase = Lost with LossReason.OutOfSpace.
+  5. Finale trigger (rule selected in SimConfig: RemainingAtMostSlots
+     (default, D19), RemainingAtMostTrays (reference) or QueueEmpty)
+     and phase Normal -> phase = Finale, speed x2.
   6. Board empty -> phase = Won.
   7. Stall check (D15): when a full lap has passed with zero hits, or on
      a park/launch event, run `StallDetector.IsStalled(state)`: a BFS
@@ -104,8 +112,9 @@ both the game and the solver run.
      looking for any reachable launch of a Shooter whose Color is in the
      exposed set E (first visible Color along each ray from all four
      edges), with a Vanish move for all-zero groups; the shortcut and the
-     exact move set are in docs/Modules/02-simulation.md. If stalled ->
-     phase = Lost with LossReason.Stall.
+     exact move set are in docs/Modules/02-simulation.md. Boosters are
+     not moves (D23). If stalled -> phase = Lost with LossReason.Stall,
+     presented as "Locked".
 - Events: the sim emits a compact event list per tick (CubeDestroyed,
   ShooterLaunched, ShooterParked, ShooterVanished, SlotsFullWarning,
   FinaleEntered, Won, Lost). Runtime consumes events; it never
@@ -151,11 +160,16 @@ proven playable it is too hard for a player, which is itself the answer.
 
 ## 5. Meta
 
-- Wallet (coins), Hearts (count, max, regen timer), BoosterInventory,
-  Progression (highest level, per-level best), RewardRules (40 per win,
-  ad x2, continue cost 900, booster unlock levels).
+- Wallet (coins), Hearts (count, max, regen timer, unlimited-until),
+  BoosterInventory, Progression (highest level, per-level best),
+  RewardRules (40 per win, ad x2, continue price steps, booster unlock
+  levels), DailyRewards.
+- Event framework: an event is data (id, start and end time, progress
+  rule, reward table); Pixel Pass and Win Streak are the first two, Pixel
+  Race optional (D24). A RewardQueue collects rewards for presentation;
+  a StreakWarning lists what a give-up or loss would cost.
 - Pure rules with injected clock; Platform provides persistence.
-- Scope of meta cloned is a DECISIONS item; the layer exists either way.
+- Scope is D24.
 
 ## 6. Platform
 
@@ -186,23 +200,26 @@ Interfaces in Platform, implementations per target:
 
 ## 8. Level Editor
 
-Lives in LoopBlast.Editor; works both as an Editor window and as an
-in-game screen (same UI toolkit views, different hosts) so levels can be
-authored on device.
+Lives in LoopBlast.Editor as a Unity EditorWindow (no in-game editor,
+see D6). The painting, import, queue generation and validation logic is
+a UI-free core class so the window stays thin and testable.
 
 Inputs:
 - Pixel paint: palette picker, pencil, fill, eraser, rectangle, resize
-  board, mirror. Paints `ColorId` cells directly.
+  board, mirror. Paints `ColorId` cells directly. Board elements are
+  placed with their own tools as each type lands.
 - Image import: PNG -> grid. Palette is defined by the designer first;
   pixels are matched to the nearest palette entry and anything beyond a
   tolerance is flagged, never silently merged (colors are exact, see
   MECHANICS section 3).
 
 Queue authoring:
-- Auto-generate: split each color's cube count into 10/20/30/40 chunks by
-  a chosen profile (many small / few large / mixed), lay them out in N
+- Auto-generate: split each color's Hit Demand into 10/20/30/40/50
+  chunks by a chosen profile (many small / few large / mixed), lay them
+  out in N
   columns, then mark Hidden and Linked entries by hand or by percentage.
-- Manual edit of any cell: color, ammo, hidden flag, link membership.
+- Manual edit of any cell: color, ammo, hidden flag, lock, link
+  membership.
 
 Content production:
 - Level content is produced in collaboration, as Gate Rush levels were:

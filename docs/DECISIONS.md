@@ -64,14 +64,18 @@ slot pressure under reasonable play, which policy replays answer.
 ## D6: Level editor must be first-class
 
 **Decision.** The level editor is a core deliverable, not a convenience.
-It supports pixel painting in-game and in the Unity Editor, PNG import
-against a designer-defined palette, queue auto-generation with manual
-override, and a live panel running Validate / Playable / Pressure on
-every edit.
+It is a Unity EditorWindow with pixel painting, PNG import against a
+designer-defined palette, queue auto-generation with manual override,
+and a live panel running Validate / Playable / Pressure on every edit.
 
 **Rationale.** All content is hand-authored pixel art; without strong
-tooling, level production is the bottleneck. The owner explicitly wants
-in-game drawing, not only import.
+tooling, level production is the bottleneck.
+
+**Rejected.** An in-game editor screen (2026-10-25): levels are authored
+by the owner on a machine with Unity open, players never author levels,
+and the portfolio story (tooling plus solver integration) is told by the
+EditorWindow; the in-game version would cost its own UI, touch painting
+and file handling for no use case.
 
 ## D7: Invariant - ammo equals cubes per color
 
@@ -212,3 +216,165 @@ number on it; the real sprites come in Phase 7.
 Loop Blast; the variants map onto natural robot features; the
 silhouette is distinct from the reference's character; simple geometry
 keeps art production cheap and squash/stretch easy.
+
+## D19: Finale trigger counts Slots, not Trays
+
+**Decision.** Supersedes the trigger in D9. The Finale starts when the
+remaining Shooters (Queue + Slots + Conveyor) number at most the Slot
+count. The validator rejects a level whose Slot count is greater than
+its Tray count. Everything else in D9 stands.
+
+**Rationale.** With the default 5 Trays and 5 Slots nothing changes.
+Add Tray raises only the Tray count, and under the reference rule it
+pulls the Finale earlier, which makes the booster partly a skip button.
+Tying the trigger to Slots removes that. Requiring Slots <= Trays keeps
+the guarantee that everything left can ride at once when the exit
+closes, so the Finale still cannot lock.
+
+**Rejected.** min(Trays, Slots): equivalent once Slots <= Trays is
+enforced, but harder to read.
+
+## D20: Linked group launch rule and link geometry
+
+**Decision.** Supersedes the launch rule and geometry in D11. A linked
+group can be launched when every member is either in the front row or
+directly behind another member of the same group in its column. This
+covers the verified cases: horizontal groups in the front row, vertical
+pairs, and diagonal or far links that block their column. Members need
+not be neighbours; the validator drops the adjacent-chain check. Group
+size has no upper limit beyond the Queue itself (2..5 seen). The Queue
+column limit is raised from 4 to at least 5 (maximum OPEN). One function
+answers "is this group launchable" for the simulation, the stall
+detector and the solver policies. Tray, Slot and 0-Ammo rules of D11
+stand.
+
+**Rationale.** The owner verified that vertical pairs launch and
+diagonal links block (MECHANICS 5.2). Under the old rule a vertical pair
+could never launch and the stall detector would end such levels as
+lost. The single rule matches every verified case without inventing
+behaviour for unseen shapes; those stay OPEN in MECHANICS.
+
+## D21: Hit Demand is defined per Board Element
+
+**Decision.** I1 is generalised: per Color, total Shooter Ammo equals
+total Hit Demand. Every Board Element type states its Hit Demand per
+Color (Cube 1; Hard Pixel N; Door and Snake their length; Pixel Pipe its
+capacity; Key, Surprise Pixel as a Cube, Wall 0). One pure function in
+Core computes it; the validator, the level editor's queue generator and
+the solver call that function and nothing else. A new element type is
+added by first writing the test of its Hit Demand. The solver
+cross-checks every Playable run: Ammo spent equals the computed demand,
+and a won run ends with no Ammo and no element left.
+
+**Rationale.** Levels in the reference always have exactly enough Ammo,
+and later elements make the count non-obvious. A single definition plus
+a simulation cross-check catches a wrong formula the first time a level
+is played by the solver, instead of by a player.
+
+## D22: Pixel Pipes are single-color in the first version
+
+**Decision.** A Pixel Pipe has one Color and one capacity, and
+disappears when the capacity reaches 0. Color chains are left for later.
+
+**Rationale.** The chain behaviour is not understood (MECHANICS OQ13),
+including a refill of previously destroyed Cells after a recolour, which
+looks like the reference's own fix for a dead state. The Hit Demand
+formula does not depend on the choice, so chains can be added later
+without touching I1.
+
+## D23: The stall check ignores boosters
+
+**Decision.** D15 is clarified: "no sequence of player actions" means
+normal actions only (launch, relaunch, wait). Boosters are not
+considered. A dead state ends the level through the loss flow with the
+"Locked" reason and the usual continue offer, as in the reference
+(Level 112). No hint to use a booster is shown.
+
+**Rationale.** Owner's call: a booster is the player's own choice, and
+the game should not advertise it as the way out. The reference behaves
+the same way.
+
+**Rejected.** Keeping the level alive with a "use a booster" hint while
+a helpful booster is in the inventory.
+
+## D24: Meta scope
+
+**Decision.** Supersedes D13. Loop Blast has:
+- Core meta: coins, hearts with regen and refill, booster inventory,
+  continue (D25), level map with normal / Hard / Very Hard tiers and
+  their color themes, tutorials (forced steps and info cards), New
+  Feature and booster intro cards, all data-driven.
+- Representative shop (coin packs credit coins on tap, no payment) and
+  representative leaderboard (+1 score per win, simulated rows), as in
+  Gate Rush. Rewarded-ad buttons are representative (short fake wait).
+- Daily rewards.
+- An event framework: start and end time, progress, reward table, read
+  from data. Events on it: Pixel Pass (free and paid tracks, paid track
+  representative) and Win Streak (checkpoints; a loss falls back to the
+  last checkpoint). Pixel Race (simulated racers) is optional, added
+  last if time allows.
+- One streak-loss warning: give up, restart and declining a continue
+  show a single dialog listing everything the player will lose (heart,
+  streak, race), instead of one dialog per event.
+- One reward queue: rewards are shown where they are earned, several in
+  sequence, instead of "tap to collect" on the main screen.
+
+**Rationale.** Each system shows a different skill to a studio:
+economy rules, time-based systems behind IClock, data-driven events and
+UI flows. The two event types chosen are the most common live-ops
+patterns. The warning and reward changes fix two things the owner found
+tiring in the reference.
+
+**Rejected.** Pixel Arena, Fire Mission and Medal Rush (variants of the
+race); Fairy Forest (a separate mini-game, high cost); Temple Mission
+(only meaningful on top of the other events); no-ads purchase, Defeat
+Offer and level-start offers (nothing to show without real payments).
+
+## D25: Continue flow
+
+**Decision.** The continue follows the reference: after "Out of space" a
+temporary Slot row takes the excess parked Shooters, leaving one normal
+Slot free; Shooters in that row can be launched but never park there
+again; a linked group may be split across the rows and launches as a
+whole. Price per attempt: first continue free once in the game, then
+900, then 1900 (further steps in config). After "Locked" the continue
+opens the front-row Locks (ASSUMED, reference not observed). With too
+few coins the button opens a small coin-pack card; buying returns to the
+continue dialog; closing the card leaves the continue dialog open. The
+same card is used when buying a booster.
+
+**Rationale.** The temporary row is a well-designed second chance: it
+helps without erasing the situation, and it rewards the player for
+emptying the normal Slots first. One purchase card keeps the coin flow
+in one place.
+
+## D26: Art pipeline
+
+**Decision.** Bot sprites, variants, avatars and menu art are produced
+as in Gate Rush: prompts are written in chat, images generated in
+ChatGPT by the owner, then reviewed in chat for fit before import.
+Avatars are Bot variants. Gameplay art prompts come in the feel phase,
+menu and shop art in the meta phase.
+
+**Rationale.** Worked well for Gate Rush's UI; keeps the style
+consistent and the cost low.
+
+## D27: Unlock schedule is our own and data-driven
+
+**Decision.** Loop Blast targets 30-40 levels (50 at most). The unlock
+levels recorded in MECHANICS are reference only. Every feature unlock
+(boosters, Queue features, Board Elements, difficulty tiers, meta
+screens and events) is read from one data file, never hardcoded. Each
+new feature gets an intro level followed by one or two levels that use
+it before the next one arrives. Draft, to be tuned as levels are made:
+- 1-3 tutorial (pick a Shooter, five Trays, Slots full)
+- 4 Add Tray, 5 Surprise Shooter, 6 Hand, 7 Linked Shooter, 8 Shuffle
+- 10 Hard Pixel and the first Hard level, 11 Super Shooter
+- 13 Key and Lock, 16 Door, 19 Pixel Pipe, 22 Surprise Pixel, 25 Snake
+- 28 Wall and the first Very Hard level
+- 29+ mixed levels, difficulty curve set by Pressure
+- Meta: daily rewards after 3, Win Streak at 9, Pixel Pass at 15
+
+**Rationale.** The reference spreads 13 features over 120 levels; at our
+level count that schedule would hide most of them. Keeping the schedule
+in data lets it move freely while levels are play-tested.

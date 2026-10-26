@@ -61,21 +61,29 @@ when its exit check passes in the Unity Editor.
 - Developer commands under `Loop Blast > Dev`: load any level by name,
   jump to a level, clear saved data; added here because every later phase
   needs them for testing and screenshots.
-
+- Rule and format update from the Level 20-129 observations, before the
+  editor: Finale trigger on Slots and Slots <= Trays (D19); linked group
+  launch rule, non-adjacent links, more than 4 Queue columns (D20); Hit
+  Demand function with Cubes only, used by validator and solver (D21);
+  Locked flag on ShooterDef and the element layer reserved in the format.
 - Editor window: pixel paint tools, resize, mirror, palette.
 - PNG import against a designer-defined palette with outlier flags.
-- Queue auto-generation profiles and manual editing.
+- Queue auto-generation from Hit Demand, profiles and manual editing.
 - Live panel: validator, Playable per policy, Pressure, play-this-level.
-- In-game editor screen sharing the same views (dev builds only).
 - Exit: a new level authored, validated and played without leaving Unity.
 
-## Phase 6 - Boosters
+## Phase 6 - Boosters and board elements
 
 - Boosters: Add Tray, Hand, Shuffle, Super Shooter (sim side first, then
   presentation). Hidden and linked shooters already exist in the
   simulation from Phase 2; this phase adds their presentation.
+- Board elements, one module each, in unlock order: Hard Pixel, Key and
+  Lock, Door, Pixel Pipe (single color, D22), Surprise Pixel, Snake,
+  Wall. Each module: Hit Demand test first (D21), simulation, editor
+  tool, view, a reference-like test level. All seven ship.
 - Exit: Levels 8, 14, 16 and 19 reference situations reproduced in tests
-  and playable in the Editor.
+  and playable in the Editor; each shipped element has a level that the
+  solver plays to Won with the Hit Demand cross-check passing.
 
 ## Phase 7 - Feel and performance
 
@@ -88,13 +96,18 @@ when its exit check passes in the Unity Editor.
 
 ## Phase 8 - Meta and menus
 
-- Scope per D13 (to be decided before this phase).
-- Hearts, coins, booster inventory, progression, level select, settings.
+- Scope per D24: hearts, coins, booster inventory, continue flow (D25),
+  level map with difficulty tiers, tutorials and intro cards, settings,
+  representative shop and leaderboard, daily rewards.
+- Event framework with Pixel Pass and Win Streak; Pixel Race last and
+  optional. One streak-loss warning, one reward queue.
+- Art prompts for menus, shop and avatars (D26).
 - Exit: full session loop from main menu through several levels.
 
 ## Phase 9 - Content and release
 
-- 15-20 authored levels with a difficulty curve measured by Pressure.
+- 30-40 authored levels (50 at most) on the D27 unlock schedule, with a
+  difficulty curve measured by Pressure.
 - WebGL build on itch.io; Android development APK.
 - README with play link, gameplay video, editor screenshots.
 - Exit: public link live; portfolio material ready.

@@ -76,8 +76,9 @@ to understand. Module specifications live in `docs/Modules/` once written.
   or pure functions. Every `+=` subscription has its `-=` in the matching
   place.
 - **Level invariants are enforced, not assumed.** Per color, shooter ammo
-  equals cube count and cube count is a multiple of 10. The validator rejects
-  anything else; the simulation may assert on it.
+  equals the color's total Hit Demand (D21), computed only by the shared
+  Hit Demand function; queue ammo values are multiples of 10. The validator
+  rejects anything else; the simulation may assert on it.
 - **No magic numbers.** Every tunable value (lap duration, finale multiplier,
   park delay, prices, rewards, animation durations) is read from a
   configuration asset or level data, never hardcoded at a call site.
