@@ -10,6 +10,10 @@ namespace LoopBlast.Tests
     {
         // A Shooter entering at tick 0 reaches the gate on tick LapTicks - 1.
         private const int LapEndTick = 329;
+
+        // A non-zero park delay set explicitly (the default is 0) and its length in ticks at 60 ticks per second.
+        // Tests that only wait ParkDelayTicks before a relaunch pass with any delay up to it.
+        private const double ExplicitParkDelaySeconds = 1.2;
         private const int ParkDelayTicks = 72;
 
         // Owner verified: a Shooter vanishes the moment its Ammo reaches 0, on the
@@ -366,11 +370,32 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, sim.State.Shooters[0].GroupId, "relaunch keeps the group");
         }
 
-        // MECHANICS 6: park to relaunchable is ParkDelaySeconds.
+        // Owner verified: a Shooter that lands in a Slot can be relaunched at once. With the default (no park
+        // delay) a tap on the tick after parking launches it.
         [Test]
-        public void LaunchFromSlot_BeforeParkDelay_RejectedThenAccepted()
+        public void LaunchFromSlot_DefaultNoDelay_TapOnTheTickAfterParkingLaunches()
         {
             var sim = new Sim(ColumnLevel(trays: 1), Config);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            var parked = OfType<ShooterParked>(StepIdle(sim, LapEndTick));
+            Assert.AreEqual(1, parked.Count, "precondition: parked");
+            Assert.IsTrue(sim.State.CanRelaunch(0));
+
+            var tick = sim.State.Tick;
+            var events = StepWith(sim, SimInput.LaunchFromSlot(0));
+
+            Assert.AreEqual(parked[0].Tick + 1, tick);
+            Assert.AreEqual(0, OfType<InputRejected>(events).Count);
+            Assert.AreEqual(1, OfType<ShooterLaunched>(events).Count);
+            Assert.AreEqual(ShooterLocation.OnConveyor, sim.State.Shooters[0].Location);
+        }
+
+        // The park delay stays a setting: with ParkDelaySeconds set explicitly, a Shooter cannot be relaunched
+        // before it has passed.
+        [Test]
+        public void LaunchFromSlot_ExplicitParkDelay_RejectedThenAccepted()
+        {
+            var sim = new Sim(ColumnLevel(trays: 1), ConfigWith(parkDelaySeconds: ExplicitParkDelaySeconds));
             StepWith(sim, SimInput.LaunchFromQueue(0));
             StepIdle(sim, LapEndTick);
 

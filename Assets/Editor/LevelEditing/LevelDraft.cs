@@ -280,28 +280,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                 corePalette = TryCreate(() => new Palette(entries), problems);
             }
 
-            var grid = new ColorId?[Width, Height];
-            for (var y = 0; y < Height; y++)
-            {
-                for (var x = 0; x < Width; x++)
-                {
-                    var value = cells[x, y];
-                    if (value == EmptyCell)
-                    {
-                        continue;
-                    }
-
-                    if (value < 0 || value >= palette.Count)
-                    {
-                        problems.Add($"Board cell ({x}, {y}) uses color index {value}, which is not in the {palette.Count}-entry palette.");
-                        continue;
-                    }
-
-                    grid[x, y] = new ColorId(value);
-                }
-            }
-
-            var board = TryCreate(() => new Board(grid), problems);
+            TryBuildBoard(out var board, out var boardProblems);
+            problems.AddRange(boardProblems);
 
             var queueCells = new List<QueueCell>();
             for (var c = 0; c < columns.Count; c++)
@@ -336,6 +316,41 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             var level = TryCreate(() => new LevelData(Id, Name, corePalette, board, queue, TrayCount, SlotCount), problems);
             return level != null ? BuildResult.Success(level) : BuildResult.Failure(problems);
+        }
+
+        /// <summary>
+        /// The board alone as a Core <see cref="Board"/>, for callers that need Hit
+        /// Demand or layer depth from a draft that may not build as a whole (no
+        /// queue yet, a bad link). False, with one message per cell whose value is
+        /// not a palette index, when the board cannot be built. Never throws.
+        /// </summary>
+        public bool TryBuildBoard(out Board board, out IReadOnlyList<string> problems)
+        {
+            var found = new List<string>();
+            var grid = new ColorId?[Width, Height];
+            for (var y = 0; y < Height; y++)
+            {
+                for (var x = 0; x < Width; x++)
+                {
+                    var value = cells[x, y];
+                    if (value == EmptyCell)
+                    {
+                        continue;
+                    }
+
+                    if (value < 0 || value >= palette.Count)
+                    {
+                        found.Add($"Board cell ({x}, {y}) uses color index {value}, which is not in the {palette.Count}-entry palette.");
+                        continue;
+                    }
+
+                    grid[x, y] = new ColorId(value);
+                }
+            }
+
+            board = found.Count == 0 ? TryCreate(() => new Board(grid), found) : null;
+            problems = found.AsReadOnly();
+            return board != null;
         }
 
         internal void SetCell(int x, int y, int value) => cells[x, y] = value;

@@ -29,6 +29,12 @@ namespace LoopBlast.Core
         public const string EmptyBoard = "EmptyBoard";
 
         /// <summary>
+        /// Two palette entries share a hex (compared ignoring case). They look
+        /// identical but are different Colors to the game, so the level cannot be read.
+        /// </summary>
+        public const string DuplicatePaletteHex = "DuplicatePaletteHex";
+
+        /// <summary>
         /// A link member column outside the queue. Kept for completeness; it cannot
         /// be produced, because QueueLayout already rejects such cells.
         /// </summary>
@@ -130,6 +136,23 @@ namespace LoopBlast.Core
                 {
                     errors.Add(new ValidationError(UnusedColor,
                         Invariant($"{Describe(palette, color)} has no cubes and no shooters."), color: color));
+                }
+            }
+
+            // Each later entry is reported once, against the first entry with the same hex.
+            for (var c = 1; c < palette.Count; c++)
+            {
+                var color = new ColorId(c);
+                for (var earlier = 0; earlier < c; earlier++)
+                {
+                    var first = new ColorId(earlier);
+                    if (string.Equals(palette[first].Hex, palette[color].Hex, StringComparison.OrdinalIgnoreCase))
+                    {
+                        errors.Add(new ValidationError(DuplicatePaletteHex,
+                            Invariant($"{Describe(palette, first)} and {Describe(palette, color)} have the same hex {palette[color].Hex}; two Colors must look different."),
+                            color: color));
+                        break;
+                    }
                 }
             }
 

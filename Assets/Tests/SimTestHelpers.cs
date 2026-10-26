@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using LoopBlast.Core;
 using LoopBlast.Serialization;
 using LoopBlast.Simulation;
@@ -111,7 +112,9 @@ namespace LoopBlast.Tests
             var entries = new List<PaletteEntry>();
             foreach (var symbol in symbols)
             {
-                entries.Add(new PaletteEntry(new ColorId(entries.Count), "color_" + symbol, symbol, "#808080"));
+                // A distinct grey per entry: the validator rejects two Colors with one hex (DuplicatePaletteHex).
+                entries.Add(new PaletteEntry(new ColorId(entries.Count), "color_" + symbol, symbol,
+                    string.Format(CultureInfo.InvariantCulture, "#8080{0:X2}", entries.Count)));
             }
 
             var palette = new Palette(entries);

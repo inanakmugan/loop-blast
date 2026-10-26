@@ -190,6 +190,42 @@ namespace LoopBlast.Tests
             Assert.IsFalse(HasCode(LevelValidator.Validate(level), LevelValidator.SlotsExceedTrays));
         }
 
+        // Two entries with one hex look identical but are different Colors: an error naming both.
+        [Test]
+        public void Validate_TwoEntriesSameHexOtherCase_ReportsDuplicatePaletteHexNamingBoth()
+        {
+            var level = new LevelBuilder().WithExtraColor("red again", 'R', "#ff0000").Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.DuplicatePaletteHex);
+
+            Assert.AreEqual(new ColorId(2), error.Color);
+            StringAssert.Contains("alpha", error.Message);
+            StringAssert.Contains("red again", error.Message);
+        }
+
+        [Test]
+        public void Validate_DistinctHexes_NoDuplicatePaletteHex()
+        {
+            var level = new LevelBuilder().WithExtraColor("gamma", 'G', "#00FF00").Build();
+
+            Assert.IsFalse(HasCode(LevelValidator.Validate(level), LevelValidator.DuplicatePaletteHex));
+        }
+
+        // Every shipped and dev level stays valid with the duplicate-hex rule (and every other rule).
+        [Test]
+        public void Validate_EveryLevelInResources_NoErrors()
+        {
+            var folder = System.IO.Path.Combine("Assets", "Resources", "Levels");
+            var files = System.IO.Directory.GetFiles(folder, "*.json");
+            Assert.IsNotEmpty(files);
+            foreach (var file in files)
+            {
+                var level = Serialization.LevelMapper.ToModel(Serialization.LevelJson.Read(System.IO.File.ReadAllText(file)));
+
+                CollectionAssert.IsEmpty(LevelValidator.Validate(level), file);
+            }
+        }
+
         // D20: the Queue column limit is raised above 4 (5 seen in the reference).
         [Test]
         public void Validate_FiveColumnQueue_NoErrors()
