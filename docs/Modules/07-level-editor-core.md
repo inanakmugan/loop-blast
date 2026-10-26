@@ -205,3 +205,36 @@ a profile, a seed, a hidden percentage (0 by default) and a link count
 Plain text: files created, any Core or Solver entry point added (with
 the reason), the named constants and their values, the PNG API used and
 its version check, test count, deviations with reasons.
+
+## Resolved during implementation
+
+- Core gained `HitDemand.PerColor(Board, int paletteCount)`; the
+  LevelData version calls it. Solver gained
+  `StaticMetrics.LayerDepthPerColor(Board, int colorCount)`, equal to
+  ColorMetrics.LayerDepth, tested against Compute.
+- Constants: DraftHistory.MaxEntries 100; LevelDraft.EmptyCell -1,
+  default Trays and Slots 5; starter palette color1/A/#F063B0 and
+  color2/B/#4FD8F0 with one empty queue column; PixelImport tolerance 24
+  (RGB Euclidean, compared squared), alpha cutoff 128, max palette 12;
+  generator profiles ManySmall 10-20, FewLarge 40-50 (remainder last),
+  Mixed 10-50.
+- Save keeps the line endings and final-newline state of the file it
+  overwrites; new files get LF and a final newline; unchanged text is
+  not rewritten or reimported.
+- Apply returns an EditResult; ArgumentException and
+  InvalidOperationException become the message, other exceptions are
+  rethrown; draft and history are untouched on failure. No-op edits
+  record no undo step (LevelDraft.ContentEquals).
+- Added: BoardTools.SetCells, QueueTools.SetColumns (import and
+  generator results as one step), DraftEditor.Reset, folder overloads
+  of LevelFiles for tests, InternalsVisibleTo("LoopBlast.Tests") in
+  LevelDraft.cs.
+- Queue tools unlink any group left with one member. SetColumnCount
+  deals removed shooters round-robin onto the remaining columns from
+  column 0. Hidden percentage counts shooters outside the front row.
+  Generator returns messages for bad arguments too.
+- Centred Resize puts the odd extra row or column on the right or
+  bottom; equal-distance pixels pick the lower palette index; palette
+  frequency ties break by first appearance; TextGrid drops trailing
+  blank lines and reports spaces as unknown.
+- 103 new tests, 423 total green.
