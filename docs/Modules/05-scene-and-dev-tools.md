@@ -148,3 +148,29 @@ it in a finally block.
 Plain text: files created and modified, the URP material path and camera
 data type found in PackageCache with their versions, the exact menu
 paths, owner steps in order, test count, deviations with reasons.
+
+## Resolved during implementation
+
+- LoopBlast.Editor references Unity.RenderPipelines.Universal.Runtime so
+  SceneSetup can use UniversalAdditionalCameraData directly.
+- The bootstrap object is found by component first, then by name, then
+  created; a found object is renamed to GameBootstrap with a log line.
+  GameBootstrap components on other objects get a warning and are left
+  alone.
+- A newly created camera also gets an AudioListener; an existing camera
+  is never given one.
+- The scene is saved before the build list is updated, so a new scene
+  has a file to point to; a run that changes only the build list leaves
+  the scene file untouched.
+- A whitespace-only levelName counts as empty.
+- The Validate summary uses LogError when any level is invalid. A solver
+  exception on one level is logged and the loop continues.
+- The Play button acts in the window's Update, not in OnGUI.
+- LevelCatalog.List returns an empty list for a missing folder.
+- Setup re-opens Game.unity from disk after the save prompt, so "Don't
+  Save" discards unsaved scene edits before comparing.
+- Validate and Solver Report read level text with File.ReadAllText from
+  the catalog path; SimConfig is loaded with AssetDatabase.
+- First run on the existing scene: object renamed from GameBootStrap,
+  camera background alpha 0 -> 255. 263 Edit Mode tests green, WebGL
+  build checked.

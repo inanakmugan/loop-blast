@@ -65,8 +65,10 @@ when its exit check passes in the Unity Editor.
 - Rule and format update from the Level 20-129 observations, before the
   editor: Finale trigger on Slots and Slots <= Trays (D19); linked group
   launch rule, non-adjacent links, more than 4 Queue columns (D20); Hit
-  Demand function with Cubes only, used by validator and solver (D21);
-  Locked flag on ShooterDef and the element layer reserved in the format.
+  Demand function with Cubes only, used by validator and solver (D21).
+  Spec: docs/Modules/06-rules-update.md. Locks and board elements come
+  in Phase 6 as optional JSON fields, so no format change is needed
+  here.
 - Editor window: pixel paint tools, resize, mirror, palette.
 - PNG import against a designer-defined palette with outlier flags.
 - Queue auto-generation from Hit Demand, profiles and manual editing.

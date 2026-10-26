@@ -59,10 +59,13 @@ Pure data, no behaviour beyond validation and simple queries.
   Pixel Pipe, Surprise Pixel, Snake, Wall) are a separate element layer
   on top of the Cube grid, each with its Cells and parameters. Each type
   states which rays it blocks, which Color it accepts and its Hit Demand
-  (D21); `HitDemand.ForLevel(level)` is the only place that sums it.
-  Added type by type in the board elements phase; the format reserves
-  the layer from the editor phase on.
-- `ShooterDef` : color, ammo, flags (Hidden, Locked), `LinkId?`.
+  (D21); `HitDemand.PerColor(level)` / `HitDemand.Total(level)` is the
+  only place that sums it. Added type by type in the board elements
+  phase as optional JSON fields (absent means none).
+- `ShooterDef` : color, ammo, flags (Hidden; Locked from the Key and Lock
+  module), `LinkId?`.
+- `QueueRules.IsGroupLaunchable` : the one link launch rule (D20), used
+  by the simulation, the stall detector and the solver.
 - `QueueLayout` : column count, `ShooterDef[column][row]`, links as
   (LinkId -> list of (column,row)).
 - `LevelData` : id, palette, board, queue layout, trayCount (default 5),
