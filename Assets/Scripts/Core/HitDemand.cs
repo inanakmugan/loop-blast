@@ -20,10 +20,31 @@ namespace LoopBlast.Core
                 throw new ArgumentNullException(nameof(level));
             }
 
-            var demand = new int[level.Palette.Count];
+            return PerColor(level.Board, level.Palette.Count);
+        }
+
+        /// <summary>
+        /// Demand per Color of a Board alone, one entry per Color 0..paletteCount-1.
+        /// Exists for the level editor's queue generator, which works on drafts that
+        /// have no queue yet and so cannot be a LevelData. Colors on the Board at or
+        /// beyond <paramref name="paletteCount"/> are not counted. A new array on every call.
+        /// </summary>
+        public static int[] PerColor(Board board, int paletteCount)
+        {
+            if (board == null)
+            {
+                throw new ArgumentNullException(nameof(board));
+            }
+
+            if (paletteCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(paletteCount), paletteCount, "Palette count must not be negative.");
+            }
+
+            var demand = new int[paletteCount];
             for (var c = 0; c < demand.Length; c++)
             {
-                demand[c] = level.Board.CubeCount(new ColorId(c));
+                demand[c] = board.CubeCount(new ColorId(c));
             }
 
             return demand;

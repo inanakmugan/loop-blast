@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+using LoopBlast.EditorTools.LevelEditing;
+using NUnit.Framework;
+
+namespace LoopBlast.Tests
+{
+    /// <summary>
+    /// Builds level editor drafts from text. Boards are rows of palette symbols
+    /// ('.' empty) against a palette of A, B and C (indices 0, 1, 2); queues are
+    /// one string per column such as "A10 ?B20" ('?' marks hidden).
+    /// </summary>
+    public static class DraftFixtures
+    {
+        public const int A = 0;
+        public const int B = 1;
+        public const int C = 2;
+
+        /// <summary>A draft with the given board, palette A B C and an empty single-column queue.</summary>
+        public static LevelDraft Draft(params string[] rows)
+        {
+            var draft = LevelDraft.NewEmpty("test", 1, 1);
+            PaletteTools.Add(draft, "color3", 'C', "#40C060");
+            var grid = TextGrid.Import(string.Join("\n", rows), draft.Palette);
+            Assert.IsTrue(grid.Succeeded, grid.Error);
+            Assert.AreEqual(0, grid.Unknown.Count, "Fixture rows use a symbol outside A, B, C.");
+            BoardTools.SetCells(draft, grid.ToGrid());
+            return draft;
+        }
+
+        /// <summary>Replaces the queue of <paramref name="draft"/> with the given columns.</summary>
+        public static LevelDraft WithQueue(this LevelDraft draft, params string[] columns)
+        {
+            var parsed = new List<IReadOnlyList<DraftShooter>>();
+            foreach (var column in columns)
+            {
+                var shooters = new List<DraftShooter>();
+                foreach (var token in column.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var hidden = token[0] == '?';
+                    var symbolIndex = hidden ? 1 : 0;
+                    shooters.Add(new DraftShooter(token[symbolIndex] - 'A', int.Parse(token.Substring(symbolIndex + 1)), hidden));
+                }
+
+                parsed.Add(shooters);
+            }
+
+            QueueTools.SetColumns(draft, parsed);
+            return draft;
+        }
+
+        /// <summary>The board as text rows, for assertions.</summary>
+        public static string[] Rows(LevelDraft draft) => TextGrid.Export(draft).Split('\n');
+
+        /// <summary>A queue column as "A10 ?B20" tokens, with "#n" appended for a link id.</summary>
+        public static string ColumnText(LevelDraft draft, int column)
+        {
+            var tokens = new List<string>();
+            foreach (var shooter in draft.Column(column))
+            {
+                var token = (shooter.Hidden ? "?" : string.Empty) + (char)('A' + shooter.ColorIndex) + shooter.Ammo;
+                if (shooter.LinkId.HasValue)
+                {
+                    token += "#" + shooter.LinkId.Value;
+                }
+
+                tokens.Add(token);
+            }
+
+            return string.Join(" ", tokens);
+        }
+    }
+}

@@ -1,0 +1,370 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using LoopBlast.Core;
+
+// Lets tests put a draft into states the tools never produce (a lone link member).
+[assembly: InternalsVisibleTo("LoopBlast.Tests")]
+
+namespace LoopBlast.EditorTools.LevelEditing
+{
+    /// <summary>
+    /// A level being edited. Unlike <see cref="LevelData"/> it may be
+    /// half-finished or invalid and never throws for that; <see cref="TryBuild"/>
+    /// says what is structurally wrong. Board row 0 is the top row and queue row
+    /// 0 is the front, as in the level file. Palette, board and queue change only
+    /// through <see cref="BoardTools"/>, <see cref="PaletteTools"/> and
+    /// <see cref="QueueTools"/>, so the grid always matches Width x Height.
+    /// </summary>
+    public sealed class LevelDraft
+    {
+        /// <summary>Board value of an empty cell; any other value is a palette index.</summary>
+        public const int EmptyCell = -1;
+
+        /// <summary>Tray total of a new level (ARCHITECTURE section 2).</summary>
+        public const int DefaultTrayCount = 5;
+
+        /// <summary>Slot count of a new level (ARCHITECTURE section 2).</summary>
+        public const int DefaultSlotCount = 5;
+
+        private const string StarterName1 = "color1";
+        private const char StarterSymbol1 = 'A';
+        private const string StarterHex1 = "#F063B0";
+        private const string StarterName2 = "color2";
+        private const char StarterSymbol2 = 'B';
+        private const string StarterHex2 = "#4FD8F0";
+
+        private readonly List<DraftColor> palette;
+        private readonly List<List<DraftShooter>> columns;
+        private int[,] cells;
+
+        /// <summary>Level id; becomes the file name on save.</summary>
+        public string Id { get; set; }
+
+        /// <summary>Display name.</summary>
+        public string Name { get; set; }
+
+        /// <summary>Tray total at the Gate.</summary>
+        public int TrayCount { get; set; }
+
+        /// <summary>Number of Slots.</summary>
+        public int SlotCount { get; set; }
+
+        /// <summary>Palette in ColorId order.</summary>
+        public IReadOnlyList<DraftColor> Palette => palette;
+
+        /// <summary>Board columns.</summary>
+        public int Width => cells.GetLength(0);
+
+        /// <summary>Board rows.</summary>
+        public int Height => cells.GetLength(1);
+
+        /// <summary>Number of Queue columns.</summary>
+        public int ColumnCount => columns.Count;
+
+        /// <summary>Board value at (x, y): <see cref="EmptyCell"/> or a palette index. Throws outside the board.</summary>
+        public int this[int x, int y]
+        {
+            get
+            {
+                if (!IsInside(x, y))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(x), $"Cell ({x}, {y}) is outside the {Width}x{Height} board.");
+                }
+
+                return cells[x, y];
+            }
+        }
+
+        internal List<DraftColor> PaletteList => palette;
+
+        internal List<List<DraftShooter>> ColumnList => columns;
+
+        private LevelDraft(string id, string name, int[,] cells, List<DraftColor> palette, List<List<DraftShooter>> columns, int trayCount, int slotCount)
+        {
+            Id = id;
+            Name = name;
+            this.cells = cells;
+            this.palette = palette;
+            this.columns = columns;
+            TrayCount = trayCount;
+            SlotCount = slotCount;
+        }
+
+        /// <summary>True when (x, y) lies on the board.</summary>
+        public bool IsInside(int x, int y) => x >= 0 && x < Width && y >= 0 && y < Height;
+
+        /// <summary>The Shooters of Queue <paramref name="column"/>, front first. Throws for a column outside the queue.</summary>
+        public IReadOnlyList<DraftShooter> Column(int column)
+        {
+            if (column < 0 || column >= columns.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(column), column, $"Queue has columns 0..{columns.Count - 1}.");
+            }
+
+            return columns[column];
+        }
+
+        /// <summary>Number of Queue Shooters in every column together.</summary>
+        public int ShooterCount
+        {
+            get
+            {
+                var count = 0;
+                foreach (var column in columns)
+                {
+                    count += column.Count;
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>
+        /// A blank level: an empty <paramref name="width"/> x <paramref name="height"/>
+        /// board, a two-color starter palette, one empty queue column and the
+        /// default Tray and Slot counts. Throws for a size below 1x1.
+        /// </summary>
+        public static LevelDraft NewEmpty(string id, int width, int height)
+        {
+            if (width < 1 || height < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(width), $"Board must be at least 1x1, got {width}x{height}.");
+            }
+
+            var grid = new int[width, height];
+            Fill(grid, EmptyCell);
+            var starter = new List<DraftColor>
+            {
+                new DraftColor(StarterName1, StarterSymbol1, StarterHex1),
+                new DraftColor(StarterName2, StarterSymbol2, StarterHex2)
+            };
+            var queue = new List<List<DraftShooter>>();
+            for (var c = 0; c < QueueLayout.MinColumnCount; c++)
+            {
+                queue.Add(new List<DraftShooter>());
+            }
+
+            return new LevelDraft(id, string.Empty, grid, starter, queue, DefaultTrayCount, DefaultSlotCount);
+        }
+
+        /// <summary>An editable copy of <paramref name="level"/>.</summary>
+        public static LevelDraft FromLevel(LevelData level)
+        {
+            if (level == null)
+            {
+                throw new ArgumentNullException(nameof(level));
+            }
+
+            var draftPalette = new List<DraftColor>();
+            foreach (var entry in level.Palette.Entries)
+            {
+                draftPalette.Add(new DraftColor(entry.Name, entry.Symbol, entry.Hex));
+            }
+
+            var board = level.Board;
+            var grid = new int[board.Width, board.Height];
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    var color = board[x, y];
+                    grid[x, y] = color.HasValue ? color.Value.Value : EmptyCell;
+                }
+            }
+
+            var queue = new List<List<DraftShooter>>();
+            for (var c = 0; c < level.Queue.ColumnCount; c++)
+            {
+                var column = new List<DraftShooter>();
+                for (var r = 0; r < level.Queue.RowCount(c); r++)
+                {
+                    var cell = level.Queue.Get(c, r).Value;
+                    column.Add(new DraftShooter(cell.Shooter.Color.Value, cell.Shooter.Ammo, cell.Shooter.Hidden, cell.LinkId));
+                }
+
+                queue.Add(column);
+            }
+
+            return new LevelDraft(level.Id, level.Name, grid, draftPalette, queue, level.TrayCount, level.SlotCount);
+        }
+
+        /// <summary>A deep copy; palette entries and Shooters are immutable and shared.</summary>
+        public LevelDraft Clone()
+        {
+            var queue = new List<List<DraftShooter>>(columns.Count);
+            foreach (var column in columns)
+            {
+                queue.Add(new List<DraftShooter>(column));
+            }
+
+            return new LevelDraft(Id, Name, (int[,])cells.Clone(), new List<DraftColor>(palette), queue, TrayCount, SlotCount);
+        }
+
+        /// <summary>True when every field, cell, palette entry and Shooter is equal.</summary>
+        public bool ContentEquals(LevelDraft other)
+        {
+            if (other == null || Id != other.Id || Name != other.Name || TrayCount != other.TrayCount || SlotCount != other.SlotCount)
+            {
+                return false;
+            }
+
+            if (Width != other.Width || Height != other.Height || palette.Count != other.palette.Count || columns.Count != other.columns.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < palette.Count; i++)
+            {
+                if (!palette[i].ContentEquals(other.palette[i]))
+                {
+                    return false;
+                }
+            }
+
+            for (var y = 0; y < Height; y++)
+            {
+                for (var x = 0; x < Width; x++)
+                {
+                    if (cells[x, y] != other.cells[x, y])
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            for (var c = 0; c < columns.Count; c++)
+            {
+                if (columns[c].Count != other.columns[c].Count)
+                {
+                    return false;
+                }
+
+                for (var r = 0; r < columns[c].Count; r++)
+                {
+                    if (!columns[c][r].ContentEquals(other.columns[c][r]))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Builds a LevelData through the Core constructors, or lists every
+        /// structural problem found, each naming its element. Never throws. Does
+        /// not run <see cref="LevelValidator"/>; the caller does that on the result.
+        /// </summary>
+        public BuildResult TryBuild()
+        {
+            var problems = new List<string>();
+
+            var entries = new PaletteEntry[palette.Count];
+            for (var i = 0; i < palette.Count; i++)
+            {
+                try
+                {
+                    entries[i] = new PaletteEntry(new ColorId(i), palette[i].Name, palette[i].Symbol, palette[i].Hex);
+                }
+                catch (ArgumentException exception)
+                {
+                    problems.Add(exception.Message);
+                }
+            }
+
+            Palette corePalette = null;
+            if (problems.Count == 0)
+            {
+                corePalette = TryCreate(() => new Palette(entries), problems);
+            }
+
+            var grid = new ColorId?[Width, Height];
+            for (var y = 0; y < Height; y++)
+            {
+                for (var x = 0; x < Width; x++)
+                {
+                    var value = cells[x, y];
+                    if (value == EmptyCell)
+                    {
+                        continue;
+                    }
+
+                    if (value < 0 || value >= palette.Count)
+                    {
+                        problems.Add($"Board cell ({x}, {y}) uses color index {value}, which is not in the {palette.Count}-entry palette.");
+                        continue;
+                    }
+
+                    grid[x, y] = new ColorId(value);
+                }
+            }
+
+            var board = TryCreate(() => new Board(grid), problems);
+
+            var queueCells = new List<QueueCell>();
+            for (var c = 0; c < columns.Count; c++)
+            {
+                for (var r = 0; r < columns[c].Count; r++)
+                {
+                    var shooter = columns[c][r];
+                    if (shooter.ColorIndex < 0 || shooter.ColorIndex >= palette.Count)
+                    {
+                        problems.Add($"Queue cell (column {c}, row {r}) uses color index {shooter.ColorIndex}, which is not in the {palette.Count}-entry palette.");
+                        continue;
+                    }
+
+                    try
+                    {
+                        var def = new ShooterDef(new ColorId(shooter.ColorIndex), shooter.Ammo, shooter.Hidden);
+                        queueCells.Add(new QueueCell(c, r, def, shooter.LinkId));
+                    }
+                    catch (ArgumentException exception)
+                    {
+                        problems.Add($"Queue cell (column {c}, row {r}): {exception.Message}");
+                    }
+                }
+            }
+
+            var queue = TryCreate(() => new QueueLayout(columns.Count, queueCells), problems);
+
+            if (problems.Count > 0)
+            {
+                return BuildResult.Failure(problems);
+            }
+
+            var level = TryCreate(() => new LevelData(Id, Name, corePalette, board, queue, TrayCount, SlotCount), problems);
+            return level != null ? BuildResult.Success(level) : BuildResult.Failure(problems);
+        }
+
+        internal void SetCell(int x, int y, int value) => cells[x, y] = value;
+
+        /// <summary>Replaces the whole board, size included. The array is taken, not copied.</summary>
+        internal void ReplaceCells(int[,] grid) => cells = grid;
+
+        internal static void Fill(int[,] grid, int value)
+        {
+            for (var y = 0; y < grid.GetLength(1); y++)
+            {
+                for (var x = 0; x < grid.GetLength(0); x++)
+                {
+                    grid[x, y] = value;
+                }
+            }
+        }
+
+        private static T TryCreate<T>(Func<T> create, List<string> problems) where T : class
+        {
+            try
+            {
+                return create();
+            }
+            catch (ArgumentException exception)
+            {
+                problems.Add(exception.Message);
+                return null;
+            }
+        }
+    }
+}

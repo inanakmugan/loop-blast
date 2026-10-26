@@ -39,6 +39,23 @@ namespace LoopBlast.Tests
             Assert.AreEqual(59, HitDemand.Total(level));
         }
 
+        // The board overload feeds the level editor's queue generator (Module 07).
+        [Test]
+        public void PerColorBoard_Level001_SameAsLevelOverload()
+        {
+            var level = Level001();
+
+            CollectionAssert.AreEqual(HitDemand.PerColor(level), HitDemand.PerColor(level.Board, level.Palette.Count));
+        }
+
+        [Test]
+        public void PerColorBoard_LargerPaletteCount_ZeroForColorsWithoutCubes()
+        {
+            var level = new LevelBuilder().Build();
+
+            CollectionAssert.AreEqual(new[] { 30, 30, 0 }, HitDemand.PerColor(level.Board, 3));
+        }
+
         [Test]
         public void PerColor_UnusedPaletteColor_Zero()
         {

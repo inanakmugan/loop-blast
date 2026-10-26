@@ -27,6 +27,32 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, b.TrappedDepth);
         }
 
+        // The board-only entry point the level editor's queue generator orders by (Module 07).
+        [Test]
+        public void LayerDepthPerColor_RingAndLevel001_MatchesCompute()
+        {
+            foreach (var level in new[] { RingLevel(), Level001() })
+            {
+                var metrics = StaticMetrics.Compute(level);
+
+                var depths = StaticMetrics.LayerDepthPerColor(level.Board, level.Palette.Count);
+
+                Assert.AreEqual(metrics.Colors.Count, depths.Length);
+                for (var c = 0; c < depths.Length; c++)
+                {
+                    Assert.AreEqual(metrics.Colors[c].LayerDepth, depths[c], level.Id + " color " + c);
+                }
+            }
+        }
+
+        [Test]
+        public void LayerDepthPerColor_ColorOutsideCount_Throws()
+        {
+            var level = RingLevel();
+
+            Assert.Throws<System.ArgumentException>(() => StaticMetrics.LayerDepthPerColor(level.Board, 1));
+        }
+
         [Test]
         public void Compute_Level001_BothColorsFreeFromTheirOwnSide()
         {
