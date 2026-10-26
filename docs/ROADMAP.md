@@ -69,6 +69,8 @@ when its exit check passes in the Unity Editor.
   Spec: docs/Modules/06-rules-update.md. Locks and board elements come
   in Phase 6 as optional JSON fields, so no format change is needed
   here.
+- Editor core (UI-free model and operations), spec:
+  docs/Modules/07-level-editor-core.md. Window and live panel: Module 08.
 - Editor window: pixel paint tools, resize, mirror, palette.
 - PNG import against a designer-defined palette with outlier flags.
 - Queue auto-generation from Hit Demand, profiles and manual editing.

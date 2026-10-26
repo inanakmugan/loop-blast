@@ -221,8 +221,13 @@ Demand.
     (D20): a group is launchable when each member is in the front row or
     directly behind another member of the same group in its column.
 - Launching takes one Tray per member; the members ride on consecutive
-  Trays. Order of a vertical pair on the Conveyor is OPEN. VERIFIED for
-  Trays.
+  Trays, touching, as one rigid unit: the gap between them never opens
+  or closes, at normal speed or in the Finale. VERIFIED by the owner.
+  Loop Blast keeps a fixed lap-unit gap (one Tray length) from entry to
+  park; members that finish the lap before the others keep moving
+  (shown on a short exit stub toward the Slots) instead of waiting at
+  the Gate. Order of a vertical pair on the Conveyor is OPEN; Loop Blast
+  boards the front member first.
 - Members keep their own Color and Ammo and fire independently.
 - On exit the group parks as a group and occupies one Slot per member. A
   member at 0 Ammo stays with its group until all members are spent. Not
@@ -259,8 +264,12 @@ Demand.
 ## 7. Slots and the Lose Condition
 
 - Five Slots, left to right. A Shooter that finishes its lap with Ammo > 0
-  parks in the leftmost free Slot. A Shooter at 0 Ammo pops and vanishes
-  at the Gate and never needs a Slot. VERIFIED.
+  parks in the leftmost free Slot. VERIFIED.
+- A Shooter vanishes on the Conveyor the moment its Ammo reaches 0, and
+  its Tray returns at once; it never rides to the Gate. A linked group
+  vanishes when its last member with Ammo reaches 0; until then a 0-Ammo
+  member rides and parks with its group. VERIFIED by the owner (the
+  older video build looked like a vanish at the Gate).
 - When a Slot empties, Shooters to its right shift left. VERIFIED.
 - Tapping a parked Shooter relaunches it (takes a Tray). VERIFIED.
 - Slots full: while every Slot is taken and Shooters are on the Conveyor
@@ -325,7 +334,7 @@ Demand.
   left can still ride at once and the Finale cannot lock.
 - Effect: Conveyor speed doubles (lap ~5.5 s -> ~2.7 s). MEASURED.
 - Shooters on the Conveyor no longer park: the exit is closed and they
-  keep lapping until their Ammo hits 0. MEASURED.
+  keep lapping until their Ammo hits 0, then vanish. MEASURED.
 - Shooters already parked in Slots do not auto-launch; the player taps
   them. VERIFIED.
 - Speed transition is instant; the view may tween (default 0.25 s).

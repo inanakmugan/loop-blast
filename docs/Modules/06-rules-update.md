@@ -162,3 +162,39 @@ Plain text: files created and modified, the SimConfig.asset line before
 and after, the dev_links queue, confirmation that no other
 launchability check remains, test count, owner steps in order,
 deviations with reasons.
+
+## Resolved during implementation
+
+- Test fixtures default Slots to the Tray count; tests that need more
+  Slots than Trays became hand-built StallDetector snapshots, and
+  assertions that counted spare Slots were adjusted with their intent
+  kept.
+- Solver PlayResult carries InternalsVisibleTo("LoopBlast.Tests") so a
+  test can build a mismatching run. The mismatch line is
+  `HIT DEMAND MISMATCH run <policy> hits <n> demand <m>`, printed after
+  the run lines (PressureReport.HitDemandMismatchPrefix).
+- QueueRules returns false for an empty list and throws for a member
+  column outside the front-rows list. Reveal checks run after the last
+  member of a column has left; horizontal groups keep the old event
+  order.
+- StallDetector's state encoding grew with MaxColumnCount; Trays plus
+  Slots up to 34, the validator caps them at 20.
+- UnusedColor and EmptyBoard still count Cubes.
+- dev_links: 3 columns; column 0 a vertical A10/B10 pair over G10;
+  column 1 B10 (diagonal link to column 2 row 1) over G10; column 2 A10,
+  B10, G10. All six default policies win. dev_lose still loses under
+  FrontFirst and Random(2).
+- Found in play, fixed in the same branch: linked members ride as a
+  rigid unit. TraySpacingTicks became TrayGapUnits (lap units, default
+  100); a follower enters exactly one gap behind the member ahead; a
+  member that reaches lap end keeps advancing past LapUnits without
+  firing, and continues lapping from (position - LapUnits) if the Finale
+  starts. The segment it is in at that moment counts as newly entered.
+  A group longer than one lap is rejected by the Sim constructor. The
+  view moves arrived members down a 1.7-unit exit stub; with a 2.1-unit
+  gap the leader briefly waits at the stub end (visual only, Phase 7).
+- Found in play, fixed in the same branch: a Shooter vanishes on the hit
+  that spends its group's last Ammo, mid-lap; its Tray returns that
+  tick. Level 1 FrontFirst: won 573 -> 415, Finale 331 -> 207, parks
+  2 -> 0. Level 1's tutorial beat (a single launched Shooter parks with
+  Ammo left) still holds for a human launching one Shooter.
