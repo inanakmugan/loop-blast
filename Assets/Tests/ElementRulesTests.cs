@@ -109,6 +109,21 @@ namespace LoopBlast.Tests
             Assert.Throws<System.ArgumentOutOfRangeException>(() => ElementRules.DoorCellRange(LeftHousedDoor, 11));
         }
 
+        private static readonly BoardElement CyanPipe = new BoardElement(4, ElementType.Pipe, new ColorId(1), 0, 0, 3, 3, 15);
+
+        // D38: a Pipe blocks every ray, is never hit (not even by its own Color), Hit Demand = capacity.
+        [Test]
+        public void Rules_Pipe_BlocksAcceptsNoneDemandIsCapacity()
+        {
+            Assert.AreEqual(ElementType.Pipe, (ElementType)3);
+            Assert.AreEqual(3, ElementRules.PipeSize);
+            Assert.IsTrue(ElementRules.BlocksRay(ElementType.Pipe));
+            Assert.IsFalse(ElementRules.Accepts(CyanPipe, new ColorId(1)));
+            Assert.IsFalse(ElementRules.Accepts(CyanPipe, new ColorId(0)));
+            Assert.AreEqual(15, ElementRules.HitDemand(CyanPipe));
+            Assert.IsTrue(ElementRules.HasColorAndHitCount(ElementType.Pipe));
+        }
+
         [Test]
         public void BlocksRay_UnknownType_Throws()
         {

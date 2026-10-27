@@ -55,6 +55,15 @@ namespace LoopBlast.Core
         /// <summary>A Door is not a straight 1-Cell-thick line: neither its width nor its height is 1 (D37).</summary>
         public const string DoorShape = "DoorShape";
 
+        /// <summary>A Pipe is not <see cref="ElementRules.PipeSize"/> x <see cref="ElementRules.PipeSize"/> (D38).</summary>
+        public const string PipeShape = "PipeShape";
+
+        /// <summary>A Pipe has the Color of an earlier Pipe; one Pipe per Color (D38).</summary>
+        public const string PipeColorTwice = "PipeColorTwice";
+
+        /// <summary>A Pipe's Color has no Cube on the Board, so it could never refill anything (D38).</summary>
+        public const string PipeWithoutCubes = "PipeWithoutCubes";
+
         /// <summary>
         /// Two palette entries share a hex (compared ignoring case). They look
         /// identical but are different Colors to the game, so the level cannot be read.
@@ -219,8 +228,66 @@ namespace LoopBlast.Core
             AddElementErrors(level, errors);
             AddKeyAndLockErrors(level, errors);
             AddDoorErrors(level, errors);
+            AddPipeErrors(level, errors);
             return errors.AsReadOnly();
         }
+
+        // D38: a Pipe is 3x3, one Pipe per Color, and its Color has Cubes to
+        // refill. A Pipe whose Color is not in the palette is left to
+        // ElementColorNotInPalette.
+        private static void AddPipeErrors(LevelData level, List<ValidationError> errors)
+        {
+            var elements = level.Elements;
+            foreach (var element in elements)
+            {
+                if (element.Type == ElementType.Pipe && (element.Width != ElementRules.PipeSize || element.Height != ElementRules.PipeSize))
+                {
+                    errors.Add(new ValidationError(PipeShape,
+                        Invariant($"Element {element.Id} (Pipe) is {element.Width}x{element.Height}; a Pipe must be {ElementRules.PipeSize}x{ElementRules.PipeSize}."),
+                        cell: element.Cells[0]));
+                }
+            }
+
+            var paletteCount = level.Palette.Count;
+            var firstPipeOfColor = new int[paletteCount];
+            for (var c = 0; c < paletteCount; c++)
+            {
+                firstPipeOfColor[c] = -1;
+            }
+
+            foreach (var element in elements)
+            {
+                if (!IsPipeInPalette(element, paletteCount))
+                {
+                    continue;
+                }
+
+                var c = element.Color.Value.Value;
+                if (firstPipeOfColor[c] < 0)
+                {
+                    firstPipeOfColor[c] = element.Id;
+                }
+                else
+                {
+                    errors.Add(new ValidationError(PipeColorTwice,
+                        Invariant($"Element {element.Id} (Pipe) has {Describe(level.Palette, element.Color.Value)}, like Pipe {firstPipeOfColor[c]}; one Pipe per color."),
+                        color: element.Color, cell: element.Cells[0]));
+                }
+            }
+
+            foreach (var element in elements)
+            {
+                if (IsPipeInPalette(element, paletteCount) && level.Board.CubeCount(element.Color.Value) == 0)
+                {
+                    errors.Add(new ValidationError(PipeWithoutCubes,
+                        Invariant($"Element {element.Id} (Pipe) has {Describe(level.Palette, element.Color.Value)}, which has no cubes on the board to refill."),
+                        color: element.Color, cell: element.Cells[0]));
+                }
+            }
+        }
+
+        private static bool IsPipeInPalette(BoardElement element, int paletteCount) =>
+            element.Type == ElementType.Pipe && element.Color.HasValue && element.Color.Value.Value >= 0 && element.Color.Value.Value < paletteCount;
 
         // D37: a Door is a straight line, horizontal or vertical; 1x1 is allowed.
         private static void AddDoorErrors(LevelData level, List<ValidationError> errors)

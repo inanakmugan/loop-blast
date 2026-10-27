@@ -8,9 +8,9 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// Draws the Board: one pooled <see cref="CubeView"/> per Cube, one pooled
     /// <see cref="ElementView"/> per Board Element, and a one-frame flash where a
-    /// Cube is destroyed or an element is hit. Keys and Doors have their own
-    /// pooled views. It never decides what is hit; it only shows what
-    /// CubeDestroyed, ElementHit, DoorRetracted and ElementRemoved name.
+    /// Cube is destroyed or an element is hit. Keys, Doors and Pipes have their
+    /// own pooled views. It never decides what is hit; it only shows what
+    /// CubeDestroyed, CubeRefilled, ElementHit, DoorRetracted and ElementRemoved name.
     /// </summary>
     public sealed class BoardRenderer
     {
@@ -21,6 +21,13 @@ namespace LoopBlast.Runtime
         private KeyView[] keyAt = new KeyView[0];
         private readonly List<DoorView> doorPool = new List<DoorView>();
         private DoorView[] doorAt = new DoorView[0];
+        private readonly List<PipeView> pipePool = new List<PipeView>();
+        private PipeView[] pipeAt = new PipeView[0];
+        private readonly RefillFlights flights = new RefillFlights(Layout.PipeRefillFlightSeconds);
+        private readonly List<Coord> landedFlights = new List<Coord>();
+        private readonly List<SpriteRenderer> flightSprites = new List<SpriteRenderer>();
+        private Vector2[,] flightFrom;
+        private Color[,] flightColor;
         private IReadOnlyList<BoardElement> elements;
         private readonly Stack<SpriteRenderer> freeFlashes = new Stack<SpriteRenderer>();
         private readonly List<SpriteRenderer> activeFlashes = new List<SpriteRenderer>();
@@ -132,6 +139,34 @@ namespace LoopBlast.Runtime
             {
                 doorPool[i].Hide();
             }
+
+            // Pipes get a bordered block whose number follows CubeRefilled (Module 14).
+            pipeAt = new PipeView[elements.Count];
+            var pipes = 0;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                if (elements[i].Type != ElementType.Pipe)
+                {
+                    continue;
+                }
+
+                if (pipes == pipePool.Count)
+                {
+                    pipePool.Add(new PipeView(root));
+                }
+
+                pipeAt[i] = pipePool[pipes];
+                pipes++;
+            }
+
+            for (var i = 0; i < pipePool.Count; i++)
+            {
+                pipePool[i].Hide();
+            }
+
+            flightFrom = new Vector2[board.Width, board.Height];
+            flightColor = new Color[board.Width, board.Height];
+            ClearFlights();
         }
 
         /// <summary>World centre of cell (x, y); row 0 is the top row.</summary>
@@ -164,9 +199,27 @@ namespace LoopBlast.Runtime
         public void ResetFrom(BoardView board)
         {
             ReleaseFlashes();
+            ClearFlights();
             for (var i = 0; i < elements.Count; i++)
             {
                 var element = elements[i];
+                if (pipeAt[i] != null)
+                {
+                    elementPool[i].Hide();
+                    if (board.IsElementRemoved(i) || !element.Color.HasValue)
+                    {
+                        pipeAt[i].Hide();
+                    }
+                    else
+                    {
+                        pipeAt[i].Show(
+                            ElementCenter(element), element.Width, element.Height, cellSize,
+                            SpriteLibrary.ParseHex(palette[element.Color.Value].Hex), board.ElementHitsLeft(i));
+                    }
+
+                    continue;
+                }
+
                 if (keyAt[i] != null)
                 {
                     elementPool[i].Hide();
@@ -203,9 +256,8 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
-                var center = (CellToWorld(element.X, element.Y) + CellToWorld(element.X + element.Width - 1, element.Y + element.Height - 1)) * 0.5f;
                 elementPool[i].Show(
-                    center, element.Width, element.Height, cellSize, SpriteLibrary.ParseHex(palette[element.Color.Value].Hex), board.ElementHitsLeft(i));
+                    ElementCenter(element), element.Width, element.Height, cellSize, SpriteLibrary.ParseHex(palette[element.Color.Value].Hex), board.ElementHitsLeft(i));
             }
 
             for (var y = 0; y < board.Height; y++)
@@ -231,12 +283,74 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>Hides the destroyed Cube at <paramref name="cell"/> and flashes its cell for one frame.</summary>
+        /// <summary>
+        /// Hides the destroyed Cube at <paramref name="cell"/> and flashes its cell
+        /// for one frame. A refilled Cube still flying to the Cell lands first, so
+        /// the hit is never shown on an empty Cell.
+        /// </summary>
         /// <remarks>Element hits flash the same way through <see cref="HitElement"/>.</remarks>
         public void DestroyCube(Coord cell)
         {
+            flights.Cancel(cell);
             cubeAt[cell.X, cell.Y]?.Hide();
             Flash(cell);
+        }
+
+        /// <summary>
+        /// A Pipe put the Cube at <paramref name="cell"/> back (CubeRefilled): the
+        /// Pipe shows <paramref name="capacityLeft"/>, or hides at 0, and a small
+        /// Cube flies from the Pipe's centre to the Cell, where the Cube shows on landing.
+        /// </summary>
+        public void RefillCube(Coord cell, ColorId color, int pipeElementId, int capacityLeft)
+        {
+            var pipe = pipeAt[pipeElementId];
+            if (capacityLeft > 0)
+            {
+                pipe?.SetCapacity(capacityLeft);
+            }
+            else
+            {
+                HideElement(pipeElementId);
+            }
+
+            cubeAt[cell.X, cell.Y]?.Hide();
+            flightFrom[cell.X, cell.Y] = ElementCenter(elements[pipeElementId]);
+            flightColor[cell.X, cell.Y] = SpriteLibrary.ParseHex(palette[color].Hex);
+            flights.Start(cell);
+        }
+
+        /// <summary>Advances the refill flights by <paramref name="deltaSeconds"/> and shows each Cube that landed.</summary>
+        public void AnimateRefills(float deltaSeconds)
+        {
+            landedFlights.Clear();
+            flights.Advance(deltaSeconds, landedFlights);
+            for (var i = 0; i < landedFlights.Count; i++)
+            {
+                var cell = landedFlights[i];
+                cubeAt[cell.X, cell.Y]?.Show(CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeCellFraction, flightColor[cell.X, cell.Y]);
+            }
+
+            while (flightSprites.Count < flights.Count)
+            {
+                flightSprites.Add(SpriteLibrary.MakeSquare(root, "RefillFlight", Color.white, Vector2.one, Layout.Sorting.RefillFlight));
+            }
+
+            var size = cellSize * Layout.CubeCellFraction * Layout.PipeFlightCubeScale;
+            for (var i = 0; i < flightSprites.Count; i++)
+            {
+                var sprite = flightSprites[i];
+                if (i >= flights.Count)
+                {
+                    sprite.gameObject.SetActive(false);
+                    continue;
+                }
+
+                var cell = flights.CellAt(i);
+                sprite.transform.localPosition = Vector2.Lerp(flightFrom[cell.X, cell.Y], CellToWorld(cell.X, cell.Y), flights.Progress(i));
+                sprite.transform.localScale = new Vector3(size, size, 1f);
+                sprite.color = flightColor[cell.X, cell.Y];
+                sprite.gameObject.SetActive(true);
+            }
         }
 
         /// <summary>
@@ -279,18 +393,36 @@ namespace LoopBlast.Runtime
 
         /// <summary>True while element <paramref name="elementId"/> is on screen.</summary>
         public bool IsElementShown(int elementId) =>
-            doorAt[elementId] != null ? doorAt[elementId].IsShown : elementPool[elementId].IsShown;
+            doorAt[elementId] != null ? doorAt[elementId].IsShown
+            : pipeAt[elementId] != null ? pipeAt[elementId].IsShown
+            : elementPool[elementId].IsShown;
 
-        /// <summary>Hides element <paramref name="elementId"/> (its last hit, or the Super Shooter sweep).</summary>
+        /// <summary>Hides element <paramref name="elementId"/> (its last hit or refill, or the Super Shooter sweep).</summary>
         public void HideElement(int elementId)
         {
             if (doorAt[elementId] != null)
             {
                 doorAt[elementId].Hide();
             }
+            else if (pipeAt[elementId] != null)
+            {
+                pipeAt[elementId].Hide();
+            }
             else
             {
                 elementPool[elementId].Hide();
+            }
+        }
+
+        private Vector2 ElementCenter(BoardElement element) =>
+            (CellToWorld(element.X, element.Y) + CellToWorld(element.X + element.Width - 1, element.Y + element.Height - 1)) * 0.5f;
+
+        private void ClearFlights()
+        {
+            flights.Clear();
+            for (var i = 0; i < flightSprites.Count; i++)
+            {
+                flightSprites[i].gameObject.SetActive(false);
             }
         }
 

@@ -162,6 +162,10 @@ namespace LoopBlast.Runtime
                     }
 
                     break;
+                case CubeRefilled refilled:
+                    // The simulation has already put the Cube back; the view flies it in (D38).
+                    Board.RefillCube(refilled.Cell, refilled.Color, refilled.PipeElementId, refilled.CapacityLeft);
+                    break;
                 case ElementHit hit:
                     Board.HitElement(hit.ElementId, hit.Cell, hit.HitsLeft);
                     break;
@@ -169,7 +173,8 @@ namespace LoopBlast.Runtime
                     Board.RetractDoor(retracted.ElementId, retracted.NewLength);
                     break;
                 case ElementRemoved removed:
-                    // A removal by a hit was already hidden by its ElementHit (HitsLeft 0); one still shown is
+                    // A removal by a hit was already hidden by its ElementHit (HitsLeft 0), a Pipe's by its
+                    // CubeRefilled (CapacityLeft 0); one still shown is
                     // Super Shooter's (D32), and the sweep hides it when it reaches the element's left column.
                     if (Board.IsElementShown(removed.ElementId))
                     {
@@ -247,8 +252,8 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Advances the view-only animations by <paramref name="deltaSeconds"/>:
-        /// the Super Shooter sweep, removal flashes, Shuffle lerps, the refusal
-        /// shake and the Hand-mode pulse. Never touches the simulation.
+        /// the Super Shooter sweep, removal flashes, Door and refill animations,
+        /// Shuffle lerps, the refusal shake and the Hand-mode pulse. Never touches the simulation.
         /// </summary>
         public void Animate(float deltaSeconds)
         {
@@ -280,6 +285,7 @@ namespace LoopBlast.Runtime
 
             Board.AnimateKeys(deltaSeconds);
             Board.AnimateDoors(deltaSeconds);
+            Board.AnimateRefills(deltaSeconds);
             Queue.Animate(deltaSeconds);
         }
 

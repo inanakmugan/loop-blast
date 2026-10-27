@@ -11,6 +11,9 @@ namespace LoopBlast.Core
     /// </summary>
     public static class ElementRules
     {
+        /// <summary>Width and height of every Pipe (D38).</summary>
+        public const int PipeSize = 3;
+
         /// <summary>True when a ray stops at a Cell of this type (MECHANICS 4).</summary>
         public static bool BlocksRay(ElementType type)
         {
@@ -19,6 +22,7 @@ namespace LoopBlast.Core
                 case ElementType.HardPixel:
                 case ElementType.Key:
                 case ElementType.Door:
+                case ElementType.Pipe:
                     return true;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
@@ -39,6 +43,8 @@ namespace LoopBlast.Core
                 case ElementType.Door:
                     return element.Color == color;
                 case ElementType.Key:
+                case ElementType.Pipe:
+                    // A Pipe is never a hit target; its Color drains through refilled Cubes (D38).
                     return false;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(element), element.Type, $"Element {element.Id} has an unknown type.");
@@ -57,6 +63,7 @@ namespace LoopBlast.Core
             {
                 case ElementType.HardPixel:
                 case ElementType.Door:
+                case ElementType.Pipe:
                     return element.HitCount;
                 case ElementType.Key:
                     return 0;
@@ -67,7 +74,8 @@ namespace LoopBlast.Core
 
         /// <summary>
         /// True when the type carries a Color and a hit count that the editor
-        /// and the file format store (Hard Pixel, Door); false for a Key.
+        /// and the file format store (Hard Pixel, Door, Pipe with its capacity);
+        /// false for a Key.
         /// </summary>
         public static bool HasColorAndHitCount(ElementType type)
         {
@@ -75,6 +83,7 @@ namespace LoopBlast.Core
             {
                 case ElementType.HardPixel:
                 case ElementType.Door:
+                case ElementType.Pipe:
                     return true;
                 case ElementType.Key:
                     return false;

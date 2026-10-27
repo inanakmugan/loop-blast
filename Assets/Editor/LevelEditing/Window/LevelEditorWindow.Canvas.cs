@@ -376,12 +376,16 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var isKey = type == ElementType.Key;
                 // A Door is a line along the drag's longer axis with its housing at the press Cell (D37).
                 var isDoor = type == ElementType.Door;
-                var label = isKey ? "Create Key" : isDoor ? "Create Door" : "Create element";
+                // A Pipe is 3x3 with the press Cell as its top-left corner, click or drag (D38).
+                var isPipe = type == ElementType.Pipe;
+                var label = isKey ? "Create Key" : isDoor ? "Create Door" : isPipe ? "Create Pipe" : "Create element";
                 if (session.Apply(label, d => created = isKey
                         ? ElementTools.CreateKey(d, start.X, start.Y)
                         : isDoor
                             ? ElementTools.CreateDoor(d, color, start.X, start.Y, end.X, end.Y)
-                            : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
+                            : isPipe
+                                ? ElementTools.CreatePipe(d, color, start.X, start.Y)
+                                : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
                 {
                     boardSelection.SelectElement(session.Current, created);
                 }
@@ -518,6 +522,18 @@ namespace LoopBlast.EditorTools.LevelEditing
                     for (var y = Math.Max(0, line.Y); y < Math.Min(draft.Height, line.Y + line.Height); y++)
                     {
                         for (var x = Math.Max(0, line.X); x < Math.Min(draft.Width, line.X + line.Width); x++)
+                        {
+                            EditorGUI.DrawRect(layout.RectOf(x, y), previewColor);
+                        }
+                    }
+                }
+                else if (stroke.Tool == BoardTool.Element && elementType == ElementType.Pipe)
+                {
+                    // The 3x3 the release will create at the press Cell, clipped to the board.
+                    var pipe = ElementTools.PipeRect(stroke.Start.X, stroke.Start.Y);
+                    for (var y = Math.Max(0, pipe.Y); y < Math.Min(draft.Height, pipe.Y + pipe.Height); y++)
+                    {
+                        for (var x = Math.Max(0, pipe.X); x < Math.Min(draft.Width, pipe.X + pipe.Width); x++)
                         {
                             EditorGUI.DrawRect(layout.RectOf(x, y), previewColor);
                         }

@@ -22,6 +22,9 @@ namespace LoopBlast.Serialization
         /// <summary>The "type" string of a Door element.</summary>
         public const string DoorTypeName = "door";
 
+        /// <summary>The "type" string of a Pipe element; its hitCount is the capacity (D38).</summary>
+        public const string PipeTypeName = "pipe";
+
         /// <summary>The color value written for an element without a Color (a Key); never a palette index.</summary>
         public const int NoColor = -1;
 
@@ -143,6 +146,8 @@ namespace LoopBlast.Serialization
                     return KeyTypeName;
                 case ElementType.Door:
                     return DoorTypeName;
+                case ElementType.Pipe:
+                    return PipeTypeName;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Element type has no file name.");
             }
@@ -161,6 +166,9 @@ namespace LoopBlast.Serialization
                     return true;
                 case DoorTypeName:
                     type = ElementType.Door;
+                    return true;
+                case PipeTypeName:
+                    type = ElementType.Pipe;
                     return true;
                 default:
                     type = default;

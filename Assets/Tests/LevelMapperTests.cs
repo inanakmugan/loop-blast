@@ -98,6 +98,16 @@ namespace LoopBlast.Tests
             LevelDtoAssert.AreEqual(dto, LevelMapper.ToDto(level));
         }
 
+        // Module 14: a Pipe is written as type "pipe" and keeps its Color and capacity (hitCount).
+        [Test]
+        public void TypeName_Pipe_RoundTripsThroughTryParseType()
+        {
+            Assert.AreEqual("pipe", LevelMapper.TypeName(LoopBlast.Core.ElementType.Pipe));
+            Assert.IsTrue(LevelMapper.TryParseType(LevelMapper.PipeTypeName, out var type));
+            Assert.AreEqual(LoopBlast.Core.ElementType.Pipe, type);
+            Assert.IsFalse(LevelMapper.TryParseType("Pipe", out _), "type names are case-sensitive");
+        }
+
         // A Key's color and hitCount are ignored on read, whatever a file holds.
         [Test]
         public void ToModel_KeyWithColorAndHitCount_Ignored()

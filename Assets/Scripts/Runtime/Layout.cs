@@ -42,6 +42,18 @@ namespace LoopBlast.Runtime
         /// <summary>Seconds a Door's bar takes to shrink to its new length after DoorRetracted.</summary>
         public const float DoorRetractSeconds = 0.15f;
 
+        /// <summary>A Pipe's border as a share of its palette color, darker than its fill (D38).</summary>
+        public const float PipeBorderDarken = 0.55f;
+
+        /// <summary>Thickness of a Pipe's darker border, in board cells.</summary>
+        public const float PipeBorderCells = 0.25f;
+
+        /// <summary>Seconds a refilled Cube takes to fly from its Pipe's centre to its Cell after CubeRefilled.</summary>
+        public const float PipeRefillFlightSeconds = 0.2f;
+
+        /// <summary>Size of the flying refill Cube as a share of a Cube on the Board.</summary>
+        public const float PipeFlightCubeScale = 0.6f;
+
         /// <summary>Destroyed-cube flash size as a fraction of the cell size.</summary>
         public const float FlashCellFraction = 1f;
 
@@ -404,8 +416,14 @@ namespace LoopBlast.Runtime
             /// <summary>A Door's housing square, above its bar.</summary>
             public const int DoorHousing = 11;
 
+            /// <summary>A Pipe's fill, above its darker border square.</summary>
+            public const int PipeFill = 11;
+
             /// <summary>Board Element hit counts, above the element and a Door's housing, below the flash.</summary>
             public const int ElementText = 12;
+
+            /// <summary>A refilled Cube flying from its Pipe, above Cubes, elements and their numbers.</summary>
+            public const int RefillFlight = 13;
 
             /// <summary>Destroyed-cube flash.</summary>
             public const int Flash = 15;

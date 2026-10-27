@@ -72,6 +72,24 @@ namespace LoopBlast.Tests
             Assert.AreEqual(5, metrics.Colors[a].ExposedAtStart, "4 Cubes from the top plus Hard Pixel Cell (0, 1)");
         }
 
+        // Module 14: Pipe Cells block like any element but are never Cells of a Color, not even the Pipe's own (D38).
+        [Test]
+        public void Compute_Pipe_BlocksAndAddsNoCellsOfItsColor()
+        {
+            // An A Pipe in the top-right 3x3; A Cubes at (0, 0), (0, 2) and along the bottom row; C at (0, 1).
+            var cubes = Level(new[] { "A...", "C...", "A...", "AAAA" }, new[] { "A10 C10" });
+            var a = ColorOf(cubes, 'A');
+            var level = WithElements(cubes, Pipe(0, a, 1, 0, 9));
+            var c = ColorOf(level, 'C').Value;
+
+            var metrics = StaticMetrics.Compute(level);
+
+            Assert.AreEqual(6, metrics.Colors[a.Value].ExposedAtStart, "the six A Cubes; the nine Pipe Cells do not count");
+            Assert.AreEqual(6, metrics.Colors[a.Value].CubeCount);
+            Assert.AreEqual(0, metrics.Colors[c].LayerDepth, "C is free from the left edge");
+            Assert.AreEqual(1, metrics.Colors[c].ExposedAtStart);
+        }
+
         [Test]
         public void Compute_Level001_BothColorsFreeFromTheirOwnSide()
         {

@@ -18,6 +18,34 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>A new Door's hit count per Cell of its length (D37: default 2 x length).</summary>
         public const int DoorHitCountPerCell = 2;
 
+        /// <summary>Capacity of a new Pipe (Module 14), stored as its hit count.</summary>
+        public const int DefaultPipeCapacity = 10;
+
+        /// <summary>
+        /// The 3x3 rectangle a Pipe placed at the press Cell covers (D38): the
+        /// press Cell is its top-left corner, whatever the drag. Pure; nothing is
+        /// checked against a board.
+        /// </summary>
+        public static (int X, int Y, int Width, int Height) PipeRect(int pressX, int pressY) =>
+            (pressX, pressY, ElementRules.PipeSize, ElementRules.PipeSize);
+
+        /// <summary>
+        /// Adds a 3x3 Pipe with (x, y) as its top-left corner and capacity
+        /// <see cref="DefaultPipeCapacity"/>, and returns its index. Cubes under it
+        /// are cleared in the same step. Throws when it does not fit on the board,
+        /// overlaps another element or the color is not a palette index.
+        /// </summary>
+        public static int CreatePipe(LevelDraft draft, int color, int x, int y)
+        {
+            RequireColor(draft, color);
+            var rect = PipeRect(x, y);
+            var element = new DraftElement(ElementType.Pipe, color, rect.X, rect.Y, rect.Width, rect.Height, DefaultPipeCapacity);
+            RequirePlaceable(draft, element, -1);
+            draft.ElementList.Add(element);
+            ClearCubesUnder(draft, element);
+            return draft.Elements.Count - 1;
+        }
+
         /// <summary>
         /// The Door a drag from the press Cell to the current Cell draws (D37):
         /// a 1-Cell-thick line along the drag's longer axis (horizontal on a
@@ -138,8 +166,9 @@ namespace LoopBlast.EditorTools.LevelEditing
         }
 
         /// <summary>
-        /// Sets the hit count of element <paramref name="index"/>. Any value is
-        /// stored; one below 1 shows as ElementHitCountInvalid in the live panel.
+        /// Sets the hit count of element <paramref name="index"/> (a Pipe's
+        /// capacity). Any value is stored; one below 1 shows as
+        /// ElementHitCountInvalid in the live panel.
         /// </summary>
         public static void SetHitCount(LevelDraft draft, int index, int hitCount)
         {

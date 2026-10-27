@@ -21,6 +21,7 @@ namespace LoopBlast.Simulation
         private readonly bool[] isRemoved;
         private readonly int[] doorLength;
         private readonly Dictionary<ColorId, int> cubeCounts;
+        private readonly Dictionary<ColorId, int> livePipes = new Dictionary<ColorId, int>();
 
         /// <summary>Number of columns.</summary>
         public int Width { get; }
@@ -119,6 +120,12 @@ namespace LoopBlast.Simulation
                 copy[i] = element;
                 hitsLeft[i] = element.HitCount;
                 doorLength[i] = element.Type == ElementType.Door ? element.Cells.Count : 0;
+                // The validator allows one Pipe per Color (D38); the first one wins should a second slip through.
+                if (element.Type == ElementType.Pipe && element.Color.HasValue && element.HitCount > 0 && !livePipes.ContainsKey(element.Color.Value))
+                {
+                    livePipes[element.Color.Value] = i;
+                }
+
                 if (ElementRules.HitDemand(element) > 0)
                 {
                     LiveDemandElementCount++;
@@ -145,7 +152,13 @@ namespace LoopBlast.Simulation
             return element == NoElement ? CellOccupant.Empty : CellOccupant.Element(element);
         }
 
-        /// <summary>Hits element <paramref name="elementId"/> still takes; 0 once removed.</summary>
+        /// <summary>
+        /// The live Pipe of <paramref name="color"/> that refills its destroyed
+        /// Cubes (D38), or -1 when there is none.
+        /// </summary>
+        public int LivePipeOf(ColorId color) => livePipes.TryGetValue(color, out var id) ? id : NoElement;
+
+        /// <summary>Hits element <paramref name="elementId"/> still takes, a Pipe's capacity left; 0 once removed.</summary>
         public int ElementHitsLeft(int elementId) => hitsLeft[elementId];
 
         /// <summary>True once element <paramref name="elementId"/> has left the Board.</summary>
@@ -223,6 +236,18 @@ namespace LoopBlast.Simulation
             TotalCubeCount--;
         }
 
+        // Puts a Cube of color back into the empty cell from live Pipe pipeId and
+        // returns the capacity left (D38). The caller removes the Pipe at 0.
+        internal int RefillCube(Coord cell, ColorId color, int pipeId)
+        {
+            cells[cell.X, cell.Y] = color;
+            cubeCounts.TryGetValue(color, out var count);
+            cubeCounts[color] = count + 1;
+            TotalCubeCount++;
+            hitsLeft[pipeId]--;
+            return hitsLeft[pipeId];
+        }
+
         // One hit on a live element; returns the hits left. The caller removes it at 0.
         internal int HitElement(int elementId)
         {
@@ -260,6 +285,11 @@ namespace LoopBlast.Simulation
             isRemoved[elementId] = true;
             hitsLeft[elementId] = 0;
             doorLength[elementId] = 0;
+            if (element.Type == ElementType.Pipe && element.Color.HasValue && LivePipeOf(element.Color.Value) == elementId)
+            {
+                livePipes.Remove(element.Color.Value);
+            }
+
             if (ElementRules.HitDemand(element) > 0)
             {
                 LiveDemandElementCount--;
