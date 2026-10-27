@@ -134,3 +134,37 @@ fixtures; do not save edits to them.
 Plain text: files created and modified, the Door data shape and JSON,
 the length function, the new event, named constants, test count, owner
 steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: Mirror H flips the housing of horizontal Doors and
+  Mirror V of vertical ones; the hit count field is hidden while Door is
+  the chosen type (a new Door starts at 2 x length); a drag tie goes
+  horizontal; the housing is drawn on the end Cell in canvas and game;
+  the last hit emits only ElementRemoved; in files with a Door every
+  element writes housingAtStart; Flip housing is disabled for a 1x1
+  Door; ElementType.Door = 2.
+- BoardElement.HousingAtStart (9-argument constructor; the 8-argument
+  one passes false). ElementRules.DoorLength computes in long;
+  ElementRules.DoorCellRange returns (Start, Count) into Cells so the
+  simulation allocates nothing. BoardView keeps each Door's length
+  (public DoorLength, internal RetractDoor); freed Cells leave the
+  occupancy grid, so rays, exposure, the stall check and Key release
+  needed no change.
+- JSON: mirror classes ElementWithoutHousingDto, LevelWithoutHousingDto
+  and LevelWithoutLockedOrHousingDto; LevelJson.Write picks one from
+  "has elements / has Locks / has Doors"; reflection tests keep them in
+  step.
+- Constants: DoorHitCountPerCell 2, DoorRetractSeconds 0.15,
+  DoorHousingDarken 0.55 (game) and 0.45 (canvas), Sorting.DoorHousing
+  11 (ElementText moved to 12). The bar uses the plain palette Colour;
+  only the housing is darker.
+- dev_doors: full-width stacked Doors let the side edges hit their end
+  Cells, so the outer Door went last. The stacked Doors are 8 Cells
+  (columns 1-8) with yellow Cubes at column 0 and a full-height vertical
+  Door in column 9; the outer Door is hit first from the bottom. Strict
+  outside-in order cannot be forced: a partly retracted outer Door
+  already exposes the middle one in the freed columns.
+- ElementTools.Create with type Door still builds a rectangle; the
+  window uses CreateDoor, and DoorShape catches anything else.
+- 1021 tests green; WebGL checked with and without Development Build.
