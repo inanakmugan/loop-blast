@@ -23,6 +23,21 @@ namespace LoopBlast.Simulation
         SlotNotReady,
 
         /// <summary>The level is already Won or Lost.</summary>
-        PhaseNotAccepting
+        PhaseNotAccepting,
+
+        /// <summary>Add Tray: the Tray total is already <see cref="BoosterRules.MaxTrayCount"/>.</summary>
+        TrayCapReached,
+
+        /// <summary>Hand: no Queue entry at the given (column, row).</summary>
+        NoQueueEntry,
+
+        /// <summary>Hand: the entry is under a Lock (D29). Returned once Locks exist (Module 11).</summary>
+        EntryLocked,
+
+        /// <summary>Shuffle: fewer than <see cref="BoosterRules.MinShuffleMovable"/> entries can move.</summary>
+        NotEnoughMovable,
+
+        /// <summary>Super Shooter: the Color has no Cubes on the Board (or is not a palette Color).</summary>
+        ColorNotOnBoard
     }
 }

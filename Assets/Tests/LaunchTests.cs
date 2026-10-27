@@ -43,7 +43,7 @@ namespace LoopBlast.Tests
             var events = StepWith(sim, SimInput.LaunchFromQueue(0));
 
             Assert.AreEqual(new ShooterLaunched(0, 0, 0, a, 10, null), events[0]);
-            Assert.AreEqual(new QueueAdvanced(0, 0, 1), events[1]);
+            Assert.AreEqual(new QueueChanged(0, 0), events[1]);
             Assert.AreEqual(new ShooterEntered(0, 0), events[2]);
             Assert.AreEqual(4, sim.State.FreeTrays);
             Assert.AreEqual(ShooterLocation.OnConveyor, sim.State.Shooters[0].Location);
@@ -61,7 +61,7 @@ namespace LoopBlast.Tests
 
             CollectionAssert.Contains(events, new InputRejected(0, SimInput.LaunchFromQueue(1), InputRejectReason.NotEnoughTrays));
             Assert.AreEqual(0, sim.State.FreeTrays);
-            Assert.AreEqual(0, sim.State.Queue.FrontIndex(1));
+            Assert.AreEqual(2, sim.State.Queue.RowCount(1));
             Assert.AreEqual(SimPhase.Normal, sim.State.Phase);
         }
 
@@ -137,8 +137,8 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, sim.State.FreeTrays);
             Assert.AreEqual(ShooterLocation.OnConveyor, sim.State.Shooters[0].Location);
             Assert.AreEqual(ShooterLocation.Pending, sim.State.Shooters[1].Location);
-            Assert.AreEqual(1, sim.State.Queue.FrontIndex(0));
-            Assert.AreEqual(1, sim.State.Queue.FrontIndex(1));
+            Assert.AreEqual(1, sim.State.Queue.RowCount(0));
+            Assert.AreEqual(1, sim.State.Queue.RowCount(1));
 
             var later = StepIdle(sim, GapTicks);
 
@@ -154,16 +154,17 @@ namespace LoopBlast.Tests
 
             var events = StepWith(sim, SimInput.LaunchFromQueue(1));
 
-            var advanced = OfType<QueueAdvanced>(events);
-            Assert.AreEqual(0, advanced[0].Column);
-            Assert.AreEqual(1, advanced[1].Column);
+            var launched = OfType<ShooterLaunched>(events);
+            Assert.AreEqual(0, launched[0].ShooterId);
+            Assert.AreEqual(1, launched[1].ShooterId);
+            CollectionAssert.AreEqual(new[] { new QueueChanged(0, 0), new QueueChanged(0, 1) }, OfType<QueueChanged>(events));
         }
 
         // MECHANICS 5.2 / D20: a vertical pair launches together. It takes one Tray
-        // per member, advances its column once per member, and the front member
-        // boards first (the stated default; boarding order is OPEN, OQ14).
+        // per member, its column closes up by two (one QueueChanged), and the front
+        // member boards first (the stated default; boarding order is OPEN, OQ14).
         [Test]
-        public void LaunchFromQueue_VerticalPair_TwoTraysColumnAdvancesTwiceFrontBoardsFirst()
+        public void LaunchFromQueue_VerticalPair_TwoTraysColumnClosesUpByTwoFrontBoardsFirst()
         {
             var level = Level(
                 new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" },
@@ -180,10 +181,8 @@ namespace LoopBlast.Tests
             Assert.AreEqual(a, launched[0].Color, "front member first");
             Assert.AreEqual(b, launched[1].Color);
             Assert.AreEqual(3, sim.State.FreeTrays);
-            Assert.AreEqual(2, sim.State.Queue.FrontIndex(0));
-            CollectionAssert.AreEqual(
-                new[] { new QueueAdvanced(0, 0, 1), new QueueAdvanced(0, 0, 2) },
-                OfType<QueueAdvanced>(events));
+            Assert.AreEqual(1, sim.State.Queue.RowCount(0));
+            CollectionAssert.AreEqual(new[] { new QueueChanged(0, 0) }, OfType<QueueChanged>(events));
             Assert.AreEqual(ShooterLocation.OnConveyor, sim.State.Shooters[0].Location);
             Assert.AreEqual(ShooterLocation.Pending, sim.State.Shooters[1].Location);
             Assert.AreEqual(0, sim.State.Shooters[1].AheadId, "boards behind the front member");
@@ -204,12 +203,13 @@ namespace LoopBlast.Tests
             var events = StepWith(sim, SimInput.LaunchFromQueue(0));
 
             Assert.AreEqual(0, OfType<InputRejected>(events).Count);
-            CollectionAssert.AreEqual(new[] { new ShooterRevealed(0, 0, 2, a, 10) }, OfType<ShooterRevealed>(events));
+            // Reported at its current position: the new front, row 0.
+            CollectionAssert.AreEqual(new[] { new ShooterRevealed(0, 0, 0, a, 10) }, OfType<ShooterRevealed>(events));
         }
 
         // MECHANICS 5.1: a hidden Shooter is revealed when it reaches the front row.
         [Test]
-        public void LaunchFromQueue_HiddenBehind_EmitsQueueAdvancedThenRevealed()
+        public void LaunchFromQueue_HiddenBehind_EmitsQueueChangedThenRevealed()
         {
             var level = Level(new[] { "AAAAAAAAAA", "BBBBBBBBBB" }, new[] { "A10 ?B10" });
             var b = ColorOf(level, 'B');
@@ -217,8 +217,8 @@ namespace LoopBlast.Tests
 
             var events = StepWith(sim, SimInput.LaunchFromQueue(0));
 
-            var advancedAt = events.IndexOf(new QueueAdvanced(0, 0, 1));
-            var revealedAt = events.IndexOf(new ShooterRevealed(0, 0, 1, b, 10));
+            var advancedAt = events.IndexOf(new QueueChanged(0, 0));
+            var revealedAt = events.IndexOf(new ShooterRevealed(0, 0, 0, b, 10));
             Assert.GreaterOrEqual(advancedAt, 0);
             Assert.AreEqual(advancedAt + 1, revealedAt);
         }

@@ -116,6 +116,12 @@ namespace LoopBlast.Simulation
                 for (var g = 0; g < state.Groups.Count; g++)
                 {
                     var group = state.Groups[g];
+                    if (group.MemberCount == 0)
+                    {
+                        // Every member was removed by Super Shooter (D16).
+                        continue;
+                    }
+
                     var first = state.Shooters[group.MemberIds[0]];
                     if (first.Location == ShooterLocation.Gone)
                     {
@@ -132,17 +138,13 @@ namespace LoopBlast.Simulation
                     groups.Add(new SnapshotGroup(members, first.Location != ShooterLocation.Parked));
                 }
 
-                var frontIndex = new int[state.Queue.ColumnCount];
-                for (var c = 0; c < frontIndex.Length; c++)
-                {
-                    frontIndex[c] = state.Queue.FrontIndex(c);
-                }
-
+                // The Queue as it is now (after any Hand pick, Shuffle or removal),
+                // with every front at row 0.
                 return new Snapshot(
                     state.TrayCount,
                     state.SlotCount,
-                    state.Queue.Layout,
-                    frontIndex,
+                    state.Queue.ToLayout(),
+                    new int[state.Queue.ColumnCount],
                     groups,
                     ExposureMap.Compute(state.BoardView).ExposedColors);
             }

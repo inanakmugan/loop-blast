@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using LoopBlast.Core;
 
 namespace LoopBlast.Simulation
@@ -27,9 +28,12 @@ namespace LoopBlast.Simulation
     /// <param name="ShooterId">The entering Shooter.</param>
     public sealed record ShooterEntered(int Tick, int ShooterId) : SimEvent(Tick);
 
-    /// <summary>A shot hit a Cube of the Shooter's Color; the projectile is visual only (I2).</summary>
+    /// <summary>
+    /// A shot hit a Cube of the Shooter's Color; the projectile is visual only
+    /// (I2). Super Shooter emits it with ShooterId -1 and AmmoLeft 0.
+    /// </summary>
     /// <param name="Tick">Tick of the shot.</param>
-    /// <param name="ShooterId">The firing Shooter.</param>
+    /// <param name="ShooterId">The firing Shooter, or -1 for Super Shooter.</param>
     /// <param name="Cell">The destroyed Cube.</param>
     /// <param name="Color">Its Color.</param>
     /// <param name="AmmoLeft">The Shooter's Ammo after the shot.</param>
@@ -58,19 +62,95 @@ namespace LoopBlast.Simulation
     /// <param name="ShooterId">The moved Shooter.</param>
     public sealed record SlotsShifted(int Tick, int FromIndex, int ToIndex, int ShooterId) : SimEvent(Tick);
 
-    /// <summary>A Surprise Shooter reached the front row and shows its Color and Ammo (MECHANICS 5.1).</summary>
+    /// <summary>
+    /// A Surprise Shooter shows its Color and Ammo: it reached the front row
+    /// (MECHANICS 5.1) or was picked by Hand (D29).
+    /// </summary>
     /// <param name="Tick">Tick of the reveal.</param>
-    /// <param name="Column">Queue column.</param>
-    /// <param name="Row">Queue row.</param>
+    /// <param name="Column">Queue column at the reveal.</param>
+    /// <param name="Row">Queue row at the reveal; 0 for a front-row reveal.</param>
     /// <param name="Color">The revealed Color.</param>
     /// <param name="Ammo">The revealed Ammo.</param>
     public sealed record ShooterRevealed(int Tick, int Column, int Row, ColorId Color, int Ammo) : SimEvent(Tick);
 
-    /// <summary>A Queue column moved up by one after its front Shooter launched.</summary>
-    /// <param name="Tick">Tick of the launch.</param>
+    /// <summary>
+    /// Entries left a Queue column (launch, Hand pick or Super Shooter) and the
+    /// column closed up. Emitted once per affected column per input; the view
+    /// re-lays the column out from QueueState.
+    /// </summary>
+    /// <param name="Tick">Tick of the change.</param>
     /// <param name="Column">Queue column.</param>
-    /// <param name="NewFrontIndex">Row of the new front cell; equal to the row count when the column is empty.</param>
-    public sealed record QueueAdvanced(int Tick, int Column, int NewFrontIndex) : SimEvent(Tick);
+    public sealed record QueueChanged(int Tick, int Column) : SimEvent(Tick);
+
+    /// <summary>Add Tray was accepted (MECHANICS 9).</summary>
+    /// <param name="Tick">Tick of the use.</param>
+    /// <param name="Total">The new Tray total.</param>
+    public sealed record TraysAdded(int Tick, int Total) : SimEvent(Tick);
+
+    /// <summary>A Hand pick was accepted (D29); the group's launch events follow in the same tick.</summary>
+    /// <param name="Tick">Tick of the use.</param>
+    /// <param name="Column">Queue column of the picked entry.</param>
+    /// <param name="Row">Queue row of the picked entry.</param>
+    public sealed record HandUsed(int Tick, int Column, int Row) : SimEvent(Tick);
+
+    /// <summary>
+    /// Shuffle was accepted (D17). Lists every entry that took part, in (column,
+    /// row) order of their old positions; an entry may keep its cell. Compares
+    /// by the contents of <see cref="Moves"/>, so replays can be checked.
+    /// </summary>
+    /// <param name="Tick">Tick of the use.</param>
+    /// <param name="Moves">Old and new position of every participating entry.</param>
+    public sealed record Shuffled(int Tick, IReadOnlyList<ShuffleMove> Moves) : SimEvent(Tick)
+    {
+        /// <summary>True when the tick and every move match, in order.</summary>
+        public bool Equals(Shuffled other)
+        {
+            if (other is null || Tick != other.Tick || Moves.Count != other.Moves.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < Moves.Count; i++)
+            {
+                if (!Moves[i].Equals(other.Moves[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Hash consistent with <see cref="Equals(Shuffled)"/>.</summary>
+        public override int GetHashCode()
+        {
+            var hash = Tick;
+            for (var i = 0; i < Moves.Count; i++)
+            {
+                hash = unchecked(hash * 31 + Moves[i].GetHashCode());
+            }
+
+            return hash;
+        }
+    }
+
+    /// <summary>
+    /// Super Shooter was accepted for <paramref name="Color"/> (D16); its
+    /// CubeDestroyed (ShooterId -1) and ShooterRemoved events follow in the same tick.
+    /// </summary>
+    /// <param name="Tick">Tick of the use.</param>
+    /// <param name="Color">The cleared Color.</param>
+    public sealed record SuperShooterUsed(int Tick, ColorId Color) : SimEvent(Tick);
+
+    /// <summary>
+    /// Super Shooter removed a Shooter (D16). Exactly one id is set: a launched
+    /// Shooter (Pending, OnConveyor or Parked) has its ShooterId and EntryId -1;
+    /// a Queue entry has its EntryId and ShooterId -1.
+    /// </summary>
+    /// <param name="Tick">Tick of the removal.</param>
+    /// <param name="ShooterId">The launched Shooter, or -1.</param>
+    /// <param name="EntryId">The Queue entry, or -1.</param>
+    public sealed record ShooterRemoved(int Tick, int ShooterId, int EntryId) : SimEvent(Tick);
 
     /// <summary>The Slots-full warning turned on or off (MECHANICS section 7).</summary>
     /// <param name="Tick">Tick of the change.</param>

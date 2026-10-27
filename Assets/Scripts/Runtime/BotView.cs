@@ -18,18 +18,80 @@ namespace LoopBlast.Runtime
 
         private readonly Transform root;
         private readonly SpriteRenderer body;
+        private readonly SpriteRenderer outline;
         private readonly TextMeshPro label;
         private int shownAmmo = int.MinValue;
         private float shownSize = -1f;
+        private bool isHandLayer;
 
         /// <summary>Creates an inactive Bot under <paramref name="parent"/>.</summary>
         public BotView(Transform parent, string name)
         {
             root = new GameObject(name).transform;
             root.SetParent(parent, false);
+            outline = SpriteLibrary.MakeSquare(root, "Outline", Layout.HandOutlineColor, Vector2.one, Layout.Sorting.HandOutline);
+            outline.gameObject.SetActive(false);
             body = SpriteLibrary.MakeSquare(root, "Body", Color.white, Vector2.one, Layout.Sorting.Bots);
             label = SpriteLibrary.MakeText(root, "Ammo", Layout.BotFontSizePerUnit, Layout.Sorting.BotText);
             root.gameObject.SetActive(false);
+        }
+
+        /// <summary>Current world position; where a removal flash is shown.</summary>
+        public Vector2 Position => root.localPosition;
+
+        /// <summary>
+        /// Draws the Bot above the Hand-mode panel (true) or at the normal Bot
+        /// layer (false). Only Queue Bots switch.
+        /// </summary>
+        public void SetHandLayer(bool isHand)
+        {
+            if (isHand == isHandLayer)
+            {
+                return;
+            }
+
+            isHandLayer = isHand;
+            body.sortingOrder = isHand ? Layout.Sorting.HandBots : Layout.Sorting.Bots;
+            label.sortingOrder = isHand ? Layout.Sorting.HandBotText : Layout.Sorting.BotText;
+        }
+
+        /// <summary>Shows the pulsing Hand-mode outline at <paramref name="alpha"/>; 0 or less hides it.</summary>
+        public void SetOutline(float alpha)
+        {
+            var isShown = alpha > 0f;
+            if (outline.gameObject.activeSelf != isShown)
+            {
+                outline.gameObject.SetActive(isShown);
+            }
+
+            if (!isShown)
+            {
+                return;
+            }
+
+            var color = Layout.HandOutlineColor;
+            color.a = alpha;
+            outline.color = color;
+            var size = shownSize * Layout.HandOutlineScale;
+            outline.transform.localScale = new Vector3(size, size, 1f);
+        }
+
+        /// <summary>Shows the Bot where it was last drawn, filled with <paramref name="color"/> (removal flash).</summary>
+        public void ShowFlash(Color color)
+        {
+            body.color = color;
+            if (!root.gameObject.activeSelf)
+            {
+                root.gameObject.SetActive(true);
+            }
+        }
+
+        /// <summary>Shows the Bot at <paramref name="position"/> as a plain colored square with <paramref name="text"/> (the Super Shooter placeholder).</summary>
+        public void ShowMarker(Vector2 position, Color color, string text, float size)
+        {
+            Show(position, color, int.MinValue, 1f, size);
+            shownAmmo = int.MaxValue;
+            label.SetText(text);
         }
 
         /// <summary>

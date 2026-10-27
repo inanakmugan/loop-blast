@@ -274,7 +274,7 @@ namespace LoopBlast.Tests
             };
             for (var c = 0; c < state.Queue.ColumnCount; c++)
             {
-                parts.Add($"front {c}={state.Queue.FrontIndex(c)}");
+                parts.Add($"column {c} rows {state.Queue.RowCount(c)}");
             }
 
             foreach (var s in state.Shooters)

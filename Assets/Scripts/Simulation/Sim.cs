@@ -86,9 +86,9 @@ namespace LoopBlast.Simulation
             for (var column = 0; column < state.Queue.ColumnCount; column++)
             {
                 var front = state.Queue.Front(column);
-                if (front.HasValue && front.Value.Shooter.Hidden)
+                if (front != null && front.Shooter.Hidden)
                 {
-                    initial.Add(new ShooterRevealed(0, column, front.Value.Row, front.Value.Shooter.Color, front.Value.Shooter.Ammo));
+                    initial.Add(new ShooterRevealed(0, column, front.Row, front.Shooter.Color, front.Shooter.Ammo));
                 }
             }
 
@@ -123,8 +123,14 @@ namespace LoopBlast.Simulation
 
             hitThisTick = false;
             ApplyInputs(inputs, tick);
-            PromotePending(tick);
-            MoveShooters(tick);
+
+            // Super Shooter can end the level from the input step (a group it
+            // completes at lap end may not fit the Slots); nothing moves then.
+            if (!IsOver)
+            {
+                PromotePending(tick);
+                MoveShooters(tick);
+            }
 
             if (state.Phase != SimPhase.Lost)
             {
@@ -155,13 +161,29 @@ namespace LoopBlast.Simulation
                 {
                     reason = InputRejectReason.PhaseNotAccepting;
                 }
-                else if (input.Kind == InputKind.LaunchFromQueue)
-                {
-                    reason = TryLaunchFromQueue(input.Arg, tick);
-                }
                 else
                 {
-                    reason = TryLaunchFromSlot(input.Arg, tick);
+                    switch (input.Kind)
+                    {
+                        case InputKind.LaunchFromQueue:
+                            reason = TryLaunchFromQueue(input.Arg, tick);
+                            break;
+                        case InputKind.LaunchFromSlot:
+                            reason = TryLaunchFromSlot(input.Arg, tick);
+                            break;
+                        case InputKind.UseAddTray:
+                            reason = TryUseAddTray(tick);
+                            break;
+                        case InputKind.UseHand:
+                            reason = TryUseHand(input.Arg, input.Arg2, tick);
+                            break;
+                        case InputKind.UseShuffle:
+                            reason = TryUseShuffle(tick);
+                            break;
+                        default:
+                            reason = TryUseSuperShooter(input.Arg, tick);
+                            break;
+                    }
                 }
 
                 if (reason.HasValue)
@@ -174,7 +196,7 @@ namespace LoopBlast.Simulation
         private InputRejectReason? TryLaunchFromQueue(int column, int tick)
         {
             var queue = state.Queue;
-            if (column < 0 || column >= queue.ColumnCount || !queue.Front(column).HasValue)
+            if (column < 0 || column >= queue.ColumnCount || queue.Front(column) == null)
             {
                 return InputRejectReason.NoFrontShooter;
             }
@@ -184,12 +206,22 @@ namespace LoopBlast.Simulation
                 return InputRejectReason.GroupNotLaunchable;
             }
 
-            var members = queue.FrontGroup(column);
+            var members = queue.GroupOf(queue.Front(column));
             if (members.Count > state.FreeTrays)
             {
                 return InputRejectReason.NotEnoughTrays;
             }
 
+            LaunchEntries(members, tick);
+            return null;
+        }
+
+        // Launches members (a whole link group, sorted by column then row) from
+        // wherever they are in the Queue: one Shooter and one Tray per member, the
+        // first member boarding first. The columns close up once and every column
+        // whose new front is a hidden entry reveals it (D20, MECHANICS 5.1).
+        private void LaunchEntries(IReadOnlyList<QueueEntry> members, int tick)
+        {
             var groupId = state.Groups.Count;
             var memberIds = new int[members.Count];
             for (var k = 0; k < members.Count; k++)
@@ -208,24 +240,235 @@ namespace LoopBlast.Simulation
             state.AddGroup(new ShooterGroup(groupId, memberIds, members[0].LinkId));
             state.TraysInUse += members.Count;
             state.AliveCount += members.Count;
+            RemoveFromQueue(members, tick);
+        }
 
-            // Members are sorted by column, then row: a vertical group advances its
-            // column once per member, and only the cell that is the column's front
-            // after the last member has left can be revealed (D20, MECHANICS 5.1).
+        // Takes entries out of the Queue, then reports each changed column and
+        // each hidden entry that is now the front of its column.
+        private void RemoveFromQueue(IReadOnlyList<QueueEntry> removed, int tick)
+        {
+            var changedColumns = new List<int>();
+            var revealed = new List<QueueEntry>();
+            state.Queue.Remove(removed, changedColumns, revealed);
+            for (var i = 0; i < changedColumns.Count; i++)
+            {
+                events.Add(new QueueChanged(tick, changedColumns[i]));
+            }
+
+            AddRevealed(revealed, tick);
+        }
+
+        private void AddRevealed(List<QueueEntry> revealed, int tick)
+        {
+            for (var i = 0; i < revealed.Count; i++)
+            {
+                var entry = revealed[i];
+                events.Add(new ShooterRevealed(tick, entry.Column, entry.Row, entry.Shooter.Color, entry.Shooter.Ammo));
+            }
+        }
+
+        // MECHANICS 9: Tray total +1 for this level; the Slots, and so the Finale
+        // trigger, do not change (D19).
+        private InputRejectReason? TryUseAddTray(int tick)
+        {
+            if (state.TrayCount >= BoosterRules.MaxTrayCount)
+            {
+                return InputRejectReason.TrayCapReached;
+            }
+
+            state.TrayCount++;
+            events.Add(new TraysAdded(tick, state.TrayCount));
+            return null;
+        }
+
+        // D29: any entry at any depth launches as if it were at the front; a
+        // linked entry takes its whole group whatever the shape. Hidden members
+        // reveal first. Locked entries (Module 11) will return EntryLocked here.
+        private InputRejectReason? TryUseHand(int column, int row, int tick)
+        {
+            var queue = state.Queue;
+            var entry = queue.EntryAt(column, row);
+            if (entry == null)
+            {
+                return InputRejectReason.NoQueueEntry;
+            }
+
+            var members = queue.GroupOf(entry);
+            if (members.Count > state.FreeTrays)
+            {
+                return InputRejectReason.NotEnoughTrays;
+            }
+
+            events.Add(new HandUsed(tick, column, row));
             for (var k = 0; k < members.Count; k++)
             {
-                var memberColumn = members[k].Column;
-                var newFront = queue.Advance(memberColumn);
-                events.Add(new QueueAdvanced(tick, memberColumn, queue.FrontIndex(memberColumn)));
-                var isLastInColumn = k + 1 == members.Count || members[k + 1].Column != memberColumn;
-                if (isLastInColumn && newFront.HasValue && newFront.Value.Shooter.Hidden)
+                var member = members[k];
+                if (!member.IsRevealed)
                 {
-                    var revealed = newFront.Value;
-                    events.Add(new ShooterRevealed(tick, memberColumn, revealed.Row, revealed.Shooter.Color, revealed.Shooter.Ammo));
+                    queue.Reveal(member);
+                    events.Add(new ShooterRevealed(tick, member.Column, member.Row, member.Shooter.Color, member.Shooter.Ammo));
                 }
             }
 
+            LaunchEntries(members, tick);
             return null;
+        }
+
+        // D17, MECHANICS 9: every unlinked entry, hidden ones included, is
+        // permuted across the whole Queue. The seed depends only on the tick and
+        // the Shuffles used so far, so a replay shuffles identically.
+        private InputRejectReason? TryUseShuffle(int tick)
+        {
+            var queue = state.Queue;
+            if (queue.MovableCount < BoosterRules.MinShuffleMovable)
+            {
+                return InputRejectReason.NotEnoughMovable;
+            }
+
+            var rng = new Random(BoosterRules.ShuffleSeed(tick, state.ShufflesUsed));
+            var moves = new List<ShuffleMove>();
+            var revealed = new List<QueueEntry>();
+            queue.Shuffle(rng, moves, revealed);
+            state.ShufflesUsed++;
+            events.Add(new Shuffled(tick, moves.AsReadOnly()));
+            AddRevealed(revealed, tick);
+            return null;
+        }
+
+        // D16: every Cube of the Color and every Shooter of the Color, in the
+        // Queue (hidden included), Slots and on the Conveyor, is removed; Trays
+        // return. A link left with one member is no longer linked; a group whose
+        // remaining members have no Ammo is spent and vanishes; a group whose
+        // remaining members all wait at lap end parks now. D32 (other board
+        // elements) plugs in with the element modules.
+        private InputRejectReason? TryUseSuperShooter(int colorValue, int tick)
+        {
+            var board = state.BoardView;
+            if (colorValue < 0 || board.CubeCount(new ColorId(colorValue)) == 0)
+            {
+                return InputRejectReason.ColorNotOnBoard;
+            }
+
+            var color = new ColorId(colorValue);
+            events.Add(new SuperShooterUsed(tick, color));
+
+            // Left to right, then bottom to top: the order the view sweeps in.
+            for (var x = 0; x < board.Width; x++)
+            {
+                for (var y = 0; y < board.Height; y++)
+                {
+                    if (board[x, y] == color)
+                    {
+                        var cell = new Coord(x, y);
+                        board.Destroy(cell);
+                        events.Add(new CubeDestroyed(tick, -1, cell, color, 0));
+                    }
+                }
+            }
+
+            hitThisTick = true;
+
+            var queue = state.Queue;
+            var removedEntries = new List<QueueEntry>();
+            for (var column = 0; column < queue.ColumnCount; column++)
+            {
+                var entries = queue.Column(column);
+                for (var row = 0; row < entries.Count; row++)
+                {
+                    if (entries[row].Shooter.Color == color)
+                    {
+                        removedEntries.Add(entries[row]);
+                        events.Add(new ShooterRemoved(tick, -1, entries[row].Id));
+                    }
+                }
+            }
+
+            if (removedEntries.Count > 0)
+            {
+                RemoveFromQueue(removedEntries, tick);
+            }
+
+            RemoveLaunched(color, tick);
+            return null;
+        }
+
+        private void RemoveLaunched(ColorId color, int tick)
+        {
+            var shooters = state.Shooters;
+            var touchedGroups = new List<int>();
+            var isSlotFreed = false;
+            for (var i = 0; i < shooters.Count; i++)
+            {
+                var shooter = shooters[i];
+                if (shooter.Location == ShooterLocation.Gone || shooter.Color != color)
+                {
+                    continue;
+                }
+
+                if (shooter.Location == ShooterLocation.Parked)
+                {
+                    state.SetSlot(shooter.SlotIndex, -1);
+                    state.ParkedCount--;
+                    shooter.SlotIndex = -1;
+                    isSlotFreed = true;
+                }
+                else
+                {
+                    state.TraysInUse--;
+                }
+
+                // A follower waiting to enter behind this Shooter now follows
+                // whoever this one followed, so the rest of the group stays rigid.
+                var group = state.Groups[shooter.GroupId];
+                for (var k = 0; k < group.MemberCount; k++)
+                {
+                    var member = shooters[group.MemberIds[k]];
+                    if (member.AheadId == shooter.Id)
+                    {
+                        member.AheadId = shooter.AheadId;
+                    }
+                }
+
+                group.RemoveMember(shooter.Id);
+                shooter.Location = ShooterLocation.Gone;
+                shooter.IsAtLapEnd = false;
+                state.AliveCount--;
+                events.Add(new ShooterRemoved(tick, shooter.Id, -1));
+                if (!touchedGroups.Contains(group.GroupId))
+                {
+                    touchedGroups.Add(group.GroupId);
+                }
+            }
+
+            touchedGroups.Sort();
+            for (var i = 0; i < touchedGroups.Count; i++)
+            {
+                var group = state.Groups[touchedGroups[i]];
+                if (group.MemberCount > 0 && IsSpent(group))
+                {
+                    isSlotFreed |= state.Shooters[group.MemberIds[0]].Location == ShooterLocation.Parked;
+                    Vanish(group, tick);
+                }
+            }
+
+            if (isSlotFreed)
+            {
+                CompactSlots(tick);
+            }
+
+            if (state.Phase != SimPhase.Normal)
+            {
+                return;
+            }
+
+            for (var i = 0; i < touchedGroups.Count && state.Phase == SimPhase.Normal; i++)
+            {
+                var group = state.Groups[touchedGroups[i]];
+                if (group.MemberCount > 0 && state.Shooters[group.MemberIds[0]].Location == ShooterLocation.OnConveyor)
+                {
+                    ResolveLapEnd(group, tick);
+                }
+            }
         }
 
         private InputRejectReason? TryLaunchFromSlot(int slot, int tick)
@@ -478,6 +721,14 @@ namespace LoopBlast.Simulation
                 if (member.Location == ShooterLocation.Pending || member.Location == ShooterLocation.OnConveyor)
                 {
                     state.TraysInUse--;
+                }
+                else if (member.Location == ShooterLocation.Parked)
+                {
+                    // Only after Super Shooter removed the members with Ammo; the
+                    // caller compacts the Slots.
+                    state.SetSlot(member.SlotIndex, -1);
+                    state.ParkedCount--;
+                    member.SlotIndex = -1;
                 }
 
                 member.Location = ShooterLocation.Gone;

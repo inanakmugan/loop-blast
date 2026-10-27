@@ -71,6 +71,28 @@ namespace LoopBlast.Runtime
         public Vector2 CellToWorld(int x, int y) =>
             new Vector2(extent.xMin + (x + 0.5f) * cellSize, extent.yMax - (y + 0.5f) * cellSize);
 
+        /// <summary>
+        /// The board cell under <paramref name="worldPoint"/>, or null outside the
+        /// board. Used by the Super Shooter colour pick; whether the cell holds a
+        /// Cube is the caller's question to the simulation state.
+        /// </summary>
+        public Coord? HitTestCell(Vector2 worldPoint)
+        {
+            if (cubeAt == null || !extent.Contains(worldPoint))
+            {
+                return null;
+            }
+
+            var x = Mathf.FloorToInt((worldPoint.x - extent.xMin) / cellSize);
+            var y = Mathf.FloorToInt((extent.yMax - worldPoint.y) / cellSize);
+            if (x < 0 || y < 0 || x >= cubeAt.GetLength(0) || y >= cubeAt.GetLength(1))
+            {
+                return null;
+            }
+
+            return new Coord(x, y);
+        }
+
         /// <summary>Shows exactly the Cubes still on <paramref name="board"/>; used at start and on restart.</summary>
         public void ResetFrom(BoardView board)
         {

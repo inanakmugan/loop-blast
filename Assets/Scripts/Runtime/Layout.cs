@@ -154,6 +154,139 @@ namespace LoopBlast.Runtime
         /// <summary>Alpha of Queue rows behind the front row.</summary>
         public const float QueueBackRowAlpha = 0.45f;
 
+        /// <summary>
+        /// Queue rows whose centre is below this are hidden outside Hand mode, so the
+        /// Queue stops above the booster bar (front row and one behind it show).
+        /// </summary>
+        public const float NormalQueueBottomY = -13f;
+
+        /// <summary>Vertical centre of the booster bar under the Queue.</summary>
+        public const float BoosterBarY = -14.4f;
+
+        /// <summary>Side length of one booster button.</summary>
+        public const float BoosterButtonSize = 1.8f;
+
+        /// <summary>Distance between booster button centres.</summary>
+        public const float BoosterButtonPitch = 3.4f;
+
+        /// <summary>Font size of the letter on a booster button.</summary>
+        public const float BoosterLetterFontSize = 8f;
+
+        /// <summary>Font size of the booster name under its button.</summary>
+        public const float BoosterNameFontSize = 3.5f;
+
+        /// <summary>Font size of the booster count badge.</summary>
+        public const float BoosterCountFontSize = 4.5f;
+
+        /// <summary>Offset of the booster name from its button centre.</summary>
+        public static readonly Vector2 BoosterNameOffset = new Vector2(0f, -1.3f);
+
+        /// <summary>Offset of the count badge from its button centre (top-right corner).</summary>
+        public static readonly Vector2 BoosterCountOffset = new Vector2(0.8f, 0.8f);
+
+        /// <summary>Alpha of a booster button that cannot be used now.</summary>
+        public const float BoosterDisabledAlpha = 0.35f;
+
+        /// <summary>Top edge of the grown Queue area in Hand mode: over the Slots and the lower board edge.</summary>
+        public const float HandPanelTopY = -2.4f;
+
+        /// <summary>Bottom edge of the grown Queue area in Hand mode: the top of the booster bar.</summary>
+        public const float HandPanelBottomY = BoosterBarY + BoosterButtonSize / 2f + 0.2f;
+
+        /// <summary>Vertical centre of the "HAND" banner and its close button.</summary>
+        public const float HandBannerY = -3.3f;
+
+        /// <summary>Vertical centre of the Queue's front row in Hand mode.</summary>
+        public const float HandQueueFrontRowY = -5.3f;
+
+        /// <summary>Lowest Queue row centre shown in Hand mode; rows below scroll into view.</summary>
+        public const float HandQueueBottomY = -12.2f;
+
+        /// <summary>Horizontal centre of the close button on a mode banner.</summary>
+        public const float BannerCloseX = 7.4f;
+
+        /// <summary>Vertical centre of the "Pick a color" banner: where the hidden booster bar was.</summary>
+        public const float PickBannerY = BoosterBarY;
+
+        /// <summary>Side length of a banner's close button.</summary>
+        public const float CloseButtonSize = 1.4f;
+
+        /// <summary>Font size of a mode banner.</summary>
+        public const float BannerFontSize = 8f;
+
+        /// <summary>Camera orthographic size multiplier while picking a Super Shooter colour (slight pull-back).</summary>
+        public const float ColorPickZoom = 1.12f;
+
+        /// <summary>Seconds a shuffled Queue Bot takes to move to its new cell.</summary>
+        public const float ShuffleLerpSeconds = 0.5f;
+
+        /// <summary>Seconds the Super Shooter sweep takes from the left board edge to the right.</summary>
+        public const float SuperSweepSeconds = 2f;
+
+        /// <summary>Seconds a Shooter removed by Super Shooter flashes before it disappears.</summary>
+        public const float RemovedFlashSeconds = 0.3f;
+
+        /// <summary>Seconds of the shake on a refused Hand pick.</summary>
+        public const float RejectShakeSeconds = 0.3f;
+
+        /// <summary>Horizontal amplitude of the refusal shake.</summary>
+        public const float RejectShakeAmplitude = 0.2f;
+
+        /// <summary>Full left-right cycles in one refusal shake.</summary>
+        public const float RejectShakeCycles = 3f;
+
+        /// <summary>Period of the pickable-entry outline pulse in Hand mode.</summary>
+        public const float HandPulsePeriodSeconds = 0.8f;
+
+        /// <summary>Outline size relative to the Queue Bot in Hand mode.</summary>
+        public const float HandOutlineScale = 1.15f;
+
+        /// <summary>Lowest outline alpha during the pulse; the highest is 1.</summary>
+        public const float HandOutlineMinAlpha = 0.25f;
+
+        /// <summary>Pointer travel (world units) after which a Hand-mode press is a scroll, not a tap.</summary>
+        public const float HandDragThreshold = 0.3f;
+
+        /// <summary>World units the Hand-mode Queue scrolls per mouse-wheel notch.</summary>
+        public const float HandScrollPerWheelNotch = 1f;
+
+        /// <summary>Booster button fill.</summary>
+        public static readonly Color BoosterButtonColor = new Color32(0x5B, 0x6C, 0xD9, 0xFF);
+
+        /// <summary>Dim behind the grown Queue area in Hand mode.</summary>
+        public static readonly Color HandPanelColor = new Color(0.08f, 0.09f, 0.15f, 0.92f);
+
+        /// <summary>Pulsing outline of a pickable entry in Hand mode.</summary>
+        public static readonly Color HandOutlineColor = Color.white;
+
+        /// <summary>Close button fill on a mode banner.</summary>
+        public static readonly Color CloseButtonColor = new Color32(0xD9, 0x4F, 0x4F, 0xFF);
+
+        /// <summary>The placeholder Super Shooter Bot.</summary>
+        public static readonly Color SuperShooterBotColor = new Color32(0xFF, 0xC8, 0x3D, 0xFF);
+
+        /// <summary>A Shooter removed by Super Shooter, during its flash.</summary>
+        public static readonly Color RemovedFlashColor = Color.white;
+
+        /// <summary>Where the Super Shooter Bot appears: the bottom centre of the Conveyor.</summary>
+        public static Vector2 SuperShooterBotPosition => new Vector2(ConveyorCenterline.center.x, ConveyorCenterline.yMin);
+
+        /// <summary>Centre of booster button <paramref name="index"/> of <paramref name="count"/>, centred on x = 0.</summary>
+        public static Vector2 BoosterButtonCenter(int index, int count) =>
+            new Vector2((index - (count - 1) / 2f) * BoosterButtonPitch, BoosterBarY);
+
+        /// <summary>Distance between Queue row centres.</summary>
+        public static float QueueRowPitch => QueueBotSize * (1f + QueueRowGapFraction);
+
+        /// <summary>
+        /// Centre of Queue cell (column, row) in Hand mode, scrolled up by
+        /// <paramref name="scrollOffset"/> world units.
+        /// </summary>
+        public static Vector2 HandQueueCellCenter(int column, int row, int columnCount, float scrollOffset) =>
+            new Vector2(
+                (column - (columnCount - 1) / 2f) * QueueColumnPitch,
+                HandQueueFrontRowY - row * QueueRowPitch + scrollOffset);
+
         /// <summary>Sorting orders; higher draws on top.</summary>
         public static class Sorting
         {
@@ -183,6 +316,30 @@ namespace LoopBlast.Runtime
 
             /// <summary>HUD text.</summary>
             public const int Hud = 30;
+
+            /// <summary>Booster buttons.</summary>
+            public const int BoosterBar = 31;
+
+            /// <summary>Booster letters, names and counts.</summary>
+            public const int BoosterBarText = 32;
+
+            /// <summary>The grown Queue area's dim in Hand mode, over the Slots and Conveyor Bots.</summary>
+            public const int HandPanel = 40;
+
+            /// <summary>Pulsing outlines and link bars in Hand mode.</summary>
+            public const int HandOutline = 41;
+
+            /// <summary>Queue Bots in Hand mode, above the panel.</summary>
+            public const int HandBots = 42;
+
+            /// <summary>Queue Bot numbers in Hand mode.</summary>
+            public const int HandBotText = 43;
+
+            /// <summary>Mode banners and their close buttons.</summary>
+            public const int Banner = 44;
+
+            /// <summary>Banner and close-button text.</summary>
+            public const int BannerText = 45;
 
             /// <summary>Overlay dim.</summary>
             public const int Overlay = 100;
