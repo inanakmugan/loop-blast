@@ -36,6 +36,12 @@ namespace LoopBlast.Runtime
         /// <summary>Font size of a Board Element's hit count, per board cell.</summary>
         public const float ElementFontSizePerUnit = 4f;
 
+        /// <summary>A Door's housing square as a share of its palette color, darker than its bar (D37).</summary>
+        public const float DoorHousingDarken = 0.55f;
+
+        /// <summary>Seconds a Door's bar takes to shrink to its new length after DoorRetracted.</summary>
+        public const float DoorRetractSeconds = 0.15f;
+
         /// <summary>Destroyed-cube flash size as a fraction of the cell size.</summary>
         public const float FlashCellFraction = 1f;
 
@@ -395,8 +401,11 @@ namespace LoopBlast.Runtime
             /// <summary>Cubes and Board Elements.</summary>
             public const int Board = 10;
 
-            /// <summary>Board Element hit counts, above the element, below the flash.</summary>
-            public const int ElementText = 11;
+            /// <summary>A Door's housing square, above its bar.</summary>
+            public const int DoorHousing = 11;
+
+            /// <summary>Board Element hit counts, above the element and a Door's housing, below the flash.</summary>
+            public const int ElementText = 12;
 
             /// <summary>Destroyed-cube flash.</summary>
             public const int Flash = 15;

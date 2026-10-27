@@ -1090,6 +1090,10 @@ namespace LoopBlast.Simulation
                     board.RemoveElement(elementId);
                     events.Add(new ElementRemoved(tick, elementId));
                 }
+                else if (board.Elements[elementId].Type == ElementType.Door)
+                {
+                    RetractDoor(elementId, hitsLeft, tick);
+                }
             }
 
             hitThisTick = true;
@@ -1102,6 +1106,21 @@ namespace LoopBlast.Simulation
             if (shooter.Ammo == 0 && IsSpent(group))
             {
                 Vanish(group, tick);
+            }
+        }
+
+        // D31, D37: a Door's length follows its hits left; the Cells beyond the
+        // new length are free from this tick on, so rays, exposure and Key
+        // release later in the tick already see them empty.
+        private void RetractDoor(int elementId, int hitsLeft, int tick)
+        {
+            var board = state.BoardView;
+            var door = board.Elements[elementId];
+            var newLength = ElementRules.DoorLength(door.Cells.Count, hitsLeft, door.HitCount);
+            if (newLength < board.DoorLength(elementId))
+            {
+                board.RetractDoor(elementId, newLength);
+                events.Add(new DoorRetracted(tick, elementId, newLength));
             }
         }
 

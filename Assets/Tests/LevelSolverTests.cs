@@ -175,6 +175,30 @@ namespace LoopBlast.Tests
             Assert.IsTrue(result.HitDemandMatches);
         }
 
+        // Module 13: the Door test level validates and is won with hits equal to its Hit Demand (Doors add their hit count).
+        [Test]
+        public void Validate_DevDoors_NoErrors()
+        {
+            var level = DevDoors();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            Assert.AreEqual(4, level.Elements.Count);
+            foreach (var element in level.Elements)
+            {
+                Assert.AreEqual(ElementType.Door, element.Type);
+            }
+        }
+
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevDoors_WonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(DevDoors(), Config, PolicyNamed(policyName));
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(DevDoors()), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+        }
+
         [Test]
         public void Pressure_DefaultPolicies_OneRunPerPolicyInOrder()
         {

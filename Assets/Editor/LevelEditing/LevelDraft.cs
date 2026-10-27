@@ -226,7 +226,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                     element.Y,
                     element.Width,
                     element.Height,
-                    element.HitCount));
+                    element.HitCount,
+                    element.HousingAtStart));
             }
 
             return new LevelDraft(level.Id, level.Name, grid, draftPalette, queue, draftElements, level.TrayCount, level.SlotCount);
@@ -392,7 +393,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                 {
                     // Types without a Color (Keys) are built with none, whatever the index says.
                     var color = ElementRules.HasColorAndHitCount(element.Type) ? new ColorId(element.ColorIndex) : (ColorId?)null;
-                    result[i] = new BoardElement(i, element.Type, color, element.X, element.Y, element.Width, element.Height, element.HitCount);
+                    result[i] = new BoardElement(
+                        i, element.Type, color, element.X, element.Y, element.Width, element.Height, element.HitCount, element.HousingAtStart);
                 }
                 catch (ArgumentException exception)
                 {

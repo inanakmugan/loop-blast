@@ -52,6 +52,9 @@ namespace LoopBlast.Core
         /// <summary>A Key is not 1x1 (D35).</summary>
         public const string KeySize = "KeySize";
 
+        /// <summary>A Door is not a straight 1-Cell-thick line: neither its width nor its height is 1 (D37).</summary>
+        public const string DoorShape = "DoorShape";
+
         /// <summary>
         /// Two palette entries share a hex (compared ignoring case). They look
         /// identical but are different Colors to the game, so the level cannot be read.
@@ -215,7 +218,22 @@ namespace LoopBlast.Core
 
             AddElementErrors(level, errors);
             AddKeyAndLockErrors(level, errors);
+            AddDoorErrors(level, errors);
             return errors.AsReadOnly();
+        }
+
+        // D37: a Door is a straight line, horizontal or vertical; 1x1 is allowed.
+        private static void AddDoorErrors(LevelData level, List<ValidationError> errors)
+        {
+            foreach (var element in level.Elements)
+            {
+                if (element.Type == ElementType.Door && element.Width != 1 && element.Height != 1)
+                {
+                    errors.Add(new ValidationError(DoorShape,
+                        Invariant($"Element {element.Id} (Door) is {element.Width}x{element.Height}; a Door must be 1 cell wide or 1 cell high."),
+                        cell: element.Cells[0]));
+                }
+            }
         }
 
         // D35: Keys are 1x1, Keys and Locks are equal in number, and a Locked

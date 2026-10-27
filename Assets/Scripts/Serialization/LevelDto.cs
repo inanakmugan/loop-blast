@@ -67,6 +67,14 @@ namespace LoopBlast.Serialization
 
         /// <summary>Hits needed before the element is gone; 0 for a Key, ignored on read.</summary>
         public int hitCount;
+
+        /// <summary>
+        /// A Door's housing end: true for the left or top end (D37). Absent means
+        /// false and it is read only for Doors. A level without Doors is written
+        /// without this key on any element (LevelJson.Write); a level with a Door
+        /// writes it on every element, false for the other types.
+        /// </summary>
+        public bool housingAtStart;
     }
 
     /// <summary>JSON shape of one palette entry.</summary>

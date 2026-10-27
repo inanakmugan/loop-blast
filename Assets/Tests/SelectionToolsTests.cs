@@ -280,6 +280,23 @@ namespace LoopBlast.Tests
             Assert.Throws<System.InvalidOperationException>(() => SelectionTools.Move(draft, selection, 1, 0));
         }
 
+        // Module 13: a moved or pasted Door keeps its housing end (D37).
+        [Test]
+        public void MoveAndPaste_Door_KeepHousingEnd()
+        {
+            var draft = Draft("....", "....", "....");
+            ElementTools.CreateDoor(draft, B, 2, 0, 0, 0);
+            Assert.IsFalse(draft.Elements[0].HousingAtStart);
+
+            SelectionTools.Move(draft, Rectangle(draft, 0, 0, 2, 0), 1, 1);
+            var clipboard = SelectionTools.Copy(draft, Rectangle(draft, 1, 1, 3, 1));
+            SelectionTools.Paste(draft, clipboard, 0, 2);
+
+            Assert.AreEqual(2, draft.Elements.Count);
+            Assert.IsTrue(draft.Elements[0].ContentEquals(new DraftElement(ElementType.Door, B, 1, 1, 3, 1, 6, false)));
+            Assert.IsTrue(draft.Elements[1].ContentEquals(new DraftElement(ElementType.Door, B, 0, 2, 3, 1, 6, false)));
+        }
+
         private static BoardSelection Rectangle(LevelDraft draft, int x0, int y0, int x1, int y1)
         {
             var selection = new BoardSelection();

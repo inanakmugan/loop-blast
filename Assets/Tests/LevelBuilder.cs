@@ -119,6 +119,16 @@ namespace LoopBlast.Tests
             return this;
         }
 
+        /// <summary>
+        /// Adds a Door; ids follow the order of the element calls. The board under
+        /// it is not cleared, so the test clears the Cells.
+        /// </summary>
+        public LevelBuilder WithDoor(ColorId color, int x, int y, int width, int height, int hitCount, bool housingAtStart)
+        {
+            elements.Add(new BoardElement(elements.Count, ElementType.Door, color, x, y, width, height, hitCount, housingAtStart));
+            return this;
+        }
+
         /// <summary>Puts a Lock on the existing shooter at (column, row).</summary>
         public LevelBuilder WithLocked(int column, int row)
         {
@@ -230,6 +240,7 @@ namespace LoopBlast.Tests
                 Assert.AreEqual(e.width, a.width, $"elements[{i}].width");
                 Assert.AreEqual(e.height, a.height, $"elements[{i}].height");
                 Assert.AreEqual(e.hitCount, a.hitCount, $"elements[{i}].hitCount");
+                Assert.AreEqual(e.housingAtStart, a.housingAtStart, $"elements[{i}].housingAtStart");
             }
         }
     }

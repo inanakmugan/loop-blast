@@ -15,6 +15,61 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>Hit count of a new Hard Pixel (Module 10).</summary>
         public const int DefaultHardPixelHitCount = 6;
 
+        /// <summary>A new Door's hit count per Cell of its length (D37: default 2 x length).</summary>
+        public const int DoorHitCountPerCell = 2;
+
+        /// <summary>
+        /// The Door a drag from the press Cell to the current Cell draws (D37):
+        /// a 1-Cell-thick line along the drag's longer axis (horizontal on a
+        /// tie), starting at the press Cell, which is the housing end. A click
+        /// gives a 1x1 Door with the housing at the start. Pure; nothing is
+        /// checked against a board.
+        /// </summary>
+        public static (int X, int Y, int Width, int Height, bool HousingAtStart) DoorLine(int pressX, int pressY, int currentX, int currentY)
+        {
+            var dx = currentX - pressX;
+            var dy = currentY - pressY;
+            if (Math.Abs(dx) >= Math.Abs(dy))
+            {
+                return (Math.Min(pressX, currentX), pressY, Math.Abs(dx) + 1, 1, dx >= 0);
+            }
+
+            return (pressX, Math.Min(pressY, currentY), 1, Math.Abs(dy) + 1, dy >= 0);
+        }
+
+        /// <summary>
+        /// Adds the Door that a drag from (pressX, pressY) to (currentX, currentY)
+        /// draws (<see cref="DoorLine"/>) with hit count <see cref="DoorHitCountPerCell"/>
+        /// x length, and returns its index. Cubes under it are cleared in the same
+        /// step. Throws when the line leaves the board, overlaps another element
+        /// or the color is not a palette index.
+        /// </summary>
+        public static int CreateDoor(LevelDraft draft, int color, int pressX, int pressY, int currentX, int currentY)
+        {
+            RequireColor(draft, color);
+            var line = DoorLine(pressX, pressY, currentX, currentY);
+            var length = Math.Max(line.Width, line.Height);
+            var element = new DraftElement(
+                ElementType.Door, color, line.X, line.Y, line.Width, line.Height, DoorHitCountPerCell * length, line.HousingAtStart);
+            RequirePlaceable(draft, element, -1);
+            draft.ElementList.Add(element);
+            ClearCubesUnder(draft, element);
+            return draft.Elements.Count - 1;
+        }
+
+        /// <summary>Moves Door <paramref name="index"/>'s housing to its other end. Throws for an element that is not a Door.</summary>
+        public static void FlipHousing(LevelDraft draft, int index)
+        {
+            RequireIndex(draft, index);
+            var element = draft.Elements[index];
+            if (element.Type != ElementType.Door)
+            {
+                throw new InvalidOperationException($"Element {index} ({element.Type}) is not a Door.");
+            }
+
+            draft.ElementList[index] = element.WithHousingFlipped();
+        }
+
         /// <summary>
         /// Adds an element covering the rectangle with corners (x0, y0) and
         /// (x1, y1), inclusive, in either order, and returns its index. Throws

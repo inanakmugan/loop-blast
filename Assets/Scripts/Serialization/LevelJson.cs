@@ -15,8 +15,9 @@ namespace LoopBlast.Serialization
         /// <summary>
         /// Serializes <paramref name="dto"/> as pretty-printed JSON. JsonUtility
         /// always writes every field, so optional keys are left out through
-        /// mirror classes: a level without elements has no "elements" key, and a
-        /// level without Locks has no "locked" key on any queue cell. Files
+        /// mirror classes: a level without elements has no "elements" key, a
+        /// level without Locks has no "locked" key on any queue cell, and a level
+        /// without Doors has no "housingAtStart" key on any element. Files
         /// written before those fields existed stay byte-identical.
         /// </summary>
         public static string Write(LevelDto dto)
@@ -28,6 +29,41 @@ namespace LoopBlast.Serialization
 
             var hasElements = dto.elements != null && dto.elements.Length > 0;
             var hasLocks = HasLocks(dto.queue);
+            if (hasElements && !HasDoors(dto.elements))
+            {
+                var elements = WithoutHousing(dto.elements);
+                if (hasLocks)
+                {
+                    var withoutHousing = new LevelWithoutHousingDto
+                    {
+                        formatVersion = dto.formatVersion,
+                        id = dto.id,
+                        name = dto.name,
+                        palette = dto.palette,
+                        board = dto.board,
+                        queue = dto.queue,
+                        trayCount = dto.trayCount,
+                        slotCount = dto.slotCount,
+                        elements = elements
+                    };
+                    return JsonUtility.ToJson(withoutHousing, true);
+                }
+
+                var withoutLockedOrHousing = new LevelWithoutLockedOrHousingDto
+                {
+                    formatVersion = dto.formatVersion,
+                    id = dto.id,
+                    name = dto.name,
+                    palette = dto.palette,
+                    board = dto.board,
+                    queue = WithoutLocked(dto.queue),
+                    trayCount = dto.trayCount,
+                    slotCount = dto.slotCount,
+                    elements = elements
+                };
+                return JsonUtility.ToJson(withoutLockedOrHousing, true);
+            }
+
             if (hasElements && hasLocks)
             {
                 return JsonUtility.ToJson(dto, true);
@@ -134,6 +170,42 @@ namespace LoopBlast.Serialization
             return false;
         }
 
+        private static bool HasDoors(ElementDto[] elements)
+        {
+            foreach (var element in elements)
+            {
+                if (element != null && element.type == LevelMapper.DoorTypeName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static ElementWithoutHousingDto[] WithoutHousing(ElementDto[] elements)
+        {
+            var result = new ElementWithoutHousingDto[elements.Length];
+            for (var i = 0; i < result.Length; i++)
+            {
+                var element = elements[i];
+                result[i] = element == null
+                    ? null
+                    : new ElementWithoutHousingDto
+                    {
+                        type = element.type,
+                        color = element.color,
+                        x = element.x,
+                        y = element.y,
+                        width = element.width,
+                        height = element.height,
+                        hitCount = element.hitCount
+                    };
+            }
+
+            return result;
+        }
+
         private static QueueWithoutLockedDto WithoutLocked(QueueDto queue)
         {
             if (queue == null)
@@ -209,6 +281,49 @@ namespace LoopBlast.Serialization
             public QueueWithoutLockedDto queue;
             public int trayCount;
             public int slotCount;
+        }
+
+        /// <summary><see cref="LevelDto"/> whose elements have no housingAtStart field; used only for writing.</summary>
+        [Serializable]
+        internal sealed class LevelWithoutHousingDto
+        {
+            public int formatVersion;
+            public string id;
+            public string name;
+            public PaletteEntryDto[] palette;
+            public BoardDto board;
+            public QueueDto queue;
+            public int trayCount;
+            public int slotCount;
+            public ElementWithoutHousingDto[] elements;
+        }
+
+        /// <summary><see cref="LevelDto"/> without locked fields and without housingAtStart fields; used only for writing.</summary>
+        [Serializable]
+        internal sealed class LevelWithoutLockedOrHousingDto
+        {
+            public int formatVersion;
+            public string id;
+            public string name;
+            public PaletteEntryDto[] palette;
+            public BoardDto board;
+            public QueueWithoutLockedDto queue;
+            public int trayCount;
+            public int slotCount;
+            public ElementWithoutHousingDto[] elements;
+        }
+
+        /// <summary><see cref="ElementDto"/> without its housingAtStart field.</summary>
+        [Serializable]
+        internal sealed class ElementWithoutHousingDto
+        {
+            public string type;
+            public int color;
+            public int x;
+            public int y;
+            public int width;
+            public int height;
+            public int hitCount;
         }
 
         /// <summary><see cref="QueueDto"/> with cells that have no locked field.</summary>

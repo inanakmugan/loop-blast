@@ -125,7 +125,14 @@ namespace LoopBlast.EditorTools.LevelEditing
                 if (tool == BoardTool.Element)
                 {
                     elementType = (ElementType)EditorGUILayout.EnumPopup("Element type", elementType);
-                    if (ElementRules.HasColorAndHitCount(elementType))
+                    if (elementType == ElementType.Door)
+                    {
+                        // A new Door starts at DoorHitCountPerCell x length and is edited afterwards (D37).
+                        EditorGUILayout.LabelField(
+                            $"Drag a straight line from the housing end; a click makes a 1x1 Door. New hit count = {ElementTools.DoorHitCountPerCell} x length.",
+                            EditorStyles.wordWrappedMiniLabel);
+                    }
+                    else if (ElementRules.HasColorAndHitCount(elementType))
                     {
                         newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
                         EditorGUILayout.LabelField("Click or drag on free cells to create; click an element to select it, drag it to move it.", EditorStyles.wordWrappedMiniLabel);
@@ -417,6 +424,18 @@ namespace LoopBlast.EditorTools.LevelEditing
                 if (hitCount != element.HitCount)
                 {
                     session.Apply("Element hit count", d => ElementTools.SetHitCount(d, index, hitCount));
+                }
+            }
+
+            if (element.Type == ElementType.Door)
+            {
+                // A 1x1 Door looks the same with either housing end.
+                using (new EditorGUI.DisabledScope(element.Width == 1 && element.Height == 1))
+                {
+                    if (GUILayout.Button("Flip housing", GUILayout.Width(ButtonWidth(rowWidth, 1, GUI.skin.button))))
+                    {
+                        session.Apply("Flip housing", d => ElementTools.FlipHousing(d, index));
+                    }
                 }
             }
 

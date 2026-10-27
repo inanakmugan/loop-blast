@@ -80,6 +80,29 @@ namespace LoopBlast.Tests
             Assert.AreEqual(2, draft.Elements[0].Y);
         }
 
+        // Module 13: Mirror H flips the housing of horizontal Doors, Mirror V of vertical ones; the other axis keeps it.
+        [Test]
+        public void Mirror_Doors_HousingFlipsAlongTheMirroredAxisOnly()
+        {
+            var draft = Draft("....", "....", "....");
+            ElementTools.CreateDoor(draft, A, 0, 0, 2, 0);
+            ElementTools.CreateDoor(draft, B, 3, 0, 3, 2);
+            ElementTools.CreateDoor(draft, C, 0, 2, 0, 2);
+
+            BoardTools.MirrorHorizontal(draft);
+
+            Assert.IsFalse(draft.Elements[0].HousingAtStart, "horizontal Door flipped by Mirror H");
+            Assert.AreEqual(1, draft.Elements[0].X);
+            Assert.IsTrue(draft.Elements[1].HousingAtStart, "vertical Door kept by Mirror H");
+            Assert.IsTrue(draft.Elements[2].HousingAtStart, "1x1 Door kept");
+
+            BoardTools.MirrorVertical(draft);
+
+            Assert.IsFalse(draft.Elements[0].HousingAtStart, "horizontal Door kept by Mirror V");
+            Assert.IsFalse(draft.Elements[1].HousingAtStart, "vertical Door flipped by Mirror V");
+            Assert.IsTrue(draft.Elements[2].HousingAtStart, "1x1 Door kept");
+        }
+
         // Imports go through SetCells: elements stay and drop the imported Cubes under them.
         [Test]
         public void SetCells_KeepsElementsAndDropsCubesUnderThem()

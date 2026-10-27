@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LoopBlast.Core;
 
 namespace LoopBlast.EditorTools.LevelEditing
 {
@@ -218,7 +219,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        /// <summary>Flips the board left-right, elements included.</summary>
+        /// <summary>Flips the board left-right, elements included; a horizontal Door's housing changes ends.</summary>
         public static void MirrorHorizontal(LevelDraft draft)
         {
             RequireDraft(draft);
@@ -236,10 +237,14 @@ namespace LoopBlast.EditorTools.LevelEditing
             for (var i = 0; i < elements.Count; i++)
             {
                 elements[i] = elements[i].WithPosition(draft.Width - elements[i].X - elements[i].Width, elements[i].Y);
+                if (elements[i].Type == ElementType.Door && elements[i].Width > 1)
+                {
+                    elements[i] = elements[i].WithHousingFlipped();
+                }
             }
         }
 
-        /// <summary>Flips the board top-bottom, elements included.</summary>
+        /// <summary>Flips the board top-bottom, elements included; a vertical Door's housing changes ends.</summary>
         public static void MirrorVertical(LevelDraft draft)
         {
             RequireDraft(draft);
@@ -257,6 +262,10 @@ namespace LoopBlast.EditorTools.LevelEditing
             for (var i = 0; i < elements.Count; i++)
             {
                 elements[i] = elements[i].WithPosition(elements[i].X, draft.Height - elements[i].Y - elements[i].Height);
+                if (elements[i].Type == ElementType.Door && elements[i].Height > 1)
+                {
+                    elements[i] = elements[i].WithHousingFlipped();
+                }
             }
         }
 

@@ -36,14 +36,32 @@ namespace LoopBlast.Core
         /// <summary>Hits the element takes before it is gone (a Hard Pixel's number). Valid levels have at least 1.</summary>
         public int HitCount { get; }
 
+        /// <summary>
+        /// For a Door: true when the housing is at the left end of a horizontal
+        /// Door or the top end of a vertical one, false for the right or bottom
+        /// end (D37). The Door retracts toward this end. False for other types.
+        /// </summary>
+        public bool HousingAtStart { get; }
+
         /// <summary>The covered Cells, row by row from the top, left to right.</summary>
         public IReadOnlyList<Coord> Cells { get; }
 
         /// <summary>
-        /// Creates an element covering the rectangle (x, y, width, height).
-        /// Throws for a negative id or a width or height below 1.
+        /// Creates an element covering the rectangle (x, y, width, height) with
+        /// <see cref="HousingAtStart"/> false. Throws for a negative id or a width
+        /// or height below 1.
         /// </summary>
         public BoardElement(int id, ElementType type, ColorId? color, int x, int y, int width, int height, int hitCount)
+            : this(id, type, color, x, y, width, height, hitCount, false)
+        {
+        }
+
+        /// <summary>
+        /// Creates an element covering the rectangle (x, y, width, height); a
+        /// Door's housing end comes from <paramref name="housingAtStart"/>.
+        /// Throws for a negative id or a width or height below 1.
+        /// </summary>
+        public BoardElement(int id, ElementType type, ColorId? color, int x, int y, int width, int height, int hitCount, bool housingAtStart)
         {
             if (id < 0)
             {
@@ -63,6 +81,7 @@ namespace LoopBlast.Core
             Width = width;
             Height = height;
             HitCount = hitCount;
+            HousingAtStart = housingAtStart;
 
             var cells = new Coord[width * height];
             for (var row = 0; row < height; row++)

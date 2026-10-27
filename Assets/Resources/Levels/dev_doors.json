@@ -1,0 +1,162 @@
+{
+    "formatVersion": 1,
+    "id": "dev_doors",
+    "name": "",
+    "palette": [
+        {
+            "id": 0,
+            "name": "pink",
+            "symbol": "P",
+            "hex": "#F063B0"
+        },
+        {
+            "id": 1,
+            "name": "cyan",
+            "symbol": "C",
+            "hex": "#4FD8F0"
+        },
+        {
+            "id": 2,
+            "name": "yellow",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        }
+    ],
+    "board": {
+        "width": 10,
+        "height": 10,
+        "rows": [
+            "PPPPPPPPP.",
+            "PCCCCCCCP.",
+            "PCYYYYYCP.",
+            "PCYPPPYCP.",
+            "PCYYYYYCP.",
+            "PCCCCCCCP.",
+            "PPPPPPPPP.",
+            "Y.........",
+            "Y.........",
+            "Y........."
+        ]
+    },
+    "queue": {
+        "columnCount": 3,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "door",
+            "color": 1,
+            "x": 1,
+            "y": 9,
+            "width": 8,
+            "height": 1,
+            "hitCount": 10,
+            "housingAtStart": true
+        },
+        {
+            "type": "door",
+            "color": 2,
+            "x": 1,
+            "y": 8,
+            "width": 8,
+            "height": 1,
+            "hitCount": 16,
+            "housingAtStart": false
+        },
+        {
+            "type": "door",
+            "color": 0,
+            "x": 1,
+            "y": 7,
+            "width": 8,
+            "height": 1,
+            "hitCount": 19,
+            "housingAtStart": true
+        },
+        {
+            "type": "door",
+            "color": 2,
+            "x": 9,
+            "y": 0,
+            "width": 1,
+            "height": 10,
+            "hitCount": 9,
+            "housingAtStart": true
+        }
+    ]
+}

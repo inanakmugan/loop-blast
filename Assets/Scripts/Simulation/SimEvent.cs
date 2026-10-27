@@ -62,6 +62,17 @@ namespace LoopBlast.Simulation
     public sealed record ElementRemoved(int Tick, int ElementId) : SimEvent(Tick);
 
     /// <summary>
+    /// A Door got shorter after a hit (D31, D37): it now occupies the
+    /// <paramref name="NewLength"/> Cells nearest its housing and the Cells
+    /// beyond are empty. Follows the ElementHit in the same tick; the last hit
+    /// emits ElementRemoved instead, never a length of 0.
+    /// </summary>
+    /// <param name="Tick">Tick of the hit.</param>
+    /// <param name="ElementId">The Door.</param>
+    /// <param name="NewLength">Cells it occupies from now on, at least 1.</param>
+    public sealed record DoorRetracted(int Tick, int ElementId, int NewLength) : SimEvent(Tick);
+
+    /// <summary>
     /// A Key left the Board: after this tick's removals its row or column is
     /// clear to an edge (D30, D35). Its Cell is free from now on; no
     /// ElementRemoved is emitted for it. KeyFlying or KeyWaiting follows in the
