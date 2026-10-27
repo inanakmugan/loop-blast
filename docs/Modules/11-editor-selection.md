@@ -129,3 +129,39 @@ free-form selection; rotate or flip of a selection.
 Plain text: files created and modified, the selection model, the
 shortcut ids added, test count, owner steps in order, deviations with
 reasons.
+
+## Resolved during implementation
+
+- BoardSelection: an optional Cell rectangle plus element rectangles
+  (elements are named by rectangle, not index, so colour and hit-count
+  edits and index shifts keep them). Clamp clears the whole selection
+  when the board size changed or a selected element is gone;
+  DropMissingElements removes only erased elements after a right
+  stroke. SelectionClipboard is plain data; BoardSelection.SelectPasted
+  builds the selection after a paste. MatchesDraft guards tools and
+  drawing.
+- Plan answers: empty Cells in a moved or pasted rectangle erase what
+  they land on; Copy, Cut, Paste, arrows and Escape work with any tool;
+  a left paint, fill or create clears the selection (right erase keeps
+  it); pasted content becomes the selection; the "Delete Shooters"
+  shortcut id is now "Delete".
+- Follow-ups after the owner's test: elements and the selection drag
+  with any tool (a click inside the selection selects, it never
+  paints; Eraser included); the click/drag split is by Cell, as the
+  canvas always did. Right-button strokes remove the elements they
+  touch whole, with the red outline preview (BoardTools.ElementsOnCells
+  and EraseWithElements; Symmetry applies). Left-button Eraser still
+  erases Cubes only. Element tool shortcut U.
+- Queue: a "+" cell after the last column header adds a column through
+  the same path as "Columns +" (QueueTools.SetColumnCount, limits 1..6;
+  dimmed at 6). Right-click on a column header opens "Delete column":
+  QueueTools.DeleteColumn removes the column and its Shooters, links
+  go through NormalizeLinks (a pair dissolves, larger groups renumber),
+  QueueSelection.RemoveColumn shifts the selection. The queue panel
+  width is derived from MaxColumnCount, cell size, gap and scrollbar
+  widths (floor 300, taken from the centre column, which keeps 240);
+  a too-narrow window scrolls the grid horizontally.
+- Undo labels: Move selection, Nudge, Delete selection, Cut, Paste,
+  Erase, Column count, Delete column. Copy shows "Copied WxH.".
+- Claude Code edited one test file with sed (rule 8 breach, result
+  correct). 853 tests green, one ignored until Module 12.
