@@ -50,6 +50,16 @@ namespace LoopBlast.EditorTools.LevelEditing
             NormalizeLinks(draft);
         }
 
+        /// <summary>
+        /// True when one more column fits under <see cref="QueueLayout.MaxColumnCount"/>,
+        /// i.e. when <see cref="SetColumnCount"/> with ColumnCount + 1 would succeed.
+        /// </summary>
+        public static bool CanAddColumn(LevelDraft draft)
+        {
+            RequireDraft(draft);
+            return draft.ColumnCount < QueueLayout.MaxColumnCount;
+        }
+
         /// <summary>Inserts an unlinked Shooter at (column, row), pushing that row and the ones behind it back; row may equal the column length.</summary>
         public static void Insert(LevelDraft draft, int column, int row, int color, int ammo, bool hidden = false)
         {
@@ -63,6 +73,33 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             shooters.Insert(row, new DraftShooter(color, ammo, hidden));
+            NormalizeLinks(draft);
+        }
+
+        /// <summary>True when the queue has more than <see cref="QueueLayout.MinColumnCount"/> columns, so one can be deleted.</summary>
+        public static bool CanDeleteColumn(LevelDraft draft)
+        {
+            RequireDraft(draft);
+            return draft.ColumnCount > QueueLayout.MinColumnCount;
+        }
+
+        /// <summary>
+        /// Deletes <paramref name="column"/> with every Shooter in it; the columns
+        /// to its right move one to the left. The Shooters are removed, not spread
+        /// onto other columns, so the validator shows the Ammo they took away.
+        /// Links follow the same rule as <see cref="Remove"/>: a group keeps its
+        /// remaining members and dissolves when only one is left. Throws for a
+        /// column outside the queue or when it is the last column.
+        /// </summary>
+        public static void DeleteColumn(LevelDraft draft, int column)
+        {
+            RequireColumn(draft, column);
+            if (!CanDeleteColumn(draft))
+            {
+                throw new InvalidOperationException($"The queue needs at least {QueueLayout.MinColumnCount} column; the last column cannot be deleted.");
+            }
+
+            draft.ColumnList.RemoveAt(column);
             NormalizeLinks(draft);
         }
 

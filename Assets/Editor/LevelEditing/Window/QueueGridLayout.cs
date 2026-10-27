@@ -53,8 +53,32 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        /// <summary>The rect the whole grid covers.</summary>
+        /// <summary>The rect the whole grid covers (the columns; drops land only here).</summary>
         public Rect Bounds => new Rect(Origin.x, Origin.y, Width, Height);
+
+        /// <summary>
+        /// The "+" cell that adds a column: where the next column would start, top
+        /// aligned with the header row, one cell in size like a column's placeholder.
+        /// </summary>
+        public Rect AddColumnRect => new Rect(Origin.x + ColumnCount * ColumnPitch, Origin.y, CellSize, CellSize);
+
+        /// <summary>Width to reserve for the grid with its add-column cell.</summary>
+        public float WidthWithAddColumn => Width + CellSize;
+
+        /// <summary>
+        /// <see cref="WidthWithAddColumn"/> of a grid with <paramref name="columnCount"/>
+        /// columns, without building one: what the queue panel must leave for the
+        /// grid so that many columns and the "+" cell fit side by side.
+        /// </summary>
+        public static float WidthWithAddColumnFor(int columnCount, float cellSize, float spacing)
+        {
+            if (columnCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(columnCount), columnCount, "Column count must not be negative.");
+            }
+
+            return columnCount * (cellSize + spacing) + cellSize;
+        }
 
         /// <summary>Lays out columns holding <paramref name="columnLengths"/> Shooters each.</summary>
         public QueueGridLayout(Vector2 origin, IReadOnlyList<int> columnLengths, float cellSize, float spacing, float headerHeight)
@@ -114,6 +138,18 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
+            return false;
+        }
+
+        /// <summary>The column whose header label is under <paramref name="point"/>; false elsewhere, the add-column cell included.</summary>
+        public bool TryHeaderAt(Vector2 point, out int column)
+        {
+            if (TryColumnAt(point.x, out column) && HeaderRect(column).Contains(point))
+            {
+                return true;
+            }
+
+            column = -1;
             return false;
         }
 

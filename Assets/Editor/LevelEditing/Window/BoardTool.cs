@@ -15,8 +15,11 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>Paints a rectangle from the press to the release cell.</summary>
         Rectangle,
 
-        /// <summary>Creates, selects and moves Board Elements: drag on free cells creates, drag on an element moves it.</summary>
-        Element
+        /// <summary>Creates Board Elements: click or drag on free cells. On an element a click selects it and a drag moves it, as with any tool.</summary>
+        Element,
+
+        /// <summary>Selects Cells and elements (click or rectangle drag) and moves the selection by dragging it.</summary>
+        Select
     }
 
     /// <summary>

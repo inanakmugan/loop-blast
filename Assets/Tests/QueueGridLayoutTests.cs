@@ -126,6 +126,40 @@ namespace LoopBlast.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new QueueGridLayout(Vector2.zero, new[] { 1, -1 }, 38f, 4f, 18f));
         }
 
+        [Test]
+        public void AddColumnRect_RightOfLastColumnAlignedWithHeader_OutsideTheDropBounds()
+        {
+            var layout = Layout();
+
+            Assert.AreEqual(new Rect(136f, 20f, 38f, 38f), layout.AddColumnRect);
+            Assert.AreEqual(126f + 38f, layout.WidthWithAddColumn);
+            Assert.IsFalse(layout.TryCellAt(new Vector2(150f, 40f), out _, out _));
+            Assert.IsFalse(layout.TryDropAt(new Vector2(150f, 40f), out _, out _));
+        }
+
+        [Test]
+        public void TryHeaderAt_HeaderLabel_ItsColumnElsewhereNone()
+        {
+            var layout = Layout();
+
+            Assert.IsTrue(layout.TryHeaderAt(new Vector2(71f, 25f), out var column));
+            Assert.AreEqual(1, column);
+            Assert.IsFalse(layout.TryHeaderAt(new Vector2(71f, 57f), out _), "a cell is not the header");
+            Assert.IsFalse(layout.TryHeaderAt(new Vector2(50f, 25f), out _), "the gap between headers");
+            Assert.IsFalse(layout.TryHeaderAt(new Vector2(150f, 25f), out _), "the add-column cell");
+        }
+
+        [Test]
+        public void WidthWithAddColumnFor_MaxColumns_SixColumnsAndPlusCellFit()
+        {
+            var width = QueueGridLayout.WidthWithAddColumnFor(LoopBlast.Core.QueueLayout.MaxColumnCount, 38f, 4f);
+            var full = new QueueGridLayout(Vector2.zero, new int[LoopBlast.Core.QueueLayout.MaxColumnCount], 38f, 4f, 18f);
+
+            Assert.AreEqual(full.WidthWithAddColumn, width);
+            Assert.LessOrEqual(full.AddColumnRect.xMax, width);
+            Assert.LessOrEqual(full.CellRect(LoopBlast.Core.QueueLayout.MaxColumnCount - 1, 0).xMax, width);
+        }
+
         private static QueueGridLayout Layout() => new QueueGridLayout(new Vector2(10f, 20f), new[] { 2, 0, 3 }, 38f, 4f, 18f);
     }
 }

@@ -175,6 +175,19 @@ namespace LoopBlast.Tests
         }
 
         [Test]
+        public void Add_SelectStroke_RectangleShapedWithoutCollectingCells()
+        {
+            var stroke = new StrokeBuilder();
+            stroke.Begin(BoardTool.Select, Symmetry.Both, 4, 4, (0, 0));
+
+            stroke.Add((2, 1));
+
+            Assert.IsTrue(stroke.IsRectangleShaped);
+            Assert.AreEqual((2, 1), stroke.Current);
+            CollectionAssert.IsEmpty(stroke.Cells);
+        }
+
+        [Test]
         public void Add_WithoutBegin_Throws()
         {
             Assert.Throws<InvalidOperationException>(() => new StrokeBuilder().Add((0, 0)));

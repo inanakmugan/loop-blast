@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -20,10 +21,21 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const float ElementBorderWidth = 2f;
         private const float ElementLabelMinCellPixels = 10f;
 
+        // Selection outlines: dashes of this length with this gap, so a selection reads apart from element borders.
+        private const float DashLength = 4f;
+        private const float DashGap = 3f;
+
+        // Elements a move or paste would remove are outlined in red while dragging.
+        private static readonly Color RemovalOutlineColor = new Color(0.95f, 0.2f, 0.2f);
+
         private (int X, int Y)? hoverCell;
 
-        // Element being dragged with the Element tool, or -1; the drag runs from moveStart to moveCurrent.
-        private int movingElement = -1;
+        // True while the board selection is dragged (any tool); the drag runs from moveStart to moveCurrent. A drag
+        // counts once the cursor reaches another Cell; a release on the press Cell is a click and selects what is there.
+        private bool isMovingSelection;
+
+        // True while the stroke in progress is a right-button erase, which also removes the elements it touches.
+        private bool isRightStroke;
         private (int X, int Y) moveStart;
         private (int X, int Y) moveCurrent;
         private GUIStyle elementLabelStyle;
@@ -60,38 +72,61 @@ namespace LoopBlast.EditorTools.LevelEditing
 
                     // Clicking the board commits a pending text field and lets the letter shortcuts work.
                     GUIUtility.keyboardControl = 0;
+                    boardSelection.Clamp(draft);
                     var pressedElement = draft.ElementAt(x, y);
-                    if (e.button == LeftButton && tool == BoardTool.Element && pressedElement >= 0)
+                    switch (CanvasPress.Decide(tool, e.button, pressedElement >= 0, boardSelection.Contains(x, y)))
                     {
-                        // Press on an element selects it; dragging moves it, applied on release.
-                        selectedElement = pressedElement;
-                        movingElement = pressedElement;
-                        moveStart = (x, y);
-                        moveCurrent = (x, y);
-                        GUIUtility.hotControl = controlId;
-                    }
-                    else if (e.button == LeftButton && tool == BoardTool.Fill)
-                    {
-                        var color = currentColor;
-                        session.Apply("Fill", d => BoardTools.Fill(d, x, y, color));
-                    }
-                    else
-                    {
-                        var strokeTool = e.button == RightButton ? BoardTool.Eraser : tool;
-                        stroke.Begin(strokeTool, symmetry, draft.Width, draft.Height, (x, y));
-                        GUIUtility.hotControl = controlId;
+                        // With any tool: press and drag moves, press and release only selects (FinishSelectionMove).
+                        case CanvasPressAction.SelectElementAndMove:
+                            boardSelection.SelectElement(draft, pressedElement);
+                            BeginSelectionMove(controlId, x, y);
+                            break;
+
+                        case CanvasPressAction.MoveSelection:
+                            BeginSelectionMove(controlId, x, y);
+                            break;
+
+                        case CanvasPressAction.RectangleSelect:
+                            isRightStroke = false;
+                            stroke.Begin(BoardTool.Select, Symmetry.Off, draft.Width, draft.Height, (x, y));
+                            GUIUtility.hotControl = controlId;
+                            break;
+
+                        case CanvasPressAction.Fill:
+                            boardSelection.Clear();
+                            var color = currentColor;
+                            session.Apply("Fill", d => BoardTools.Fill(d, x, y, color));
+                            break;
+
+                        case CanvasPressAction.CreateElement:
+                        case CanvasPressAction.Stroke:
+                            // A right-button erase keeps the selection; a left-button paint or create clears it.
+                            if (e.button == LeftButton)
+                            {
+                                boardSelection.Clear();
+                            }
+
+                            isRightStroke = e.button == RightButton;
+                            var strokeTool = isRightStroke ? BoardTool.Eraser : tool;
+                            stroke.Begin(strokeTool, symmetry, draft.Width, draft.Height, (x, y));
+                            GUIUtility.hotControl = controlId;
+                            break;
+
+                        default:
+                            return;
                     }
 
                     e.Use();
+                    Repaint();
                     break;
 
                 case EventType.MouseDrag:
-                    if (GUIUtility.hotControl != controlId || (!stroke.IsActive && movingElement < 0))
+                    if (GUIUtility.hotControl != controlId || (!stroke.IsActive && !isMovingSelection))
                     {
                         return;
                     }
 
-                    if (movingElement >= 0)
+                    if (isMovingSelection)
                     {
                         moveCurrent = layout.CellCoordinates(e.mousePosition);
                     }
@@ -112,9 +147,9 @@ namespace LoopBlast.EditorTools.LevelEditing
                     }
 
                     GUIUtility.hotControl = 0;
-                    if (movingElement >= 0)
+                    if (isMovingSelection)
                     {
-                        ApplyElementMove();
+                        FinishSelectionMove();
                     }
                     else if (stroke.IsActive)
                     {
@@ -155,21 +190,175 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        private void ApplyElementMove()
+        private void BeginSelectionMove(int controlId, int x, int y)
         {
-            var index = movingElement;
+            isMovingSelection = true;
+            moveStart = (x, y);
+            moveCurrent = (x, y);
+            GUIUtility.hotControl = controlId;
+        }
+
+        // A drag moves the selection as one step; a release on the press cell is a click that selects what is there.
+        private void FinishSelectionMove()
+        {
+            isMovingSelection = false;
             var dx = moveCurrent.X - moveStart.X;
             var dy = moveCurrent.Y - moveStart.Y;
-            movingElement = -1;
             if (dx != 0 || dy != 0)
             {
-                session.Apply("Move element", d => ElementTools.Move(d, index, dx, dy));
+                // Escape or an undo during the drag may have emptied the selection; then there is nothing to move.
+                if (HasBoardSelection())
+                {
+                    MoveBoardSelection(dx, dy, "Move selection");
+                }
+
+                return;
             }
+
+            var draft = session.Current;
+            var (x, y) = moveStart;
+            if (!draft.IsInside(x, y))
+            {
+                return;
+            }
+
+            var element = draft.ElementAt(x, y);
+            if (element >= 0)
+            {
+                boardSelection.SelectElement(draft, element);
+            }
+            else
+            {
+                boardSelection.SelectCell(draft, x, y);
+            }
+        }
+
+        // Move and nudge: one undo step; on success the selection follows its content and the message line counts
+        // the elements the target removed.
+        private void MoveBoardSelection(int dx, int dy, string label)
+        {
+            var moving = boardSelection;
+            var removed = 0;
+            if (session.Apply(label, d => removed = SelectionTools.Move(d, moving, dx, dy)).IsSuccess)
+            {
+                boardSelection.Offset(dx, dy);
+                ReportRemoved(removed);
+            }
+
+            Repaint();
+        }
+
+        private void ReportRemoved(int removed)
+        {
+            if (removed > 0)
+            {
+                session.SetMessage(removed == 1 ? "1 element removed" : $"{removed} elements removed", false);
+            }
+        }
+
+        // True when there is a selection that matches the current draft. Shortcuts can run before the next OnGUI
+        // has clamped the selection after an undo, so it is clamped here too.
+        private bool HasBoardSelection()
+        {
+            boardSelection.Clamp(session.Current);
+            return !boardSelection.IsEmpty;
+        }
+
+        private void DeleteBoardSelection(string label = "Delete selection")
+        {
+            if (!HasBoardSelection())
+            {
+                return;
+            }
+
+            var deleted = boardSelection;
+            if (session.Apply(label, d => SelectionTools.Delete(d, deleted)).IsSuccess)
+            {
+                boardSelection.Clear();
+            }
+
+            Repaint();
+        }
+
+        private void CopyBoardSelection()
+        {
+            if (!HasBoardSelection())
+            {
+                return;
+            }
+
+            clipboard = SelectionTools.Copy(session.Current, boardSelection);
+            session.SetMessage($"Copied {clipboard.Width}x{clipboard.Height}.", false);
+            Repaint();
+        }
+
+        // Copy, then Delete as its own single undo step.
+        private void CutBoardSelection()
+        {
+            if (!HasBoardSelection())
+            {
+                return;
+            }
+
+            clipboard = SelectionTools.Copy(session.Current, boardSelection);
+            DeleteBoardSelection("Cut");
+        }
+
+        // At the cursor cell; with the cursor off the board at the selection's top-left; with no selection either,
+        // where the clipboard was copied from. The pasted content becomes the selection.
+        private void PasteClipboard()
+        {
+            if (clipboard == null)
+            {
+                return;
+            }
+
+            var target = (X: clipboard.OriginX, Y: clipboard.OriginY);
+            if (hoverCell.HasValue)
+            {
+                target = hoverCell.Value;
+            }
+            else if (HasBoardSelection())
+            {
+                var bounds = boardSelection.Bounds.Value;
+                target = (bounds.X, bounds.Y);
+            }
+
+            var pasted = clipboard;
+            var removed = 0;
+            if (session.Apply("Paste", d => removed = SelectionTools.Paste(d, pasted, target.X, target.Y)).IsSuccess)
+            {
+                boardSelection.SelectPasted(session.Current, pasted, target.X, target.Y);
+                ReportRemoved(removed);
+            }
+
+            Repaint();
+        }
+
+        private void NudgeBoardSelection(int dx, int dy)
+        {
+            if (HasBoardSelection())
+            {
+                MoveBoardSelection(dx, dy, "Nudge");
+            }
+        }
+
+        private void ClearBoardSelection()
+        {
+            boardSelection.Clear();
+            Repaint();
         }
 
         private void ApplyStroke()
         {
             var color = currentColor;
+            if (stroke.Tool == BoardTool.Select)
+            {
+                boardSelection.SelectRectangle(session.Current, stroke.Start.X, stroke.Start.Y, stroke.Current.X, stroke.Current.Y);
+                Repaint();
+                return;
+            }
+
             if (stroke.Tool == BoardTool.Element)
             {
                 var start = stroke.Start;
@@ -179,7 +368,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var created = -1;
                 if (session.Apply("Create element", d => created = ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
                 {
-                    selectedElement = created;
+                    boardSelection.SelectElement(session.Current, created);
                 }
 
                 return;
@@ -195,7 +384,17 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             var cells = new List<(int X, int Y)>(stroke.Cells);
-            if (stroke.IsErase)
+            if (isRightStroke)
+            {
+                // Cubes and the touched elements go in one step; a removed element leaves the selection, the rest stays.
+                var removed = 0;
+                if (session.Apply("Erase", d => removed = BoardTools.EraseWithElements(d, cells)).IsSuccess)
+                {
+                    boardSelection.DropMissingElements(session.Current);
+                    ReportRemoved(removed);
+                }
+            }
+            else if (stroke.IsErase)
             {
                 session.Apply("Erase", d =>
                 {
@@ -272,12 +471,13 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
+            var selectionMatches = boardSelection.MatchesDraft(draft);
             for (var i = 0; i < draft.Elements.Count; i++)
             {
-                DrawElement(layout, draft.Elements[i], colors, i == selectedElement && tool == BoardTool.Element);
+                DrawElement(layout, draft.Elements[i], colors, selectionMatches && boardSelection.IsElementSelected(draft, i));
             }
 
-            if (stroke.IsActive)
+            if (stroke.IsActive && stroke.Tool != BoardTool.Select)
             {
                 var previewColor = stroke.IsErase || currentColor >= colors.Length ? EmptyCellColor : colors[currentColor];
                 previewColor.a = PreviewAlpha;
@@ -288,13 +488,108 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
-            if (movingElement >= 0 && movingElement < draft.Elements.Count)
+            // Grid and border first, so the selection outlines and the move preview stay on top of the grid lines.
+            DrawBoardFrame(layout, draft);
+            if (stroke.IsActive && isRightStroke)
             {
-                var element = draft.Elements[movingElement];
-                var target = ElementRect(layout, element.X + moveCurrent.X - moveStart.X, element.Y + moveCurrent.Y - moveStart.Y, element.Width, element.Height);
-                DrawOutline(target, SelectionColor);
+                // The same set EraseWithElements removes on release.
+                foreach (var index in BoardTools.ElementsOnCells(draft, stroke.Cells))
+                {
+                    var touched = draft.Elements[index];
+                    DrawOutline(ElementRect(layout, touched.X, touched.Y, touched.Width, touched.Height), RemovalOutlineColor);
+                }
             }
 
+            if (stroke.IsActive && stroke.Tool == BoardTool.Select)
+            {
+                var start = stroke.Start;
+                var end = stroke.Current;
+                var left = Math.Max(0, Math.Min(start.X, end.X));
+                var top = Math.Max(0, Math.Min(start.Y, end.Y));
+                var right = Math.Min(draft.Width - 1, Math.Max(start.X, end.X));
+                var bottom = Math.Min(draft.Height - 1, Math.Max(start.Y, end.Y));
+                if (left <= right && top <= bottom)
+                {
+                    DrawDashedOutline(ElementRect(layout, left, top, right - left + 1, bottom - top + 1), SelectionColor);
+                }
+            }
+
+            if (!selectionMatches || boardSelection.IsEmpty)
+            {
+                return;
+            }
+
+            if (isMovingSelection)
+            {
+                DrawMovePreview(layout, draft, colors, moveCurrent.X - moveStart.X, moveCurrent.Y - moveStart.Y);
+            }
+            else if (boardSelection.Cells.HasValue)
+            {
+                var cellsRect = boardSelection.Cells.Value;
+                DrawDashedOutline(ElementRect(layout, cellsRect.X, cellsRect.Y, cellsRect.Width, cellsRect.Height), SelectionColor);
+            }
+        }
+
+        // The selection drawn at its drop position: its Cubes translucent, its elements and Cells outlined, and the
+        // elements the drop would remove outlined in red. The board itself is unchanged until release.
+        private void DrawMovePreview(BoardCanvasLayout layout, LevelDraft draft, Color[] colors, int dx, int dy)
+        {
+            foreach (var index in SelectionTools.TouchedElements(draft, boardSelection, dx, dy))
+            {
+                var touched = draft.Elements[index];
+                DrawOutline(ElementRect(layout, touched.X, touched.Y, touched.Width, touched.Height), RemovalOutlineColor);
+            }
+
+            if (boardSelection.Cells.HasValue)
+            {
+                var cellsRect = boardSelection.Cells.Value;
+                for (var y = cellsRect.Y; y < cellsRect.Y + cellsRect.Height; y++)
+                {
+                    for (var x = cellsRect.X; x < cellsRect.X + cellsRect.Width; x++)
+                    {
+                        if (!draft.IsInside(x + dx, y + dy))
+                        {
+                            continue;
+                        }
+
+                        var value = draft[x, y];
+                        var color = value >= 0 && value < colors.Length ? colors[value] : EmptyCellColor;
+                        color.a = PreviewAlpha;
+                        EditorGUI.DrawRect(layout.RectOf(x + dx, y + dy), color);
+                    }
+                }
+
+                DrawDashedOutline(ElementRect(layout, cellsRect.X + dx, cellsRect.Y + dy, cellsRect.Width, cellsRect.Height), SelectionColor);
+            }
+
+            foreach (var index in boardSelection.ElementIndices(draft))
+            {
+                var element = draft.Elements[index];
+                DrawOutline(ElementRect(layout, element.X + dx, element.Y + dy, element.Width, element.Height), SelectionColor);
+            }
+        }
+
+        // A dashed outline of OutlineWidth along the inside of rect.
+        private static void DrawDashedOutline(Rect rect, Color color)
+        {
+            for (var x = rect.x; x < rect.xMax; x += DashLength + DashGap)
+            {
+                var length = Math.Min(DashLength, rect.xMax - x);
+                EditorGUI.DrawRect(new Rect(x, rect.y, length, OutlineWidth), color);
+                EditorGUI.DrawRect(new Rect(x, rect.yMax - OutlineWidth, length, OutlineWidth), color);
+            }
+
+            for (var y = rect.y; y < rect.yMax; y += DashLength + DashGap)
+            {
+                var length = Math.Min(DashLength, rect.yMax - y);
+                EditorGUI.DrawRect(new Rect(rect.x, y, OutlineWidth, length), color);
+                EditorGUI.DrawRect(new Rect(rect.xMax - OutlineWidth, y, OutlineWidth, length), color);
+            }
+        }
+
+        // The board border and the grid lines, drawn over the cells and paint previews, under the selection.
+        private static void DrawBoardFrame(BoardCanvasLayout layout, LevelDraft draft)
+        {
             var board = layout.BoardRect;
 
             // Just outside the board rect, so it never covers a cell.

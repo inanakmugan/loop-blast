@@ -59,6 +59,23 @@ namespace LoopBlast.EditorTools.LevelEditing
             cells.RemoveAll(cell => cell.Column < 0 || cell.Column >= draft.ColumnCount || cell.Row < 0 || cell.Row > draft.Column(cell.Column).Count);
         }
 
+        /// <summary>
+        /// Follows a deleted queue column: cells in <paramref name="column"/> are
+        /// dropped, cells in the columns to its right move one column left, and
+        /// the selection order (and so the primary cell) is kept.
+        /// </summary>
+        public void RemoveColumn(int column)
+        {
+            cells.RemoveAll(cell => cell.Column == column);
+            for (var i = 0; i < cells.Count; i++)
+            {
+                if (cells[i].Column > column)
+                {
+                    cells[i] = (cells[i].Column - 1, cells[i].Row);
+                }
+            }
+        }
+
         /// <summary>The selected cells that hold a Shooter (not placeholders), in selection order.</summary>
         public IReadOnlyList<(int Column, int Row)> Shooters(LevelDraft draft)
         {

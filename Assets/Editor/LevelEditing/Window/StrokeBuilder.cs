@@ -8,8 +8,9 @@ namespace LoopBlast.EditorTools.LevelEditing
     /// it while dragging and apply it as a single undo step on release. Pencil
     /// and Eraser strokes gather every cell entered, in order, without
     /// duplicates and with their mirror cells; a fast drag that skips cells is
-    /// filled in along a straight line. Rectangle and Element strokes keep the
-    /// press and current corner, without mirrors. Cells outside the board are dropped.
+    /// filled in along a straight line. Rectangle, Element and Select (rectangle
+    /// selection) strokes keep the press and current corner, without mirrors.
+    /// Cells outside the board are dropped.
     /// </summary>
     public sealed class StrokeBuilder
     {
@@ -29,8 +30,8 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>True when the stroke empties cells (Eraser, or any right-button drag).</summary>
         public bool IsErase { get; private set; }
 
-        /// <summary>True for strokes that span a rectangle between press and current cell (Rectangle, Element).</summary>
-        public bool IsRectangleShaped => Tool == BoardTool.Rectangle || Tool == BoardTool.Element;
+        /// <summary>True for strokes that span a rectangle between press and current cell (Rectangle, Element, Select).</summary>
+        public bool IsRectangleShaped => Tool == BoardTool.Rectangle || Tool == BoardTool.Element || Tool == BoardTool.Select;
 
         /// <summary>The press cell; for Rectangle the first corner.</summary>
         public (int X, int Y) Start { get; private set; }

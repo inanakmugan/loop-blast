@@ -299,5 +299,55 @@ namespace LoopBlast.Tests
 
             Assert.Throws<ArgumentException>(() => BoardTools.SetCells(draft, new[,] { { 5 } }));
         }
+
+        [Test]
+        public void EraseWithElements_StrokeTouchesElementByOneCell_ElementRemovedWholeOthersStay()
+        {
+            var draft = Draft("A.....", "......");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, B, 1, 0, 3, 1, 10);
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, C, 5, 0, 5, 1, 4);
+            var cells = new[] { (0, 0), (1, 1) };
+
+            CollectionAssert.AreEqual(new[] { 0 }, BoardTools.ElementsOnCells(draft, cells));
+            var removed = BoardTools.EraseWithElements(draft, cells);
+
+            Assert.AreEqual(1, removed);
+            Assert.AreEqual(1, draft.Elements.Count);
+            Assert.AreEqual(C, draft.Elements[0].ColorIndex);
+            CollectionAssert.AreEqual(new[] { "......", "......" }, Rows(draft));
+        }
+
+        [Test]
+        public void EraseWithElements_StrokeTouchesNoElement_RemovesNoneErasesCubes()
+        {
+            var draft = Draft("AB..", "....");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, C, 3, 0, 3, 1, 6);
+            var cells = new[] { (0, 0), (1, 0), (2, 0), (9, 9) };
+
+            CollectionAssert.IsEmpty(BoardTools.ElementsOnCells(draft, cells));
+            var removed = BoardTools.EraseWithElements(draft, cells);
+
+            Assert.AreEqual(0, removed);
+            Assert.AreEqual(1, draft.Elements.Count);
+            CollectionAssert.AreEqual(new[] { "....", "...." }, Rows(draft));
+        }
+
+        [Test]
+        public void EraseWithElements_CubesAndElementsInOneUndoStep()
+        {
+            var editor = new DraftEditor(Draft("AA..", "...."));
+            editor.Apply("Create", d => ElementTools.Create(d, LoopBlast.Core.ElementType.HardPixel, B, 2, 0, 3, 1, 6));
+            var before = editor.Current;
+            var cells = new[] { (1, 0), (2, 0) };
+
+            var result = editor.Apply("Erase", d => BoardTools.EraseWithElements(d, cells));
+
+            Assert.IsTrue(result.IsSuccess);
+            CollectionAssert.AreEqual(new[] { "A...", "...." }, Rows(editor.Current));
+            CollectionAssert.IsEmpty(editor.Current.Elements);
+            Assert.AreEqual(2, editor.History.UndoCount);
+            editor.Undo();
+            Assert.AreSame(before, editor.Current);
+        }
     }
 }

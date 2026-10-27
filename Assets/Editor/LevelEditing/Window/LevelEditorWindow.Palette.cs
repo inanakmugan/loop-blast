@@ -21,7 +21,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const float OutlineWidth = 2f;
 
         // Instance fields, not statics: arrays are mutable and the project allows no mutable statics.
-        private readonly string[] toolNames = { "Pencil (B)", "Eraser (E)", "Fill (G)", "Rect (R)", "Element" };
+        private readonly string[] toolNames = { "Pencil (B)", "Eraser (E)", "Fill (G)", "Rect (R)", "Element (U)", "Select (V)" };
         private readonly GUIContent[] symmetryContents =
         {
             new GUIContent("Off", "No mirroring"),
@@ -124,8 +124,12 @@ namespace LoopBlast.EditorTools.LevelEditing
                 symmetry = (Symmetry)GUILayout.Toolbar((int)symmetry, symmetryContents, GUILayout.Width(gridWidth));
                 if (tool == BoardTool.Element)
                 {
-                    DrawElementFields(draft, inner);
+                    elementType = (ElementType)EditorGUILayout.EnumPopup("Element type", elementType);
+                    newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
+                    EditorGUILayout.LabelField("Click or drag on free cells to create; click an element to select it, drag it to move it.", EditorStyles.wordWrappedMiniLabel);
                 }
+
+                DrawSelectedElementFields(draft, inner);
 
                 EditorGUILayout.Space();
                 EditorGUILayout.LabelField("Board", EditorStyles.boldLabel);
@@ -374,18 +378,22 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        // Element tool settings and, when an element is selected, its own fields. Each field change is one undo step.
-        private void DrawElementFields(LevelDraft draft, float rowWidth)
+        // The fields of the selected element, whatever tool is active, when the selection holds exactly one element.
+        // Each field change is one undo step; Delete removes the whole selection, like the Delete key.
+        private void DrawSelectedElementFields(LevelDraft draft, float rowWidth)
         {
-            elementType = (ElementType)EditorGUILayout.EnumPopup("Element type", elementType);
-            newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
-            if (selectedElement < 0 || selectedElement >= draft.Elements.Count)
+            if (!boardSelection.MatchesDraft(draft))
             {
-                EditorGUILayout.LabelField("Drag to create; click an element to select or drag it.", EditorStyles.wordWrappedMiniLabel);
                 return;
             }
 
-            var index = selectedElement;
+            var selected = boardSelection.ElementIndices(draft);
+            if (selected.Count != 1)
+            {
+                return;
+            }
+
+            var index = selected[0];
             var element = draft.Elements[index];
             EditorGUILayout.LabelField(
                 $"Selected: {element.Type} {element.Width}x{element.Height} at ({element.X}, {element.Y})", EditorStyles.boldLabel);
@@ -401,18 +409,9 @@ namespace LoopBlast.EditorTools.LevelEditing
                 session.Apply("Element hit count", d => ElementTools.SetHitCount(d, index, hitCount));
             }
 
-            if (GUILayout.Button("Delete element", GUILayout.Width(ButtonWidth(rowWidth, 1, GUI.skin.button))))
+            if (GUILayout.Button("Delete", GUILayout.Width(ButtonWidth(rowWidth, 1, GUI.skin.button))))
             {
-                DeleteSelectedElement();
-            }
-        }
-
-        private void DeleteSelectedElement()
-        {
-            var index = selectedElement;
-            if (index >= 0 && index < session.Current.Elements.Count && session.Apply("Delete element", d => ElementTools.Delete(d, index)).IsSuccess)
-            {
-                selectedElement = -1;
+                DeleteBoardSelection();
             }
         }
 
