@@ -30,6 +30,12 @@ namespace LoopBlast.Runtime
         /// <summary>Cube square size as a fraction of the cell size.</summary>
         public const float CubeCellFraction = 0.9f;
 
+        /// <summary>Board Element fill as a share of its palette color, so it reads a little darker than its Cubes.</summary>
+        public const float ElementColorDarken = 0.8f;
+
+        /// <summary>Font size of a Board Element's hit count, per board cell.</summary>
+        public const float ElementFontSizePerUnit = 4f;
+
         /// <summary>Destroyed-cube flash size as a fraction of the cell size.</summary>
         public const float FlashCellFraction = 1f;
 
@@ -296,8 +302,11 @@ namespace LoopBlast.Runtime
             /// <summary>Gate marker, above the band.</summary>
             public const int Gate = 6;
 
-            /// <summary>Cubes.</summary>
+            /// <summary>Cubes and Board Elements.</summary>
             public const int Board = 10;
+
+            /// <summary>Board Element hit counts, above the element, below the flash.</summary>
+            public const int ElementText = 11;
 
             /// <summary>Destroyed-cube flash.</summary>
             public const int Flash = 15;

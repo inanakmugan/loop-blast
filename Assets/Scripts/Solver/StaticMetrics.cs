@@ -14,6 +14,10 @@ namespace LoopBlast.Solver
     {
         private static readonly Edge[] AllEdges = { Edge.Bottom, Edge.Right, Edge.Top, Edge.Left };
 
+        // Occupancy grid values below 0; every other value is a Color index.
+        private const int EmptyCell = -1;
+        private const int BlockingCell = -2;
+
         /// <summary>One entry per palette Color, in palette order.</summary>
         public IReadOnlyList<ColorMetrics> Colors { get; }
 
@@ -74,7 +78,8 @@ namespace LoopBlast.Solver
 
             var board = level.Board;
             var colorCount = level.Palette.Count;
-            var depth = CubeDepths(board, colorCount, out var isExposed);
+            var grid = Occupancy(board, level.Elements, colorCount);
+            var depth = CubeDepths(grid, colorCount, out var isExposed);
 
             var colors = new ColorMetrics[colorCount];
             for (var c = 0; c < colorCount; c++)
@@ -89,7 +94,7 @@ namespace LoopBlast.Solver
                 {
                     for (var x = 0; x < board.Width; x++)
                     {
-                        if (board[x, y] != color)
+                        if (grid[x, y] != c)
                         {
                             continue;
                         }
@@ -156,16 +161,23 @@ namespace LoopBlast.Solver
 
         /// <summary>
         /// Per Color 0..colorCount-1, the same number as <see cref="ColorMetrics.LayerDepth"/>:
-        /// the fewest other-Color Cubes in front of any Cube of the Color; 0 for a
-        /// Color with no Cubes. Needs only the Board, so the level editor can order
-        /// a generated queue before the level has one. Throws ArgumentException
-        /// naming the cell when a Cube's Color is not below <paramref name="colorCount"/>.
+        /// the fewest other-Color Cells in front of any Cell of the Color, element
+        /// Cells counting as Cells of the element's Color; 0 for a Color with
+        /// neither. Needs only the Board and its elements, so the level editor can
+        /// order a generated queue before the level has one. Throws
+        /// ArgumentException naming the cell when a Cube's Color is not below
+        /// <paramref name="colorCount"/>; an element of such a Color only blocks.
         /// </summary>
-        public static int[] LayerDepthPerColor(Board board, int colorCount)
+        public static int[] LayerDepthPerColor(Board board, IReadOnlyList<BoardElement> elements, int colorCount)
         {
             if (board == null)
             {
                 throw new ArgumentNullException(nameof(board));
+            }
+
+            if (elements == null)
+            {
+                throw new ArgumentNullException(nameof(elements));
             }
 
             if (colorCount < 0)
@@ -182,38 +194,72 @@ namespace LoopBlast.Solver
                 }
             }
 
-            var depth = CubeDepths(board, colorCount, out _);
+            var grid = Occupancy(board, elements, colorCount);
+            var depth = CubeDepths(grid, colorCount, out _);
             var layerDepth = new int[colorCount];
-            var hasCube = new bool[colorCount];
+            var hasCell = new bool[colorCount];
             for (var y = 0; y < board.Height; y++)
             {
                 for (var x = 0; x < board.Width; x++)
                 {
-                    var color = board[x, y];
-                    if (!color.HasValue)
+                    var c = grid[x, y];
+                    if (c < 0)
                     {
                         continue;
                     }
 
-                    var c = color.Value.Value;
-                    layerDepth[c] = hasCube[c] ? Math.Min(layerDepth[c], depth[x, y]) : depth[x, y];
-                    hasCube[c] = true;
+                    layerDepth[c] = hasCell[c] ? Math.Min(layerDepth[c], depth[x, y]) : depth[x, y];
+                    hasCell[c] = true;
                 }
             }
 
             return layerDepth;
         }
 
-        // Per-cube depth d: over the four rays through a Cube, the fewest Cubes
-        // of other Colors between the edge and it. Also marks the Cubes that are
-        // first on some ray.
-        private static int[,] CubeDepths(Board board, int colorCount, out bool[,] isExposed)
+        // The Board as one grid of Color indices: Cubes, then every on-board
+        // element Cell as the element's Color, or BlockingCell when that Color
+        // is outside colorCount or the element accepts no Color of its own.
+        private static int[,] Occupancy(Board board, IReadOnlyList<BoardElement> elements, int colorCount)
         {
-            var depth = new int[board.Width, board.Height];
-            isExposed = new bool[board.Width, board.Height];
+            var grid = new int[board.Width, board.Height];
             for (var y = 0; y < board.Height; y++)
             {
                 for (var x = 0; x < board.Width; x++)
+                {
+                    var color = board[x, y];
+                    grid[x, y] = color.HasValue ? color.Value.Value : EmptyCell;
+                }
+            }
+
+            foreach (var element in elements)
+            {
+                var c = element.Color.Value < colorCount && ElementRules.Accepts(element, element.Color) ? element.Color.Value : BlockingCell;
+                var isBlocking = ElementRules.BlocksRay(element.Type);
+                foreach (var cell in element.Cells)
+                {
+                    if (board.IsInside(cell) && isBlocking)
+                    {
+                        grid[cell.X, cell.Y] = c;
+                    }
+                }
+            }
+
+            return grid;
+        }
+
+        // Per-cell depth d: over the four rays through an occupied Cell of a
+        // Color, the fewest occupied Cells of other Colors (blocking Cells
+        // included) between the edge and it. Also marks the Cells that are first
+        // on some ray.
+        private static int[,] CubeDepths(int[,] grid, int colorCount, out bool[,] isExposed)
+        {
+            var width = grid.GetLength(0);
+            var height = grid.GetLength(1);
+            var depth = new int[width, height];
+            isExposed = new bool[width, height];
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width; x++)
                 {
                     depth[x, y] = int.MaxValue;
                 }
@@ -222,28 +268,33 @@ namespace LoopBlast.Solver
             var sameColorInFront = new int[colorCount];
             foreach (var edge in AllEdges)
             {
-                var rayCount = RayGeometry.RayCount(edge, board.Width, board.Height);
+                var rayCount = RayGeometry.RayCount(edge, width, height);
                 for (var index = 0; index < rayCount; index++)
                 {
                     Array.Clear(sameColorInFront, 0, colorCount);
-                    var cubesInFront = 0;
-                    foreach (var cell in RayGeometry.Cells(edge, index, board.Width, board.Height))
+                    var cellsInFront = 0;
+                    foreach (var cell in RayGeometry.Cells(edge, index, width, height))
                     {
-                        var color = board[cell.X, cell.Y];
-                        if (!color.HasValue)
+                        var c = grid[cell.X, cell.Y];
+                        if (c == EmptyCell)
                         {
                             continue;
                         }
 
-                        var c = color.Value.Value;
-                        if (cubesInFront == 0)
+                        if (c == BlockingCell)
+                        {
+                            cellsInFront++;
+                            continue;
+                        }
+
+                        if (cellsInFront == 0)
                         {
                             isExposed[cell.X, cell.Y] = true;
                         }
 
-                        depth[cell.X, cell.Y] = Math.Min(depth[cell.X, cell.Y], cubesInFront - sameColorInFront[c]);
+                        depth[cell.X, cell.Y] = Math.Min(depth[cell.X, cell.Y], cellsInFront - sameColorInFront[c]);
                         sameColorInFront[c]++;
-                        cubesInFront++;
+                        cellsInFront++;
                     }
                 }
             }

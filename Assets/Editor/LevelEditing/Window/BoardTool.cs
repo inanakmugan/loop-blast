@@ -13,7 +13,10 @@ namespace LoopBlast.EditorTools.LevelEditing
         Fill,
 
         /// <summary>Paints a rectangle from the press to the release cell.</summary>
-        Rectangle
+        Rectangle,
+
+        /// <summary>Creates, selects and moves Board Elements: drag on free cells creates, drag on an element moves it.</summary>
+        Element
     }
 
     /// <summary>

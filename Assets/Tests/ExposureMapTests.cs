@@ -81,19 +81,40 @@ namespace LoopBlast.Tests
             var map = ExposureMap.Compute(sim.State.BoardView);
 
             Assert.AreEqual(b, map.FirstColor(Edge.Top, 9));
-            Assert.AreEqual(new Coord(9, 2), sim.State.BoardView.FirstCube(Edge.Top, 9));
+            Assert.AreEqual(new Coord(9, 2), sim.State.BoardView.FirstOccupied(Edge.Top, 9));
+        }
+
+        // Module 10: a Hard Pixel that is the first occupied Cell of a ray exposes its Color; the Cubes behind it are not.
+        [Test]
+        public void Compute_HardPixelInFront_ExposesItsColorOnly()
+        {
+            var cubes = Level(new[] { "............", ".BBBBBBBBBB.", "............" }, new[] { "A20 B10" });
+            var a = ColorOf(cubes, 'A');
+            var level = WithElements(
+                cubes,
+                HardPixel(0, a, 0, 0, 12, 1, 8),
+                HardPixel(1, a, 0, 2, 12, 1, 8),
+                HardPixel(2, a, 0, 1, 1, 1, 2),
+                HardPixel(3, a, 11, 1, 1, 1, 2));
+
+            var map = ExposureMap.Compute(new BoardView(level.Board, level.Elements));
+
+            CollectionAssert.AreEqual(new[] { a }, map.ExposedColors);
+            Assert.IsFalse(map.IsExposed(ColorOf(level, 'B')));
+            Assert.AreEqual(a, map.FirstColor(Edge.Bottom, 5));
+            Assert.AreEqual(a, map.FirstColor(Edge.Left, 1));
         }
 
         [Test]
-        public void FirstCube_RayStopsAtFirstCube()
+        public void FirstOccupied_RayStopsAtFirstCube()
         {
             var level = TwoColorLevel();
             var board = new BoardView(level.Board);
 
-            Assert.AreEqual(new Coord(4, 3), board.FirstCube(Edge.Bottom, 4));
-            Assert.AreEqual(new Coord(4, 0), board.FirstCube(Edge.Top, 4));
-            Assert.AreEqual(new Coord(0, 2), board.FirstCube(Edge.Left, 2));
-            Assert.AreEqual(new Coord(9, 1), board.FirstCube(Edge.Right, 1));
+            Assert.AreEqual(new Coord(4, 3), board.FirstOccupied(Edge.Bottom, 4));
+            Assert.AreEqual(new Coord(4, 0), board.FirstOccupied(Edge.Top, 4));
+            Assert.AreEqual(new Coord(0, 2), board.FirstOccupied(Edge.Left, 2));
+            Assert.AreEqual(new Coord(9, 1), board.FirstOccupied(Edge.Right, 1));
         }
     }
 }

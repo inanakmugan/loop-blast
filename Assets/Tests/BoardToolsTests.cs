@@ -27,6 +27,86 @@ namespace LoopBlast.Tests
             CollectionAssert.AreEqual(new[] { "A." }, Rows(draft));
         }
 
+        // Module 10: Pencil, Fill and Rectangle skip element Cells.
+        [Test]
+        public void Painting_ElementCells_Skipped()
+        {
+            var draft = Draft("....", "....");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, B, 1, 0, 2, 0, 6);
+
+            BoardTools.Pencil(draft, 1, 0, C);
+            BoardTools.Rectangle(draft, 0, 0, 3, 1, A, true);
+            BoardTools.SymmetricPencil(draft, 0, 0, C, SymmetryAxis.Vertical);
+
+            CollectionAssert.AreEqual(new[] { "C..C", "AAAA" }, Rows(draft));
+        }
+
+        [Test]
+        public void Fill_ElementCellsAreWalls()
+        {
+            var draft = Draft("....", "....", "....");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, B, 1, 0, 1, 2, 6);
+
+            BoardTools.Fill(draft, 0, 0, A);
+            BoardTools.Fill(draft, 1, 1, C);
+
+            CollectionAssert.AreEqual(new[] { "A...", "A...", "A..." }, Rows(draft));
+        }
+
+        [Test]
+        public void Resize_ElementsShiftWithAnchorAndOutOfBoundsDropped()
+        {
+            var draft = Draft("....", "....");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, A, 0, 0, 0, 0, 6);
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, B, 2, 1, 3, 1, 6);
+
+            BoardTools.Resize(draft, 3, 2, ResizeAnchor.Right);
+
+            Assert.AreEqual(1, draft.Elements.Count, "the 1x1 at column 0 is cut off");
+            Assert.AreEqual(1, draft.Elements[0].X);
+            Assert.AreEqual(B, draft.Elements[0].ColorIndex);
+        }
+
+        [Test]
+        public void Mirror_ElementsMirrored()
+        {
+            var draft = Draft("....", "....", "....");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, A, 0, 0, 1, 0, 6);
+
+            BoardTools.MirrorHorizontal(draft);
+            BoardTools.MirrorVertical(draft);
+
+            Assert.AreEqual(2, draft.Elements[0].X);
+            Assert.AreEqual(2, draft.Elements[0].Y);
+        }
+
+        // Imports go through SetCells: elements stay and drop the imported Cubes under them.
+        [Test]
+        public void SetCells_KeepsElementsAndDropsCubesUnderThem()
+        {
+            var draft = Draft("...", "...");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, B, 0, 0, 0, 0, 6);
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, B, 2, 1, 2, 1, 6);
+            var grid = new[,] { { A }, { A } };
+
+            BoardTools.SetCells(draft, grid);
+
+            Assert.AreEqual(1, draft.Elements.Count, "the element at (2, 1) no longer fits a 2x1 board");
+            CollectionAssert.AreEqual(new[] { ".A" }, Rows(draft));
+        }
+
+        [Test]
+        public void Clear_RemovesCubesAndElements()
+        {
+            var draft = Draft("AB.");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, C, 2, 0, 2, 0, 6);
+
+            BoardTools.Clear(draft);
+
+            CollectionAssert.IsEmpty(draft.Elements);
+            CollectionAssert.AreEqual(new[] { "..." }, Rows(draft));
+        }
+
         [Test]
         public void Pencil_ColorOutsidePalette_Throws()
         {

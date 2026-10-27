@@ -94,6 +94,97 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, errors.Count);
         }
 
+        // Module 10: I1 holds through HitDemand, so a Hard Pixel replacing a Cube with hit count 1 keeps the level valid.
+        [Test]
+        public void Validate_HardPixelReplacingOneCube_NoErrors()
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithHardPixel(LevelBuilder.A, 0, 0, 1, 1, 1).Build();
+
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
+        }
+
+        [Test]
+        public void Validate_ElementPartlyOffBoard_ReportsElementOutOfBounds()
+        {
+            var level = new LevelBuilder().WithCell(5, 9, '.').WithHardPixel(LevelBuilder.A, 5, 9, 2, 1, 1).Build();
+
+            var errors = LevelValidator.Validate(level);
+
+            var error = Single(errors, LevelValidator.ElementOutOfBounds);
+            Assert.AreEqual(new Coord(6, 9), error.Cell);
+            Assert.IsFalse(HasCode(errors, LevelValidator.ElementOverlap));
+        }
+
+        [Test]
+        public void Validate_ElementOnCube_ReportsElementOverlap()
+        {
+            var level = new LevelBuilder().WithHardPixel(LevelBuilder.A, 0, 0, 1, 1, 1).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.ElementOverlap);
+
+            Assert.AreEqual(new Coord(0, 0), error.Cell);
+            StringAssert.Contains("a cube", error.Message);
+        }
+
+        [Test]
+        public void Validate_TwoElementsShareCell_ReportsOverlapOnTheLaterOne()
+        {
+            var level = new LevelBuilder()
+                .WithCell(0, 0, '.').WithCell(1, 0, '.')
+                .WithHardPixel(LevelBuilder.A, 0, 0, 2, 1, 1)
+                .WithHardPixel(LevelBuilder.B, 1, 0, 1, 1, 1)
+                .Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.ElementOverlap);
+
+            Assert.AreEqual(new Coord(1, 0), error.Cell);
+            StringAssert.Contains("Element 1", error.Message);
+            StringAssert.Contains("element 0", error.Message);
+        }
+
+        [Test]
+        public void Validate_ElementColorOutsidePalette_ReportsElementColorNotInPalette()
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithHardPixel(new ColorId(5), 0, 0, 1, 1, 1).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.ElementColorNotInPalette);
+
+            Assert.AreEqual(new Coord(0, 0), error.Cell);
+            StringAssert.Contains("Color5", error.Message);
+        }
+
+        [TestCase(0)]
+        [TestCase(-3)]
+        public void Validate_HitCountBelowOne_ReportsElementHitCountInvalid(int hitCount)
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithHardPixel(LevelBuilder.A, 0, 0, 1, 1, hitCount).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.ElementHitCountInvalid);
+
+            Assert.AreEqual(new Coord(0, 0), error.Cell);
+        }
+
+        // EmptyBoard counts elements: a board of Hard Pixels alone is not empty.
+        [Test]
+        public void Validate_ElementsOnly_NoEmptyBoard()
+        {
+            var level = new LevelBuilder().WithEmptyBoard()
+                .WithHardPixel(LevelBuilder.A, 0, 0, 3, 1, 30)
+                .WithHardPixel(LevelBuilder.B, 3, 0, 3, 1, 30)
+                .Build();
+
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
+        }
+
+        // UnusedColor counts elements: a Color used only by a Hard Pixel is used.
+        [Test]
+        public void Validate_ColorUsedOnlyByElement_NoUnusedColor()
+        {
+            var level = new LevelBuilder().WithExtraColor("gamma", 'G').WithCell(0, 0, '.').WithHardPixel(new ColorId(2), 0, 0, 1, 1, 1).Build();
+
+            Assert.IsFalse(HasCode(LevelValidator.Validate(level), LevelValidator.UnusedColor));
+        }
+
         [Test]
         public void Validate_NoCubes_ReportsEmptyBoard()
         {

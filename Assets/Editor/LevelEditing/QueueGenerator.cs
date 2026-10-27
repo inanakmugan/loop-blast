@@ -101,7 +101,12 @@ namespace LoopBlast.EditorTools.LevelEditing
                 return QueueGeneratorResult.Failure(boardProblems[0]);
             }
 
-            var demand = HitDemand.PerColor(board, paletteCount);
+            if (!draft.TryBuildElements(out var elements, out var elementProblems))
+            {
+                return QueueGeneratorResult.Failure(elementProblems[0]);
+            }
+
+            var demand = HitDemand.PerColor(board, elements, paletteCount);
             var remainderErrors = new List<string>();
             var totalDemand = 0;
             for (var c = 0; c < paletteCount; c++)
@@ -125,7 +130,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 return QueueGeneratorResult.Failure("The board has no Cubes, so there is no Hit Demand to split.");
             }
 
-            var depth = StaticMetrics.LayerDepthPerColor(board, paletteCount);
+            var depth = StaticMetrics.LayerDepthPerColor(board, elements, paletteCount);
             var order = new List<int>();
             for (var c = 0; c < paletteCount; c++)
             {

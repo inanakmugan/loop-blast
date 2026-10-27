@@ -1,4 +1,5 @@
 using System;
+using LoopBlast.Core;
 using UnityEditor;
 using UnityEngine;
 
@@ -20,7 +21,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const float OutlineWidth = 2f;
 
         // Instance fields, not statics: arrays are mutable and the project allows no mutable statics.
-        private readonly string[] toolNames = { "Pencil (B)", "Eraser (E)", "Fill (G)", "Rect (R)" };
+        private readonly string[] toolNames = { "Pencil (B)", "Eraser (E)", "Fill (G)", "Rect (R)", "Element" };
         private readonly GUIContent[] symmetryContents =
         {
             new GUIContent("Off", "No mirroring"),
@@ -96,7 +97,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                     }
                 }
 
-                if (GUILayout.Button(new GUIContent("Remove unused", "Remove every color no cube and no Shooter uses"),
+                if (GUILayout.Button(new GUIContent("Remove unused", "Remove every color no cube, element and Shooter uses"),
                         GUILayout.Width(ButtonWidth(inner, 1, GUI.skin.button))))
                 {
                     // Indices shift when colors go; keep the same color selected if it survived.
@@ -121,6 +122,10 @@ namespace LoopBlast.EditorTools.LevelEditing
                 isRectangleFilled = EditorGUILayout.Toggle("Rect filled", isRectangleFilled);
                 EditorGUILayout.LabelField("Symmetry (Pencil, Eraser)");
                 symmetry = (Symmetry)GUILayout.Toolbar((int)symmetry, symmetryContents, GUILayout.Width(gridWidth));
+                if (tool == BoardTool.Element)
+                {
+                    DrawElementFields(draft, inner);
+                }
 
                 EditorGUILayout.Space();
                 EditorGUILayout.LabelField("Board", EditorStyles.boldLabel);
@@ -139,10 +144,10 @@ namespace LoopBlast.EditorTools.LevelEditing
                         session.Apply("Mirror V", BoardTools.MirrorVertical);
                     }
 
-                    // Every cell empty, same size; palette and queue untouched. One undo step.
+                    // Every cell empty and every element gone, same size; palette and queue untouched. One undo step.
                     if (GUILayout.Button("Clear board", third))
                     {
-                        session.Apply("Clear board", d => BoardTools.SetCells(d, EmptyGrid(d.Width, d.Height)));
+                        session.Apply("Clear board", BoardTools.Clear);
                     }
                 }
 
@@ -369,18 +374,46 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        private static int[,] EmptyGrid(int width, int height)
+        // Element tool settings and, when an element is selected, its own fields. Each field change is one undo step.
+        private void DrawElementFields(LevelDraft draft, float rowWidth)
         {
-            var grid = new int[width, height];
-            for (var y = 0; y < height; y++)
+            elementType = (ElementType)EditorGUILayout.EnumPopup("Element type", elementType);
+            newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
+            if (selectedElement < 0 || selectedElement >= draft.Elements.Count)
             {
-                for (var x = 0; x < width; x++)
-                {
-                    grid[x, y] = LevelDraft.EmptyCell;
-                }
+                EditorGUILayout.LabelField("Drag to create; click an element to select or drag it.", EditorStyles.wordWrappedMiniLabel);
+                return;
             }
 
-            return grid;
+            var index = selectedElement;
+            var element = draft.Elements[index];
+            EditorGUILayout.LabelField(
+                $"Selected: {element.Type} {element.Width}x{element.Height} at ({element.X}, {element.Y})", EditorStyles.boldLabel);
+            var color = EditorGUILayout.Popup("Color", element.ColorIndex, PaletteNames(draft));
+            if (color != element.ColorIndex)
+            {
+                session.Apply("Element color", d => ElementTools.SetColor(d, index, color));
+            }
+
+            var hitCount = EditorGUILayout.DelayedIntField("Hit count", element.HitCount);
+            if (hitCount != element.HitCount)
+            {
+                session.Apply("Element hit count", d => ElementTools.SetHitCount(d, index, hitCount));
+            }
+
+            if (GUILayout.Button("Delete element", GUILayout.Width(ButtonWidth(rowWidth, 1, GUI.skin.button))))
+            {
+                DeleteSelectedElement();
+            }
+        }
+
+        private void DeleteSelectedElement()
+        {
+            var index = selectedElement;
+            if (index >= 0 && index < session.Current.Elements.Count && session.Apply("Delete element", d => ElementTools.Delete(d, index)).IsSuccess)
+            {
+                selectedElement = -1;
+            }
         }
 
         private static Color[] PaletteColors(LevelDraft draft)

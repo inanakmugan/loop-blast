@@ -6,14 +6,17 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// Draws the Board: one pooled <see cref="CubeView"/> per non-empty cell and a
-    /// one-frame flash where a Cube is destroyed. It never decides which Cube is
-    /// hit; it only hides the Cube a CubeDestroyed event names.
+    /// Draws the Board: one pooled <see cref="CubeView"/> per Cube, one pooled
+    /// <see cref="ElementView"/> per Board Element, and a one-frame flash where a
+    /// Cube is destroyed or an element is hit. It never decides what is hit; it
+    /// only shows what CubeDestroyed, ElementHit and ElementRemoved name.
     /// </summary>
     public sealed class BoardRenderer
     {
         private readonly Transform root;
         private readonly List<CubeView> cubePool = new List<CubeView>();
+        private readonly List<ElementView> elementPool = new List<ElementView>();
+        private IReadOnlyList<BoardElement> elements;
         private readonly Stack<SpriteRenderer> freeFlashes = new Stack<SpriteRenderer>();
         private readonly List<SpriteRenderer> activeFlashes = new List<SpriteRenderer>();
         private CubeView[,] cubeAt;
@@ -65,6 +68,17 @@ namespace LoopBlast.Runtime
             {
                 cubePool[i].Hide();
             }
+
+            elements = level.Elements;
+            while (elementPool.Count < elements.Count)
+            {
+                elementPool.Add(new ElementView(root));
+            }
+
+            for (var i = 0; i < elementPool.Count; i++)
+            {
+                elementPool[i].Hide();
+            }
         }
 
         /// <summary>World centre of cell (x, y); row 0 is the top row.</summary>
@@ -93,10 +107,24 @@ namespace LoopBlast.Runtime
             return new Coord(x, y);
         }
 
-        /// <summary>Shows exactly the Cubes still on <paramref name="board"/>; used at start and on restart.</summary>
+        /// <summary>Shows exactly the Cubes and elements still on <paramref name="board"/>; used at start and on restart.</summary>
         public void ResetFrom(BoardView board)
         {
             ReleaseFlashes();
+            for (var i = 0; i < elements.Count; i++)
+            {
+                if (board.IsElementRemoved(i))
+                {
+                    elementPool[i].Hide();
+                    continue;
+                }
+
+                var element = elements[i];
+                var center = (CellToWorld(element.X, element.Y) + CellToWorld(element.X + element.Width - 1, element.Y + element.Height - 1)) * 0.5f;
+                elementPool[i].Show(
+                    center, element.Width, element.Height, cellSize, SpriteLibrary.ParseHex(palette[element.Color].Hex), board.ElementHitsLeft(i));
+            }
+
             for (var y = 0; y < board.Height; y++)
             {
                 for (var x = 0; x < board.Width; x++)
@@ -121,10 +149,39 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>Hides the destroyed Cube at <paramref name="cell"/> and flashes its cell for one frame.</summary>
+        /// <remarks>Element hits flash the same way through <see cref="HitElement"/>.</remarks>
         public void DestroyCube(Coord cell)
         {
             cubeAt[cell.X, cell.Y]?.Hide();
+            Flash(cell);
+        }
 
+        /// <summary>
+        /// Shows element <paramref name="elementId"/>'s new hit count and flashes
+        /// the hit <paramref name="cell"/>; at 0 the element is hidden.
+        /// </summary>
+        public void HitElement(int elementId, Coord cell, int hitsLeft)
+        {
+            if (hitsLeft > 0)
+            {
+                elementPool[elementId].SetHits(hitsLeft);
+            }
+            else
+            {
+                elementPool[elementId].Hide();
+            }
+
+            Flash(cell);
+        }
+
+        /// <summary>True while element <paramref name="elementId"/> is on screen.</summary>
+        public bool IsElementShown(int elementId) => elementPool[elementId].IsShown;
+
+        /// <summary>Hides element <paramref name="elementId"/> (Super Shooter sweep).</summary>
+        public void HideElement(int elementId) => elementPool[elementId].Hide();
+
+        private void Flash(Coord cell)
+        {
             var flash = freeFlashes.Count > 0
                 ? freeFlashes.Pop()
                 : SpriteLibrary.MakeSquare(root, "Flash", Layout.FlashColor, Vector2.one, Layout.Sorting.Flash);

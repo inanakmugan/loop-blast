@@ -22,9 +22,9 @@ namespace LoopBlast.Tests
             return cells;
         }
 
-        // MECHANICS 4: FirstCube is the first non-empty cell along the ray.
+        // MECHANICS 4: FirstOccupied is the first non-empty cell along the ray.
         [Test]
-        public void FirstCube_RingLevel_EqualsFirstNonEmptyRayCellOnEveryRay()
+        public void FirstOccupied_RingLevel_EqualsFirstNonEmptyRayCellOnEveryRay()
         {
             var level = RingLevel();
             var board = new BoardView(level.Board);
@@ -42,7 +42,7 @@ namespace LoopBlast.Tests
                         }
                     }
 
-                    Assert.AreEqual(expected, board.FirstCube(edge, index), $"{edge} {index}");
+                    Assert.AreEqual(expected, board.FirstOccupied(edge, index), $"{edge} {index}");
                 }
             }
         }

@@ -25,6 +25,7 @@ namespace LoopBlast.Runtime
         private readonly BoosterModeState mode = new BoosterModeState();
         private readonly SuperShooterSweep sweep = new SuperShooterSweep();
         private readonly List<Coord> dueCubes = new List<Coord>();
+        private readonly List<int> dueElements = new List<int>();
         private readonly BotView superShooterBot;
         private DevBoosterCounts initialCounts = new DevBoosterCounts();
         private Palette palette;
@@ -161,6 +162,18 @@ namespace LoopBlast.Runtime
                     }
 
                     break;
+                case ElementHit hit:
+                    Board.HitElement(hit.ElementId, hit.Cell, hit.HitsLeft);
+                    break;
+                case ElementRemoved removed:
+                    // A removal by a hit was already hidden by its ElementHit (HitsLeft 0); one still shown is
+                    // Super Shooter's (D32), and the sweep hides it when it reaches the element's left column.
+                    if (Board.IsElementShown(removed.ElementId))
+                    {
+                        sweep.AddElement(removed.ElementId, state.BoardView.Elements[removed.ElementId].X);
+                    }
+
+                    break;
                 case ShooterLaunched _:
                 case QueueChanged _:
                 case ShooterRevealed _:
@@ -220,10 +233,16 @@ namespace LoopBlast.Runtime
         public void Animate(float deltaSeconds)
         {
             dueCubes.Clear();
-            sweep.Advance(deltaSeconds, dueCubes);
+            dueElements.Clear();
+            sweep.Advance(deltaSeconds, dueCubes, dueElements);
             for (var i = 0; i < dueCubes.Count; i++)
             {
                 Board.DestroyCube(dueCubes[i]);
+            }
+
+            for (var i = 0; i < dueElements.Count; i++)
+            {
+                Board.HideElement(dueElements[i]);
             }
 
             if (!sweep.IsActive)
@@ -318,8 +337,8 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// A colour-pick tap on board cell (x, y): when it holds a Cube, reserves
-        /// Super Shooter and returns its input for that Cube's Color.
+        /// A colour-pick tap on board cell (x, y): when it holds a Cube or a Board
+        /// Element, reserves Super Shooter and returns its input for that Color.
         /// </summary>
         public bool TryPickCell(int x, int y, out SimInput input)
         {
@@ -329,7 +348,17 @@ namespace LoopBlast.Runtime
                 return false;
             }
 
-            var color = state.BoardView[x, y];
+            var occupant = state.BoardView.Occupant(x, y);
+            ColorId? color = null;
+            if (occupant.Kind == OccupantKind.Cube)
+            {
+                color = occupant.Color;
+            }
+            else if (occupant.Kind == OccupantKind.Element)
+            {
+                color = state.BoardView.Elements[occupant.ElementId].Color;
+            }
+
             if (!color.HasValue || boosterCounts.Available(BoosterKind.SuperShooter) <= 0 || !mode.TryBeginPick())
             {
                 return false;

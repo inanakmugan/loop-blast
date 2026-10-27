@@ -71,6 +71,7 @@ namespace LoopBlast.Solver
                     switch (e)
                     {
                         case CubeDestroyed _:
+                        case ElementHit _:
                             hits++;
                             break;
                         case ShooterParked _:

@@ -60,5 +60,48 @@ namespace LoopBlast.Tests
 
             StringAssert.Contains("7x10", exception.Message);
         }
+
+        [Test]
+        public void ToModelThenToDto_HardPixel_RoundTrips()
+        {
+            var dto = new LevelBuilder().WithCell(0, 0, '.').WithCell(1, 0, '.')
+                .WithHardPixel(LevelBuilder.A, 0, 0, 2, 1, 7).BuildDto();
+
+            var level = LevelMapper.ToModel(dto);
+
+            Assert.AreEqual(1, level.Elements.Count);
+            var element = level.Elements[0];
+            Assert.AreEqual(LoopBlast.Core.ElementType.HardPixel, element.Type);
+            Assert.AreEqual(2, element.Width);
+            Assert.AreEqual(7, element.HitCount);
+            Assert.AreEqual(LevelMapper.HardPixelTypeName, dto.elements[0].type);
+            LevelDtoAssert.AreEqual(dto, LevelMapper.ToDto(level));
+        }
+
+        [Test]
+        public void ToModel_UnknownElementType_NamesTypeAndIndex()
+        {
+            var dto = new LevelBuilder().BuildDto();
+            dto.elements = new[]
+            {
+                new ElementDto { type = LevelMapper.HardPixelTypeName, color = 0, width = 1, height = 1, hitCount = 1 },
+                new ElementDto { type = "egg", color = 0, width = 1, height = 1, hitCount = 1 }
+            };
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("element 1 has unknown type 'egg'", exception.Message);
+        }
+
+        [Test]
+        public void ToModel_ElementSizeBelowOne_NamesElement()
+        {
+            var dto = new LevelBuilder().BuildDto();
+            dto.elements = new[] { new ElementDto { type = LevelMapper.HardPixelTypeName, color = 0, width = 0, height = 1, hitCount = 1 } };
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("element 0", exception.Message);
+        }
     }
 }

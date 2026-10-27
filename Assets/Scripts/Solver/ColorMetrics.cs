@@ -18,16 +18,20 @@ namespace LoopBlast.Solver
         /// <summary>Cubes of this Color on the Board.</summary>
         public int CubeCount { get; }
 
-        /// <summary>Total Queue Ammo of this Color; equals <see cref="CubeCount"/> on a valid level (I1).</summary>
+        /// <summary>Total Queue Ammo of this Color; equals its Hit Demand on a valid level (I1, D21), which is <see cref="CubeCount"/> when it has no elements.</summary>
         public int AmmoTotal { get; }
 
         /// <summary>Queue Shooters of this Color, hidden ones included.</summary>
         public int ShooterCount { get; }
 
-        /// <summary>Distinct Cubes of this Color that are the first Cube on at least one ray at level start.</summary>
+        /// <summary>
+        /// Distinct Cells of this Color that are the first occupied Cell on at
+        /// least one ray at level start. Element Cells count as Cells of the
+        /// element's Color here and in every depth number below.
+        /// </summary>
         public int ExposedAtStart { get; }
 
-        /// <summary>Cubes of this Color reachable through their own Color alone: per-cube depth 0.</summary>
+        /// <summary>Cells of this Color reachable through their own Color alone: per-cube depth 0.</summary>
         public int FreeCubes { get; }
 
         /// <summary>Fewest other-Color Cubes in front of any Cube of this Color, over every ray; 0 means exposed at start.</summary>

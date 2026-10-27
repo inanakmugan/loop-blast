@@ -39,13 +39,13 @@ namespace LoopBlast.Tests
             Assert.AreEqual(59, HitDemand.Total(level));
         }
 
-        // The board overload feeds the level editor's queue generator (Module 07).
+        // The board-and-elements overload feeds the level editor's queue generator and live panel.
         [Test]
         public void PerColorBoard_Level001_SameAsLevelOverload()
         {
             var level = Level001();
 
-            CollectionAssert.AreEqual(HitDemand.PerColor(level), HitDemand.PerColor(level.Board, level.Palette.Count));
+            CollectionAssert.AreEqual(HitDemand.PerColor(level), HitDemand.PerColor(level.Board, level.Elements, level.Palette.Count));
         }
 
         [Test]
@@ -53,7 +53,40 @@ namespace LoopBlast.Tests
         {
             var level = new LevelBuilder().Build();
 
-            CollectionAssert.AreEqual(new[] { 30, 30, 0 }, HitDemand.PerColor(level.Board, 3));
+            CollectionAssert.AreEqual(new[] { 30, 30, 0 }, HitDemand.PerColor(level.Board, level.Elements, 3));
+        }
+
+        // D21: a Hard Pixel adds its hit count N to its Color.
+        [Test]
+        public void PerColor_HardPixel_AddsHitCountToItsColor()
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithHardPixel(LevelBuilder.A, 0, 0, 1, 1, 11).Build();
+
+            var demand = HitDemand.PerColor(level);
+
+            Assert.AreEqual(29 + 11, demand[LevelBuilder.A.Value]);
+            Assert.AreEqual(30, demand[LevelBuilder.B.Value]);
+            Assert.AreEqual(70, HitDemand.Total(level));
+        }
+
+        // A 3x3 Hard Pixel's demand is its number, not its 9 Cells.
+        [Test]
+        public void PerColorBoard_MultiCellHardPixel_CountsHitCountOnce()
+        {
+            var board = new LevelBuilder().WithEmptyBoard().WithCell(0, 0, 'A').Build().Board;
+            var elements = new[] { new BoardElement(0, ElementType.HardPixel, LevelBuilder.B, 1, 1, 3, 3, 12) };
+
+            CollectionAssert.AreEqual(new[] { 1, 12 }, HitDemand.PerColor(board, elements, 2));
+        }
+
+        // An element whose Color is outside the palette is reported by the validator, not counted.
+        [Test]
+        public void PerColorBoard_ElementColorOutsidePalette_Ignored()
+        {
+            var board = new LevelBuilder().Build().Board;
+            var elements = new[] { new BoardElement(0, ElementType.HardPixel, new ColorId(5), 0, 0, 1, 1, 4) };
+
+            CollectionAssert.AreEqual(new[] { 30, 30 }, HitDemand.PerColor(board, elements, 2));
         }
 
         [Test]

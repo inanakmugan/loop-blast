@@ -38,14 +38,11 @@ namespace LoopBlast.EditorTools.LevelEditing
     /// </summary>
     public static class BoardTools
     {
-        /// <summary>Paints one cell.</summary>
+        /// <summary>Paints one cell; an element Cell is skipped.</summary>
         public static void Pencil(LevelDraft draft, int x, int y, int color)
         {
             RequireColor(draft, color);
-            if (draft.IsInside(x, y))
-            {
-                draft.SetCell(x, y, color);
-            }
+            PaintCube(draft, x, y, color);
         }
 
         /// <summary>Empties one cell.</summary>
@@ -60,12 +57,13 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>
         /// Paints the 4-connected region of cells that hold the same value as
-        /// (x, y); an empty region is a region like any other.
+        /// (x, y); an empty region is a region like any other. Element Cells are
+        /// walls: never part of a region, and a click on one does nothing.
         /// </summary>
         public static void Fill(LevelDraft draft, int x, int y, int color)
         {
             RequireColor(draft, color);
-            if (!draft.IsInside(x, y))
+            if (!draft.IsInside(x, y) || draft.ElementAt(x, y) >= 0)
             {
                 return;
             }
@@ -81,7 +79,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             while (pending.Count > 0)
             {
                 var (cx, cy) = pending.Pop();
-                if (!draft.IsInside(cx, cy) || draft[cx, cy] != target)
+                if (!draft.IsInside(cx, cy) || draft[cx, cy] != target || draft.ElementAt(cx, cy) >= 0)
                 {
                     continue;
                 }
@@ -97,7 +95,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>
         /// Paints the rectangle with corners (x0, y0) and (x1, y1), inclusive, in
         /// either order: every cell when <paramref name="filled"/>, else its border.
-        /// The part outside the board is ignored.
+        /// The part outside the board and element Cells are skipped.
         /// </summary>
         public static void Rectangle(LevelDraft draft, int x0, int y0, int x1, int y1, int color, bool filled)
         {
@@ -113,7 +111,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                     var isBorder = x == left || x == right || y == top || y == bottom;
                     if (filled || isBorder)
                     {
-                        draft.SetCell(x, y, color);
+                        PaintCube(draft, x, y, color);
                     }
                 }
             }
@@ -122,8 +120,10 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>
         /// Changes the board size. The old picture keeps its place at
         /// <paramref name="anchor"/>; new cells are empty and cut cells are
-        /// dropped. With a centred anchor and an odd difference, the extra column
-        /// or row added or cut is on the right or bottom. Throws for a size below 1x1.
+        /// dropped. Elements move with the picture; one that no longer fits
+        /// entirely is dropped. With a centred anchor and an odd difference, the
+        /// extra column or row added or cut is on the right or bottom. Throws for
+        /// a size below 1x1.
         /// </summary>
         public static void Resize(LevelDraft draft, int newWidth, int newHeight, ResizeAnchor anchor)
         {
@@ -151,9 +151,22 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             draft.ReplaceCells(grid);
+            var elements = draft.ElementList;
+            for (var i = elements.Count - 1; i >= 0; i--)
+            {
+                var moved = elements[i].WithPosition(elements[i].X + offsetX, elements[i].Y + offsetY);
+                if (ElementTools.Fits(moved, newWidth, newHeight))
+                {
+                    elements[i] = moved;
+                }
+                else
+                {
+                    elements.RemoveAt(i);
+                }
+            }
         }
 
-        /// <summary>Flips the board left-right.</summary>
+        /// <summary>Flips the board left-right, elements included.</summary>
         public static void MirrorHorizontal(LevelDraft draft)
         {
             RequireDraft(draft);
@@ -167,9 +180,14 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             draft.ReplaceCells(grid);
+            var elements = draft.ElementList;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                elements[i] = elements[i].WithPosition(draft.Width - elements[i].X - elements[i].Width, elements[i].Y);
+            }
         }
 
-        /// <summary>Flips the board top-bottom.</summary>
+        /// <summary>Flips the board top-bottom, elements included.</summary>
         public static void MirrorVertical(LevelDraft draft)
         {
             RequireDraft(draft);
@@ -183,12 +201,27 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             draft.ReplaceCells(grid);
+            var elements = draft.ElementList;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                elements[i] = elements[i].WithPosition(elements[i].X, draft.Height - elements[i].Y - elements[i].Height);
+            }
+        }
+
+        /// <summary>Empties the board: every Cube and every element.</summary>
+        public static void Clear(LevelDraft draft)
+        {
+            RequireDraft(draft);
+            var grid = new int[draft.Width, draft.Height];
+            LevelDraft.Fill(grid, LevelDraft.EmptyCell);
+            draft.ReplaceCells(grid);
+            draft.ElementList.Clear();
         }
 
         /// <summary>
         /// Paints (x, y) and its mirror image across <paramref name="axis"/>. On an
         /// odd size the centre line mirrors onto itself. Ignored when (x, y) is
-        /// outside the board.
+        /// outside the board; each element Cell among them is skipped.
         /// </summary>
         public static void SymmetricPencil(LevelDraft draft, int x, int y, int color, SymmetryAxis axis)
         {
@@ -200,20 +233,20 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             var mirrorX = draft.Width - 1 - x;
             var mirrorY = draft.Height - 1 - y;
-            draft.SetCell(x, y, color);
+            PaintCube(draft, x, y, color);
             if (axis == SymmetryAxis.Vertical || axis == SymmetryAxis.Both)
             {
-                draft.SetCell(mirrorX, y, color);
+                PaintCube(draft, mirrorX, y, color);
             }
 
             if (axis == SymmetryAxis.Horizontal || axis == SymmetryAxis.Both)
             {
-                draft.SetCell(x, mirrorY, color);
+                PaintCube(draft, x, mirrorY, color);
             }
 
             if (axis == SymmetryAxis.Both)
             {
-                draft.SetCell(mirrorX, mirrorY, color);
+                PaintCube(draft, mirrorX, mirrorY, color);
             }
         }
 
@@ -237,8 +270,10 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>
         /// Replaces the whole board, size included, with a copy of
         /// <paramref name="grid"/> (indexed [x, y], row 0 at the top): how an
-        /// imported picture lands in the draft. Throws for a size below 1x1 or a
-        /// value that is neither <see cref="LevelDraft.EmptyCell"/> nor a palette index.
+        /// imported picture lands in the draft. Elements stay: one that no longer
+        /// fits the new size is dropped, and the Cubes under the others are
+        /// dropped. Throws for a size below 1x1 or a value that is neither
+        /// <see cref="LevelDraft.EmptyCell"/> nor a palette index.
         /// </summary>
         public static void SetCells(LevelDraft draft, int[,] grid)
         {
@@ -267,6 +302,27 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             draft.ReplaceCells((int[,])grid.Clone());
+            var elements = draft.ElementList;
+            for (var i = elements.Count - 1; i >= 0; i--)
+            {
+                if (ElementTools.Fits(elements[i], draft.Width, draft.Height))
+                {
+                    ElementTools.ClearCubesUnder(draft, elements[i]);
+                }
+                else
+                {
+                    elements.RemoveAt(i);
+                }
+            }
+        }
+
+        // Sets one Cube unless (x, y) is off the board or an element Cell.
+        private static void PaintCube(LevelDraft draft, int x, int y, int color)
+        {
+            if (draft.IsInside(x, y) && draft.ElementAt(x, y) < 0)
+            {
+                draft.SetCell(x, y, color);
+            }
         }
 
         private static void RequireDraft(LevelDraft draft)

@@ -32,6 +32,41 @@ namespace LoopBlast.Serialization
 
         /// <summary>Number of Slots.</summary>
         public int slotCount;
+
+        /// <summary>
+        /// Board Elements in id order. Absent, null or empty means none, and a
+        /// level without elements is written without this key (LevelJson.Write).
+        /// </summary>
+        public ElementDto[] elements;
+    }
+
+    /// <summary>
+    /// JSON shape of one Board Element. Later element types reuse these fields
+    /// or add optional ones, so older files keep loading.
+    /// </summary>
+    [Serializable]
+    public sealed class ElementDto
+    {
+        /// <summary>Element type name, e.g. "hardPixel" (LevelMapper.HardPixelTypeName).</summary>
+        public string type;
+
+        /// <summary>Palette index of the element's Color.</summary>
+        public int color;
+
+        /// <summary>Left column of the rectangle.</summary>
+        public int x;
+
+        /// <summary>Top row of the rectangle.</summary>
+        public int y;
+
+        /// <summary>Columns covered.</summary>
+        public int width;
+
+        /// <summary>Rows covered.</summary>
+        public int height;
+
+        /// <summary>Hits needed before the element is gone.</summary>
+        public int hitCount;
     }
 
     /// <summary>JSON shape of one palette entry.</summary>

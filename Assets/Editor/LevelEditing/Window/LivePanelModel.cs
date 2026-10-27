@@ -290,9 +290,9 @@ namespace LoopBlast.EditorTools.LevelEditing
         {
             var paletteCount = draft.Palette.Count;
             int[] demand = null;
-            if (draft.TryBuildBoard(out var board, out _))
+            if (draft.TryBuildBoard(out var board, out _) && draft.TryBuildElements(out var elements, out _))
             {
-                demand = HitDemand.PerColor(board, paletteCount);
+                demand = HitDemand.PerColor(board, elements, paletteCount);
             }
 
             var ammo = new int[paletteCount];

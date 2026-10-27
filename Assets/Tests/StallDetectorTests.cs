@@ -37,6 +37,45 @@ namespace LoopBlast.Tests
             Assert.IsTrue(StallDetector.IsStalled(sim.State));
         }
 
+        // Module 10: RingLevel with its A ring made of four Hard Pixels (30 hits), so the only exposed
+        // Color comes from elements. The detector reads the exposed set and needs no change.
+        private static LevelData HardPixelRing(int trays)
+        {
+            var cubes = Level(
+                new[] { "............", ".BBBBBBBBBB.", ".BBBBBBBBBB.", ".BBBBBBBBBB.", "............" },
+                new[] { "B10 B20 A10 A10 A10" },
+                trays);
+            var a = ColorOf(cubes, 'A');
+            return WithElements(
+                cubes,
+                HardPixel(0, a, 0, 0, 12, 1, 10),
+                HardPixel(1, a, 0, 4, 12, 1, 10),
+                HardPixel(2, a, 0, 1, 1, 3, 5),
+                HardPixel(3, a, 11, 1, 1, 3, 5));
+        }
+
+        [Test]
+        public void IsStalled_HardPixelRingTrayAndSlotFull_True()
+        {
+            var level = HardPixelRing(trays: 1);
+            var sim = new Sim(level, NoAutoCheck);
+            CollectionAssert.AreEqual(new[] { ColorOf(level, 'A') }, ExposureMap.Compute(sim.State.BoardView).ExposedColors);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            StepIdle(sim, LapEndTick);
+            Assert.AreEqual(ShooterLocation.Parked, sim.State.Shooters[0].Location);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+
+            Assert.IsTrue(StallDetector.IsStalled(sim.State));
+        }
+
+        [Test]
+        public void IsStalled_HardPixelRingTwoTraysFresh_False()
+        {
+            var sim = new Sim(HardPixelRing(trays: 2), NoAutoCheck);
+
+            Assert.IsFalse(StallDetector.IsStalled(sim.State), "both B Shooters can park, then an A10 can launch at the exposed Hard Pixels");
+        }
+
         [Test]
         public void IsStalled_RingWithOneFreeSlot_False()
         {

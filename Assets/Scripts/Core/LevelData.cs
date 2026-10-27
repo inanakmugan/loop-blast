@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace LoopBlast.Core
 {
@@ -31,10 +32,33 @@ namespace LoopBlast.Core
         public int SlotCount { get; }
 
         /// <summary>
-        /// Creates a level. Throws ArgumentException naming the id, the board cell
-        /// or the queue position that is malformed or uses a Color outside the palette.
+        /// Board Elements beyond Cubes, each at the index equal to its Id; empty
+        /// for a Cubes-only level. Their Color, bounds, overlap and HitCount are
+        /// left to <see cref="LevelValidator"/>, so a broken element can be loaded
+        /// and reported rather than thrown for.
         /// </summary>
+        public IReadOnlyList<BoardElement> Elements { get; }
+
+        /// <summary>Creates a level without Board Elements; see the full constructor.</summary>
         public LevelData(string id, string name, Palette palette, Board board, QueueLayout queue, int trayCount, int slotCount)
+            : this(id, name, palette, board, queue, trayCount, slotCount, Array.Empty<BoardElement>())
+        {
+        }
+
+        /// <summary>
+        /// Creates a level. Throws ArgumentException naming the id, the board cell
+        /// or the queue position that is malformed or uses a Color outside the
+        /// palette, or the element that is null or whose Id is not its index.
+        /// </summary>
+        public LevelData(
+            string id,
+            string name,
+            Palette palette,
+            Board board,
+            QueueLayout queue,
+            int trayCount,
+            int slotCount,
+            IReadOnlyList<BoardElement> elements)
         {
             if (!IsValidId(id))
             {
@@ -81,9 +105,32 @@ namespace LoopBlast.Core
                 }
             }
 
+            if (elements == null)
+            {
+                throw new ArgumentNullException(nameof(elements), $"Level '{id}' elements must not be null.");
+            }
+
+            var elementCopy = new BoardElement[elements.Count];
+            for (var i = 0; i < elements.Count; i++)
+            {
+                var element = elements[i];
+                if (element == null)
+                {
+                    throw new ArgumentException($"Level '{id}' element at index {i} is null.", nameof(elements));
+                }
+
+                if (element.Id != i)
+                {
+                    throw new ArgumentException($"Level '{id}' element at index {i} has id {element.Id}; ids must equal their index.", nameof(elements));
+                }
+
+                elementCopy[i] = element;
+            }
+
             Id = id;
             TrayCount = trayCount;
             SlotCount = slotCount;
+            Elements = Array.AsReadOnly(elementCopy);
         }
 
         private static bool IsValidId(string id)
