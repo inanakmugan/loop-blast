@@ -254,6 +254,70 @@ namespace LoopBlast.Tests
             Assert.AreEqual(8, built[0].HitCount);
         }
 
+        // D38: a Pipe is 3x3 with the press Cell as its top-left corner, whatever the drag.
+        [Test]
+        public void PipeRect_PressCell_TopLeftThreeByThree()
+        {
+            Assert.AreEqual((2, 5, 3, 3), ElementTools.PipeRect(2, 5));
+        }
+
+        // D38: a new Pipe has DefaultPipeCapacity as its hit count; Cubes under it are cleared.
+        [Test]
+        public void CreatePipe_FreeCorner_ThreeByThreeDefaultCapacityCubesCleared()
+        {
+            var draft = Draft("AAAA", "ABBA", "ABBA", "AAAA");
+
+            var index = ElementTools.CreatePipe(draft, B, 1, 1);
+
+            Assert.AreEqual(0, index);
+            var expected = new DraftElement(ElementType.Pipe, B, 1, 1, 3, 3, ElementTools.DefaultPipeCapacity);
+            Assert.IsTrue(draft.Elements[0].ContentEquals(expected));
+            Assert.AreEqual(10, ElementTools.DefaultPipeCapacity);
+            CollectionAssert.AreEqual(new[] { "AAAA", "A...", "A...", "A..." }, Rows(draft));
+        }
+
+        // A Pipe that does not fit or overlaps an element is refused with a message and changes nothing.
+        [Test]
+        public void DraftEditor_CreatePipeNotFittingOrOverlapping_FailureWithMessageNoStep()
+        {
+            var editor = new DraftEditor(Draft("....", "....", "...."));
+            editor.Apply("Create Key", d => ElementTools.CreateKey(d, 3, 2));
+            var before = editor.Current;
+
+            var offBoard = editor.Apply("Create Pipe", d => ElementTools.CreatePipe(d, A, 2, 0));
+            var overlapping = editor.Apply("Create Pipe", d => ElementTools.CreatePipe(d, A, 1, 0));
+
+            Assert.IsFalse(offBoard.IsSuccess);
+            StringAssert.Contains("does not fit", offBoard.Error);
+            Assert.IsFalse(overlapping.IsSuccess);
+            StringAssert.Contains("overlap", overlapping.Error);
+            Assert.IsTrue(editor.Current.ContentEquals(before));
+            Assert.AreEqual(1, editor.Current.Elements.Count);
+        }
+
+        // Placing a Pipe and editing its capacity are one undo step each; the draft builds it as a Pipe.
+        [Test]
+        public void DraftEditor_CreatePipeSetCapacity_EachUndoesAndBuilds()
+        {
+            var editor = new DraftEditor(Draft("AAA", "AAA", "AAA", "AAA"));
+            var start = editor.Current;
+
+            editor.Apply("Create Pipe", d => ElementTools.CreatePipe(d, A, 0, 0));
+            var created = editor.Current;
+            editor.Apply("Element hit count", d => ElementTools.SetHitCount(d, 0, 17));
+
+            Assert.AreEqual(17, editor.Current.Elements[0].HitCount);
+            Assert.IsTrue(editor.Current.TryBuildElements(out var built, out _));
+            Assert.AreEqual(ElementType.Pipe, built[0].Type);
+            Assert.AreEqual(17, built[0].HitCount);
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(created));
+            Assert.AreEqual(ElementTools.DefaultPipeCapacity, editor.Current.Elements[0].HitCount);
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(start));
+            CollectionAssert.AreEqual(new[] { "AAA", "AAA", "AAA", "AAA" }, Rows(editor.Current));
+        }
+
         [Test]
         public void DraftEditor_RejectedCreate_FailureAndNoStep()
         {

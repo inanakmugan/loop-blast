@@ -7,6 +7,23 @@ namespace LoopBlast.Tests
 {
     public sealed class ExposureMapTests
     {
+        // D38: a Pipe blocks the ray and adds no Color to the exposed set, not even its own.
+        [Test]
+        public void Compute_Pipe_BlocksAndAddsNoColor()
+        {
+            var cubes = Level(new[] { "...", "...", "...", "A.." }, new[] { "A10" });
+            var a = ColorOf(cubes, 'A');
+            var level = WithElements(cubes, Pipe(0, a, 0, 0, 9));
+
+            var map = ExposureMap.Compute(new BoardView(level.Board, level.Elements));
+
+            Assert.IsNull(map.FirstColor(Edge.Top, 0), "the Pipe hides the Cube from the top");
+            Assert.IsNull(map.FirstColor(Edge.Bottom, 1));
+            Assert.IsNull(map.FirstColor(Edge.Left, 0));
+            Assert.AreEqual(a, map.FirstColor(Edge.Bottom, 0));
+            CollectionAssert.AreEqual(new[] { a }, map.ExposedColors);
+        }
+
         // Layer peeling (MECHANICS 13): an inner Color behind a ring is not exposed.
         [Test]
         public void Compute_RingBoard_OnlyOuterColorExposed()

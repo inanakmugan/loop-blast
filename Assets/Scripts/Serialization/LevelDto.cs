@@ -65,7 +65,7 @@ namespace LoopBlast.Serialization
         /// <summary>Rows covered.</summary>
         public int height;
 
-        /// <summary>Hits needed before the element is gone; 0 for a Key, ignored on read.</summary>
+        /// <summary>Hits needed before the element is gone; a Pipe's capacity; 0 for a Key, ignored on read.</summary>
         public int hitCount;
 
         /// <summary>

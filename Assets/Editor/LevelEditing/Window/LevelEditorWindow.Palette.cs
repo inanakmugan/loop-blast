@@ -132,6 +132,13 @@ namespace LoopBlast.EditorTools.LevelEditing
                             $"Drag a straight line from the housing end; a click makes a 1x1 Door. New hit count = {ElementTools.DoorHitCountPerCell} x length.",
                             EditorStyles.wordWrappedMiniLabel);
                     }
+                    else if (elementType == ElementType.Pipe)
+                    {
+                        // A new Pipe starts at DefaultPipeCapacity and is edited afterwards (D38).
+                        EditorGUILayout.LabelField(
+                            $"Click or drag to place a {ElementRules.PipeSize}x{ElementRules.PipeSize} Pipe with the pressed cell as its top-left corner. New capacity = {ElementTools.DefaultPipeCapacity}.",
+                            EditorStyles.wordWrappedMiniLabel);
+                    }
                     else if (ElementRules.HasColorAndHitCount(elementType))
                     {
                         newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
@@ -420,7 +427,9 @@ namespace LoopBlast.EditorTools.LevelEditing
                     session.Apply("Element color", d => ElementTools.SetColor(d, index, color));
                 }
 
-                var hitCount = EditorGUILayout.DelayedIntField("Hit count", element.HitCount);
+                // A Pipe's hit count is its capacity (D38).
+                var hitCountLabel = element.Type == ElementType.Pipe ? "Capacity" : "Hit count";
+                var hitCount = EditorGUILayout.DelayedIntField(hitCountLabel, element.HitCount);
                 if (hitCount != element.HitCount)
                 {
                     session.Apply("Element hit count", d => ElementTools.SetHitCount(d, index, hitCount));

@@ -40,6 +40,19 @@ namespace LoopBlast.Simulation
     public sealed record CubeDestroyed(int Tick, int ShooterId, Coord Cell, ColorId Color, int AmmoLeft) : SimEvent(Tick);
 
     /// <summary>
+    /// A Pipe put a destroyed Cube of its Color back (D38): right after that
+    /// Cube's CubeDestroyed in the same tick, the Cell holds a Cube again and the
+    /// Pipe's capacity dropped by 1. ElementRemoved for the Pipe follows in the
+    /// same tick when CapacityLeft is 0.
+    /// </summary>
+    /// <param name="Tick">Tick of the refill.</param>
+    /// <param name="Cell">The refilled Cell.</param>
+    /// <param name="Color">The Cube's Color, the Pipe's Color.</param>
+    /// <param name="PipeElementId">The Pipe.</param>
+    /// <param name="CapacityLeft">The Pipe's capacity after the refill.</param>
+    public sealed record CubeRefilled(int Tick, Coord Cell, ColorId Color, int PipeElementId, int CapacityLeft) : SimEvent(Tick);
+
+    /// <summary>
     /// A shot hit a Board Element that accepts the Shooter's Color (I2); one
     /// unit of its Hit Demand and one Ammo are spent. ElementRemoved follows in
     /// the same tick when HitsLeft is 0.

@@ -442,6 +442,66 @@ namespace LoopBlast.Tests
             StringAssert.Contains("Door", error.Message);
         }
 
+        // D38: a 3x3 Pipe whose capacity makes up the Cubes it covered keeps I1; the level is valid.
+        [Test]
+        public void Validate_PipeOfA_NoErrors()
+        {
+            var level = new LevelBuilder().WithPipe(LevelBuilder.A, 0, 0, 9).Build();
+
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
+        }
+
+        // D38: a Pipe is always 3x3.
+        [Test]
+        public void Validate_PipeTwoByThree_ReportsPipeShape()
+        {
+            var level = new LevelBuilder().WithPipe(LevelBuilder.A, 0, 0, 6, 2, 3).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.PipeShape);
+
+            StringAssert.Contains("2x3", error.Message);
+            Assert.AreEqual(new Coord(0, 0), error.Cell);
+        }
+
+        // D38: one Pipe per Color; the later Pipe is reported, naming the earlier one.
+        [Test]
+        public void Validate_TwoPipesOfOneColor_ReportsPipeColorTwiceOnSecond()
+        {
+            var level = new LevelBuilder().WithPipe(LevelBuilder.A, 0, 0, 9).WithPipe(LevelBuilder.A, 0, 3, 9).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.PipeColorTwice);
+
+            StringAssert.Contains("Element 1", error.Message);
+            StringAssert.Contains("Pipe 0", error.Message);
+            Assert.AreEqual(LevelBuilder.A, error.Color);
+            Assert.AreEqual(new Coord(0, 3), error.Cell);
+        }
+
+        // D38: a Pipe of a Color without Cubes could never refill anything.
+        [Test]
+        public void Validate_PipeOfColorWithoutCubes_ReportsPipeWithoutCubes()
+        {
+            var c = new ColorId(2);
+            var level = new LevelBuilder().WithExtraColor("gamma", 'C').WithPipe(c, 0, 0, 10).Build();
+
+            var errors = LevelValidator.Validate(level);
+            var error = Single(errors, LevelValidator.PipeWithoutCubes);
+
+            Assert.AreEqual(c, error.Color);
+            Assert.IsFalse(HasCode(errors, LevelValidator.PipeColorTwice));
+        }
+
+        // D38: capacity is the hit count; below 1 the existing code reports it.
+        [Test]
+        public void Validate_PipeCapacityZero_ReportsElementHitCountInvalid()
+        {
+            var level = new LevelBuilder().WithPipe(LevelBuilder.A, 0, 0, 0).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.ElementHitCountInvalid);
+
+            StringAssert.Contains("Pipe", error.Message);
+        }
+
         // A Key has no Color and no hit count; neither is reported for it.
         [Test]
         public void Validate_Key_NoElementColorOrHitCountErrors()

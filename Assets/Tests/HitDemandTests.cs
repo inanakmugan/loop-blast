@@ -115,6 +115,18 @@ namespace LoopBlast.Tests
             CollectionAssert.AreEqual(new[] { 30, 30 }, HitDemand.PerColor(board, elements, 2));
         }
 
+        // D21, D38: a Pipe adds its capacity, not its 9 Cells, to its Color.
+        [Test]
+        public void PerColor_Pipe_AddsCapacityToItsColor()
+        {
+            var level = new LevelBuilder().WithPipe(LevelBuilder.B, 3, 0, 14).Build();
+
+            var demand = HitDemand.PerColor(level);
+
+            Assert.AreEqual(30, demand[LevelBuilder.A.Value]);
+            Assert.AreEqual(30 - 9 + 14, demand[LevelBuilder.B.Value]);
+        }
+
         [Test]
         public void PerColor_UnusedPaletteColor_Zero()
         {

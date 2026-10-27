@@ -241,6 +241,26 @@ namespace LoopBlast.Tests
             Assert.AreEqual(withLock, json.Contains("\"locked\""));
         }
 
+        // Module 14: a Pipe is type "pipe" with its capacity as hitCount; without a Door no housingAtStart key is written.
+        [Test]
+        public void WriteThenRead_Pipe_RoundTripCapacityAsHitCount()
+        {
+            var dto = new LevelBuilder().WithPipe(LevelBuilder.B, 3, 0, 9).BuildDto();
+
+            var json = LevelJson.Write(dto);
+            var roundTripped = LevelJson.Read(json);
+
+            StringAssert.Contains("\"type\": \"pipe\"", json);
+            StringAssert.Contains("\"hitCount\": 9", json);
+            StringAssert.DoesNotContain("housingAtStart", json);
+            StringAssert.DoesNotContain("\"locked\"", json);
+            LevelDtoAssert.AreEqual(dto, roundTripped);
+            var pipe = LevelMapper.ToModel(roundTripped).Elements[0];
+            Assert.AreEqual(LoopBlast.Core.ElementType.Pipe, pipe.Type);
+            Assert.AreEqual(LevelBuilder.B, pipe.Color);
+            Assert.AreEqual((3, 0, 3, 3, 9), (pipe.X, pipe.Y, pipe.Width, pipe.Height, pipe.HitCount));
+        }
+
         // housingAtStart is read only for Doors; a stray true on another type is ignored.
         [Test]
         public void ToModel_HousingOnHardPixel_Ignored()

@@ -33,7 +33,10 @@ namespace LoopBlast.Core
         /// <summary>Rows covered; at least 1.</summary>
         public int Height { get; }
 
-        /// <summary>Hits the element takes before it is gone (a Hard Pixel's number). Valid levels have at least 1.</summary>
+        /// <summary>
+        /// Hits the element takes before it is gone (a Hard Pixel's number); for
+        /// a Pipe, its capacity (D38). Valid levels have at least 1.
+        /// </summary>
         public int HitCount { get; }
 
         /// <summary>

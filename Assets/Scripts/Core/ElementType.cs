@@ -22,6 +22,14 @@ namespace LoopBlast.Core
         /// retracts toward its housing end as it is hit (MECHANICS 3.1, Level 55,
         /// D31, D37). Blocks every ray, accepts its own Color, Hit Demand = HitCount.
         /// </summary>
-        Door = 2
+        Door = 2,
+
+        /// <summary>
+        /// A 3x3 block of one Color with a capacity, stored as HitCount, that puts
+        /// destroyed Cubes of its Color back in place until the capacity runs out
+        /// (MECHANICS 3.1, Level 70, D22, D38). Blocks every ray, is never hit,
+        /// Hit Demand = HitCount.
+        /// </summary>
+        Pipe = 3
     }
 }

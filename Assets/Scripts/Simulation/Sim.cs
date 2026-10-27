@@ -375,7 +375,8 @@ namespace LoopBlast.Simulation
         // return. A link left with one member is no longer linked; a group whose
         // remaining members have no Ammo is spent and vanishes; a group whose
         // remaining members all wait at lap end parks now. D32: every live Board
-        // Element of the Color goes too, after the Cubes, by id.
+        // Element of the Color goes too, after the Cubes, by id; D38: the Pipe
+        // of the Color goes first, so the swept Cubes are not refilled.
         private InputRejectReason? TryUseSuperShooter(int colorValue, int tick)
         {
             var board = state.BoardView;
@@ -386,6 +387,15 @@ namespace LoopBlast.Simulation
 
             var color = new ColorId(colorValue);
             events.Add(new SuperShooterUsed(tick, color));
+
+            for (var id = 0; id < board.Elements.Count; id++)
+            {
+                if (!board.IsElementRemoved(id) && board.Elements[id].Type == ElementType.Pipe && board.Elements[id].Color == color)
+                {
+                    board.RemoveElement(id);
+                    events.Add(new ElementRemoved(tick, id));
+                }
+            }
 
             // Left to right, then bottom to top: the order the view sweeps in.
             for (var x = 0; x < board.Width; x++)
@@ -1071,6 +1081,7 @@ namespace LoopBlast.Simulation
                 board.Destroy(cell.Value);
                 shooter.Ammo--;
                 events.Add(new CubeDestroyed(tick, shooter.Id, cell.Value, shooter.Color, shooter.Ammo));
+                RefillFromPipe(cell.Value, shooter.Color, tick);
             }
             else
             {
@@ -1106,6 +1117,28 @@ namespace LoopBlast.Simulation
             if (shooter.Ammo == 0 && IsSpent(group))
             {
                 Vanish(group, tick);
+            }
+        }
+
+        // D38: a live Pipe of the Color puts the destroyed Cube back in the same
+        // Cell at once, before Key release, the win check and every other check
+        // of the tick. At capacity 0 the Pipe leaves and its Cells are empty for
+        // the Key release later in the tick. Only Cubes are refilled.
+        private void RefillFromPipe(Coord cell, ColorId color, int tick)
+        {
+            var board = state.BoardView;
+            var pipeId = board.LivePipeOf(color);
+            if (pipeId < 0)
+            {
+                return;
+            }
+
+            var capacityLeft = board.RefillCube(cell, color, pipeId);
+            events.Add(new CubeRefilled(tick, cell, color, pipeId, capacityLeft));
+            if (capacityLeft == 0)
+            {
+                board.RemoveElement(pipeId);
+                events.Add(new ElementRemoved(tick, pipeId));
             }
         }
 

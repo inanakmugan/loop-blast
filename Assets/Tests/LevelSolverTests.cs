@@ -199,6 +199,36 @@ namespace LoopBlast.Tests
             Assert.IsTrue(result.HitDemandMatches);
         }
 
+        // Module 14: the Pipe test level validates: three Pipes of three Colors, two inside the picture, one outside.
+        [Test]
+        public void Validate_DevPipes_NoErrors()
+        {
+            var level = DevPipes();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            Assert.AreEqual(3, level.Elements.Count);
+            var colors = new HashSet<ColorId>();
+            foreach (var element in level.Elements)
+            {
+                Assert.AreEqual(ElementType.Pipe, element.Type);
+                Assert.That(element.HitCount, Is.InRange(10, 20));
+                colors.Add(element.Color.Value);
+            }
+
+            Assert.AreEqual(3, colors.Count);
+        }
+
+        // D21, D38: refilled Cubes destroyed again are hits, so the hits equal the Hit Demand including capacity.
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevPipes_WonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(DevPipes(), Config, PolicyNamed(policyName));
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(DevPipes()), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+        }
+
         [Test]
         public void Pressure_DefaultPolicies_OneRunPerPolicyInOrder()
         {

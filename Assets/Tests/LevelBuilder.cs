@@ -129,6 +129,25 @@ namespace LoopBlast.Tests
             return this;
         }
 
+        /// <summary>
+        /// Adds a Pipe covering (x, y, width, height) with <paramref name="capacity"/>;
+        /// ids follow the order of the element calls. The board under it is cleared,
+        /// so its Cubes leave the Color's Hit Demand.
+        /// </summary>
+        public LevelBuilder WithPipe(ColorId color, int x, int y, int capacity, int width = ElementRules.PipeSize, int height = ElementRules.PipeSize)
+        {
+            for (var row = y; row < y + height; row++)
+            {
+                for (var column = x; column < x + width; column++)
+                {
+                    rows[row][column] = Board.EmptySymbol;
+                }
+            }
+
+            elements.Add(new BoardElement(elements.Count, ElementType.Pipe, color, x, y, width, height, capacity));
+            return this;
+        }
+
         /// <summary>Puts a Lock on the existing shooter at (column, row).</summary>
         public LevelBuilder WithLocked(int column, int row)
         {

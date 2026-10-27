@@ -167,6 +167,13 @@ namespace LoopBlast.Tests
         /// <summary>The Module 13 Door test level, Resources/Levels/dev_doors.json.</summary>
         public static LevelData DevDoors() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_doors")));
 
+        /// <summary>The Module 14 Pipe test level, Resources/Levels/dev_pipes.json.</summary>
+        public static LevelData DevPipes() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_pipes")));
+
+        /// <summary>A 3x3 Pipe with (x, y) as its top-left corner and <paramref name="capacity"/> (D38).</summary>
+        public static BoardElement Pipe(int id, ColorId color, int x, int y, int capacity) =>
+            new BoardElement(id, ElementType.Pipe, color, x, y, ElementRules.PipeSize, ElementRules.PipeSize, capacity);
+
         /// <summary>A Door covering (x, y, width, height) with its housing at the left or top end when <paramref name="housingAtStart"/>.</summary>
         public static BoardElement Door(int id, ColorId color, int x, int y, int width, int height, int hitCount, bool housingAtStart) =>
             new BoardElement(id, ElementType.Door, color, x, y, width, height, hitCount, housingAtStart);
