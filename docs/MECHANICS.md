@@ -255,8 +255,10 @@ Demand.
 - Lap time at normal speed: ~5.5 s, constant speed, no slowdown in
   corners. MEASURED.
 - No minimum spacing or launch cooldown. VERIFIED.
-- Time from parking in a Slot to being relaunchable: ~1.2 s including the
-  landing animation. MEASURED.
+- A Shooter that lands in a Slot can be relaunched at once; there is no
+  lock while it lands. VERIFIED by the owner (the ~1.2 s once measured
+  from video was the landing animation). Loop Blast park delay is 0
+  (D28).
 - Add Tray can be used several times in one level (7/7 seen); the cap is
   OPEN. Slots do not change, so more Trays means more Shooters returning
   to the same five Slots. VERIFIED by the owner.
@@ -470,7 +472,8 @@ All from the 576x1280 @ 30 fps walkthrough video unless noted.
 
 - Lap time, normal: 5.5 s. Lap time, Finale: ~2.7 s (x2 speed).
 - Bottom edge traversal: ~1.2 s. Side edge traversal: ~1.6 s.
-- Park -> relaunchable: ~1.2 s.
+- Landing animation into a Slot: ~1.2 s (visual only; relaunch is
+  immediate, D28).
 - Level 1 board: 16x15 cells, 180 Cubes (90 pink, 90 cyan), queue 2
   columns: P40 C40 / C40 P40 / P10 C10 (confirmed in 0.36.3).
 - Fire cadence: one shot per cell passed (~20 cells/s at normal speed).

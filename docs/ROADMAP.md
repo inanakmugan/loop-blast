@@ -53,7 +53,7 @@ when its exit check passes in the Unity Editor.
 - Win / lose / slots-full presentation, restart.
 - Exit: Level 1 playable end to end in the Editor and in a WebGL build.
 
-## Phase 5 - Level Editor
+## Phase 5 - Level Editor (Done)
 
 - First: a `Loop Blast > Setup Game Scene` menu command that builds or
   repairs Game.unity (camera, GameBootstrap, references) by comparing and

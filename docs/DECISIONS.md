@@ -378,3 +378,15 @@ it before the next one arrives. Draft, to be tuned as levels are made:
 **Rationale.** The reference spreads 13 features over 120 levels; at our
 level count that schedule would hide most of them. Keeping the schedule
 in data lets it move freely while levels are play-tested.
+
+## D28: No park delay
+
+**Decision.** A Shooter that parks in a Slot can be relaunched on the
+next tick. SimConfig park delay defaults to 0 and stays configurable;
+validation accepts 0.
+
+**Rationale.** Owner verified in the reference that a parked Shooter
+relaunches at once. Under Slot pressure the right move is to send a
+landing Shooter straight back; a 1.2 s lock made levels feel
+unresponsive and pushed the player into avoidable losses. The 1.2 s
+measured from video was the landing animation.

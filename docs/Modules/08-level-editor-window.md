@@ -165,3 +165,47 @@ Plain text: files created and modified, the event and EditorPrefs APIs
 verified, the named constants and values, a short description of the
 window layout as built, test count, owner steps in order, deviations
 with reasons.
+
+## Resolved during implementation
+
+- Keyboard through window-context shortcuts (ShortcutAttribute), so
+  Ctrl+Z, Ctrl+S, B, E, G and R act on the editor only; letter shortcuts
+  are ignored while a text field is edited.
+- Closing with unsaved changes uses hasUnsavedChanges and SaveChanges
+  with Unity's own dialog; New and Open ask Save / Don't Save / Cancel.
+  The toolbar shows "Save*" while dirty; Undo and Redo show the history
+  label as a tooltip.
+- LevelDraft.TryBuildBoard is shared by QueueGenerator and the live
+  panel (Module 07 change). Helper classes added beyond the spec:
+  QueueSelection, PaletteSuggestions, CentreSplit, QueueGridLayout,
+  ShooterPopupModel, ColorPickBuffer, DeferredCommand, DraftSnapshot,
+  DraftRecovery, MasterPalette, MasterImport, PaletteActions.
+- Layout reworked after the owner's check: Unity-style toolbar, full-
+  height left (palette, tools, board) and right (queue) columns of fixed
+  width, centre column split into canvas and a bottom area (import,
+  generate, live panel) by a draggable splitter; 1-pixel separators;
+  board border; drawn cell size capped at 40 px; window minSize.
+- Live panel: bold coloured validator status, demand vs ammo table, a
+  solver summary line ("N/6 runs won"), level header, colour metrics and
+  runs as tables built from PressureReport data.
+- Master palette (Assets/Editor/LevelEditing/MasterPalette.json, 16
+  colours): click to add to the level palette; Remove unused; new
+  drafts start with pink and cyan from it; colour picker next to Hex.
+- Queue: add with a popup from the "+" cell (colour and ammo 10-50),
+  edit by double click, drag and drop to move, context menu (Delete,
+  Hidden, Unlink); the Insert and Move buttons were removed.
+- Board: Clear board button; symmetry applies to Pencil and Eraser.
+- Imports: text grid and PNG add missing colours from the master
+  palette; a colour whose hex already exists maps to that entry; only
+  colours near nothing remain outliers. New and Open clear the text grid
+  and the outlier report. Validator gained DuplicatePaletteHex.
+- Draft safety: the draft is written only before a domain reload and
+  restored after it; a fresh open starts a new draft (reopen-last-level
+  removed); closing after save or discard leaves nothing to restore.
+  Deferred commands are non-serialized and cleared before reloads and
+  Play mode changes; Play is refused while Unity compiles.
+- Play Level window: Edit button per level, active override row
+  highlighted.
+- Found in play, fixed here: park delay default 0 (D28).
+- Test fixtures give each colour its own hex. dev_stripes kept as the
+  first hand-made level. 614 Edit Mode tests green.
