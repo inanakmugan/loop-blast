@@ -51,6 +51,34 @@ namespace LoopBlast.Tests
             Assert.AreEqual(("color3", (int?)1, 10), Values(model.Demand[C]));
         }
 
+        // Module 10: the demand readout includes element Hit Demand, and element codes reach the validator lines.
+        [Test]
+        public void Observe_HardPixel_DemandIncludesItAndValidatorLinesShowElementCodes()
+        {
+            var draft = Draft("AA..").WithQueue("A10");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, A, 2, 0, 3, 0, 8);
+            ElementTools.SetHitCount(draft, 0, 0);
+            var model = new LivePanelModel();
+
+            model.Observe(1, draft, 0);
+
+            Assert.AreEqual(2, model.Demand[A].HitDemand);
+            StringAssert.StartsWith(LoopBlast.Core.LevelValidator.ElementHitCountInvalid, model.ValidatorLines[model.ValidatorLines.Count - 1]);
+        }
+
+        [Test]
+        public void Observe_HardPixel_DemandAddsHitCount()
+        {
+            var draft = Draft("AA..").WithQueue("A10");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, A, 2, 0, 3, 0, 8);
+            var model = new LivePanelModel();
+
+            model.Observe(1, draft, 0);
+
+            Assert.AreEqual(10, model.Demand[A].HitDemand);
+            Assert.AreEqual(10, model.Demand[A].QueueAmmo);
+        }
+
         [Test]
         public void Observe_BoardIndexOutsidePalette_BuildProblemAndUnknownDemand()
         {

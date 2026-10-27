@@ -70,7 +70,7 @@ namespace LoopBlast.Simulation
             }
             var parkDelayTicks = (int)Math.Round(config.ParkDelaySeconds * config.TicksPerSecond, MidpointRounding.AwayFromZero);
             state = new SimState(
-                new BoardView(level.Board),
+                new BoardView(level.Board, level.Elements),
                 new QueueState(level.Queue),
                 lap,
                 config,
@@ -339,12 +339,12 @@ namespace LoopBlast.Simulation
         // Queue (hidden included), Slots and on the Conveyor, is removed; Trays
         // return. A link left with one member is no longer linked; a group whose
         // remaining members have no Ammo is spent and vanishes; a group whose
-        // remaining members all wait at lap end parks now. D32 (other board
-        // elements) plugs in with the element modules.
+        // remaining members all wait at lap end parks now. D32: every live Board
+        // Element of the Color goes too, after the Cubes, by id.
         private InputRejectReason? TryUseSuperShooter(int colorValue, int tick)
         {
             var board = state.BoardView;
-            if (colorValue < 0 || board.CubeCount(new ColorId(colorValue)) == 0)
+            if (colorValue < 0 || !board.HasColor(new ColorId(colorValue)))
             {
                 return InputRejectReason.ColorNotOnBoard;
             }
@@ -363,6 +363,15 @@ namespace LoopBlast.Simulation
                         board.Destroy(cell);
                         events.Add(new CubeDestroyed(tick, -1, cell, color, 0));
                     }
+                }
+            }
+
+            for (var id = 0; id < board.Elements.Count; id++)
+            {
+                if (!board.IsElementRemoved(id) && board.Elements[id].Color == color)
+                {
+                    board.RemoveElement(id);
+                    events.Add(new ElementRemoved(tick, id));
                 }
             }
 
@@ -765,16 +774,45 @@ namespace LoopBlast.Simulation
             }
 
             var board = state.BoardView;
-            var cell = board.FirstCube(segment.Edge.Value, segment.Index);
-            if (!cell.HasValue || board[cell.Value.X, cell.Value.Y] != shooter.Color)
+            var cell = board.FirstOccupied(segment.Edge.Value, segment.Index);
+            if (!cell.HasValue)
             {
                 return;
             }
 
-            board.Destroy(cell.Value);
-            shooter.Ammo--;
+            var occupant = board.Occupant(cell.Value.X, cell.Value.Y);
+            if (occupant.Kind == OccupantKind.Cube)
+            {
+                if (occupant.Color != shooter.Color)
+                {
+                    return;
+                }
+
+                board.Destroy(cell.Value);
+                shooter.Ammo--;
+                events.Add(new CubeDestroyed(tick, shooter.Id, cell.Value, shooter.Color, shooter.Ammo));
+            }
+            else
+            {
+                // An element that accepts the Color takes one hit per Cell crossing,
+                // so a 3-wide Hard Pixel takes three from one pass (MECHANICS 3.1).
+                var elementId = occupant.ElementId;
+                if (!ElementRules.Accepts(board.Elements[elementId], shooter.Color))
+                {
+                    return;
+                }
+
+                var hitsLeft = board.HitElement(elementId);
+                shooter.Ammo--;
+                events.Add(new ElementHit(tick, shooter.Id, elementId, cell.Value, hitsLeft, shooter.Ammo));
+                if (hitsLeft == 0)
+                {
+                    board.RemoveElement(elementId);
+                    events.Add(new ElementRemoved(tick, elementId));
+                }
+            }
+
             hitThisTick = true;
-            events.Add(new CubeDestroyed(tick, shooter.Id, cell.Value, shooter.Color, shooter.Ammo));
 
             // A Shooter leaves the Conveyor the moment its Ammo reaches 0; a linked
             // group leaves when its last member with Ammo does, and until then a
@@ -799,7 +837,7 @@ namespace LoopBlast.Simulation
 
         private void CheckWin(int tick)
         {
-            if (state.BoardView.TotalCubeCount == 0)
+            if (state.BoardView.IsClear)
             {
                 state.Phase = SimPhase.Won;
                 events.Add(new Won(tick));

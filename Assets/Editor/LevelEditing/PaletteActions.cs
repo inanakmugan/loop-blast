@@ -63,7 +63,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         }
 
         /// <summary>
-        /// Removes every palette color that no board cell and no Shooter uses,
+        /// Removes every palette color that no board cell, element and Shooter uses,
         /// through <see cref="PaletteTools.Remove"/> from the highest index down,
         /// so the remaining indices are renumbered consistently. Returns how many
         /// were removed.
@@ -90,6 +90,11 @@ namespace LoopBlast.EditorTools.LevelEditing
                 {
                     Mark(used, shooter.ColorIndex);
                 }
+            }
+
+            foreach (var element in draft.Elements)
+            {
+                Mark(used, element.ColorIndex);
             }
 
             var removed = 0;

@@ -99,6 +99,8 @@ namespace LoopBlast.EditorTools.LevelEditing
         [SerializeField] private ResizeAnchor resizeAnchor = ResizeAnchor.Center;
         [SerializeField] private int replaceFrom;
         [SerializeField] private int replaceTo;
+        [SerializeField] private ElementType elementType = ElementType.HardPixel;
+        [SerializeField] private int newElementHitCount = ElementTools.DefaultHardPixelHitCount;
 
         // Canvas share of the centre column (after the splitter); dragged with the splitter.
         [SerializeField] private float canvasSplit = DefaultCanvasSplit;
@@ -120,6 +122,9 @@ namespace LoopBlast.EditorTools.LevelEditing
         // Play or Open runs at most once and only in the editor session it was queued in.
         [NonSerialized] private readonly DeferredCommand pendingCommand = new DeferredCommand();
         private int syncedVersion = -1;
+
+        // Index of the element selected with the Element tool, or -1.
+        private int selectedElement = -1;
 
         [MenuItem("Loop Blast/Level Editor")]
         private static void ShowWindow() => GetWindow<LevelEditorWindow>(WindowTitle);
@@ -352,6 +357,11 @@ namespace LoopBlast.EditorTools.LevelEditing
             syncedVersion = session.Version;
             var draft = session.Current;
             selection.Clamp(draft);
+            if (selectedElement >= draft.Elements.Count)
+            {
+                selectedElement = -1;
+            }
+
             currentColor = Math.Max(0, Math.Min(currentColor, draft.Palette.Count - 1));
             resizeWidth = draft.Width;
             resizeHeight = draft.Height;
@@ -536,6 +546,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         private void ClearDraftUiState()
         {
             selection.Clear();
+            selectedElement = -1;
             gridText = string.Empty;
 
             // A focused text area keeps showing its own buffer; drop focus so the cleared field shows.
@@ -645,17 +656,26 @@ namespace LoopBlast.EditorTools.LevelEditing
         [Shortcut(ShortcutPrefix + "Rectangle", typeof(LevelEditorWindow), KeyCode.R, ShortcutModifiers.None)]
         private static void RectangleShortcut(ShortcutArguments args) => ToolShortcut(args, BoardTool.Rectangle);
 
-        // Deletes the selected Shooters, but only while the queue grid has focus (last click was on it).
+        // Deletes the selected Shooters while the queue grid has focus (last click was on it); otherwise, with the
+        // Element tool, the selected element.
         [Shortcut(ShortcutPrefix + "Delete Shooters", typeof(LevelEditorWindow), KeyCode.Delete, ShortcutModifiers.None)]
         private static void DeleteShortcut(ShortcutArguments args)
         {
-            if (EditorGUIUtility.editingTextField || !(args.context is LevelEditorWindow window) || !window.queueHasFocus)
+            if (EditorGUIUtility.editingTextField || !(args.context is LevelEditorWindow window))
             {
                 return;
             }
 
             window.CommitColorPick();
-            window.DeleteShooters(window.selection.Shooters(window.session.Current));
+            if (window.queueHasFocus)
+            {
+                window.DeleteShooters(window.selection.Shooters(window.session.Current));
+            }
+            else if (window.tool == BoardTool.Element)
+            {
+                window.DeleteSelectedElement();
+                window.Repaint();
+            }
         }
 
         private static void ToolShortcut(ShortcutArguments args, BoardTool value)

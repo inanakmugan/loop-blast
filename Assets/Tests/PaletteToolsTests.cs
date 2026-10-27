@@ -74,8 +74,33 @@ namespace LoopBlast.Tests
 
             var exception = Assert.Throws<InvalidOperationException>(() => PaletteTools.Remove(draft, A));
 
-            StringAssert.Contains("2 board cells and 2 Shooters", exception.Message);
+            StringAssert.Contains("2 board cells, 0 elements and 2 Shooters", exception.Message);
             Assert.AreEqual(3, draft.Palette.Count);
+        }
+
+        // Module 10: an element's Color is in use.
+        [Test]
+        public void Remove_ColorUsedOnlyByElement_RefusedWithCounts()
+        {
+            var draft = Draft("A..");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, C, 1, 0, 2, 0, 6);
+
+            var exception = Assert.Throws<InvalidOperationException>(() => PaletteTools.Remove(draft, C));
+
+            StringAssert.Contains("1 elements", exception.Message);
+        }
+
+        [Test]
+        public void MoveAndRemove_RenumberElements()
+        {
+            var draft = Draft("A..");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, C, 1, 0, 2, 0, 6);
+
+            PaletteTools.Move(draft, C, A);
+            Assert.AreEqual(A, draft.Elements[0].ColorIndex);
+
+            PaletteTools.Remove(draft, C);
+            Assert.AreEqual(A, draft.Elements[0].ColorIndex, "B (now index 2) removed; the element's index 0 is unchanged");
         }
 
         [Test]

@@ -39,6 +39,28 @@ namespace LoopBlast.Simulation
     /// <param name="AmmoLeft">The Shooter's Ammo after the shot.</param>
     public sealed record CubeDestroyed(int Tick, int ShooterId, Coord Cell, ColorId Color, int AmmoLeft) : SimEvent(Tick);
 
+    /// <summary>
+    /// A shot hit a Board Element that accepts the Shooter's Color (I2); one
+    /// unit of its Hit Demand and one Ammo are spent. ElementRemoved follows in
+    /// the same tick when HitsLeft is 0.
+    /// </summary>
+    /// <param name="Tick">Tick of the shot.</param>
+    /// <param name="ShooterId">The firing Shooter.</param>
+    /// <param name="ElementId">The element hit.</param>
+    /// <param name="Cell">The element Cell the ray met.</param>
+    /// <param name="HitsLeft">The element's hits left after the shot.</param>
+    /// <param name="AmmoLeft">The Shooter's Ammo after the shot.</param>
+    public sealed record ElementHit(int Tick, int ShooterId, int ElementId, Coord Cell, int HitsLeft, int AmmoLeft) : SimEvent(Tick);
+
+    /// <summary>
+    /// A Board Element left the Board and freed every Cell it covered: its last
+    /// hit (right after the ElementHit with HitsLeft 0) or Super Shooter (D32,
+    /// with no ElementHit before it).
+    /// </summary>
+    /// <param name="Tick">Tick of the removal.</param>
+    /// <param name="ElementId">The removed element.</param>
+    public sealed record ElementRemoved(int Tick, int ElementId) : SimEvent(Tick);
+
     /// <summary>A Shooter finished its lap with Ammo (or with a linked partner that has Ammo) and parked.</summary>
     /// <param name="Tick">Tick of parking.</param>
     /// <param name="ShooterId">The parked Shooter.</param>
@@ -136,7 +158,8 @@ namespace LoopBlast.Simulation
 
     /// <summary>
     /// Super Shooter was accepted for <paramref name="Color"/> (D16); its
-    /// CubeDestroyed (ShooterId -1) and ShooterRemoved events follow in the same tick.
+    /// CubeDestroyed (ShooterId -1), ElementRemoved (D32) and ShooterRemoved
+    /// events follow in the same tick.
     /// </summary>
     /// <param name="Tick">Tick of the use.</param>
     /// <param name="Color">The cleared Color.</param>

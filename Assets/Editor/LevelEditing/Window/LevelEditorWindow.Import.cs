@@ -250,7 +250,8 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             // A focused text area keeps showing its own buffer; drop focus so the new text appears.
             GUIUtility.keyboardControl = 0;
-            session.SetMessage("Board copied to the clipboard as a text grid.", false);
+            var note = session.Current.Elements.Count > 0 ? " (elements not included)" : string.Empty;
+            session.SetMessage("Board copied to the clipboard as a text grid." + note, false);
         }
 
         private void GenerateQueue()

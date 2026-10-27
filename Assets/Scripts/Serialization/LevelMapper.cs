@@ -13,6 +13,9 @@ namespace LoopBlast.Serialization
         /// <summary>The linkId value a DTO uses for "no link".</summary>
         public const int NoLinkId = -1;
 
+        /// <summary>The "type" string of a Hard Pixel element.</summary>
+        public const string HardPixelTypeName = "hardPixel";
+
         /// <summary>Builds a LevelData; throws ArgumentException naming the malformed element.</summary>
         public static LevelData ToModel(LevelDto dto)
         {
@@ -80,7 +83,59 @@ namespace LoopBlast.Serialization
             }
 
             var queue = new QueueLayout(dto.queue.columnCount, cells);
-            return new LevelData(dto.id, dto.name, palette, board, queue, dto.trayCount, dto.slotCount);
+            var elementDtos = dto.elements ?? Array.Empty<ElementDto>();
+            var elements = new BoardElement[elementDtos.Length];
+            for (var i = 0; i < elementDtos.Length; i++)
+            {
+                var elementDto = elementDtos[i];
+                if (elementDto == null)
+                {
+                    throw new ArgumentException($"Level '{dto.id}' element at index {i} is null.", nameof(dto));
+                }
+
+                if (!TryParseType(elementDto.type, out var type))
+                {
+                    throw new ArgumentException($"Level '{dto.id}' element {i} has unknown type '{elementDto.type}'.", nameof(dto));
+                }
+
+                try
+                {
+                    elements[i] = new BoardElement(
+                        i, type, new ColorId(elementDto.color), elementDto.x, elementDto.y, elementDto.width, elementDto.height, elementDto.hitCount);
+                }
+                catch (ArgumentException exception)
+                {
+                    throw new ArgumentException($"Level '{dto.id}' element {i}: {exception.Message}", nameof(dto), exception);
+                }
+            }
+
+            return new LevelData(dto.id, dto.name, palette, board, queue, dto.trayCount, dto.slotCount, elements);
+        }
+
+        /// <summary>The file name of <paramref name="type"/>; throws for a type without one.</summary>
+        public static string TypeName(ElementType type)
+        {
+            switch (type)
+            {
+                case ElementType.HardPixel:
+                    return HardPixelTypeName;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(type), type, "Element type has no file name.");
+            }
+        }
+
+        /// <summary>The element type a file names <paramref name="name"/> (exact, case-sensitive); false when unknown.</summary>
+        public static bool TryParseType(string name, out ElementType type)
+        {
+            switch (name)
+            {
+                case HardPixelTypeName:
+                    type = ElementType.HardPixel;
+                    return true;
+                default:
+                    type = default;
+                    return false;
+            }
         }
 
         /// <summary>Builds the file DTO for <paramref name="level"/>, with formatVersion set to the current version.</summary>
@@ -134,6 +189,22 @@ namespace LoopBlast.Serialization
                 };
             }
 
+            var elements = new ElementDto[level.Elements.Count];
+            for (var i = 0; i < elements.Length; i++)
+            {
+                var element = level.Elements[i];
+                elements[i] = new ElementDto
+                {
+                    type = TypeName(element.Type),
+                    color = element.Color.Value,
+                    x = element.X,
+                    y = element.Y,
+                    width = element.Width,
+                    height = element.Height,
+                    hitCount = element.HitCount
+                };
+            }
+
             return new LevelDto
             {
                 formatVersion = LevelJson.FormatVersion,
@@ -143,7 +214,8 @@ namespace LoopBlast.Serialization
                 board = new BoardDto { width = board.Width, height = board.Height, rows = rows },
                 queue = new QueueDto { columnCount = level.Queue.ColumnCount, cells = cells },
                 trayCount = level.TrayCount,
-                slotCount = level.SlotCount
+                slotCount = level.SlotCount,
+                elements = elements
             };
         }
     }

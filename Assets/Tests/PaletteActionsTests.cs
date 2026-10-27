@@ -91,6 +91,20 @@ namespace LoopBlast.Tests
             Assert.AreEqual(new[] { "color1", "color2" }, new[] { draft.Palette[0].Name, draft.Palette[1].Name });
         }
 
+        // Module 10: a Color used only by an element is kept, and the element follows the renumbering.
+        [Test]
+        public void RemoveUnused_ColorUsedOnlyByElement_KeptAndRenumbered()
+        {
+            var draft = Draft("A.");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, C, 1, 0, 1, 0, 6);
+
+            var removed = PaletteActions.RemoveUnused(draft);
+
+            Assert.AreEqual(1, removed, "only B goes");
+            Assert.AreEqual("color3", draft.Palette[1].Name);
+            Assert.AreEqual(1, draft.Elements[0].ColorIndex);
+        }
+
         [Test]
         public void RemoveUnused_EveryColorUsed_NothingChanges()
         {

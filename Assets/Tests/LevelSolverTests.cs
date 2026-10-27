@@ -123,6 +123,26 @@ namespace LoopBlast.Tests
             CollectionAssert.IsEmpty(LevelSolver.Validate(DevLinks()));
         }
 
+        // Module 10: the Hard Pixel test level validates and is won with hits equal to its Hit Demand (D21).
+        [Test]
+        public void Validate_DevHard_NoErrors()
+        {
+            var level = DevHard();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            Assert.AreEqual(6, level.Elements.Count);
+        }
+
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevHard_WonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(DevHard(), Config, PolicyNamed(policyName));
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(DevHard()), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+        }
+
         [Test]
         public void Pressure_DefaultPolicies_OneRunPerPolicyInOrder()
         {

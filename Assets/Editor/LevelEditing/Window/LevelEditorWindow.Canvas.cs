@@ -15,7 +15,18 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const int LeftButton = 0;
         private const int RightButton = 1;
 
+        // Element drawing: border darkened to this share of the element color; the hit count only on cells this big.
+        private const float ElementBorderDarken = 0.6f;
+        private const float ElementBorderWidth = 2f;
+        private const float ElementLabelMinCellPixels = 10f;
+
         private (int X, int Y)? hoverCell;
+
+        // Element being dragged with the Element tool, or -1; the drag runs from moveStart to moveCurrent.
+        private int movingElement = -1;
+        private (int X, int Y) moveStart;
+        private (int X, int Y) moveCurrent;
+        private GUIStyle elementLabelStyle;
 
         private void DrawCanvasPanel(float width, float height)
         {
@@ -49,7 +60,17 @@ namespace LoopBlast.EditorTools.LevelEditing
 
                     // Clicking the board commits a pending text field and lets the letter shortcuts work.
                     GUIUtility.keyboardControl = 0;
-                    if (e.button == LeftButton && tool == BoardTool.Fill)
+                    var pressedElement = draft.ElementAt(x, y);
+                    if (e.button == LeftButton && tool == BoardTool.Element && pressedElement >= 0)
+                    {
+                        // Press on an element selects it; dragging moves it, applied on release.
+                        selectedElement = pressedElement;
+                        movingElement = pressedElement;
+                        moveStart = (x, y);
+                        moveCurrent = (x, y);
+                        GUIUtility.hotControl = controlId;
+                    }
+                    else if (e.button == LeftButton && tool == BoardTool.Fill)
                     {
                         var color = currentColor;
                         session.Apply("Fill", d => BoardTools.Fill(d, x, y, color));
@@ -65,12 +86,20 @@ namespace LoopBlast.EditorTools.LevelEditing
                     break;
 
                 case EventType.MouseDrag:
-                    if (GUIUtility.hotControl != controlId || !stroke.IsActive)
+                    if (GUIUtility.hotControl != controlId || (!stroke.IsActive && movingElement < 0))
                     {
                         return;
                     }
 
-                    stroke.Add(layout.CellCoordinates(e.mousePosition));
+                    if (movingElement >= 0)
+                    {
+                        moveCurrent = layout.CellCoordinates(e.mousePosition);
+                    }
+                    else
+                    {
+                        stroke.Add(layout.CellCoordinates(e.mousePosition));
+                    }
+
                     UpdateHover(layout, e.mousePosition);
                     e.Use();
                     Repaint();
@@ -83,7 +112,11 @@ namespace LoopBlast.EditorTools.LevelEditing
                     }
 
                     GUIUtility.hotControl = 0;
-                    if (stroke.IsActive)
+                    if (movingElement >= 0)
+                    {
+                        ApplyElementMove();
+                    }
+                    else if (stroke.IsActive)
                     {
                         stroke.End();
                         ApplyStroke();
@@ -122,9 +155,36 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
+        private void ApplyElementMove()
+        {
+            var index = movingElement;
+            var dx = moveCurrent.X - moveStart.X;
+            var dy = moveCurrent.Y - moveStart.Y;
+            movingElement = -1;
+            if (dx != 0 || dy != 0)
+            {
+                session.Apply("Move element", d => ElementTools.Move(d, index, dx, dy));
+            }
+        }
+
         private void ApplyStroke()
         {
             var color = currentColor;
+            if (stroke.Tool == BoardTool.Element)
+            {
+                var start = stroke.Start;
+                var end = stroke.Current;
+                var type = elementType;
+                var hitCount = newElementHitCount;
+                var created = -1;
+                if (session.Apply("Create element", d => created = ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
+                {
+                    selectedElement = created;
+                }
+
+                return;
+            }
+
             if (stroke.Tool == BoardTool.Rectangle)
             {
                 var start = stroke.Start;
@@ -157,6 +217,42 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
+        // One rect in the element's color with a darker border and the hit count centred; selected ones get the outline.
+        private void DrawElement(BoardCanvasLayout layout, DraftElement element, Color[] colors, bool isSelected)
+        {
+            var rect = ElementRect(layout, element.X, element.Y, element.Width, element.Height);
+            var fill = element.ColorIndex >= 0 && element.ColorIndex < colors.Length ? colors[element.ColorIndex] : EmptyCellColor;
+            EditorGUI.DrawRect(rect, fill);
+            var border = new Color(fill.r * ElementBorderDarken, fill.g * ElementBorderDarken, fill.b * ElementBorderDarken);
+            EditorGUI.DrawRect(new Rect(rect.x, rect.y, rect.width, ElementBorderWidth), border);
+            EditorGUI.DrawRect(new Rect(rect.x, rect.yMax - ElementBorderWidth, rect.width, ElementBorderWidth), border);
+            EditorGUI.DrawRect(new Rect(rect.x, rect.y, ElementBorderWidth, rect.height), border);
+            EditorGUI.DrawRect(new Rect(rect.xMax - ElementBorderWidth, rect.y, ElementBorderWidth, rect.height), border);
+            if (layout.CellSize >= ElementLabelMinCellPixels)
+            {
+                if (elementLabelStyle == null)
+                {
+                    elementLabelStyle = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter };
+                }
+
+                elementLabelStyle.normal.textColor = TextColorOn(fill);
+                GUI.Label(rect, element.HitCount.ToString(System.Globalization.CultureInfo.InvariantCulture), elementLabelStyle);
+            }
+
+            if (isSelected)
+            {
+                DrawOutline(rect, SelectionColor);
+            }
+        }
+
+        // The canvas rect covering the cell rectangle (x, y, width, height).
+        private static Rect ElementRect(BoardCanvasLayout layout, int x, int y, int width, int height)
+        {
+            var first = layout.RectOf(x, y);
+            var last = layout.RectOf(x + width - 1, y + height - 1);
+            return Rect.MinMaxRect(first.xMin, first.yMin, last.xMax, last.yMax);
+        }
+
         private void DrawBoard(Rect panel, BoardCanvasLayout layout, LevelDraft draft)
         {
             EditorGUI.DrawRect(panel, CanvasBackgroundColor);
@@ -176,15 +272,27 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
+            for (var i = 0; i < draft.Elements.Count; i++)
+            {
+                DrawElement(layout, draft.Elements[i], colors, i == selectedElement && tool == BoardTool.Element);
+            }
+
             if (stroke.IsActive)
             {
                 var previewColor = stroke.IsErase || currentColor >= colors.Length ? EmptyCellColor : colors[currentColor];
                 previewColor.a = PreviewAlpha;
-                var cells = stroke.Tool == BoardTool.Rectangle ? stroke.RectangleCells(isRectangleFilled) : stroke.Cells;
+                var cells = stroke.IsRectangleShaped ? stroke.RectangleCells(isRectangleFilled || stroke.Tool == BoardTool.Element) : stroke.Cells;
                 foreach (var cell in cells)
                 {
                     EditorGUI.DrawRect(layout.RectOf(cell.X, cell.Y), previewColor);
                 }
+            }
+
+            if (movingElement >= 0 && movingElement < draft.Elements.Count)
+            {
+                var element = draft.Elements[movingElement];
+                var target = ElementRect(layout, element.X + moveCurrent.X - moveStart.X, element.Y + moveCurrent.Y - moveStart.Y, element.Width, element.Height);
+                DrawOutline(target, SelectionColor);
             }
 
             var board = layout.BoardRect;

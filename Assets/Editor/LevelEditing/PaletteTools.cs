@@ -52,8 +52,8 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>
         /// Removes entry <paramref name="index"/> and shifts every higher index down
-        /// by one in board and queue. Throws InvalidOperationException, with the
-        /// counts, while any board cell or Shooter still uses it.
+        /// by one in board, elements and queue. Throws InvalidOperationException,
+        /// with the counts, while any board cell, element or Shooter still uses it.
         /// </summary>
         public static void Remove(LevelDraft draft, int index)
         {
@@ -82,10 +82,19 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
-            if (cellsUsing > 0 || shootersUsing > 0)
+            var elementsUsing = 0;
+            foreach (var element in draft.Elements)
+            {
+                if (element.ColorIndex == index)
+                {
+                    elementsUsing++;
+                }
+            }
+
+            if (cellsUsing > 0 || shootersUsing > 0 || elementsUsing > 0)
             {
                 throw new InvalidOperationException(
-                    $"Color '{draft.Palette[index].Name}' is used by {cellsUsing} board cells and {shootersUsing} Shooters; clear them before removing it.");
+                    $"Color '{draft.Palette[index].Name}' is used by {cellsUsing} board cells, {elementsUsing} elements and {shootersUsing} Shooters; clear them before removing it.");
             }
 
             draft.PaletteList.RemoveAt(index);
@@ -98,7 +107,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             Renumber(draft, map);
         }
 
-        /// <summary>Moves entry <paramref name="index"/> to <paramref name="newIndex"/>, renumbering board and queue.</summary>
+        /// <summary>Moves entry <paramref name="index"/> to <paramref name="newIndex"/>, renumbering board, elements and queue.</summary>
         public static void Move(LevelDraft draft, int index, int newIndex)
         {
             RequireIndex(draft, index);
@@ -148,9 +157,19 @@ namespace LoopBlast.EditorTools.LevelEditing
         public static string FormatHex(byte r, byte g, byte b) =>
             string.Format(CultureInfo.InvariantCulture, "#{0:X2}{1:X2}{2:X2}", r, g, b);
 
-        // map[old index] = new index, applied to every board cell and Shooter.
+        // map[old index] = new index, applied to every board cell, element and Shooter.
         private static void Renumber(LevelDraft draft, int[] map)
         {
+            var elements = draft.ElementList;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                var color = elements[i].ColorIndex;
+                if (color >= 0 && color < map.Length)
+                {
+                    elements[i] = elements[i].WithColor(map[color]);
+                }
+            }
+
             for (var y = 0; y < draft.Height; y++)
             {
                 for (var x = 0; x < draft.Width; x++)

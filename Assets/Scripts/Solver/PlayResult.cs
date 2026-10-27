@@ -58,7 +58,7 @@ namespace LoopBlast.Solver
         /// <summary>How many times the stall detector ran (<see cref="SimState.StallChecks"/>).</summary>
         public int StallChecks { get; }
 
-        /// <summary>CubeDestroyed events in the run: the Ammo actually spent (I2).</summary>
+        /// <summary>CubeDestroyed plus ElementHit events in the run: the Ammo actually spent (I2).</summary>
         public int Hits { get; }
 
         /// <summary>

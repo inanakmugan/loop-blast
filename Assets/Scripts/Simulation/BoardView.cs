@@ -6,13 +6,19 @@ namespace LoopBlast.Simulation
 {
     /// <summary>
     /// The Board as the simulation sees it during play: a copy of the level's
-    /// Board from which Cubes are destroyed. Public members only read; only the
-    /// simulation removes Cubes. Coordinates match <see cref="Board"/>: x from
-    /// the left, y from the top.
+    /// Cubes and Board Elements, from which Cubes are destroyed and elements
+    /// take hits and are removed. Each element's remaining hits live here.
+    /// Public members only read; only the simulation changes it. Coordinates
+    /// match <see cref="Board"/>: x from the left, y from the top.
     /// </summary>
     public sealed class BoardView
     {
+        private const int NoElement = -1;
+
         private readonly ColorId?[,] cells;
+        private readonly int[,] elementAt;
+        private readonly int[] hitsLeft;
+        private readonly bool[] isRemoved;
         private readonly Dictionary<ColorId, int> cubeCounts;
 
         /// <summary>Number of columns.</summary>
@@ -21,40 +27,65 @@ namespace LoopBlast.Simulation
         /// <summary>Number of rows.</summary>
         public int Height { get; }
 
-        /// <summary>Cubes still on the Board; 0 means the level is won.</summary>
+        /// <summary>Cubes still on the Board.</summary>
         public int TotalCubeCount { get; private set; }
 
-        /// <summary>The Cube at (x, y), or null if empty or destroyed; throws outside the board.</summary>
+        /// <summary>The level's Board Elements, indexed by Id, removed ones included.</summary>
+        public IReadOnlyList<BoardElement> Elements { get; }
+
+        /// <summary>Elements not yet removed whose Hit Demand was above 0 at the start.</summary>
+        public int LiveDemandElementCount { get; private set; }
+
+        /// <summary>
+        /// True when the Board is empty for the win check: no Cubes and no live
+        /// element with Hit Demand above 0.
+        /// </summary>
+        public bool IsClear => TotalCubeCount == 0 && LiveDemandElementCount == 0;
+
+        /// <summary>The Cube at (x, y), or null if empty, destroyed or covered by an element; throws outside the board.</summary>
         public ColorId? this[int x, int y]
         {
             get
             {
-                if (x < 0 || x >= Width || y < 0 || y >= Height)
-                {
-                    throw new ArgumentOutOfRangeException(
-                        nameof(x), $"Cell {new Coord(x, y)} is outside the {Width}x{Height} board.");
-                }
-
+                RequireInside(x, y);
                 return cells[x, y];
             }
         }
 
-        /// <summary>Copies <paramref name="source"/>; the source Board is never changed.</summary>
+        /// <summary>Copies a Cubes-only <paramref name="source"/>.</summary>
         public BoardView(Board source)
+            : this(source, Array.Empty<BoardElement>())
+        {
+        }
+
+        /// <summary>
+        /// Copies <paramref name="source"/> and <paramref name="elements"/>; neither
+        /// is ever changed. Throws ArgumentException naming the element when one
+        /// leaves the board or shares a Cell with a Cube or another element: the
+        /// simulation only runs validated levels.
+        /// </summary>
+        public BoardView(Board source, IReadOnlyList<BoardElement> elements)
         {
             if (source == null)
             {
                 throw new ArgumentNullException(nameof(source));
             }
 
+            if (elements == null)
+            {
+                throw new ArgumentNullException(nameof(elements));
+            }
+
             Width = source.Width;
             Height = source.Height;
             cells = new ColorId?[Width, Height];
+            elementAt = new int[Width, Height];
             cubeCounts = new Dictionary<ColorId, int>();
             for (var y = 0; y < Height; y++)
             {
                 for (var x = 0; x < Width; x++)
                 {
+                    elementAt[x, y] = NoElement;
                     var color = source[x, y];
                     cells[x, y] = color;
                     if (color.HasValue)
@@ -65,22 +96,98 @@ namespace LoopBlast.Simulation
                     }
                 }
             }
+
+            var copy = new BoardElement[elements.Count];
+            hitsLeft = new int[elements.Count];
+            isRemoved = new bool[elements.Count];
+            for (var i = 0; i < elements.Count; i++)
+            {
+                var element = elements[i] ?? throw new ArgumentException($"Element at index {i} is null.", nameof(elements));
+                foreach (var cell in element.Cells)
+                {
+                    if (!source.IsInside(cell) || cells[cell.X, cell.Y].HasValue || elementAt[cell.X, cell.Y] != NoElement)
+                    {
+                        throw new ArgumentException(
+                            $"Element {element.Id} ({element.Type}) cannot occupy {cell}: outside the board or already occupied.", nameof(elements));
+                    }
+
+                    elementAt[cell.X, cell.Y] = i;
+                }
+
+                copy[i] = element;
+                hitsLeft[i] = element.HitCount;
+                if (ElementRules.HitDemand(element) > 0)
+                {
+                    LiveDemandElementCount++;
+                }
+            }
+
+            Elements = Array.AsReadOnly(copy);
         }
 
         /// <summary>Cubes of <paramref name="color"/> still on the Board.</summary>
         public int CubeCount(ColorId color) => cubeCounts.TryGetValue(color, out var count) ? count : 0;
 
+        /// <summary>What occupies (x, y) now; throws outside the board.</summary>
+        public CellOccupant Occupant(int x, int y)
+        {
+            RequireInside(x, y);
+            var color = cells[x, y];
+            if (color.HasValue)
+            {
+                return CellOccupant.Cube(color.Value);
+            }
+
+            var element = elementAt[x, y];
+            return element == NoElement ? CellOccupant.Empty : CellOccupant.Element(element);
+        }
+
+        /// <summary>Hits element <paramref name="elementId"/> still takes; 0 once removed.</summary>
+        public int ElementHitsLeft(int elementId) => hitsLeft[elementId];
+
+        /// <summary>True once element <paramref name="elementId"/> has left the Board.</summary>
+        public bool IsElementRemoved(int elementId) => isRemoved[elementId];
+
         /// <summary>
-        /// The first Cube a ray from <paramref name="edge"/> meets in column or row
-        /// <paramref name="index"/> (column for Bottom and Top, row for Right and
-        /// Left), or null when the line is empty. This is the only Cube a shot
-        /// along that line can hit (MECHANICS section 4).
+        /// True when some Cube of <paramref name="color"/> or some live element of
+        /// that Color is still on the Board (Super Shooter's ColorNotOnBoard test).
         /// </summary>
-        public Coord? FirstCube(Edge edge, int index)
+        public bool HasColor(ColorId color)
+        {
+            if (CubeCount(color) > 0)
+            {
+                return true;
+            }
+
+            for (var i = 0; i < Elements.Count; i++)
+            {
+                if (!isRemoved[i] && Elements[i].Color == color)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The first occupied Cell a ray from <paramref name="edge"/> meets in
+        /// column or row <paramref name="index"/> (column for Bottom and Top, row
+        /// for Right and Left): a Cube, or an element whose type blocks rays.
+        /// Null when the line is clear. This is the only Cell a shot along that
+        /// line can hit (MECHANICS section 4).
+        /// </summary>
+        public Coord? FirstOccupied(Edge edge, int index)
         {
             foreach (var cell in RayGeometry.Cells(edge, index, Width, Height))
             {
                 if (cells[cell.X, cell.Y].HasValue)
+                {
+                    return cell;
+                }
+
+                var element = elementAt[cell.X, cell.Y];
+                if (element != NoElement && ElementRules.BlocksRay(Elements[element].Type))
                 {
                     return cell;
                 }
@@ -96,6 +203,39 @@ namespace LoopBlast.Simulation
             cells[cell.X, cell.Y] = null;
             cubeCounts[color]--;
             TotalCubeCount--;
+        }
+
+        // One hit on a live element; returns the hits left. The caller removes it at 0.
+        internal int HitElement(int elementId)
+        {
+            hitsLeft[elementId]--;
+            return hitsLeft[elementId];
+        }
+
+        // Takes a live element off every Cell it covers.
+        internal void RemoveElement(int elementId)
+        {
+            var element = Elements[elementId];
+            foreach (var cell in element.Cells)
+            {
+                elementAt[cell.X, cell.Y] = NoElement;
+            }
+
+            isRemoved[elementId] = true;
+            hitsLeft[elementId] = 0;
+            if (ElementRules.HitDemand(element) > 0)
+            {
+                LiveDemandElementCount--;
+            }
+        }
+
+        private void RequireInside(int x, int y)
+        {
+            if (x < 0 || x >= Width || y < 0 || y >= Height)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(x), $"Cell {new Coord(x, y)} is outside the {Width}x{Height} board.");
+            }
         }
     }
 }

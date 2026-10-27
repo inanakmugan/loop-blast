@@ -22,11 +22,23 @@ namespace LoopBlast.Core
         /// <summary>A queue Shooter's Ammo is not a multiple of <see cref="AmmoUnit"/>.</summary>
         public const string AmmoNotMultipleOf10 = "AmmoNotMultipleOf10";
 
-        /// <summary>A palette Color has no Cubes and no Shooters.</summary>
+        /// <summary>A palette Color has no Cubes, no Board Elements and no Shooters.</summary>
         public const string UnusedColor = "UnusedColor";
 
-        /// <summary>The board has no Cubes.</summary>
+        /// <summary>The board has no Hit Demand at all: no Cubes and no element with demand above 0.</summary>
         public const string EmptyBoard = "EmptyBoard";
+
+        /// <summary>A Board Element covers a Cell outside the board.</summary>
+        public const string ElementOutOfBounds = "ElementOutOfBounds";
+
+        /// <summary>A Board Element covers a Cell that holds a Cube or belongs to an earlier element.</summary>
+        public const string ElementOverlap = "ElementOverlap";
+
+        /// <summary>A Board Element's Color is not in the palette.</summary>
+        public const string ElementColorNotInPalette = "ElementColorNotInPalette";
+
+        /// <summary>A Board Element's HitCount is below 1.</summary>
+        public const string ElementHitCountInvalid = "ElementHitCountInvalid";
 
         /// <summary>
         /// Two palette entries share a hex (compared ignoring case). They look
@@ -81,9 +93,15 @@ namespace LoopBlast.Core
             var cells = level.Queue.Cells;
             var demand = HitDemand.PerColor(level);
 
-            if (board.TotalCubeCount == 0)
+            var totalDemand = 0;
+            for (var c = 0; c < demand.Length; c++)
             {
-                errors.Add(new ValidationError(EmptyBoard, Invariant($"Board {board.Width}x{board.Height} has no cubes.")));
+                totalDemand += demand[c];
+            }
+
+            if (totalDemand == 0)
+            {
+                errors.Add(new ValidationError(EmptyBoard, Invariant($"Board {board.Width}x{board.Height} has no cubes and no elements with hit demand.")));
             }
 
             var ammoByColor = new int[palette.Count];
@@ -129,13 +147,22 @@ namespace LoopBlast.Core
                 }
             }
 
+            var elementsByColor = new int[palette.Count];
+            foreach (var element in level.Elements)
+            {
+                if (element.Color.Value < palette.Count)
+                {
+                    elementsByColor[element.Color.Value]++;
+                }
+            }
+
             for (var c = 0; c < palette.Count; c++)
             {
                 var color = new ColorId(c);
-                if (board.CubeCount(color) == 0 && shootersByColor[c] == 0)
+                if (board.CubeCount(color) == 0 && elementsByColor[c] == 0 && shootersByColor[c] == 0)
                 {
                     errors.Add(new ValidationError(UnusedColor,
-                        Invariant($"{Describe(palette, color)} has no cubes and no shooters."), color: color));
+                        Invariant($"{Describe(palette, color)} has no cubes, no elements and no shooters."), color: color));
                 }
             }
 
@@ -174,7 +201,93 @@ namespace LoopBlast.Core
                     Invariant($"SlotCount {level.SlotCount} is greater than TrayCount {level.TrayCount}; Slots must not exceed Trays (D19).")));
             }
 
+            AddElementErrors(level, errors);
             return errors.AsReadOnly();
+        }
+
+        // Element rules in code order, each element by id; one error per element and rule.
+        private static void AddElementErrors(LevelData level, List<ValidationError> errors)
+        {
+            var board = level.Board;
+            var elements = level.Elements;
+            foreach (var element in elements)
+            {
+                foreach (var cell in element.Cells)
+                {
+                    if (!board.IsInside(cell))
+                    {
+                        errors.Add(new ValidationError(ElementOutOfBounds,
+                            Invariant($"Element {element.Id} ({element.Type}) covers {cell}, outside the {board.Width}x{board.Height} board."),
+                            cell: cell));
+                        break;
+                    }
+                }
+            }
+
+            var owner = new int[board.Width, board.Height];
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    owner[x, y] = -1;
+                }
+            }
+
+            foreach (var element in elements)
+            {
+                string overlap = null;
+                Coord overlapCell = default;
+                foreach (var cell in element.Cells)
+                {
+                    if (!board.IsInside(cell))
+                    {
+                        continue;
+                    }
+
+                    if (overlap == null && board[cell].HasValue)
+                    {
+                        overlap = "a cube";
+                        overlapCell = cell;
+                    }
+                    else if (overlap == null && owner[cell.X, cell.Y] >= 0)
+                    {
+                        overlap = Invariant($"element {owner[cell.X, cell.Y]}");
+                        overlapCell = cell;
+                    }
+
+                    if (owner[cell.X, cell.Y] < 0)
+                    {
+                        owner[cell.X, cell.Y] = element.Id;
+                    }
+                }
+
+                if (overlap != null)
+                {
+                    errors.Add(new ValidationError(ElementOverlap,
+                        Invariant($"Element {element.Id} ({element.Type}) shares {overlapCell} with {overlap}."),
+                        cell: overlapCell));
+                }
+            }
+
+            foreach (var element in elements)
+            {
+                if (element.Color.Value >= level.Palette.Count)
+                {
+                    errors.Add(new ValidationError(ElementColorNotInPalette,
+                        Invariant($"Element {element.Id} ({element.Type}) uses {element.Color}, which is not in the {level.Palette.Count}-entry palette."),
+                        cell: element.Cells[0]));
+                }
+            }
+
+            foreach (var element in elements)
+            {
+                if (element.HitCount < 1)
+                {
+                    errors.Add(new ValidationError(ElementHitCountInvalid,
+                        Invariant($"Element {element.Id} ({element.Type}) has hit count {element.HitCount}; it must be at least 1."),
+                        cell: element.Cells[0]));
+                }
+            }
         }
 
         private static string Describe(Palette palette, ColorId color) => $"Color '{palette[color].Name}' ({color})";

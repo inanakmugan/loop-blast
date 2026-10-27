@@ -1,0 +1,146 @@
+using System;
+using LoopBlast.Core;
+
+namespace LoopBlast.EditorTools.LevelEditing
+{
+    /// <summary>
+    /// Board Element operations for <see cref="DraftEditor.Apply"/>. An element
+    /// always lies wholly on the board and never shares a Cell with another
+    /// element; a change that would break that throws, so the step rolls back.
+    /// Cubes under an element's new Cells are cleared in the same step, so the
+    /// tools never produce an ElementOverlap with a Cube.
+    /// </summary>
+    public static class ElementTools
+    {
+        /// <summary>Hit count of a new Hard Pixel (Module 10).</summary>
+        public const int DefaultHardPixelHitCount = 6;
+
+        /// <summary>
+        /// Adds an element covering the rectangle with corners (x0, y0) and
+        /// (x1, y1), inclusive, in either order, and returns its index. Throws
+        /// when the rectangle leaves the board, overlaps another element or the
+        /// color is not a palette index.
+        /// </summary>
+        public static int Create(LevelDraft draft, ElementType type, int color, int x0, int y0, int x1, int y1, int hitCount)
+        {
+            RequireColor(draft, color);
+            var left = Math.Min(x0, x1);
+            var top = Math.Min(y0, y1);
+            var element = new DraftElement(type, color, left, top, Math.Abs(x1 - x0) + 1, Math.Abs(y1 - y0) + 1, hitCount);
+            RequirePlaceable(draft, element, -1);
+            draft.ElementList.Add(element);
+            ClearCubesUnder(draft, element);
+            return draft.Elements.Count - 1;
+        }
+
+        /// <summary>
+        /// Moves element <paramref name="index"/> by (dx, dy). Throws when it
+        /// would leave the board or overlap another element.
+        /// </summary>
+        public static void Move(LevelDraft draft, int index, int dx, int dy)
+        {
+            RequireIndex(draft, index);
+            var element = draft.Elements[index];
+            var moved = element.WithPosition(element.X + dx, element.Y + dy);
+            RequirePlaceable(draft, moved, index);
+            draft.ElementList[index] = moved;
+            ClearCubesUnder(draft, moved);
+        }
+
+        /// <summary>Removes element <paramref name="index"/>; its Cells become empty.</summary>
+        public static void Delete(LevelDraft draft, int index)
+        {
+            RequireIndex(draft, index);
+            draft.ElementList.RemoveAt(index);
+        }
+
+        /// <summary>Gives element <paramref name="index"/> another palette color.</summary>
+        public static void SetColor(LevelDraft draft, int index, int color)
+        {
+            RequireIndex(draft, index);
+            RequireColor(draft, color);
+            draft.ElementList[index] = draft.Elements[index].WithColor(color);
+        }
+
+        /// <summary>
+        /// Sets the hit count of element <paramref name="index"/>. Any value is
+        /// stored; one below 1 shows as ElementHitCountInvalid in the live panel.
+        /// </summary>
+        public static void SetHitCount(LevelDraft draft, int index, int hitCount)
+        {
+            RequireIndex(draft, index);
+            draft.ElementList[index] = draft.Elements[index].WithHitCount(hitCount);
+        }
+
+        /// <summary>True when (x, y) is covered by an element: Cube painting skips it.</summary>
+        public static bool IsElementCell(LevelDraft draft, int x, int y) => draft.ElementAt(x, y) >= 0;
+
+        // Empties the Cube grid under every Cell of element.
+        internal static void ClearCubesUnder(LevelDraft draft, DraftElement element)
+        {
+            for (var y = element.Y; y < element.Y + element.Height; y++)
+            {
+                for (var x = element.X; x < element.X + element.Width; x++)
+                {
+                    if (draft.IsInside(x, y))
+                    {
+                        draft.SetCell(x, y, LevelDraft.EmptyCell);
+                    }
+                }
+            }
+        }
+
+        // True when element lies wholly on a board of the given size.
+        internal static bool Fits(DraftElement element, int width, int height) =>
+            element.X >= 0 && element.Y >= 0 && element.X + element.Width <= width && element.Y + element.Height <= height;
+
+        private static void RequirePlaceable(LevelDraft draft, DraftElement element, int ignoredIndex)
+        {
+            if (!Fits(element, draft.Width, draft.Height))
+            {
+                throw new ArgumentException(
+                    $"Element {element.Width}x{element.Height} at ({element.X}, {element.Y}) does not fit on the {draft.Width}x{draft.Height} board.");
+            }
+
+            for (var i = 0; i < draft.Elements.Count; i++)
+            {
+                var other = draft.Elements[i];
+                var isOverlapping = i != ignoredIndex &&
+                                    element.X < other.X + other.Width && other.X < element.X + element.Width &&
+                                    element.Y < other.Y + other.Height && other.Y < element.Y + element.Height;
+                if (isOverlapping)
+                {
+                    throw new InvalidOperationException(
+                        $"Element at ({element.X}, {element.Y}) would overlap element {i} at ({other.X}, {other.Y}).");
+                }
+            }
+        }
+
+        private static void RequireIndex(LevelDraft draft, int index)
+        {
+            if (draft == null)
+            {
+                throw new ArgumentNullException(nameof(draft));
+            }
+
+            if (index < 0 || index >= draft.Elements.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), index, $"Draft has elements 0..{draft.Elements.Count - 1}.");
+            }
+        }
+
+        private static void RequireColor(LevelDraft draft, int color)
+        {
+            if (draft == null)
+            {
+                throw new ArgumentNullException(nameof(draft));
+            }
+
+            if (color < 0 || color >= draft.Palette.Count)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(color), color, $"Color index {color} is not in the {draft.Palette.Count}-entry palette.");
+            }
+        }
+    }
+}

@@ -28,7 +28,7 @@ namespace LoopBlast.Solver
     /// The one place that lists what a policy may tap: relaunchable parked
     /// groups (one entry per group, at its lowest Slot, ascending) followed by
     /// launchable front groups that fit the free Trays (ascending column), and
-    /// scores them by distinct exposed Cubes. Buffers are reused between ticks;
+    /// scores them by distinct exposed Cells (Cubes and element Cells). Buffers are reused between ticks;
     /// each policy owns one instance.
     /// </summary>
     internal sealed class PolicyCandidates
@@ -47,7 +47,11 @@ namespace LoopBlast.Solver
         /// <summary>True while the simulation accepts taps.</summary>
         public static bool IsAccepting(SimState state) => state.Phase == SimPhase.Normal || state.Phase == SimPhase.Finale;
 
-        /// <summary>Distinct Cubes of <paramref name="color"/> that are first on some ray, as of the last <see cref="Collect"/> with scoring.</summary>
+        /// <summary>
+        /// Distinct Cells of <paramref name="color"/> that are first on some ray, as
+        /// of the last <see cref="Collect"/> with scoring: Cubes, and Cells of
+        /// elements that accept that Color (each element Cell counts once).
+        /// </summary>
         public int ExposedCubes(ColorId color) => exposedCubes.TryGetValue(color, out var count) ? count : 0;
 
         /// <summary>Rebuilds the candidate list for <paramref name="state"/>; scores stay 0 unless <paramref name="isScored"/>.</summary>
@@ -153,15 +157,20 @@ namespace LoopBlast.Solver
                 var count = RayGeometry.RayCount(edge, board.Width, board.Height);
                 for (var index = 0; index < count; index++)
                 {
-                    var cell = board.FirstCube(edge, index);
+                    var cell = board.FirstOccupied(edge, index);
                     if (!cell.HasValue || !seenCells.Add(cell.Value))
                     {
                         continue;
                     }
 
-                    var color = board[cell.Value.X, cell.Value.Y].Value;
-                    exposedCubes.TryGetValue(color, out var cubes);
-                    exposedCubes[color] = cubes + 1;
+                    var color = ExposureMap.HittableColor(board, cell.Value);
+                    if (!color.HasValue)
+                    {
+                        continue;
+                    }
+
+                    exposedCubes.TryGetValue(color.Value, out var cubes);
+                    exposedCubes[color.Value] = cubes + 1;
                 }
             }
         }

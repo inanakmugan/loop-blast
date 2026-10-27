@@ -12,7 +12,12 @@ namespace LoopBlast.Serialization
         /// <summary>The only file format version this build reads and writes.</summary>
         public const int FormatVersion = 1;
 
-        /// <summary>Serializes <paramref name="dto"/> as pretty-printed JSON.</summary>
+        /// <summary>
+        /// Serializes <paramref name="dto"/> as pretty-printed JSON. JsonUtility
+        /// always writes array fields, so a level without elements is written
+        /// through <see cref="LevelWithoutElementsDto"/> and its file has no
+        /// "elements" key, byte-identical to files written before elements existed.
+        /// </summary>
         public static string Write(LevelDto dto)
         {
             if (dto == null)
@@ -20,7 +25,23 @@ namespace LoopBlast.Serialization
                 throw new ArgumentNullException(nameof(dto));
             }
 
-            return JsonUtility.ToJson(dto, true);
+            if (dto.elements != null && dto.elements.Length > 0)
+            {
+                return JsonUtility.ToJson(dto, true);
+            }
+
+            var withoutElements = new LevelWithoutElementsDto
+            {
+                formatVersion = dto.formatVersion,
+                id = dto.id,
+                name = dto.name,
+                palette = dto.palette,
+                board = dto.board,
+                queue = dto.queue,
+                trayCount = dto.trayCount,
+                slotCount = dto.slotCount
+            };
+            return JsonUtility.ToJson(withoutElements, true);
         }
 
         /// <summary>
@@ -56,6 +77,23 @@ namespace LoopBlast.Serialization
             }
 
             return dto;
+        }
+
+        /// <summary>
+        /// <see cref="LevelDto"/> without its elements field: the same field names
+        /// in the same order (a test keeps them in step), used only for writing.
+        /// </summary>
+        [Serializable]
+        internal sealed class LevelWithoutElementsDto
+        {
+            public int formatVersion;
+            public string id;
+            public string name;
+            public PaletteEntryDto[] palette;
+            public BoardDto board;
+            public QueueDto queue;
+            public int trayCount;
+            public int slotCount;
         }
     }
 }

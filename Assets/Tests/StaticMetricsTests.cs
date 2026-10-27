@@ -35,7 +35,7 @@ namespace LoopBlast.Tests
             {
                 var metrics = StaticMetrics.Compute(level);
 
-                var depths = StaticMetrics.LayerDepthPerColor(level.Board, level.Palette.Count);
+                var depths = StaticMetrics.LayerDepthPerColor(level.Board, level.Elements, level.Palette.Count);
 
                 Assert.AreEqual(metrics.Colors.Count, depths.Length);
                 for (var c = 0; c < depths.Length; c++)
@@ -50,7 +50,26 @@ namespace LoopBlast.Tests
         {
             var level = RingLevel();
 
-            Assert.Throws<System.ArgumentException>(() => StaticMetrics.LayerDepthPerColor(level.Board, 1));
+            Assert.Throws<System.ArgumentException>(() => StaticMetrics.LayerDepthPerColor(level.Board, level.Elements, 1));
+        }
+
+        // Module 10: an element Cell counts as a Cell of its Color for depth, and blocks the Cells behind it.
+        [Test]
+        public void Compute_HardPixel_CountsAsCellOfItsColor()
+        {
+            // C has one other-Color Cube in front from the top, bottom and right, and the 3-wide A Hard Pixel from
+            // the left; without the element the left ray would reach it with nothing in front.
+            var cubes = Level(new[] { ".AAAA", "...CB", ".BBBB" }, new[] { "A10 B10 C10" });
+            var level = WithElements(cubes, HardPixel(0, ColorOf(cubes, 'A'), 0, 1, 3, 1, 6));
+            var a = ColorOf(level, 'A').Value;
+            var c = ColorOf(level, 'C').Value;
+
+            var metrics = StaticMetrics.Compute(level);
+            var depths = StaticMetrics.LayerDepthPerColor(level.Board, level.Elements, level.Palette.Count);
+
+            Assert.AreEqual(1, depths[c], "the Hard Pixel blocks the left ray");
+            Assert.AreEqual(1, metrics.Colors[c].LayerDepth);
+            Assert.AreEqual(5, metrics.Colors[a].ExposedAtStart, "4 Cubes from the top plus Hard Pixel Cell (0, 1)");
         }
 
         [Test]

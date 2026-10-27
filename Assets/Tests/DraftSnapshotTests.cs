@@ -23,6 +23,29 @@ namespace LoopBlast.Tests
             Assert.IsFalse(restored.TryBuild().Succeeded);
         }
 
+        // Module 10: elements survive a domain reload, including a broken one (zero hits, overlap).
+        [Test]
+        public void ToDtoThenFromDto_WithElements_ContentEqual()
+        {
+            var draft = Draft("A...", "....");
+            ElementTools.Create(draft, LoopBlast.Core.ElementType.HardPixel, B, 1, 0, 3, 1, 12);
+            draft.ElementList.Add(new DraftElement(LoopBlast.Core.ElementType.HardPixel, C, 0, 0, 1, 1, 0));
+
+            var restored = DraftSnapshot.FromDto(DraftSnapshot.ToDto(draft));
+
+            Assert.IsTrue(restored.ContentEquals(draft));
+            Assert.AreEqual(2, restored.Elements.Count);
+        }
+
+        [Test]
+        public void FromDto_SnapshotWithoutElements_NoElements()
+        {
+            var dto = DraftSnapshot.ToDto(Draft("AB"));
+            dto.elements = null;
+
+            CollectionAssert.IsEmpty(DraftSnapshot.FromDto(dto).Elements);
+        }
+
         [Test]
         public void ToDtoThenFromDto_NoQueueColumns_StillNone()
         {

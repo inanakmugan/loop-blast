@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LoopBlast.Core;
 
 namespace LoopBlast.EditorTools.LevelEditing
 {
@@ -66,6 +67,22 @@ namespace LoopBlast.EditorTools.LevelEditing
                 dto.columns[c] = new DraftColumnDto { shooters = shooters };
             }
 
+            dto.elements = new DraftElementDto[draft.Elements.Count];
+            for (var i = 0; i < draft.Elements.Count; i++)
+            {
+                var element = draft.Elements[i];
+                dto.elements[i] = new DraftElementDto
+                {
+                    type = (int)element.Type,
+                    color = element.ColorIndex,
+                    x = element.X,
+                    y = element.Y,
+                    width = element.Width,
+                    height = element.Height,
+                    hitCount = element.HitCount
+                };
+            }
+
             return dto;
         }
 
@@ -130,6 +147,18 @@ namespace LoopBlast.EditorTools.LevelEditing
                 draft.ColumnList.Add(shooters);
             }
 
+            // Absent in snapshots written before elements existed.
+            foreach (var element in dto.elements ?? Array.Empty<DraftElementDto>())
+            {
+                if (element == null)
+                {
+                    throw new FormatException("Draft snapshot has an empty element entry.");
+                }
+
+                draft.ElementList.Add(new DraftElement(
+                    (ElementType)element.type, element.color, element.x, element.y, element.width, element.height, element.hitCount));
+            }
+
             return draft;
         }
     }
@@ -166,6 +195,35 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>Queue columns, left to right.</summary>
         public DraftColumnDto[] columns;
+
+        /// <summary>Board Elements in id order.</summary>
+        public DraftElementDto[] elements;
+    }
+
+    /// <summary>One Board Element of a <see cref="DraftDto"/>.</summary>
+    [Serializable]
+    public sealed class DraftElementDto
+    {
+        /// <summary>ElementType as its integer value.</summary>
+        public int type;
+
+        /// <summary>Palette index.</summary>
+        public int color;
+
+        /// <summary>Left column.</summary>
+        public int x;
+
+        /// <summary>Top row.</summary>
+        public int y;
+
+        /// <summary>Columns covered.</summary>
+        public int width;
+
+        /// <summary>Rows covered.</summary>
+        public int height;
+
+        /// <summary>Hit count.</summary>
+        public int hitCount;
     }
 
     /// <summary>One palette entry of a <see cref="DraftDto"/>.</summary>

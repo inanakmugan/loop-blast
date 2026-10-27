@@ -12,9 +12,10 @@ namespace LoopBlast.EditorTools.LevelEditing
     /// A level being edited. Unlike <see cref="LevelData"/> it may be
     /// half-finished or invalid and never throws for that; <see cref="TryBuild"/>
     /// says what is structurally wrong. Board row 0 is the top row and queue row
-    /// 0 is the front, as in the level file. Palette, board and queue change only
-    /// through <see cref="BoardTools"/>, <see cref="PaletteTools"/> and
-    /// <see cref="QueueTools"/>, so the grid always matches Width x Height.
+    /// 0 is the front, as in the level file. Palette, board, elements and queue
+    /// change only through <see cref="BoardTools"/>, <see cref="ElementTools"/>,
+    /// <see cref="PaletteTools"/> and <see cref="QueueTools"/>, so the grid always
+    /// matches Width x Height and Cube painting never lands on an element Cell.
     /// </summary>
     public sealed class LevelDraft
     {
@@ -36,6 +37,7 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         private readonly List<DraftColor> palette;
         private readonly List<List<DraftShooter>> columns;
+        private readonly List<DraftElement> elements;
         private int[,] cells;
 
         /// <summary>Level id; becomes the file name on save.</summary>
@@ -80,19 +82,47 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         internal List<List<DraftShooter>> ColumnList => columns;
 
-        private LevelDraft(string id, string name, int[,] cells, List<DraftColor> palette, List<List<DraftShooter>> columns, int trayCount, int slotCount)
+        internal List<DraftElement> ElementList => elements;
+
+        /// <summary>Board Elements in id order. Their Cells hold <see cref="EmptyCell"/> in the Cube grid.</summary>
+        public IReadOnlyList<DraftElement> Elements => elements;
+
+        private LevelDraft(
+            string id,
+            string name,
+            int[,] cells,
+            List<DraftColor> palette,
+            List<List<DraftShooter>> columns,
+            List<DraftElement> elements,
+            int trayCount,
+            int slotCount)
         {
             Id = id;
             Name = name;
             this.cells = cells;
             this.palette = palette;
             this.columns = columns;
+            this.elements = elements;
             TrayCount = trayCount;
             SlotCount = slotCount;
         }
 
         /// <summary>True when (x, y) lies on the board.</summary>
         public bool IsInside(int x, int y) => x >= 0 && x < Width && y >= 0 && y < Height;
+
+        /// <summary>Index of the element covering (x, y), or -1. The last one wins if a broken draft has two.</summary>
+        public int ElementAt(int x, int y)
+        {
+            for (var i = elements.Count - 1; i >= 0; i--)
+            {
+                if (elements[i].Contains(x, y))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
 
         /// <summary>The Shooters of Queue <paramref name="column"/>, front first. Throws for a column outside the queue.</summary>
         public IReadOnlyList<DraftShooter> Column(int column)
@@ -145,7 +175,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 queue.Add(new List<DraftShooter>());
             }
 
-            return new LevelDraft(id, string.Empty, grid, starter, queue, DefaultTrayCount, DefaultSlotCount);
+            return new LevelDraft(id, string.Empty, grid, starter, queue, new List<DraftElement>(), DefaultTrayCount, DefaultSlotCount);
         }
 
         /// <summary>An editable copy of <paramref name="level"/>.</summary>
@@ -186,10 +216,17 @@ namespace LoopBlast.EditorTools.LevelEditing
                 queue.Add(column);
             }
 
-            return new LevelDraft(level.Id, level.Name, grid, draftPalette, queue, level.TrayCount, level.SlotCount);
+            var draftElements = new List<DraftElement>();
+            foreach (var element in level.Elements)
+            {
+                draftElements.Add(new DraftElement(
+                    element.Type, element.Color.Value, element.X, element.Y, element.Width, element.Height, element.HitCount));
+            }
+
+            return new LevelDraft(level.Id, level.Name, grid, draftPalette, queue, draftElements, level.TrayCount, level.SlotCount);
         }
 
-        /// <summary>A deep copy; palette entries and Shooters are immutable and shared.</summary>
+        /// <summary>A deep copy; palette entries, Shooters and elements are immutable and shared.</summary>
         public LevelDraft Clone()
         {
             var queue = new List<List<DraftShooter>>(columns.Count);
@@ -198,10 +235,11 @@ namespace LoopBlast.EditorTools.LevelEditing
                 queue.Add(new List<DraftShooter>(column));
             }
 
-            return new LevelDraft(Id, Name, (int[,])cells.Clone(), new List<DraftColor>(palette), queue, TrayCount, SlotCount);
+            return new LevelDraft(
+                Id, Name, (int[,])cells.Clone(), new List<DraftColor>(palette), queue, new List<DraftElement>(elements), TrayCount, SlotCount);
         }
 
-        /// <summary>True when every field, cell, palette entry and Shooter is equal.</summary>
+        /// <summary>True when every field, cell, palette entry, Shooter and element is equal.</summary>
         public bool ContentEquals(LevelDraft other)
         {
             if (other == null || Id != other.Id || Name != other.Name || TrayCount != other.TrayCount || SlotCount != other.SlotCount)
@@ -209,9 +247,18 @@ namespace LoopBlast.EditorTools.LevelEditing
                 return false;
             }
 
-            if (Width != other.Width || Height != other.Height || palette.Count != other.palette.Count || columns.Count != other.columns.Count)
+            if (Width != other.Width || Height != other.Height || palette.Count != other.palette.Count || columns.Count != other.columns.Count ||
+                elements.Count != other.elements.Count)
             {
                 return false;
+            }
+
+            for (var i = 0; i < elements.Count; i++)
+            {
+                if (!elements[i].ContentEquals(other.elements[i]))
+                {
+                    return false;
+                }
             }
 
             for (var i = 0; i < palette.Count; i++)
@@ -309,13 +356,46 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             var queue = TryCreate(() => new QueueLayout(columns.Count, queueCells), problems);
 
+            TryBuildElements(out var coreElements, out var elementProblems);
+            problems.AddRange(elementProblems);
+
             if (problems.Count > 0)
             {
                 return BuildResult.Failure(problems);
             }
 
-            var level = TryCreate(() => new LevelData(Id, Name, corePalette, board, queue, TrayCount, SlotCount), problems);
+            var level = TryCreate(() => new LevelData(Id, Name, corePalette, board, queue, TrayCount, SlotCount, coreElements), problems);
             return level != null ? BuildResult.Success(level) : BuildResult.Failure(problems);
+        }
+
+        /// <summary>
+        /// The elements as Core <see cref="BoardElement"/>s (ids are list indices),
+        /// for Hit Demand and layer depth from a draft that may not build as a
+        /// whole. False, with one message per element that cannot be constructed
+        /// (a negative color index, a size below 1x1), when any fails. Bounds,
+        /// overlap, palette and hit count are left to the validator. Never throws.
+        /// </summary>
+        public bool TryBuildElements(out IReadOnlyList<BoardElement> built, out IReadOnlyList<string> problems)
+        {
+            var found = new List<string>();
+            var result = new BoardElement[elements.Count];
+            for (var i = 0; i < elements.Count; i++)
+            {
+                var element = elements[i];
+                try
+                {
+                    result[i] = new BoardElement(
+                        i, element.Type, new ColorId(element.ColorIndex), element.X, element.Y, element.Width, element.Height, element.HitCount);
+                }
+                catch (ArgumentException exception)
+                {
+                    found.Add($"Element {i}: {exception.Message}");
+                }
+            }
+
+            built = found.Count == 0 ? Array.AsReadOnly(result) : null;
+            problems = found.AsReadOnly();
+            return built != null;
         }
 
         /// <summary>

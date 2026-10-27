@@ -48,7 +48,7 @@ namespace LoopBlast.Simulation
         /// <summary>Ticks from parking until a Shooter can be relaunched.</summary>
         public int ParkDelayTicks { get; }
 
-        /// <summary>Ticks since the last Cube was destroyed, reset when the stall check runs.</summary>
+        /// <summary>Ticks since the last hit on a Cube or element, reset when the stall check runs.</summary>
         public int TicksSinceLastHit { get; internal set; }
 
         /// <summary>How many times the stall detector has run this level; the solver reports it as a pressure signal.</summary>
@@ -60,7 +60,7 @@ namespace LoopBlast.Simulation
         /// <summary>Every group launched so far, indexed by GroupId.</summary>
         public IReadOnlyList<ShooterGroup> Groups { get; }
 
-        /// <summary>The Board with destroyed Cubes removed.</summary>
+        /// <summary>The Board with destroyed Cubes and removed elements gone; holds each element's hits left.</summary>
         public BoardView BoardView { get; }
 
         /// <summary>The Queue entries still waiting, per column.</summary>

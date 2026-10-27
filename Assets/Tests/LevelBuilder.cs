@@ -26,6 +26,7 @@ namespace LoopBlast.Tests
 
         private readonly char[][] rows;
         private readonly Dictionary<(int Column, int Row), (ColorId Color, int Ammo, bool Hidden, int? LinkId)> shooters;
+        private readonly List<BoardElement> elements = new List<BoardElement>();
         private int columnCount = 3;
         private int trayCount = 5;
         private int slotCount = 5;
@@ -97,6 +98,16 @@ namespace LoopBlast.Tests
             return this;
         }
 
+        /// <summary>
+        /// Adds a Hard Pixel; ids follow the order of the calls. The board under it
+        /// is not cleared, so a test can build an overlap on purpose.
+        /// </summary>
+        public LevelBuilder WithHardPixel(ColorId color, int x, int y, int width, int height, int hitCount)
+        {
+            elements.Add(new BoardElement(elements.Count, ElementType.HardPixel, color, x, y, width, height, hitCount));
+            return this;
+        }
+
         public LevelBuilder WithTrayCount(int count)
         {
             trayCount = count;
@@ -132,7 +143,8 @@ namespace LoopBlast.Tests
                 Board.FromRows(textRows, builtPalette),
                 new QueueLayout(columnCount, cells),
                 trayCount,
-                slotCount);
+                slotCount,
+                elements);
         }
 
         /// <summary>The built level as a file DTO.</summary>
@@ -175,6 +187,22 @@ namespace LoopBlast.Tests
                 Assert.AreEqual(e.ammo, a.ammo, $"cells[{i}].ammo");
                 Assert.AreEqual(e.hidden, a.hidden, $"cells[{i}].hidden");
                 Assert.AreEqual(e.linkId, a.linkId, $"cells[{i}].linkId");
+            }
+
+            var expectedElements = expected.elements ?? new ElementDto[0];
+            var actualElements = actual.elements ?? new ElementDto[0];
+            Assert.AreEqual(expectedElements.Length, actualElements.Length, "elements length");
+            for (var i = 0; i < expectedElements.Length; i++)
+            {
+                var e = expectedElements[i];
+                var a = actualElements[i];
+                Assert.AreEqual(e.type, a.type, $"elements[{i}].type");
+                Assert.AreEqual(e.color, a.color, $"elements[{i}].color");
+                Assert.AreEqual(e.x, a.x, $"elements[{i}].x");
+                Assert.AreEqual(e.y, a.y, $"elements[{i}].y");
+                Assert.AreEqual(e.width, a.width, $"elements[{i}].width");
+                Assert.AreEqual(e.height, a.height, $"elements[{i}].height");
+                Assert.AreEqual(e.hitCount, a.hitCount, $"elements[{i}].hitCount");
             }
         }
     }

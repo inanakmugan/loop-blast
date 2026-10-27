@@ -44,12 +44,12 @@ namespace LoopBlast.Simulation
                 var line = new ColorId?[count];
                 for (var i = 0; i < count; i++)
                 {
-                    var cell = board.FirstCube(edge, i);
-                    if (cell.HasValue)
+                    var cell = board.FirstOccupied(edge, i);
+                    var color = cell.HasValue ? HittableColor(board, cell.Value) : null;
+                    if (color.HasValue)
                     {
-                        var color = board[cell.Value.X, cell.Value.Y].Value;
                         line[i] = color;
-                        exposed.Add(color);
+                        exposed.Add(color.Value);
                     }
                 }
 
@@ -60,9 +60,12 @@ namespace LoopBlast.Simulation
         }
 
         /// <summary>
-        /// The Color of the first Cube from <paramref name="edge"/> along column or
-        /// row <paramref name="index"/>, or null when the line is empty.
+        /// The Color a Shooter needs to hit the first occupied Cell from
+        /// <paramref name="edge"/> along column or row <paramref name="index"/>:
+        /// a Cube's Color, or the Color of an element that accepts its own Color.
+        /// Null when the line is clear or its first Cell accepts no Color.
         /// </summary>
+        /// <remarks>Exposure of an element is "first occupied Cell of some ray", as for a Cube.</remarks>
         public ColorId? FirstColor(Edge edge, int index)
         {
             var line = firstColors[(int)edge];
@@ -76,5 +79,29 @@ namespace LoopBlast.Simulation
 
         /// <summary>True when some ray can currently hit <paramref name="color"/>.</summary>
         public bool IsExposed(ColorId color) => exposed.Contains(color);
+
+        /// <summary>
+        /// The Color a shot must have to hit occupied <paramref name="cell"/>, or
+        /// null when nothing can hit it. Shared with the solver's exposed counts.
+        /// </summary>
+        public static ColorId? HittableColor(BoardView board, Coord cell)
+        {
+            if (board == null)
+            {
+                throw new ArgumentNullException(nameof(board));
+            }
+
+            var occupant = board.Occupant(cell.X, cell.Y);
+            switch (occupant.Kind)
+            {
+                case OccupantKind.Cube:
+                    return occupant.Color;
+                case OccupantKind.Element:
+                    var element = board.Elements[occupant.ElementId];
+                    return ElementRules.Accepts(element, element.Color) ? element.Color : (ColorId?)null;
+                default:
+                    return null;
+            }
+        }
     }
 }

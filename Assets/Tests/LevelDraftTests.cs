@@ -156,5 +156,63 @@ namespace LoopBlast.Tests
             Assert.IsFalse(result.Succeeded);
             CollectionAssert.AreEqual(boardProblems, result.Problems);
         }
+
+        // Module 10: elements come and go with the draft.
+        [Test]
+        public void FromLevelThenTryBuild_DevHard_KeepsElements()
+        {
+            var original = DevHard();
+
+            var draft = LevelDraft.FromLevel(original);
+            var result = draft.TryBuild();
+
+            Assert.AreEqual(6, draft.Elements.Count);
+            Assert.IsTrue(result.Succeeded, string.Join("\n", result.Problems));
+            Assert.AreEqual(LevelJson.Write(LevelMapper.ToDto(original)), LevelJson.Write(LevelMapper.ToDto(result.Level)));
+        }
+
+        // Q2: an overlap is not structural; TryBuild succeeds and the validator reports it.
+        [Test]
+        public void TryBuild_ElementOverlappingCube_BuildsAndValidatorReportsOverlap()
+        {
+            var draft = Draft("AAAAAAAAAA").WithQueue("A10");
+            draft.ElementList.Add(new DraftElement(ElementType.HardPixel, A, 0, 0, 1, 1, 1));
+
+            var result = draft.TryBuild();
+
+            Assert.IsTrue(result.Succeeded, string.Join("\n", result.Problems));
+            var codes = new System.Collections.Generic.List<string>();
+            foreach (var error in LevelValidator.Validate(result.Level))
+            {
+                codes.Add(error.Code);
+            }
+
+            CollectionAssert.Contains(codes, LevelValidator.ElementOverlap);
+        }
+
+        [Test]
+        public void TryBuildElements_SizeBelowOne_ReportsElement()
+        {
+            var draft = Draft("A");
+            draft.ElementList.Add(new DraftElement(ElementType.HardPixel, A, 0, 0, 0, 1, 1));
+
+            Assert.IsFalse(draft.TryBuildElements(out _, out var problems));
+            StringAssert.StartsWith("Element 0:", problems[0]);
+            Assert.IsFalse(draft.TryBuild().Succeeded);
+        }
+
+        [Test]
+        public void CloneAndContentEquals_Elements()
+        {
+            var draft = Draft("...");
+            ElementTools.Create(draft, ElementType.HardPixel, A, 0, 0, 1, 0, 6);
+
+            var copy = draft.Clone();
+            Assert.IsTrue(copy.ContentEquals(draft));
+
+            ElementTools.SetHitCount(copy, 0, 7);
+            Assert.IsFalse(copy.ContentEquals(draft));
+            Assert.AreEqual(6, draft.Elements[0].HitCount, "the original is untouched");
+        }
     }
 }

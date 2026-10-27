@@ -154,6 +154,17 @@ namespace LoopBlast.Tests
         /// <summary>The link test level from Resources/Levels/dev_links.json (vertical and diagonal pairs, D20).</summary>
         public static LevelData DevLinks() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_links")));
 
+        /// <summary>The Module 10 Hard Pixel test level, Resources/Levels/dev_hard.json.</summary>
+        public static LevelData DevHard() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_hard")));
+
+        /// <summary>A Hard Pixel covering (x, y, width, height).</summary>
+        public static BoardElement HardPixel(int id, ColorId color, int x, int y, int width, int height, int hitCount) =>
+            new BoardElement(id, ElementType.HardPixel, color, x, y, width, height, hitCount);
+
+        /// <summary><paramref name="level"/> with <paramref name="elements"/> as its Board Elements; everything else unchanged.</summary>
+        public static LevelData WithElements(LevelData level, params BoardElement[] elements) =>
+            new LevelData(level.Id, level.Name, level.Palette, level.Board, level.Queue, level.TrayCount, level.SlotCount, elements);
+
         private static string LevelJsonText(string name)
         {
             var asset = Resources.Load<TextAsset>("Levels/" + name);
