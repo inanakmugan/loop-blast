@@ -116,6 +116,8 @@ when its exit check passes in the Unity Editor.
   optional. One streak-loss warning, one reward queue.
 - Art prompts for menus, shop and avatars (D26).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists.
+- Development builds: pick the start level at launch (dev_ levels
+  included), so testing a level in WebGL needs no Bootstrap change.
 - Exit: full session loop from main menu through several levels.
 
 ## Phase 9 - Content and release

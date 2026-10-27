@@ -172,3 +172,43 @@ fixtures; do not save edits to them.
 Plain text: files created and modified, the Key and Lock data shape and
 JSON, the new events, KeyFlightTicks, how the stall detector models
 Keys, test count, owner steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: JSON through mirror classes (a Key writes color -1 and
+  hitCount 0, ignored on read; "locked" on every cell only in files
+  with a Lock; files without Keys or Locks byte-identical). A Key free
+  at the start is released in the first Step (Tick 0). Same tick and
+  same x: top first, then element id; a Key behind a Key goes in the
+  same tick. A Key is discarded when no Locked entry without a Key
+  already flying to it is left. KeyFlying carries EntryId; LockOpened
+  carries KeyElementId, EntryId, Color and Ammo (no separate
+  ShooterRevealed). Only KeyReleased on release, no ElementRemoved.
+  The editor is symmetric: Locked clears Hidden and the link, Hidden or
+  a link clears Locked, each with a message.
+- BoardElement.Color is ColorId?; ElementRules.HasColorAndHitCount
+  tells the validator, mapper and editor to skip Keys. ShooterDef gains
+  IsLocked (4-argument constructor, WithLocked); QueueEntry.IsLocked is
+  the live state. KeyInstance with KeyPhase (OnBoard, Waiting, Flying,
+  Used, Discarded); KeyPairing.NearestColumn compares fractions in
+  integers and is shared by Sim and StallDetector.
+- Tick order: Locks due open first, then inputs, movement, Key release
+  (repeated until none), serving, then warning, win, Finale and stall.
+  SimConfigData.KeyFlightSeconds 0.5 (30 ticks, at least 1).
+- IsFrontGroupLaunchable returns false for a Locked front, so policies
+  and the view need no change. StallDetector keeps one bit per Locked
+  Shooter opened by a waiting Key (limit 64 Locks) and runs the serve
+  step at the root and after every launch.
+- dev_keys: no Lock in the front row at the start (owner's choice), so
+  the free Key waits until its Lock reaches the front; the default
+  policies launch on tick 0, so in solver runs it usually flies at once.
+- "Win with Keys left" cannot happen literally (a cleared line releases
+  the Key the same tick, and a waiting Key implies an unopened Lock);
+  tested as a Board with only a Key counting as clear, and a win after
+  Super Shooter removed the only Lock.
+- Queue Generate does not keep Locks; the Keys / Locks line shows the
+  mismatch after regenerating.
+- Release builds start only the level set in Bootstrap; testing
+  dev_keys in WebGL needed a temporary Bootstrap change (discarded
+  before the commit).
+- 940 tests green, none ignored. WebGL build checked.
