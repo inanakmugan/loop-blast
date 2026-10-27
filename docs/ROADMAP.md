@@ -88,9 +88,11 @@ when its exit check passes in the Unity Editor.
   tool, Hard Pixel on top of it.
 - Module 11, Editor selection tool: select, move, copy, paste and
   delete cubes and elements with any tool.
-- Module 12, Key and Lock (D30). Module 13, Door (D31). Module 14, Pixel
-  Pipe, single colour (D22). Module 15, Surprise Pixel and Wall.
-  Module 16, Snake (D31).
+- Module 12, Key and Lock (D30).
+- Module 12a, development build level picker: Development Builds open
+  on a level list (dev_ levels included); release builds unchanged.
+- Module 13, Door (D31). Module 14, Pixel Pipe, single colour (D22).
+  Module 15, Surprise Pixel and Wall. Module 16, Snake (D31).
 - Each element module: Hit Demand test first (D21), simulation, editor
   tool, view, a reference-like test level. Egg Box is not included
   (D33).
@@ -116,8 +118,6 @@ when its exit check passes in the Unity Editor.
   optional. One streak-loss warning, one reward queue.
 - Art prompts for menus, shop and avatars (D26).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists.
-- Development builds: pick the start level at launch (dev_ levels
-  included), so testing a level in WebGL needs no Bootstrap change.
 - Exit: full session loop from main menu through several levels.
 
 ## Phase 9 - Content and release
