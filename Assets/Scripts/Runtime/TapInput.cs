@@ -16,7 +16,19 @@ namespace LoopBlast.Runtime
         Slot,
 
         /// <summary>A Queue column's front cell; Index is the column.</summary>
-        Column
+        Column,
+
+        /// <summary>A booster button; Index is the <see cref="BoosterKind"/>.</summary>
+        Booster,
+
+        /// <summary>A Queue entry in Hand mode; Index is the column, Row the row.</summary>
+        HandEntry,
+
+        /// <summary>A board cell in colour-pick mode; Index is x, Row is y.</summary>
+        BoardCell,
+
+        /// <summary>The close button of the active mode banner.</summary>
+        CloseMode
     }
 
     /// <summary>The result of one <see cref="TapInput.Poll"/>.</summary>
@@ -25,14 +37,18 @@ namespace LoopBlast.Runtime
         /// <summary>What was tapped.</summary>
         public TapKind Kind { get; }
 
-        /// <summary>Slot index or Queue column; 0 for None and Restart.</summary>
+        /// <summary>Slot index, Queue column, booster or board x; 0 when unused.</summary>
         public int Index { get; }
 
+        /// <summary>Queue row (HandEntry) or board y (BoardCell); 0 otherwise.</summary>
+        public int Row { get; }
+
         /// <summary>Creates a tap result.</summary>
-        public Tap(TapKind kind, int index)
+        public Tap(TapKind kind, int index, int row = 0)
         {
             Kind = kind;
             Index = index;
+            Row = row;
         }
 
         /// <summary>No tap this frame.</summary>
@@ -40,10 +56,15 @@ namespace LoopBlast.Runtime
     }
 
     /// <summary>
-    /// Turns this frame's pointer press (mouse or touch, through the Input System)
-    /// into at most one <see cref="Tap"/>. Hit-test order: overlay button, Slots,
-    /// Queue columns; while the overlay is up only its button is live. No
-    /// gameplay logic: whether the tap does anything is the simulation's call.
+    /// Turns this frame's pointer input (mouse or touch, through the Input
+    /// System) into at most one <see cref="Tap"/>, routed by the booster mode:
+    /// - overlay up: only its button;
+    /// - colour pick: the close button, then board cells;
+    /// - Hand: Queue entries at any visible row first, then the close button; a
+    ///   press counts on release and only if it did not drag, since a vertical
+    ///   drag or the mouse wheel scrolls the Queue (<see cref="ScrollDelta"/>);
+    /// - otherwise: booster bar, Slots, Queue front cells.
+    /// No gameplay logic: whether the tap does anything is the simulation's call.
     /// </summary>
     public sealed class TapInput
     {
@@ -51,31 +72,82 @@ namespace LoopBlast.Runtime
         private readonly OverlayView overlay;
         private readonly SlotsView slots;
         private readonly QueueView queue;
+        private readonly BoosterBarView boosterBar;
+        private readonly ModeBannerView handBanner;
+        private readonly ModeBannerView pickBanner;
+        private readonly BoardRenderer board;
+        private bool isHandPress;
+        private bool isDragging;
+        private Vector2 pressWorld;
+        private Vector2 lastWorld;
+
+        /// <summary>World units the Hand-mode Queue should scroll this frame (positive moves rows up).</summary>
+        public float ScrollDelta { get; private set; }
 
         /// <summary>Creates the input reader for the given camera and tappable views.</summary>
-        public TapInput(Camera camera, OverlayView overlay, SlotsView slots, QueueView queue)
+        public TapInput(
+            Camera camera,
+            OverlayView overlay,
+            SlotsView slots,
+            QueueView queue,
+            BoosterBarView boosterBar,
+            ModeBannerView handBanner,
+            ModeBannerView pickBanner,
+            BoardRenderer board)
         {
             this.camera = camera;
             this.overlay = overlay;
             this.slots = slots;
             this.queue = queue;
+            this.boosterBar = boosterBar;
+            this.handBanner = handBanner;
+            this.pickBanner = pickBanner;
+            this.board = board;
         }
 
-        /// <summary>The tap pressed this frame, or <see cref="Tap.None"/>.</summary>
-        public Tap Poll()
+        /// <summary>The tap made this frame under <paramref name="mode"/>, or <see cref="Tap.None"/>.</summary>
+        public Tap Poll(BoosterMode mode)
         {
+            ScrollDelta = 0f;
             var pointer = Pointer.current;
-            if (pointer == null || !pointer.press.wasPressedThisFrame)
+            if (pointer == null)
             {
                 return Tap.None;
             }
 
-            var screen = pointer.position.ReadValue();
-            Vector2 world = camera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -camera.transform.position.z));
-
+            var world = ToWorld(pointer.position.ReadValue());
             if (overlay.IsVisible)
             {
-                return overlay.HitButton(world) ? new Tap(TapKind.Restart, 0) : Tap.None;
+                isHandPress = false;
+                return pointer.press.wasPressedThisFrame && overlay.HitButton(world) ? new Tap(TapKind.Restart, 0) : Tap.None;
+            }
+
+            if (mode == BoosterMode.Hand)
+            {
+                return PollHand(pointer, world);
+            }
+
+            isHandPress = false;
+            if (!pointer.press.wasPressedThisFrame)
+            {
+                return Tap.None;
+            }
+
+            if (mode == BoosterMode.ColorPick)
+            {
+                if (pickBanner.HitClose(world))
+                {
+                    return new Tap(TapKind.CloseMode, 0);
+                }
+
+                var cell = board.HitTestCell(world);
+                return cell.HasValue ? new Tap(TapKind.BoardCell, cell.Value.X, cell.Value.Y) : Tap.None;
+            }
+
+            var booster = boosterBar.HitTest(world);
+            if (booster.HasValue)
+            {
+                return new Tap(TapKind.Booster, (int)booster.Value);
             }
 
             var slot = slots.HitTest(world);
@@ -87,5 +159,67 @@ namespace LoopBlast.Runtime
             var column = queue.HitTest(world);
             return column.HasValue ? new Tap(TapKind.Column, column.Value) : Tap.None;
         }
+
+        private Tap PollHand(Pointer pointer, Vector2 world)
+        {
+            var mouse = Mouse.current;
+            if (mouse != null)
+            {
+                var wheel = mouse.scroll.ReadValue().y;
+                if (wheel != 0f)
+                {
+                    // Wheel up shows the rows above: scroll content down.
+                    ScrollDelta -= Mathf.Sign(wheel) * Layout.HandScrollPerWheelNotch;
+                }
+            }
+
+            if (pointer.press.wasPressedThisFrame)
+            {
+                isHandPress = true;
+                isDragging = false;
+                pressWorld = world;
+                lastWorld = world;
+                return Tap.None;
+            }
+
+            if (!isHandPress)
+            {
+                return Tap.None;
+            }
+
+            if (pointer.press.isPressed)
+            {
+                if (!isDragging && Mathf.Abs(world.y - pressWorld.y) > Layout.HandDragThreshold)
+                {
+                    isDragging = true;
+                }
+
+                if (isDragging)
+                {
+                    ScrollDelta += world.y - lastWorld.y;
+                }
+
+                lastWorld = world;
+                return Tap.None;
+            }
+
+            // Released this frame (or the press ended while not polled).
+            isHandPress = false;
+            if (isDragging)
+            {
+                return Tap.None;
+            }
+
+            var entry = queue.HitTestEntry(pressWorld);
+            if (entry != null)
+            {
+                return new Tap(TapKind.HandEntry, entry.Column, entry.Row);
+            }
+
+            return handBanner.HitClose(pressWorld) ? new Tap(TapKind.CloseMode, 0) : Tap.None;
+        }
+
+        private Vector2 ToWorld(Vector2 screen) =>
+            camera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -camera.transform.position.z));
     }
 }

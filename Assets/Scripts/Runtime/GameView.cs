@@ -8,18 +8,31 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// The root of the code-built view. Routes simulation events to the sub-view
-    /// that owns them and refreshes the continuous parts (Bot positions, tray
-    /// counter) from SimState once per frame. Holds no game rules.
+    /// that owns them, refreshes the continuous parts (Bot positions, tray
+    /// counter, booster bar) from SimState once per frame, and runs the booster
+    /// bar, Hand mode and colour pick. Booster counts are spent only when the
+    /// simulation's events confirm a use. Holds no game rules.
     /// </summary>
     public sealed class GameView
     {
+        private const string SuperShooterLabel = "S";
+
         private readonly Camera camera;
         private readonly Transform botRoot;
         private readonly List<BotView> bots = new List<BotView>();
+        private readonly List<float> removedFlashLeft = new List<float>();
+        private readonly BoosterCounts boosterCounts = new BoosterCounts();
+        private readonly BoosterModeState mode = new BoosterModeState();
+        private readonly SuperShooterSweep sweep = new SuperShooterSweep();
+        private readonly List<Coord> dueCubes = new List<Coord>();
+        private readonly BotView superShooterBot;
+        private DevBoosterCounts initialCounts = new DevBoosterCounts();
         private Palette palette;
         private ConveyorPath path;
         private float botSize;
+        private int boardWidth;
         private SimState state;
+        private BoosterMode shownMode;
 
         /// <summary>The Board's cubes and flashes.</summary>
         public BoardRenderer Board { get; }
@@ -39,6 +52,21 @@ namespace LoopBlast.Runtime
         /// <summary>The win and loss overlay.</summary>
         public OverlayView Overlay { get; }
 
+        /// <summary>The booster bar under the Queue.</summary>
+        public BoosterBarView BoosterBar { get; }
+
+        /// <summary>The "HAND" banner with the grown Queue panel.</summary>
+        public ModeBannerView HandBanner { get; }
+
+        /// <summary>The "Pick a color" banner.</summary>
+        public ModeBannerView PickBanner { get; }
+
+        /// <summary>The booster mode the player is in.</summary>
+        public BoosterMode Mode => mode.Mode;
+
+        /// <summary>Multiplier for the camera's orthographic size: a slight pull-back during the colour pick.</summary>
+        public float CameraZoom => mode.Mode == BoosterMode.ColorPick ? Layout.ColorPickZoom : 1f;
+
         /// <summary>Creates every sub-view under <paramref name="parent"/>; nothing shows until <see cref="Build"/>.</summary>
         public GameView(Transform parent, Camera camera)
         {
@@ -49,19 +77,26 @@ namespace LoopBlast.Runtime
             Queue = new QueueView(parent);
             botRoot = new GameObject("Bots").transform;
             botRoot.SetParent(parent, false);
+            superShooterBot = new BotView(botRoot, "SuperShooterBot");
             Hud = new HudView(parent, Conveyor.TrayCounterAnchor);
+            BoosterBar = new BoosterBarView(parent);
+            HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, Layout.HandBannerY, true);
+            PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, Layout.PickBannerY, false);
             Overlay = new OverlayView(parent);
         }
 
         /// <summary>
         /// Sizes the pools for <paramref name="level"/>: one Cube per non-empty cell,
         /// one Queue Bot per Queue cell, and one launched Bot per Queue cell (the most
-        /// Shooters a level can ever have). Call once per level, then
-        /// <see cref="Rebuild"/>.
+        /// Shooters a level can ever have). <paramref name="counts"/> are the
+        /// booster counts every start and restart begins with (D34). Call once per
+        /// level, then <see cref="Rebuild"/>.
         /// </summary>
-        public void Build(LevelData level)
+        public void Build(LevelData level, DevBoosterCounts counts)
         {
             palette = level.Palette;
+            initialCounts = counts ?? throw new ArgumentNullException(nameof(counts));
+            boardWidth = level.Board.Width;
             botSize = Layout.CellSize(level.Board.Width, level.Board.Height) * Layout.BotCells;
             Board.Build(level);
             Queue.Build(level);
@@ -71,7 +106,8 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Shows <paramref name="newState"/> from scratch: all Cubes it has, no
-        /// launched Bots, its Queue, no warning, no Finale label, no overlay. Used at
+        /// launched Bots, its Queue, no warning, no Finale label, no overlay, no
+        /// booster mode, booster counts back to their starting values. Used at
         /// start and on restart; reuses every pooled object.
         /// </summary>
         public void Rebuild(SimState newState)
@@ -82,31 +118,80 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < bots.Count; i++)
             {
                 bots[i].Hide();
+                removedFlashLeft[i] = 0f;
             }
 
-            Queue.Refresh(state.Queue);
+            boosterCounts.Reset(initialCounts);
+            mode.Reset();
+            sweep.Clear();
+            superShooterBot.Hide();
+            Queue.Reset(state.Queue);
             Slots.Build(state.SlotCount);
             Slots.SetWarning(state.SlotsFullWarningActive);
             Hud.SetFinale(state.Phase == SimPhase.Finale);
             Hud.RefreshTrays(state);
             Overlay.Hide();
+            shownMode = BoosterMode.None;
+            HandBanner.Show(false);
+            PickBanner.Show(false);
+            BoosterBar.SetVisible(true);
+            RefreshBoosterBar();
         }
 
         /// <summary>Call first thing every frame: ends last frame's one-frame flashes.</summary>
         public void BeginFrame() => Board.ReleaseFlashes();
 
-        /// <summary>Routes one event to the sub-view that shows it.</summary>
+        /// <summary>Routes one event to the sub-view that shows it, and to the booster counts and mode.</summary>
         public void Handle(SimEvent simEvent)
         {
+            boosterCounts.Handle(simEvent);
+            var isRefusedPick = mode.Handle(simEvent);
+
             switch (simEvent)
             {
                 case CubeDestroyed destroyed:
-                    Board.DestroyCube(destroyed.Cell);
+                    if (destroyed.ShooterId < 0)
+                    {
+                        // Super Shooter: already gone in the simulation, hidden by the sweep.
+                        sweep.Add(destroyed.Cell);
+                    }
+                    else
+                    {
+                        Board.DestroyCube(destroyed.Cell);
+                    }
+
                     break;
                 case ShooterLaunched _:
-                case QueueAdvanced _:
+                case QueueChanged _:
                 case ShooterRevealed _:
                     Queue.Refresh(state.Queue);
+                    break;
+                case Shuffled shuffled:
+                    Queue.BeginShuffle(shuffled.Moves);
+                    Queue.Refresh(state.Queue);
+                    break;
+                case SuperShooterUsed _:
+                    sweep.Begin(boardWidth, Layout.SuperSweepSeconds);
+                    superShooterBot.ShowMarker(
+                        Layout.SuperShooterBotPosition, Layout.SuperShooterBotColor, SuperShooterLabel, Layout.QueueBotSize);
+                    break;
+                case ShooterRemoved removed:
+                    if (removed.EntryId >= 0)
+                    {
+                        Queue.FlashRemoved(removed.EntryId);
+                    }
+                    else if (removed.ShooterId >= 0 && removed.ShooterId < removedFlashLeft.Count)
+                    {
+                        removedFlashLeft[removed.ShooterId] = Layout.RemovedFlashSeconds;
+                    }
+
+                    break;
+                case InputRejected rejected:
+                    if (isRefusedPick && rejected.Input.Kind == InputKind.UseHand)
+                    {
+                        Queue.Shake(rejected.Input.Arg, rejected.Input.Arg2);
+                    }
+
                     break;
                 case SlotsFullWarning warning:
                     Slots.SetWarning(warning.Active);
@@ -115,17 +200,52 @@ namespace LoopBlast.Runtime
                     Hud.SetFinale(true);
                     break;
                 case Won _:
+                    mode.Reset();
                     Overlay.ShowWon(camera);
                     break;
                 case Lost lost:
+                    mode.Reset();
                     Overlay.ShowLost(camera, lost.Reason);
                     break;
             }
+
+            ApplyMode();
+        }
+
+        /// <summary>
+        /// Advances the view-only animations by <paramref name="deltaSeconds"/>:
+        /// the Super Shooter sweep, removal flashes, Shuffle lerps, the refusal
+        /// shake and the Hand-mode pulse. Never touches the simulation.
+        /// </summary>
+        public void Animate(float deltaSeconds)
+        {
+            dueCubes.Clear();
+            sweep.Advance(deltaSeconds, dueCubes);
+            for (var i = 0; i < dueCubes.Count; i++)
+            {
+                Board.DestroyCube(dueCubes[i]);
+            }
+
+            if (!sweep.IsActive)
+            {
+                superShooterBot.Hide();
+            }
+
+            for (var i = 0; i < removedFlashLeft.Count; i++)
+            {
+                if (removedFlashLeft[i] > 0f)
+                {
+                    removedFlashLeft[i] -= deltaSeconds;
+                }
+            }
+
+            Queue.Animate(deltaSeconds);
         }
 
         /// <summary>
         /// Places every launched Bot where the simulation has it, interpolated by
-        /// <paramref name="alpha"/> of a tick, and updates the tray counter.
+        /// <paramref name="alpha"/> of a tick, and updates the tray counter and
+        /// the booster bar.
         /// </summary>
         public void RefreshContinuous(float alpha)
         {
@@ -135,10 +255,125 @@ namespace LoopBlast.Runtime
             var wrapLap = state.Phase == SimPhase.Finale;
             for (var i = 0; i < shooters.Count; i++)
             {
+                if (removedFlashLeft[i] > 0f)
+                {
+                    bots[i].ShowFlash(Layout.RemovedFlashColor);
+                    continue;
+                }
+
                 bots[i].Apply(shooters[i], palette, path, Slots, lapOffset, wrapLap, botSize);
             }
 
             Hud.RefreshTrays(state);
+            RefreshBoosterBar();
+        }
+
+        /// <summary>
+        /// A press on the booster button of <paramref name="kind"/>. Add Tray and
+        /// Shuffle reserve one use and return the input to send; Hand and Super
+        /// Shooter enter their mode and send nothing yet. False when the booster
+        /// cannot be used now (none left, a mode active, level over).
+        /// </summary>
+        public bool TryPressBooster(BoosterKind kind, out SimInput input)
+        {
+            input = default;
+            if (!CanPress(kind))
+            {
+                return false;
+            }
+
+            switch (kind)
+            {
+                case BoosterKind.Hand:
+                    mode.TryEnter(BoosterMode.Hand);
+                    ApplyMode();
+                    return false;
+                case BoosterKind.SuperShooter:
+                    mode.TryEnter(BoosterMode.ColorPick);
+                    ApplyMode();
+                    return false;
+                default:
+                    if (!boosterCounts.TryReserve(kind))
+                    {
+                        return false;
+                    }
+
+                    input = kind == BoosterKind.AddTray ? SimInput.UseAddTray() : SimInput.UseShuffle();
+                    return true;
+            }
+        }
+
+        /// <summary>A Hand-mode tap on the entry at (column, row): reserves Hand and returns its input.</summary>
+        public bool TryPickEntry(int column, int row, out SimInput input)
+        {
+            input = default;
+            if (mode.Mode != BoosterMode.Hand || boosterCounts.Available(BoosterKind.Hand) <= 0 || !mode.TryBeginPick())
+            {
+                return false;
+            }
+
+            boosterCounts.TryReserve(BoosterKind.Hand);
+            input = SimInput.UseHand(column, row);
+            return true;
+        }
+
+        /// <summary>
+        /// A colour-pick tap on board cell (x, y): when it holds a Cube, reserves
+        /// Super Shooter and returns its input for that Cube's Color.
+        /// </summary>
+        public bool TryPickCell(int x, int y, out SimInput input)
+        {
+            input = default;
+            if (mode.Mode != BoosterMode.ColorPick || x < 0 || y < 0 || x >= state.BoardView.Width || y >= state.BoardView.Height)
+            {
+                return false;
+            }
+
+            var color = state.BoardView[x, y];
+            if (!color.HasValue || boosterCounts.Available(BoosterKind.SuperShooter) <= 0 || !mode.TryBeginPick())
+            {
+                return false;
+            }
+
+            boosterCounts.TryReserve(BoosterKind.SuperShooter);
+            input = SimInput.UseSuperShooter(color.Value);
+            return true;
+        }
+
+        /// <summary>The banner's close button: leaves the mode and spends nothing.</summary>
+        public void CloseMode()
+        {
+            mode.TryClose();
+            ApplyMode();
+        }
+
+        private bool IsLevelOver => state == null || state.Phase == SimPhase.Won || state.Phase == SimPhase.Lost;
+
+        private bool CanPress(BoosterKind kind) =>
+            mode.Mode == BoosterMode.None && !IsLevelOver && boosterCounts.Available(kind) > 0;
+
+        private void ApplyMode()
+        {
+            var current = mode.Mode;
+            if (current == shownMode)
+            {
+                return;
+            }
+
+            shownMode = current;
+            Queue.SetHandMode(current == BoosterMode.Hand);
+            HandBanner.Show(current == BoosterMode.Hand);
+            PickBanner.Show(current == BoosterMode.ColorPick);
+            BoosterBar.SetVisible(current != BoosterMode.ColorPick);
+        }
+
+        private void RefreshBoosterBar()
+        {
+            for (var i = 0; i < BoosterKinds.Count; i++)
+            {
+                var kind = (BoosterKind)i;
+                BoosterBar.SetButton(kind, boosterCounts.Available(kind), CanPress(kind));
+            }
         }
 
         private void EnsureBots(int count)
@@ -146,6 +381,7 @@ namespace LoopBlast.Runtime
             while (bots.Count < count)
             {
                 bots.Add(new BotView(botRoot, "Bot" + bots.Count));
+                removedFlashLeft.Add(0f);
             }
         }
     }

@@ -23,6 +23,12 @@ namespace LoopBlast.Runtime
         [SerializeField] private int trayGapUnits = SimConfigData.DefaultTrayGapUnits;
         [SerializeField] private double stallCheckLaps = SimConfigData.DefaultStallCheckLaps;
 
+        [Tooltip("Booster counts every level starts with until the meta phase (D34). Runtime only; not part of SimConfigData.")]
+        [SerializeField] private DevBoosterCounts boosterCounts = new DevBoosterCounts();
+
+        /// <summary>Development booster counts (D34), reset on level start and restart.</summary>
+        public DevBoosterCounts BoosterCounts => boosterCounts ?? new DevBoosterCounts();
+
         /// <summary>
         /// Builds the engine-free configuration the simulation consumes. Throws
         /// ArgumentOutOfRangeException if a serialized value is invalid.

@@ -8,8 +8,9 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// The only object in the Game scene. Loads the level and configuration,
     /// builds the whole view from code, and owns the simulation driver and the
-    /// restart cycle. Per frame: end flashes, read the tap, step the simulation,
-    /// refresh the continuous view.
+    /// restart cycle. Per frame: end flashes, read the tap and turn it into a
+    /// SimInput (boosters through GameView, which owns their counts), step the
+    /// simulation, animate and refresh the continuous view.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -68,9 +69,10 @@ namespace LoopBlast.Runtime
             SpriteLibrary.Initialize(spriteMaterial);
 
             view = new GameView(transform, viewCamera);
-            view.Build(level);
+            view.Build(level, simConfig.BoosterCounts);
             driver = new SimDriver(view);
-            tapInput = new TapInput(viewCamera, view.Overlay, view.Slots, view.Queue);
+            tapInput = new TapInput(
+                viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board);
             Restart();
         }
 
@@ -94,12 +96,15 @@ namespace LoopBlast.Runtime
 
         private void Update()
         {
-            // Keeps the reference area visible when the window or device rotates.
-            viewCamera.orthographicSize = Layout.OrthographicSize(viewCamera.aspect);
+            // Keeps the reference area visible when the window or device rotates;
+            // pulled back slightly during the Super Shooter colour pick.
+            viewCamera.orthographicSize = Layout.OrthographicSize(viewCamera.aspect) * view.CameraZoom;
 
             view.BeginFrame();
 
-            var tap = tapInput.Poll();
+            var tap = tapInput.Poll(view.Mode);
+            view.Queue.Scroll(tapInput.ScrollDelta);
+            SimInput input;
             switch (tap.Kind)
             {
                 case TapKind.Restart:
@@ -111,9 +116,34 @@ namespace LoopBlast.Runtime
                 case TapKind.Column:
                     driver.Enqueue(SimInput.LaunchFromQueue(tap.Index));
                     break;
+                case TapKind.Booster:
+                    if (driver.IsRunning && view.TryPressBooster((BoosterKind)tap.Index, out input))
+                    {
+                        driver.Enqueue(input);
+                    }
+
+                    break;
+                case TapKind.HandEntry:
+                    if (driver.IsRunning && view.TryPickEntry(tap.Index, tap.Row, out input))
+                    {
+                        driver.Enqueue(input);
+                    }
+
+                    break;
+                case TapKind.BoardCell:
+                    if (driver.IsRunning && view.TryPickCell(tap.Index, tap.Row, out input))
+                    {
+                        driver.Enqueue(input);
+                    }
+
+                    break;
+                case TapKind.CloseMode:
+                    view.CloseMode();
+                    break;
             }
 
             driver.Advance(Time.deltaTime);
+            view.Animate(Time.deltaTime);
             view.RefreshContinuous(driver.Alpha);
         }
 

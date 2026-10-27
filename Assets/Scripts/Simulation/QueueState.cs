@@ -5,119 +5,382 @@ using LoopBlast.Core;
 namespace LoopBlast.Simulation
 {
     /// <summary>
-    /// The Queue during play: the level's immutable layout plus a cursor per
-    /// column. Only the front cell of each column is selectable (MECHANICS 5);
-    /// whether its group can launch is <see cref="QueueRules.IsGroupLaunchable"/>
-    /// (D20, 5.2). A hidden cell counts as revealed once it has been the front
-    /// of its column (5.1).
+    /// The Queue during play: per column an ordered list of
+    /// <see cref="QueueEntry"/>, front at index 0. Launching, Hand picks and Super
+    /// Shooter removal take entries out and the column closes up; Shuffle
+    /// reorders them. Links refer to entries, so a link keeps its members
+    /// wherever they are. Whether a front group can launch is
+    /// <see cref="QueueRules.IsGroupLaunchable"/> on the entries' current
+    /// positions (D20, MECHANICS 5.2). An entry is revealed once it has been the
+    /// front of its column (5.1).
     /// </summary>
     public sealed class QueueState
     {
         private static readonly IReadOnlyList<QueueCell> NoCells = Array.AsReadOnly(new QueueCell[0]);
 
-        private readonly int[] frontIndex;
-        private readonly IReadOnlyList<QueueCell>[][] groupOf;
-
-        /// <summary>The level's starting Queue.</summary>
-        public QueueLayout Layout { get; }
+        private readonly List<QueueEntry>[] columns;
+        private readonly IReadOnlyList<QueueEntry>[] readOnlyColumns;
+        private readonly List<QueueEntry> entries = new List<QueueEntry>();
+        private readonly Dictionary<int, List<QueueEntry>> links = new Dictionary<int, List<QueueEntry>>();
+        private readonly int[] frontRows;
+        private readonly IReadOnlyList<QueueCell>[] frontGroups;
 
         /// <summary>Number of columns.</summary>
-        public int ColumnCount => Layout.ColumnCount;
+        public int ColumnCount => columns.Length;
 
-        /// <summary>Shooters not yet launched.</summary>
-        public int Remaining { get; private set; }
+        /// <summary>Shooters still in the Queue.</summary>
+        public int Remaining => entries.Count;
 
-        /// <summary>Wraps <paramref name="layout"/> with every column at row 0.</summary>
+        /// <summary>Every entry still in the Queue, in Id order.</summary>
+        public IReadOnlyList<QueueEntry> Entries { get; }
+
+        /// <summary>
+        /// Builds the play Queue from <paramref name="layout"/>. Entries at the
+        /// front of their column start revealed; the simulation reports hidden
+        /// ones in its initial events.
+        /// </summary>
         public QueueState(QueueLayout layout)
         {
-            Layout = layout ?? throw new ArgumentNullException(nameof(layout));
-            frontIndex = new int[layout.ColumnCount];
-            Remaining = layout.Cells.Count;
-            groupOf = new IReadOnlyList<QueueCell>[layout.ColumnCount][];
-            for (var column = 0; column < layout.ColumnCount; column++)
+            if (layout == null)
             {
-                var rows = layout.RowCount(column);
-                groupOf[column] = new IReadOnlyList<QueueCell>[rows];
-                for (var row = 0; row < rows; row++)
+                throw new ArgumentNullException(nameof(layout));
+            }
+
+            columns = new List<QueueEntry>[layout.ColumnCount];
+            readOnlyColumns = new IReadOnlyList<QueueEntry>[layout.ColumnCount];
+            frontRows = new int[layout.ColumnCount];
+            frontGroups = new IReadOnlyList<QueueCell>[layout.ColumnCount];
+            for (var column = 0; column < columns.Length; column++)
+            {
+                columns[column] = new List<QueueEntry>();
+                readOnlyColumns[column] = columns[column].AsReadOnly();
+            }
+
+            // Cells are sorted by column, then row, so each column fills in order
+            // and every link list is sorted the same way.
+            for (var i = 0; i < layout.Cells.Count; i++)
+            {
+                var entry = new QueueEntry(i, layout.Cells[i]);
+                entries.Add(entry);
+                columns[entry.Column].Add(entry);
+                if (entry.LinkId.HasValue)
                 {
-                    var cell = layout.Get(column, row).Value;
-                    groupOf[column][row] = cell.LinkId.HasValue
-                        ? layout.Links[cell.LinkId.Value]
-                        : Array.AsReadOnly(new[] { cell });
+                    if (!links.TryGetValue(entry.LinkId.Value, out var members))
+                    {
+                        members = new List<QueueEntry>();
+                        links.Add(entry.LinkId.Value, members);
+                    }
+
+                    members.Add(entry);
                 }
             }
-        }
 
-        /// <summary>Cells of <paramref name="column"/> already launched; the front cell's row.</summary>
-        public int FrontIndex(int column)
-        {
-            RequireColumn(column);
-            return frontIndex[column];
-        }
-
-        /// <summary>The selectable cell of <paramref name="column"/>, or null when the column is empty.</summary>
-        public QueueCell? Front(int column)
-        {
-            RequireColumn(column);
-            return Layout.Get(column, frontIndex[column]);
-        }
-
-        /// <summary>True when (column, row) is the current front of its column.</summary>
-        public bool IsFront(int column, int row)
-        {
-            RequireColumn(column);
-            return row == frontIndex[column] && row < Layout.RowCount(column);
-        }
-
-        /// <summary>
-        /// True when the cell's Color and Ammo may be shown: it is not hidden, or it
-        /// has reached the front of its column. Launched cells stay revealed.
-        /// </summary>
-        public bool IsRevealed(int column, int row)
-        {
-            var cell = Layout.Get(column, row);
-            if (!cell.HasValue)
+            for (var column = 0; column < columns.Length; column++)
             {
-                throw new ArgumentOutOfRangeException(nameof(row), row, $"Queue column {column} has no row {row}.");
+                if (columns[column].Count > 0)
+                {
+                    columns[column][0].IsRevealed = true;
+                }
             }
 
-            return !cell.Value.Shooter.Hidden || row <= frontIndex[column];
+            Entries = entries.AsReadOnly();
+        }
+
+        /// <summary>Entries in <paramref name="column"/>; throws for a column outside the Queue.</summary>
+        public int RowCount(int column)
+        {
+            RequireColumn(column);
+            return columns[column].Count;
+        }
+
+        /// <summary>The entries of <paramref name="column"/>, front first.</summary>
+        public IReadOnlyList<QueueEntry> Column(int column)
+        {
+            RequireColumn(column);
+            return readOnlyColumns[column];
+        }
+
+        /// <summary>The entry at (column, row), or null when there is none. Never throws.</summary>
+        public QueueEntry EntryAt(int column, int row)
+        {
+            if (column < 0 || column >= columns.Length || row < 0 || row >= columns[column].Count)
+            {
+                return null;
+            }
+
+            return columns[column][row];
+        }
+
+        /// <summary>The selectable entry of <paramref name="column"/>, or null when the column is empty.</summary>
+        public QueueEntry Front(int column)
+        {
+            RequireColumn(column);
+            return columns[column].Count > 0 ? columns[column][0] : null;
         }
 
         /// <summary>
-        /// The front cell of <paramref name="column"/> together with its link
-        /// members (sorted by column, then row), or just the front cell when it is
-        /// unlinked; empty when the column is empty. Allocation-free.
+        /// <paramref name="entry"/> and its link members, sorted by column then
+        /// row, or just the entry when it is unlinked. A copy: later Queue changes
+        /// do not alter it.
+        /// </summary>
+        public IReadOnlyList<QueueEntry> GroupOf(QueueEntry entry)
+        {
+            if (entry == null)
+            {
+                throw new ArgumentNullException(nameof(entry));
+            }
+
+            return Array.AsReadOnly(entry.LinkId.HasValue ? links[entry.LinkId.Value].ToArray() : new[] { entry });
+        }
+
+        /// <summary>
+        /// The front entry of <paramref name="column"/> together with its link
+        /// members (sorted by column, then row) as cells at their current
+        /// positions, or just the front cell when it is unlinked; empty when the
+        /// column is empty. Cached until the Queue next changes.
         /// </summary>
         public IReadOnlyList<QueueCell> FrontGroup(int column)
         {
             RequireColumn(column);
-            var row = frontIndex[column];
-            return row < groupOf[column].Length ? groupOf[column][row] : NoCells;
+            if (frontGroups[column] != null)
+            {
+                return frontGroups[column];
+            }
+
+            var front = columns[column].Count > 0 ? columns[column][0] : null;
+            IReadOnlyList<QueueCell> group;
+            if (front == null)
+            {
+                group = NoCells;
+            }
+            else if (front.LinkId.HasValue)
+            {
+                var members = links[front.LinkId.Value];
+                var cells = new QueueCell[members.Count];
+                for (var k = 0; k < cells.Length; k++)
+                {
+                    cells[k] = members[k].ToCell();
+                }
+
+                group = Array.AsReadOnly(cells);
+            }
+            else
+            {
+                group = Array.AsReadOnly(new[] { front.ToCell() });
+            }
+
+            frontGroups[column] = group;
+            return group;
         }
 
         /// <summary>
         /// True when the column has a front Shooter and its group passes
-        /// <see cref="QueueRules.IsGroupLaunchable"/> for the current front rows.
+        /// <see cref="QueueRules.IsGroupLaunchable"/> for the current positions.
         /// </summary>
-        public bool IsFrontGroupLaunchable(int column) => QueueRules.IsGroupLaunchable(FrontGroup(column), frontIndex);
+        public bool IsFrontGroupLaunchable(int column) => QueueRules.IsGroupLaunchable(FrontGroup(column), frontRows);
 
-        // The cell (column, row) and its link members, for any cell of the layout.
-        internal IReadOnlyList<QueueCell> GroupOf(int column, int row) => groupOf[column][row];
-
-        // Launches the front cell of column; returns the new front cell, if any.
-        internal QueueCell? Advance(int column)
+        /// <summary>Entries Shuffle may move: every unlinked entry (Module 11 will also exclude locked ones).</summary>
+        public int MovableCount
         {
-            frontIndex[column]++;
-            Remaining--;
-            return Layout.Get(column, frontIndex[column]);
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < entries.Count; i++)
+                {
+                    if (!entries[i].LinkId.HasValue)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
+
+        // Takes the given entries out of the Queue and closes up their columns.
+        // Links left with one member dissolve. Adds each affected column once, in
+        // ascending order, to changedColumns, and each entry that is now the
+        // unrevealed front of its column to revealed, in column order.
+        internal void Remove(IReadOnlyList<QueueEntry> removed, List<int> changedColumns, List<QueueEntry> revealed)
+        {
+            var isChanged = new bool[columns.Length];
+            for (var i = 0; i < removed.Count; i++)
+            {
+                var entry = removed[i];
+                if (!columns[entry.Column].Remove(entry))
+                {
+                    throw new InvalidOperationException($"Queue entry {entry.Id} is not in column {entry.Column}.");
+                }
+
+                entries.Remove(entry);
+                isChanged[entry.Column] = true;
+                if (entry.LinkId.HasValue)
+                {
+                    var members = links[entry.LinkId.Value];
+                    members.Remove(entry);
+                    if (members.Count == 0)
+                    {
+                        links.Remove(entry.LinkId.Value);
+                    }
+                }
+            }
+
+            // Dissolve after all removals, so a group removed whole is never half-dissolved.
+            List<int> dissolved = null;
+            foreach (var pair in links)
+            {
+                if (pair.Value.Count == 1)
+                {
+                    (dissolved ??= new List<int>()).Add(pair.Key);
+                }
+            }
+
+            if (dissolved != null)
+            {
+                foreach (var linkId in dissolved)
+                {
+                    links[linkId][0].LinkId = null;
+                    links.Remove(linkId);
+                }
+            }
+
+            for (var column = 0; column < columns.Length; column++)
+            {
+                if (!isChanged[column])
+                {
+                    continue;
+                }
+
+                Renumber(column);
+                changedColumns.Add(column);
+            }
+
+            RevealFronts(revealed);
+            Invalidate();
+        }
+
+        // Shows a hidden entry's Color and Ammo (Hand pick).
+        internal void Reveal(QueueEntry entry) => entry.IsRevealed = true;
+
+        // Permutes every movable entry across the movable positions with a
+        // Fisher-Yates pass on rng, both taken in (column, row) order. An identity
+        // result is replaced by a rotation by one, so an accepted Shuffle always
+        // moves something. Column lengths and linked entries never change.
+        internal void Shuffle(Random rng, List<ShuffleMove> moves, List<QueueEntry> revealed)
+        {
+            var movable = new List<QueueEntry>();
+            for (var column = 0; column < columns.Length; column++)
+            {
+                for (var row = 0; row < columns[column].Count; row++)
+                {
+                    if (!columns[column][row].LinkId.HasValue)
+                    {
+                        movable.Add(columns[column][row]);
+                    }
+                }
+            }
+
+            var count = movable.Count;
+            var target = new int[count];
+            for (var k = 0; k < count; k++)
+            {
+                target[k] = k;
+            }
+
+            for (var i = count - 1; i > 0; i--)
+            {
+                var j = rng.Next(i + 1);
+                (target[i], target[j]) = (target[j], target[i]);
+            }
+
+            var isIdentity = true;
+            for (var k = 0; k < count; k++)
+            {
+                if (target[k] != k)
+                {
+                    isIdentity = false;
+                    break;
+                }
+            }
+
+            if (isIdentity)
+            {
+                for (var k = 0; k < count; k++)
+                {
+                    target[k] = (k + 1) % count;
+                }
+            }
+
+            var fromColumn = new int[count];
+            var fromRow = new int[count];
+            for (var k = 0; k < count; k++)
+            {
+                fromColumn[k] = movable[k].Column;
+                fromRow[k] = movable[k].Row;
+            }
+
+            for (var k = 0; k < count; k++)
+            {
+                var entry = movable[k];
+                var toColumn = fromColumn[target[k]];
+                var toRow = fromRow[target[k]];
+                entry.Column = toColumn;
+                entry.Row = toRow;
+                columns[toColumn][toRow] = entry;
+                moves.Add(new ShuffleMove(entry.Id, fromColumn[k], fromRow[k], toColumn, toRow));
+            }
+
+            RevealFronts(revealed);
+            Invalidate();
+        }
+
+        // The current Queue as a layout with every front at row 0, for the stall
+        // search (which works on an immutable layout and front indices).
+        internal QueueLayout ToLayout()
+        {
+            var cells = new QueueCell[entries.Count];
+            for (var i = 0; i < cells.Length; i++)
+            {
+                cells[i] = entries[i].ToCell();
+            }
+
+            return new QueueLayout(columns.Length, cells);
+        }
+
+        private void Renumber(int column)
+        {
+            var list = columns[column];
+            for (var row = 0; row < list.Count; row++)
+            {
+                list[row].Row = row;
+            }
+        }
+
+        private void RevealFronts(List<QueueEntry> revealed)
+        {
+            for (var column = 0; column < columns.Length; column++)
+            {
+                if (columns[column].Count > 0 && !columns[column][0].IsRevealed)
+                {
+                    columns[column][0].IsRevealed = true;
+                    revealed.Add(columns[column][0]);
+                }
+            }
+        }
+
+        private void Invalidate()
+        {
+            for (var column = 0; column < frontGroups.Length; column++)
+            {
+                frontGroups[column] = null;
+            }
         }
 
         private void RequireColumn(int column)
         {
-            if (column < 0 || column >= frontIndex.Length)
+            if (column < 0 || column >= columns.Length)
             {
-                throw new ArgumentOutOfRangeException(nameof(column), column, $"Queue has columns 0..{frontIndex.Length - 1}.");
+                throw new ArgumentOutOfRangeException(nameof(column), column, $"Queue has columns 0..{columns.Length - 1}.");
             }
         }
     }

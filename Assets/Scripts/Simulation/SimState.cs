@@ -27,8 +27,11 @@ namespace LoopBlast.Simulation
         /// <summary>Position units per tick: <see cref="LapGeometry.UnitsPerTick"/> in Normal, more in Finale.</summary>
         public int Speed { get; internal set; }
 
-        /// <summary>Tray total from the level.</summary>
-        public int TrayCount { get; }
+        /// <summary>Tray total: the level's, plus one per accepted Add Tray.</summary>
+        public int TrayCount { get; internal set; }
+
+        /// <summary>Accepted Shuffles so far this level; part of the next Shuffle's seed.</summary>
+        public int ShufflesUsed { get; internal set; }
 
         /// <summary>Trays not held by a Pending or OnConveyor Shooter.</summary>
         public int FreeTrays => TrayCount - TraysInUse;
@@ -60,7 +63,7 @@ namespace LoopBlast.Simulation
         /// <summary>The Board with destroyed Cubes removed.</summary>
         public BoardView BoardView { get; }
 
-        /// <summary>The Queue with its per-column cursors.</summary>
+        /// <summary>The Queue entries still waiting, per column.</summary>
         public QueueState Queue { get; }
 
         /// <summary>The lap segments of this level.</summary>
