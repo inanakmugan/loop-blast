@@ -468,3 +468,43 @@ Unlock levels are ignored in development builds.
 
 **Rationale.** Boosters must be testable now; inventory, unlocks and
 purchases arrive with the meta systems (D24, D27).
+
+## D35: Key and Lock details
+
+**Decision.** A Key is a 1x1 Board element without a Colour: it blocks
+every ray, accepts none, Hit Demand 0. It is released when one of the
+four straight lines from its Cell to a Board edge (its row or column)
+holds no Cube or element; a Key already free at the start is released
+on the first tick. "Horizontally nearest" (D30) is measured as a
+fraction: (x + 0.5) / board width for the Key, (c + 0.5) / column count
+for a Queue column. The Lock opens a fixed flight time after release
+(SimConfig, default 0.5 s); while the Key flies the Lock is taken and
+its Shooter cannot be launched or picked. Waiting Keys go out in
+release order, same tick left to right. A Locked Shooter is neither
+Hidden nor Linked; the validator rejects those combinations and any
+level where Keys and Locks differ in number.
+
+**Rationale.** The simulation knows no screen positions, so the
+fraction gives D30 a deterministic meaning. A flight time inside the
+simulation keeps animation and state in step. A free Key at the start
+is a valid puzzle: the player must still bring its Lock to the front.
+Hidden or Linked Locks were not observed.
+
+**Rejected.** Rejecting a Key that is free at the start (a waiting Key
+is a real puzzle). Opening the Lock on the release tick (the Shooter
+would become tappable while the Key is still in the air).
+
+## D36: Locks with boosters and the stall check
+
+**Decision.** Hand rejects a Locked Shooter (EntryLocked, nothing
+spent); Shuffle leaves Locks in place. Super Shooter also removes
+Locked Shooters of the chosen Colour together with their Lock; a Key
+released when no Lock is left anywhere in the Queue simply disappears.
+The stall check treats Locked Shooters as not launchable and models a
+waiting Key opening a Lock that reaches the front row; no possible move
+ends the level as "Locked".
+
+**Rationale.** Super Shooter must keep I1 (Ammo equals Hit Demand), so
+a Locked Shooter of that Colour cannot stay. A surplus Key has nothing
+to open. The stall rule follows the reference's "Locked" loss (Level
+112) and D23.

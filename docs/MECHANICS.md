@@ -116,6 +116,8 @@ Demand.
   rule (D30): each released Key goes to the free front-row Lock nearest
   to it horizontally (ties: left), Keys released on the same tick choose
   left to right; with no free front-row Lock the Key waits in its pocket.
+  Measure, flight time, Key exposed at start and flag rules: D35;
+  boosters and the stall check: D36.
 - Door (Level 55, "Shoot to pull back the door!"). A straight bar of one
   Color along a Board edge (full edge length seen), with a housing at
   one end. It covers the Cells behind it and blocks every other Color's
