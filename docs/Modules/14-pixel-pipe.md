@@ -144,3 +144,33 @@ to them.
 Plain text: files created and modified, the Pipe data shape and JSON,
 where the refill happens in the tick, the new event, named constants,
 test count, owner steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: the Pipe hides on the CubeRefilled with CapacityLeft 0
+  (same tick as its ElementRemoved, keeping GameView's Super Shooter
+  rule); a hit on a Cell whose refill flight has not landed snaps the
+  flight into the Cell first; Super Shooter order is SuperShooterUsed,
+  Pipe ElementRemoved, the CubeDestroyed sweep, other ElementRemoved,
+  ShooterRemoved; capacity lives in HitCount with no Capacity alias.
+- ElementType.Pipe = 3, ElementRules.PipeSize 3. BoardView keeps a
+  Colour-to-live-Pipe table (public LivePipeOf, internal RefillCube).
+  The refill is a private Sim.RefillFromPipe inside Fire, right after
+  CubeDestroyed and before the vanish check; the tick order did not
+  change. Win check, StallDetector, ExposureMap, StaticMetrics and the
+  solver needed no change.
+- JSON: type "pipe", no new field; a level with Pipes and no Door
+  writes no housingAtStart key.
+- Editor: CreatePipe at the press Cell (click or drag), DefaultPipeCapacity
+  10, a hint replaces the New hit count field, the selected Pipe's field
+  is labelled Capacity; canvas drawing unchanged.
+- View: own PipeView (fill plus darker border) and a plain C#
+  RefillFlights helper; DestroyCube cancels a Cell's flight first.
+  Constants PipeRefillFlightSeconds 0.2, PipeFlightCubeScale 0.6,
+  PipeBorderDarken 0.55, PipeBorderCells 0.25, Sorting.PipeFill 11
+  (shared with DoorHousing, never on the same Cells), RefillFlight 13.
+- dev_pipes: 14x14 flower in a pot, pink 50 / yellow 30 / green 40 /
+  brown 10 Hit Demand, Pipes pink 13 outside the picture, yellow 14 and
+  green 13 inside; an easy fixture (at most one Slot used). Saved LF;
+  git normalises.
+- 1059 tests green; WebGL checked with and without Development Build.
