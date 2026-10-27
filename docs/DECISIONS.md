@@ -525,3 +525,23 @@ the housing and become empty. Hit count is at least 1 (editor default
 Door; the Cells it leaves are empty and rays pass to what lies beyond.
 Treating a Door like any other element keeps one hit rule for the
 whole Board.
+
+## D38: Pixel Pipe details
+
+**Decision.** A Pipe is always a 3x3 block of one Colour with a
+capacity (stored as its hit count). It blocks every ray, accepts none,
+and its Hit Demand is its capacity, added to its Colour. When a Cube of
+its Colour is destroyed anywhere on the Board, the Cube is put back in
+the same Cell in the same moment, before any other check of that tick,
+and the capacity drops by 1. Only Cubes are refilled, never elements.
+At capacity 0 the Pipe is removed and its Cells become empty. Super
+Shooter removes the Pipe before sweeping, so swept Cubes are not
+refilled. The validator rejects two Pipes of the same Colour and a Pipe
+whose Colour has no Cube on the Board. Colour chains (D22) are deferred
+to Module 17.
+
+**Rationale.** Levels 70, 99 and 119 show only 3x3 Pipes, and never two
+Pipes of one Colour at the same time; rejecting both keeps the rule
+small until chains are understood. Refilling before other checks means
+a refilled Cell never looks empty to Key release, exposure or the win
+check.

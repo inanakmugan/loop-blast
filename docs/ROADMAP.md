@@ -91,8 +91,10 @@ when its exit check passes in the Unity Editor.
 - Module 12, Key and Lock (D30).
 - Module 12a, development build level picker: Development Builds open
   on a level list (dev_ levels included); release builds unchanged.
-- Module 13, Door (D31). Module 14, Pixel Pipe, single colour (D22).
-  Module 15, Surprise Pixel and Wall. Module 16, Snake (D31).
+- Module 13, Door (D31). Module 14, Pixel Pipe, single colour (D22,
+  D38). Module 15, Surprise Pixel and Wall. Module 16, Snake (D31).
+- Module 17, Pixel Pipe colour chains (D22, OQ13): after Snake, before
+  Phase 7; Levels 99 and 119 re-watched for the chain order first.
 - Each element module: Hit Demand test first (D21), simulation, editor
   tool, view, a reference-like test level. Egg Box is not included
   (D33).

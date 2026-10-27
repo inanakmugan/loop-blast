@@ -144,6 +144,10 @@ Demand.
   been destroyed earlier. VERIFIED but not understood (OQ13). Hit Demand
   of a single-color Pipe = its capacity, added to its Color. Loop Blast
   rule (D22): single-color Pipes only in the first version.
+  Size 3x3 in every case seen (Levels 70, 99, 119). A refilled Cube
+  flies from the Pipe to its Cell. Colour chains seen on Level 99
+  (corner Pipes, starting green 70) and Level 119 (centre Pipe, yellow
+  110 -> orange -> green). Details: D38; chains: Module 17.
 - Surprise Pixel (Level 85, "Clear its front to reveal its color!"). A
   Cube drawn grey with "?" until it is exposed, then shown in its true
   Color. VERIFIED. Behaves as a Cube in every other way; the Color is in
