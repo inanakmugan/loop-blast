@@ -26,6 +26,7 @@ namespace LoopBlast.EditorTools
         // change: a Play clicked before a recompile must never run after it.
         [NonSerialized] private string pendingLevel;
         [NonSerialized] private string pendingEdit;
+        [NonSerialized] private bool isListPending;
 
         [MenuItem("Loop Blast/Dev/Play Level...")]
         private static void Open() => GetWindow<DevLevelWindow>(WindowTitle);
@@ -49,6 +50,7 @@ namespace LoopBlast.EditorTools
         {
             pendingLevel = null;
             pendingEdit = null;
+            isListPending = false;
         }
 
         private void Refresh() => levels = LevelCatalog.List(LevelCatalog.DefaultFolder);
@@ -73,6 +75,12 @@ namespace LoopBlast.EditorTools
                 {
                     Refresh();
                 }
+            }
+
+            // Plays the Game scene starting on the development level list, as a Development Build does; one Play only.
+            if (GUILayout.Button("Start with level list"))
+            {
+                isListPending = true;
             }
 
             EditorGUILayout.Space();
@@ -121,6 +129,19 @@ namespace LoopBlast.EditorTools
                 }
             }
 
+            if (isListPending)
+            {
+                isListPending = false;
+                if (PrepareGamePlay())
+                {
+                    // Erased by GameBootstrap when it reads it, so the next Play starts the scene's level again.
+                    SessionState.SetBool(LevelSelection.EditorPickerKey, true);
+                    EditorApplication.EnterPlaymode();
+                }
+
+                return;
+            }
+
             if (pendingLevel == null)
             {
                 return;
@@ -133,26 +154,32 @@ namespace LoopBlast.EditorTools
 
         private static void Play(string level)
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                EditorUtility.DisplayDialog(WindowTitle, "Exit Play mode first.", "OK");
-                return;
-            }
-
-            // Unity holds a Play request made during compilation and enters Play mode after the reload.
-            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
-            {
-                EditorUtility.DisplayDialog(WindowTitle, "Scripts are compiling or assets are importing; press Play again when Unity is idle.", "OK");
-                return;
-            }
-
-            if (!SceneSetup.OpenGameSceneIfNotActive())
+            if (!PrepareGamePlay())
             {
                 return;
             }
 
             SessionState.SetString(LevelSelection.EditorOverrideKey, level);
             EditorApplication.EnterPlaymode();
+        }
+
+        // True when Play mode can be entered now with Game.unity active; otherwise tells the owner why and returns false.
+        private static bool PrepareGamePlay()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorUtility.DisplayDialog(WindowTitle, "Exit Play mode first.", "OK");
+                return false;
+            }
+
+            // Unity holds a Play request made during compilation and enters Play mode after the reload.
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {
+                EditorUtility.DisplayDialog(WindowTitle, "Scripts are compiling or assets are importing; press Play again when Unity is idle.", "OK");
+                return false;
+            }
+
+            return SceneSetup.OpenGameSceneIfNotActive();
         }
     }
 }

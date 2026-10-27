@@ -310,6 +310,60 @@ namespace LoopBlast.Runtime
         /// <summary>Label on a Locked Queue Bot (padlock placeholder).</summary>
         public const string LockedLabel = "L";
 
+        /// <summary>Position of the development level list's title.</summary>
+        public static readonly Vector2 PickerTitlePosition = new Vector2(0f, 14.4f);
+
+        /// <summary>Font size of the level list's title.</summary>
+        public const float PickerTitleFontSize = 7f;
+
+        /// <summary>Top edge of the level list's rows; rows above it are hidden.</summary>
+        public const float PickerListTopY = 12.8f;
+
+        /// <summary>Bottom edge of the level list's rows; rows below it are hidden.</summary>
+        public const float PickerListBottomY = -15.2f;
+
+        /// <summary>Height of one level row.</summary>
+        public const float PickerRowHeight = 1.4f;
+
+        /// <summary>Gap between level rows.</summary>
+        public const float PickerRowGap = 0.2f;
+
+        /// <summary>Width of one level row.</summary>
+        public const float PickerRowWidth = 14f;
+
+        /// <summary>Font size of a level row's name.</summary>
+        public const float PickerRowFontSize = 6f;
+
+        /// <summary>Font size of a level row showing its load error.</summary>
+        public const float PickerErrorFontSize = 3.5f;
+
+        /// <summary>Width of a row's text box; a longer error line ends in an ellipsis.</summary>
+        public const float PickerRowTextWidth = 13.4f;
+
+        /// <summary>Pointer travel (world units) after which a press on the list is a scroll, not a tap.</summary>
+        public const float PickerDragThreshold = 0.3f;
+
+        /// <summary>World units the list scrolls per mouse-wheel notch.</summary>
+        public const float PickerScrollPerWheelNotch = PickerRowHeight + PickerRowGap;
+
+        /// <summary>Level row fill.</summary>
+        public static readonly Color PickerRowColor = new Color32(0x3A, 0x3F, 0x5E, 0xFF);
+
+        /// <summary>Text of a level row whose level failed to load or validate.</summary>
+        public static readonly Color PickerErrorColor = new Color32(0xFF, 0x5A, 0x5A, 0xFF);
+
+        /// <summary>Centre of the in-game "Levels" button: top-left, clear of the centred level label.</summary>
+        public static readonly Vector2 LevelsButtonPosition = new Vector2(-7.2f, 14.6f);
+
+        /// <summary>Size of the "Levels" button.</summary>
+        public static readonly Vector2 LevelsButtonSize = new Vector2(2.8f, 1.2f);
+
+        /// <summary>Font size of the "Levels" button label.</summary>
+        public const float LevelsButtonFontSize = 4.5f;
+
+        /// <summary>"Levels" button fill.</summary>
+        public static readonly Color LevelsButtonColor = new Color32(0x5B, 0x6C, 0xD9, 0xFF);
+
         /// <summary>Where the Super Shooter Bot appears: the bottom centre of the Conveyor.</summary>
         public static Vector2 SuperShooterBotPosition => new Vector2(ConveyorCenterline.center.x, ConveyorCenterline.yMin);
 
@@ -400,6 +454,18 @@ namespace LoopBlast.Runtime
 
             /// <summary>Overlay button label.</summary>
             public const int OverlayText = 102;
+
+            /// <summary>The development "Levels" button, above the overlay so it works on the win and loss screens.</summary>
+            public const int LevelsButton = 103;
+
+            /// <summary>The "Levels" button label.</summary>
+            public const int LevelsButtonText = 104;
+
+            /// <summary>Level list rows (no game view exists while the list shows).</summary>
+            public const int PickerRow = 30;
+
+            /// <summary>Level list title and row text.</summary>
+            public const int PickerText = 31;
         }
 
         /// <summary>

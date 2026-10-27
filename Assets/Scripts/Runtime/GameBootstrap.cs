@@ -11,9 +11,14 @@ namespace LoopBlast.Runtime
     /// restart cycle. Per frame: end flashes, read the tap and turn it into a
     /// SimInput (boosters through GameView, which owns their counts), step the
     /// simulation, animate and refresh the continuous view.
+    /// In a Development Build (or the Editor on request) it starts on the level
+    /// list instead; each level is built under its own "Game" object and torn
+    /// down by destroying it when the player returns to the list.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
+        private const string GameRootName = "Game";
+
         [SerializeField] private SimConfig simConfig;
         [SerializeField] private string levelName = "level_001";
         [SerializeField] private Material spriteMaterial;
@@ -21,9 +26,14 @@ namespace LoopBlast.Runtime
         private SimConfigData config;
         private LevelData level;
         private Camera viewCamera;
+        private Transform gameRoot;
         private GameView view;
         private SimDriver driver;
         private TapInput tapInput;
+
+        // Both null unless the level list is active; never created in a release build.
+        private LevelPickerView picker;
+        private LevelsButtonView levelsButton;
 
         private void Awake()
         {
@@ -47,7 +57,6 @@ namespace LoopBlast.Runtime
             }
 
             config = simConfig.ToData();
-            level = LevelLoader.Load(ResolveLevelName());
 
             viewCamera = Camera.main;
             if (viewCamera == null)
@@ -68,12 +77,29 @@ namespace LoopBlast.Runtime
 
             SpriteLibrary.Initialize(spriteMaterial);
 
-            view = new GameView(transform, viewCamera);
-            view.Build(level, simConfig.BoosterCounts);
-            driver = new SimDriver(view);
-            tapInput = new TapInput(
-                viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board);
-            Restart();
+            if (IsPickerActive())
+            {
+                picker = new LevelPickerView(transform, RuntimeLevelCatalog.List());
+                levelsButton = new LevelsButtonView(transform);
+                picker.Show(true);
+                Debug.Log("Dev: starting with level list");
+                return;
+            }
+
+            StartLevel(ResolveLevelName());
+        }
+
+        private static bool IsPickerActive()
+        {
+#if UNITY_EDITOR
+            // One-shot, set by Loop Blast > Dev > Play Level... > Start with level list: erased on read, so the
+            // next Play starts the scene's level again.
+            var editorFlag = UnityEditor.SessionState.GetBool(LevelSelection.EditorPickerKey, false);
+            UnityEditor.SessionState.EraseBool(LevelSelection.EditorPickerKey);
+            return LevelSelection.IsPickerActive(Application.isEditor, Debug.isDebugBuild, editorFlag);
+#else
+            return LevelSelection.IsPickerActive(Application.isEditor, Debug.isDebugBuild, false);
+#endif
         }
 
         private string ResolveLevelName()
@@ -94,8 +120,95 @@ namespace LoopBlast.Runtime
 #endif
         }
 
+        /// <summary>
+        /// Loads level <paramref name="levelToLoad"/> and builds its view, driver
+        /// and input under a fresh "Game" object, then starts it. Throws like
+        /// LevelLoader.Load; whatever was half built is destroyed first.
+        /// </summary>
+        private void StartLevel(string levelToLoad)
+        {
+            level = LevelLoader.Load(levelToLoad);
+            gameRoot = new GameObject(GameRootName).transform;
+            gameRoot.SetParent(transform, false);
+            try
+            {
+                view = new GameView(gameRoot, viewCamera);
+                view.Build(level, simConfig.BoosterCounts);
+                driver = new SimDriver(view);
+                tapInput = new TapInput(
+                    viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board,
+                    levelsButton);
+                Restart();
+            }
+            catch
+            {
+                DestroyGame();
+                throw;
+            }
+
+            levelsButton?.Show(true);
+        }
+
+        /// <summary>
+        /// Tears the level down: every pooled view object lives under the "Game"
+        /// object, and the view, driver and input hold no subscriptions, so
+        /// destroying it and dropping the references releases everything.
+        /// </summary>
+        private void DestroyGame()
+        {
+            if (gameRoot != null)
+            {
+                // Destroy runs at the end of the frame; inactive now, so nothing renders or is hit-tested meanwhile.
+                gameRoot.gameObject.SetActive(false);
+                Destroy(gameRoot.gameObject);
+            }
+
+            gameRoot = null;
+            view = null;
+            driver = null;
+            tapInput = null;
+            level = null;
+        }
+
+        private void ReturnToList()
+        {
+            DestroyGame();
+            levelsButton.Show(false);
+            picker.Show(true);
+        }
+
+        private void StartFromList(int index)
+        {
+            try
+            {
+                StartLevel(picker.Levels[index]);
+            }
+            catch (Exception exception)
+            {
+                // The row shows one line; the console keeps every validator line.
+                Debug.LogException(exception);
+                picker.ShowError(index, exception.Message);
+                return;
+            }
+
+            picker.Show(false);
+        }
+
         private void Update()
         {
+            if (view == null)
+            {
+                // Only the level list is up; without a picker there is never a frame with no level.
+                viewCamera.orthographicSize = Layout.OrthographicSize(viewCamera.aspect);
+                var picked = picker.Poll(viewCamera);
+                if (picked >= 0)
+                {
+                    StartFromList(picked);
+                }
+
+                return;
+            }
+
             // Keeps the reference area visible when the window or device rotates;
             // pulled back slightly during the Super Shooter colour pick.
             viewCamera.orthographicSize = Layout.OrthographicSize(viewCamera.aspect) * view.CameraZoom;
@@ -107,6 +220,9 @@ namespace LoopBlast.Runtime
             SimInput input;
             switch (tap.Kind)
             {
+                case TapKind.Levels:
+                    ReturnToList();
+                    return;
                 case TapKind.Restart:
                     Restart();
                     return;
