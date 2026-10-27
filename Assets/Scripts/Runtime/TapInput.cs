@@ -28,7 +28,10 @@ namespace LoopBlast.Runtime
         BoardCell,
 
         /// <summary>The close button of the active mode banner.</summary>
-        CloseMode
+        CloseMode,
+
+        /// <summary>The development "Levels" button: leave the level for the level list.</summary>
+        Levels
     }
 
     /// <summary>The result of one <see cref="TapInput.Poll"/>.</summary>
@@ -58,6 +61,8 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// Turns this frame's pointer input (mouse or touch, through the Input
     /// System) into at most one <see cref="Tap"/>, routed by the booster mode:
+    /// - first, in every mode and over the overlay: the development "Levels"
+    ///   button when it exists, so its press never reaches the game;
     /// - overlay up: only its button;
     /// - colour pick: the close button, then board cells;
     /// - Hand: Queue entries at any visible row first, then the close button; a
@@ -76,6 +81,7 @@ namespace LoopBlast.Runtime
         private readonly ModeBannerView handBanner;
         private readonly ModeBannerView pickBanner;
         private readonly BoardRenderer board;
+        private readonly LevelsButtonView levelsButton;
         private bool isHandPress;
         private bool isDragging;
         private Vector2 pressWorld;
@@ -84,7 +90,11 @@ namespace LoopBlast.Runtime
         /// <summary>World units the Hand-mode Queue should scroll this frame (positive moves rows up).</summary>
         public float ScrollDelta { get; private set; }
 
-        /// <summary>Creates the input reader for the given camera and tappable views.</summary>
+        /// <summary>
+        /// Creates the input reader for the given camera and tappable views.
+        /// <paramref name="levelsButton"/> is null unless the development level
+        /// list is active.
+        /// </summary>
         public TapInput(
             Camera camera,
             OverlayView overlay,
@@ -93,8 +103,10 @@ namespace LoopBlast.Runtime
             BoosterBarView boosterBar,
             ModeBannerView handBanner,
             ModeBannerView pickBanner,
-            BoardRenderer board)
+            BoardRenderer board,
+            LevelsButtonView levelsButton = null)
         {
+            this.levelsButton = levelsButton;
             this.camera = camera;
             this.overlay = overlay;
             this.slots = slots;
@@ -116,6 +128,12 @@ namespace LoopBlast.Runtime
             }
 
             var world = ToWorld(pointer.position.ReadValue());
+            if (levelsButton != null && pointer.press.wasPressedThisFrame && levelsButton.HitTest(world))
+            {
+                isHandPress = false;
+                return new Tap(TapKind.Levels, 0);
+            }
+
             if (overlay.IsVisible)
             {
                 isHandPress = false;
