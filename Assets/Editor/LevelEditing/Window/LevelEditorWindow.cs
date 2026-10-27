@@ -326,6 +326,23 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 DrawSeparators(toolbarHeight, centreWidth);
             }
+
+            HandleEscape();
+        }
+
+        // Escape clears the board selection with any tool. The ShortcutManager rejects Escape as a binding, so it is
+        // read here, after the panels: a text field (cancel edit) and the queue grid (cancel a Shooter drag) use it
+        // first. During a selection move drag it clears the selection, and the release then moves nothing.
+        private void HandleEscape()
+        {
+            var e = Event.current;
+            if (e.type != EventType.KeyDown || e.keyCode != KeyCode.Escape || EditorGUIUtility.editingTextField)
+            {
+                return;
+            }
+
+            ClearBoardSelection();
+            e.Use();
         }
 
         // Drawn last, in window coordinates, at the same computed edges the columns use.
@@ -685,8 +702,9 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        // Copy, Cut, Paste, the arrows and Escape act on the board selection with any tool. As context shortcuts they
-        // keep these keys from Unity's own bindings (Scene view, Edit menu) while this window has focus.
+        // Copy, Cut, Paste and the arrows act on the board selection with any tool. As context shortcuts they keep
+        // these keys from Unity's own bindings (Scene view, Edit menu) while this window has focus. Escape is read in
+        // OnGUI instead (HandleEscape).
 
         [Shortcut(ShortcutPrefix + "Copy", typeof(LevelEditorWindow), KeyCode.C, ShortcutModifiers.Action)]
         private static void CopyShortcut(ShortcutArguments args) => ActiveWindow(args)?.CopyBoardSelection();
@@ -708,9 +726,6 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         [Shortcut(ShortcutPrefix + "Nudge Down", typeof(LevelEditorWindow), KeyCode.DownArrow, ShortcutModifiers.None)]
         private static void NudgeDownShortcut(ShortcutArguments args) => ActiveWindow(args)?.NudgeBoardSelection(0, 1);
-
-        [Shortcut(ShortcutPrefix + "Clear Selection", typeof(LevelEditorWindow), KeyCode.Escape, ShortcutModifiers.None)]
-        private static void ClearSelectionShortcut(ShortcutArguments args) => ActiveWindow(args)?.ClearBoardSelection();
 
         // The window a selection shortcut acts on, or null while a text field is edited (its keys are text then).
         // A pending color pick is committed first so it stays its own undo step.
