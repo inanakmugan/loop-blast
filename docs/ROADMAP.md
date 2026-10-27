@@ -79,16 +79,22 @@ when its exit check passes in the Unity Editor.
 
 ## Phase 6 - Boosters and board elements
 
-- Boosters: Add Tray, Hand, Shuffle, Super Shooter (sim side first, then
-  presentation). Hidden and linked shooters already exist in the
-  simulation from Phase 2; this phase adds their presentation.
-- Board elements, one module each, in unlock order: Hard Pixel, Key and
-  Lock, Door, Pixel Pipe (single color, D22), Surprise Pixel, Snake,
-  Wall. Each module: Hit Demand test first (D21), simulation, editor
-  tool, view, a reference-like test level. All seven ship.
+- Module 09, Boosters: Add Tray, Hand (D29), Shuffle, Super Shooter
+  (D16, D32 for later elements); simulation first, then presentation;
+  presentation of hidden and linked Shooters tidied here. Booster counts
+  from a development setting (D34).
+- Module 10, Element layer and Hard Pixel: optional JSON element layer,
+  the shared "blocks / accepts / Hit Demand" contract, editor element
+  tool, Hard Pixel on top of it.
+- Module 11, Key and Lock (D30). Module 12, Door (D31). Module 13, Pixel
+  Pipe, single colour (D22). Module 14, Surprise Pixel and Wall.
+  Module 15, Snake (D31).
+- Each element module: Hit Demand test first (D21), simulation, editor
+  tool, view, a reference-like test level. Egg Box is not included
+  (D33).
 - Exit: Levels 8, 14, 16 and 19 reference situations reproduced in tests
-  and playable in the Editor; each shipped element has a level that the
-  solver plays to Won with the Hit Demand cross-check passing.
+  and playable in the Editor; each element has a level that the solver
+  plays to Won with the Hit Demand cross-check passing.
 
 ## Phase 7 - Feel and performance
 

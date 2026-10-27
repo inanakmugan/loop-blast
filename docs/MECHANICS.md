@@ -108,19 +108,27 @@ Demand.
   on every level. VERIFIED. When a Key is released it flies to a Lock in
   the front row and opens it; if no Lock is in the front row the Key
   waits and flies when one arrives. VERIFIED. A locked Shooter cannot be
-  launched. Key Hit Demand 0 (ASSUMED). When exactly a Key counts as
-  released, and which Key goes to which Lock, are OPEN (OQ10, OQ11);
-  working hypothesis: a Key is released when a ray from any edge would
-  reach it with nothing in between (same test as Surprise Pixels).
+  launched. Key Hit Demand 0. A Key is released on the tick the last
+  element between it and some Board edge is removed (any edge; no extra
+  Shooter pass, no Ammo spent). VERIFIED (Level 40 and 98 videos).
+  Released Keys fly to the free front-row Locks; with two Keys and two
+  Locks released together, the left Key took the left Lock. Loop Blast
+  rule (D30): each released Key goes to the free front-row Lock nearest
+  to it horizontally (ties: left), Keys released on the same tick choose
+  left to right; with no free front-row Lock the Key waits in its pocket.
 - Door (Level 55, "Shoot to pull back the door!"). A straight bar of one
   Color along a Board edge (full edge length seen), with a housing at
   one end. It covers the Cells behind it and blocks every other Color's
   ray. A Shooter of its Color passing along it hits it once per column
-  or row, and each hit pulls the Door back toward its housing, exposing
-  the Cells behind. When fully retracted the housing disappears too.
-  VERIFIED. Several Doors can be stacked parallel on one edge (Level 82:
-  three, opened from the outside in). Hit Demand = its length in Cells.
-  ASSUMED (OQ12).
+  or row. The Door has a hit count independent of its length; its drawn
+  length shrinks in proportion to the hits left, exposing the Cells
+  behind as it retracts toward its housing. When the count reaches 0 the
+  housing disappears too. VERIFIED (Level 82: ~20-cell Doors lose about
+  2 cells per 10 hits; Level 55: an 11-cell Door needs ~20). The count
+  is not shown in the reference. Several Doors can be stacked parallel
+  on one edge (Level 82: three, opened from the outside in). Hit Demand
+  = its hit count. Loop Blast shows the remaining count on the housing
+  (D31).
 - Pixel Pipe (Level 70, "Puts new pixels in place of destroyed ones!").
   A block of one Color with a capacity number. Not shot at, and blocks
   every ray. While its capacity is above 0, every Cube of its Color that
@@ -143,9 +151,10 @@ Demand.
   bent body of one Color with a head at one end and a nest block at the
   other, laid through Board Cells. A ray of its Color that meets any
   body Cell counts as a hit; each hit pulls the Snake one step back
-  toward its nest; vacated Cells stay empty; the nest disappears at the
-  end. VERIFIED. Blocks other Colors' rays (ASSUMED, same as Door). Hit
-  Demand = body length in Cells. ASSUMED (OQ12).
+  toward its nest, one Cell per hit, from the head; vacated Cells stay
+  empty; the nest disappears at the end. VERIFIED (Level 101: each
+  20-Ammo Shooter removed about 20 body Cells). Blocks other Colors'
+  rays (ASSUMED, same as Door). Hit Demand = body length in Cells.
 - Wall (Level 120, "Blocks the shooters' view."). Indestructible; no
   Color; blocks every ray; never removed. VERIFIED. Hit Demand 0. It is
   a design tool that restricts the angles from which a region can be
@@ -357,14 +366,17 @@ Unlock levels in 0.36.3 (the video build differs: 6 / 8 / 14 / 18):
   for the current level only. VERIFIED. Repeatable (section 6).
 - Level 12: Hand - "Pick any shooter or item in the queue." Removes the
   front-row restriction for one pick. While active the layout changes:
-  the Board slides up under the HUD, the whole Queue is shown at full
-  color with outlined Shooters, and a "HAND" banner is shown. VERIFIED.
-  Whether a "?" picked from a back row reveals on pick or on launch is
-  OPEN.
+  the Queue area grows and shows the rows at full colour (about five
+  rows fit; Shooters below are partly visible and also pickable), a
+  "HAND" banner with a close button is shown, and every pickable
+  Shooter pulses with an outline; Locks do not pulse and cannot be
+  picked. Picking a member of a linked group launches the whole group
+  whatever its shape (Level 149: a diagonal link with two "?" members);
+  hidden "?" Shooters reveal on pick. VERIFIED. Loop Blast rules: D29.
 - Level 15: Shuffle - "Shuffle the shooters in the queue!" Permutes all
   unlinked Shooters across the whole Queue; linked groups keep their
   cells. VERIFIED. Loop Blast rule (D17): hidden "?" Shooters take part
-  and stay hidden. Behaviour with Locks is OPEN.
+  and stay hidden. Locked Shooters stay in their cells. VERIFIED.
 - Level 18: Super Shooter - "Pick a color and destroy it with super
   powers!" Camera pulls back, Board slides, booster bar hides, a caped
   Shooter appears in a launcher at the bottom centre of the Conveyor; the
@@ -372,8 +384,8 @@ Unlock levels in 0.36.3 (the video build differs: 6 / 8 / 14 / 18):
   Cube of that Color flies off; Shooters of that Color leave the Queue
   with a sparkle. VERIFIED. Loop Blast rule (D16): Shooters of that
   Color are removed from Queue, Slots and Conveyor. Effect on Hard
-  Pixels, Doors, Snakes and Pipes of that Color is OPEN; Loop Blast must
-  remove the Color's whole Hit Demand to keep I1.
+  Pixels, Doors, Snakes and Pipes of that Color is not observed; Loop
+  Blast removes every element of the Color (D32, ASSUMED until seen).
 - Design note (input): tapping a Cube to pick a Color works because the
   reference uses large contiguous regions; on finely interleaved boards
   Loop Blast may add a palette strip (decided in the boosters phase).
@@ -500,6 +512,10 @@ Reference only; the Loop Blast unlock schedule is D27.
 - L119: Pipe of 110 inside the picture. L120: Wall.
 - L125: the hardest level the owner played (Very Hard, Surprise Pixel
   clusters, white majority).
+- L140: Egg Box (corner box of four coloured eggs, two hits each; a
+  front egg does not block the egg behind it, and of two eggs of the
+  same Colour in line the back one is hit first). Recorded only; not in
+  Loop Blast (D33).
 - Map previews at 23, 71, 76 not yet matched to a feature.
 
 ## 13. Level Design Patterns
@@ -537,17 +553,14 @@ VERIFIED line above.
 - OQ4. Closed for "Out of space" (temporary Slot row); open for "Locked".
 - OQ8. Partly closed: elements and losses up to Level 129 recorded in
   sections 3.1 and 7. Map previews at 23, 71, 76 unmatched.
-- OQ10. When exactly is a Key released (exposure from one edge? last
-  neighbour destroyed? needs a passing Shooter?) and does it cost Ammo?
-- OQ11. Which Key goes to which Lock (order, nearest, fixed pairing)?
-- OQ12. Door and Snake: is the Hit Demand exactly the length in Cells?
-  (Count one Door's Cells and the hits it takes.)
+- OQ10, OQ11, OQ12. Closed: Key release and pairing (3.1, D30); Door
+  hit count and Snake one hit per Cell (3.1, D31).
 - OQ13. Pixel Pipe color chains: order, and the refill of previously
   destroyed Cells after a recolour.
 - OQ14. Queue column maximum; vertical links of 3+; mixed link shapes;
   boarding order of a vertical pair.
-- OQ15. Hand on a back-row "?"; Shuffle with Locks; Super Shooter on
-  non-Cube elements.
+- OQ15. Partly closed (Hand, Shuffle: section 9). Super Shooter on
+  non-Cube elements still to be seen.
 - OQ16. Add Tray cap; third continue price; Add Tray price.
 - OQ17. Tutorial step 1: are other front-row Shooters blocked?
 - Closed earlier: OQ1 (Add Tray 6/6), OQ2 (D17), OQ3 (D16), OQ5 (Hard

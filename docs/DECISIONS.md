@@ -390,3 +390,81 @@ relaunches at once. Under Slot pressure the right move is to send a
 landing Shooter straight back; a 1.2 s lock made levels feel
 unresponsive and pushed the player into avoidable losses. The 1.2 s
 measured from video was the landing animation.
+
+## D29: Hand booster rules
+
+**Decision.** While Hand is active the Queue view grows (scrolling if
+the Queue does not fit) and every pickable Shooter pulses. Any Shooter
+in the Queue can be picked, at any depth. Picking a member of a linked
+group launches the whole group whatever its shape; if there are not
+enough free Trays for the whole group the pick is refused and the
+booster is not spent. Hidden "?" Shooters reveal on pick. Locked
+Shooters cannot be picked: they do not pulse, and a tap on a Lock gives
+a short refusal cue (shake and sound) without spending the booster.
+Closing Hand with its close button spends nothing.
+
+**Rationale.** Verified in the reference (Levels 149 and 153) except
+the Tray check and the depth limit. The reference shows about five rows
+but the partly visible rows below are pickable, so a fixed row limit
+would be arbitrary.
+
+**Rejected.** Limiting Hand to the first five rows.
+
+## D30: Key to Lock pairing
+
+**Decision.** A Key is released on the tick the last element between it
+and some Board edge is removed; no Ammo is spent. Each released Key
+goes to the free front-row Lock horizontally nearest to it; ties go to
+the left Lock; Keys released on the same tick choose from left to
+right. With no free front-row Lock the Key waits in place and flies
+when a Lock reaches the front row.
+
+**Rationale.** Release timing verified on Levels 40 and 98. The
+pairing matches every case seen (two Keys released together took the
+Lock on their own side), is deterministic, and lets the player predict
+which column a Key will open.
+
+## D31: Door hit count and Snake length
+
+**Decision.** A Door has its own hit count, set in the level editor;
+its Hit Demand is that count. Its drawn length shrinks in proportion to
+the hits left and the Cells behind it are exposed as it retracts; the
+remaining count is shown on the housing. A Snake's Hit Demand is its
+body length: each hit removes one Cell from the head end.
+
+**Rationale.** Both observed in the reference (Level 82 and 55 for
+Doors, Level 101 for Snakes). Showing the Door count fixes the one
+thing the reference hides: how much Ammo a Door needs.
+
+**Rejected.** One hit per Door Cell (simpler, but does not match the
+reference and removes a design lever).
+
+## D32: Super Shooter on board elements
+
+**Decision.** Super Shooter removes every element of the chosen Color:
+Cubes, Hard Pixels, Doors, Snakes, single-color Pipes and Surprise
+Pixels of that Color (hidden or not). Walls and Keys are untouched; a
+Key exposed by the removal is released by the normal rule.
+
+**Rationale.** The Color's Shooters are removed everywhere (D16), so
+anything of that Color left behind could never be cleared. Not yet
+observed in the reference for non-Cube elements; revisit when seen.
+
+## D33: Egg Box is not included
+
+**Decision.** The Egg Box element (Level 140) is not in Loop Blast. It
+is recorded in MECHANICS for reference.
+
+**Rationale.** Its rays pass through the front egg and hit the back
+egg of the same Colour first, which breaks the first-element-blocks
+rule the whole game is read by. It adds little over Hard Pixels, and
+the element list is already larger than Gate Rush's.
+
+## D34: Booster counts before the meta phase
+
+**Decision.** Until the meta phase, booster counts come from a
+development setting (default 3 of each), reset when the level starts.
+Unlock levels are ignored in development builds.
+
+**Rationale.** Boosters must be testable now; inventory, unlocks and
+purchases arrive with the meta systems (D24, D27).
