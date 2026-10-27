@@ -130,7 +130,8 @@ Demand.
   is not shown in the reference. Several Doors can be stacked parallel
   on one edge (Level 82: three, opened from the outside in). Hit Demand
   = its hit count. Loop Blast shows the remaining count on the housing
-  (D31).
+  (D31). Nothing lies under a Door: the Cells it frees are empty. Shape,
+  housing, hit rule and length formula: D37.
 - Pixel Pipe (Level 70, "Puts new pixels in place of destroyed ones!").
   A block of one Color with a capacity number. Not shot at, and blocks
   every ray. While its capacity is above 0, every Cube of its Color that

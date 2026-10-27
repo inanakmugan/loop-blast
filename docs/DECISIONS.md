@@ -508,3 +508,20 @@ ends the level as "Locked".
 a Locked Shooter of that Colour cannot stay. A surplus Key has nothing
 to open. The stall rule follows the reference's "Locked" loss (Level
 112) and D23.
+
+## D37: Door details
+
+**Decision.** A Door is a straight 1-Cell-thick line, horizontal or
+vertical, anywhere on the Board, occupying its own Cells (nothing lies
+under it). Its housing sits at one end, chosen in the editor; the
+housing is drawn only and occupies no Cell. A ray of the Door's Colour
+that reaches a Door Cell first hits it, one hit per Cell crossing, from
+any edge. Visible length = ceiling(length x hits left / hit count),
+at least 1 while hits are left; Cells are freed from the end opposite
+the housing and become empty. Hit count is at least 1 (editor default
+2 x length). Super Shooter removes Doors of its Colour (D32).
+
+**Rationale.** In the reference nothing appears under a retracting
+Door; the Cells it leaves are empty and rays pass to what lies beyond.
+Treating a Door like any other element keeps one hit rule for the
+whole Board.
