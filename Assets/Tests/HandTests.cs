@@ -120,11 +120,23 @@ namespace LoopBlast.Tests
             Assert.IsTrue(Enum.IsDefined(typeof(InputRejectReason), InputRejectReason.EntryLocked));
         }
 
-        // D29: a locked Shooter cannot be picked and the booster is not spent.
+        // D29, D36: a locked Shooter cannot be picked and the booster is not spent.
         [Test]
-        [Ignore("Module 11 (Key and Lock): Locks do not exist yet.")]
         public void UseHand_LockedEntry_RejectedEntryLocked()
         {
+            // The Key sits in a pocket of A at (4, 1), so nothing opens the Lock.
+            var level = WithElements(
+                Level(new[] { "AAAAAAAAAA", "AAAA.AAAAA", "AAAAAAAAAA", "A.........", "BBBBBBBBBB" }, new[] { "A10 !A10 B10", "A10" }),
+                Key(0, 4, 1));
+            var sim = new Sim(level, Config);
+
+            var events = StepWith(sim, SimInput.UseHand(0, 1));
+
+            CollectionAssert.AreEqual(new[] { new InputRejected(0, SimInput.UseHand(0, 1), InputRejectReason.EntryLocked) }, OfType<InputRejected>(events));
+            Assert.AreEqual(0, OfType<HandUsed>(events).Count, "nothing spent");
+            Assert.AreEqual(4, sim.State.Queue.Remaining);
+            Assert.AreEqual(0, sim.State.Shooters.Count);
+            Assert.IsTrue(sim.State.Queue.EntryAt(0, 1).IsLocked);
         }
     }
 }

@@ -5,8 +5,8 @@ using UnityEngine;
 namespace LoopBlast.EditorTools.LevelEditing
 {
     /// <summary>
-    /// The queue's add/edit popup: the level palette as swatches and one button
-    /// per ammo value. Clicking an ammo button with a color selected hands the
+    /// The queue's add/edit popup: the level palette as swatches, a Locked
+    /// toggle when editing, and one button per ammo value. Clicking an ammo button with a color selected hands the
     /// pair to the owner and closes the popup; Escape or a click outside closes
     /// it without a change. All state is in <see cref="ShooterPopupModel"/>.
     /// </summary>
@@ -20,6 +20,8 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const float RowGap = 6f;
         private const float OutlineWidth = 2f;
         private const float TitleHeight = 18f;
+        private const float ToggleHeight = 18f;
+        private const string LockedLabel = "Locked (clears Hidden and link)";
 
         private static readonly Color SelectedOutlineColor = new Color(1f, 0.85f, 0.2f);
 
@@ -53,6 +55,11 @@ namespace LoopBlast.EditorTools.LevelEditing
         {
             var width = 2f * Padding + SwatchesPerRow * SwatchSize + (SwatchesPerRow - 1) * SwatchGap;
             var height = 2f * Padding + TitleHeight + SwatchRows * (SwatchSize + SwatchGap) + RowGap + AmmoButtonHeight;
+            if (model.HasLockToggle)
+            {
+                height += ToggleHeight + RowGap;
+            }
+
             return new Vector2(width, height);
         }
 
@@ -100,6 +107,14 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             y += SwatchRows * (SwatchSize + SwatchGap) + RowGap;
+            if (model.HasLockToggle)
+            {
+                // Applied with the ammo click, like the color: Escape still changes nothing.
+                var isLocked = EditorGUI.ToggleLeft(new Rect(x, y, rect.width - 2f * Padding, ToggleHeight), LockedLabel, model.IsLocked);
+                model.SetLocked(isLocked);
+                y += ToggleHeight + RowGap;
+            }
+
             var choices = ShooterPopupModel.AmmoChoices;
             var buttonWidth = (rect.width - 2f * Padding - (choices.Count - 1) * SwatchGap) / choices.Count;
             using (new EditorGUI.DisabledScope(model.Color < 0))

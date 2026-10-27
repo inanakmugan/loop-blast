@@ -317,6 +317,108 @@ namespace LoopBlast.Tests
             }
         }
 
+        // D35: a Key free at the start is a valid puzzle; one Key, one Lock.
+        [Test]
+        public void Validate_KeyFreeAtStartWithOneLock_NoErrors()
+        {
+            var level = SimTestHelpers.WithElements(
+                SimTestHelpers.Level(new[] { "..........", "AAAAAAAAAA", "BBBBBBBBBB" }, new[] { "A10", "!B10" }),
+                SimTestHelpers.Key(0, 0, 0));
+
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
+        }
+
+        // MECHANICS 3.1 (VERIFIED): Keys and Locks are equal in number.
+        [Test]
+        public void Validate_KeyWithoutLock_ReportsKeyLockCountMismatch()
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithKey(0, 0).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.KeyLockCountMismatch);
+
+            StringAssert.Contains("1 keys", error.Message);
+            StringAssert.Contains("0 locked", error.Message);
+        }
+
+        [Test]
+        public void Validate_LockWithoutKey_ReportsKeyLockCountMismatch()
+        {
+            var level = new LevelBuilder().WithLocked(1, 1).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.KeyLockCountMismatch);
+
+            StringAssert.Contains("0 keys", error.Message);
+            StringAssert.Contains("1 locked", error.Message);
+        }
+
+        [Test]
+        public void Validate_OneKeyOneLock_NoKeyLockCountMismatch()
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithKey(0, 0).WithLocked(1, 1).Build();
+
+            Assert.IsFalse(HasCode(LevelValidator.Validate(level), LevelValidator.KeyLockCountMismatch));
+        }
+
+        // D35: a Locked Shooter is never a Surprise Shooter.
+        [Test]
+        public void Validate_LockedAndHidden_ReportsLockedHiddenAtThatCell()
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithKey(0, 0).WithLocked(1, 1).WithHidden(1, 1).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.LockedHidden);
+
+            Assert.AreEqual(1, error.Column);
+            Assert.AreEqual(1, error.Row);
+        }
+
+        // D35: a Locked Shooter is never a link member.
+        [Test]
+        public void Validate_LockedAndLinked_ReportsLockedLinkedWithLink()
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithKey(0, 0).WithLocked(0, 0).WithLink(4, (0, 0), (1, 0)).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.LockedLinked);
+
+            Assert.AreEqual(0, error.Column);
+            Assert.AreEqual(0, error.Row);
+            Assert.AreEqual(4, error.LinkId);
+        }
+
+        // D35: a Key is 1x1.
+        [Test]
+        public void Validate_KeyTwoWide_ReportsKeySize()
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithCell(1, 0, '.').WithKey(0, 0, 2, 1).WithLocked(1, 1).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.KeySize);
+
+            StringAssert.Contains("2x1", error.Message);
+            Assert.AreEqual(new Coord(0, 0), error.Cell);
+        }
+
+        // A Key has no Color and no hit count; neither is reported for it.
+        [Test]
+        public void Validate_Key_NoElementColorOrHitCountErrors()
+        {
+            var errors = LevelValidator.Validate(new LevelBuilder().WithCell(0, 0, '.').WithKey(0, 0).WithLocked(1, 1).Build());
+
+            Assert.IsFalse(HasCode(errors, LevelValidator.ElementColorNotInPalette));
+            Assert.IsFalse(HasCode(errors, LevelValidator.ElementHitCountInvalid));
+        }
+
+        // A Hard Pixel still needs a palette Color; a null one is reported, not thrown.
+        [Test]
+        public void Validate_HardPixelWithoutColor_ReportsElementColorNotInPalette()
+        {
+            var level = SimTestHelpers.WithElements(
+                new LevelBuilder().WithCell(0, 0, '.').Build(),
+                new BoardElement(0, ElementType.HardPixel, null, 0, 0, 1, 1, 1));
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.ElementColorNotInPalette);
+
+            StringAssert.Contains("no color", error.Message);
+        }
+
         // D20: the Queue column limit is raised above 4 (5 seen in the reference).
         [Test]
         public void Validate_FiveColumnQueue_NoErrors()

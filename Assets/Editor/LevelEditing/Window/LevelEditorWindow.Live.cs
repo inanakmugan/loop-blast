@@ -92,6 +92,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 DrawProblems();
                 DrawDemand(rowWidth);
+                EditorGUILayout.LabelField(live.KeysAndLocksLine, live.KeyCount == live.LockCount ? EditorStyles.label : AmberBold);
                 EditorGUILayout.Space();
                 DrawSolver(rowWidth);
             }

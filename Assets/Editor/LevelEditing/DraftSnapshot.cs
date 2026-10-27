@@ -60,7 +60,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                         ammo = shooter.Ammo,
                         hidden = shooter.Hidden,
                         hasLink = shooter.LinkId.HasValue,
-                        link = shooter.LinkId ?? 0
+                        link = shooter.LinkId ?? 0,
+                        locked = shooter.IsLocked
                     };
                 }
 
@@ -141,7 +142,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                         throw new FormatException("Draft snapshot has an empty queue entry.");
                     }
 
-                    shooters.Add(new DraftShooter(shooter.color, shooter.ammo, shooter.hidden, shooter.hasLink ? shooter.link : (int?)null));
+                    shooters.Add(new DraftShooter(shooter.color, shooter.ammo, shooter.hidden, shooter.hasLink ? shooter.link : (int?)null, shooter.locked));
                 }
 
                 draft.ColumnList.Add(shooters);
@@ -207,7 +208,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>ElementType as its integer value.</summary>
         public int type;
 
-        /// <summary>Palette index.</summary>
+        /// <summary>Palette index; -1 for a Key.</summary>
         public int color;
 
         /// <summary>Left column.</summary>
@@ -266,5 +267,8 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>The link group, meaningful only when <see cref="hasLink"/> is true.</summary>
         public int link;
+
+        /// <summary>Locked Shooter; absent (false) in snapshots written before Locks existed.</summary>
+        public bool locked;
     }
 }

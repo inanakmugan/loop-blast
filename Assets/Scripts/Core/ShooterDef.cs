@@ -3,9 +3,10 @@ using System;
 namespace LoopBlast.Core
 {
     /// <summary>
-    /// What a Shooter is before it is launched: its Color, starting Ammo and
-    /// whether it is a Surprise Shooter (MECHANICS 5.1). Where it sits and what
-    /// it is linked to belong to <see cref="QueueCell"/>.
+    /// What a Shooter is before it is launched: its Color, starting Ammo,
+    /// whether it is a Surprise Shooter (MECHANICS 5.1) and whether it starts
+    /// under a Lock (MECHANICS 5.3). Where it sits and what it is linked to
+    /// belong to <see cref="QueueCell"/>.
     /// </summary>
     public readonly struct ShooterDef
     {
@@ -18,8 +19,21 @@ namespace LoopBlast.Core
         /// <summary>True for a Surprise Shooter, shown as "?" until it reaches the front row.</summary>
         public bool Hidden { get; }
 
-        /// <summary>Creates a Shooter definition; throws for Ammo of 0 or less.</summary>
+        /// <summary>
+        /// True when a Lock covers the Shooter: it cannot be launched or picked
+        /// and its Color and Ammo are hidden until a Key opens it. Valid levels
+        /// never combine it with Hidden or a link (D35).
+        /// </summary>
+        public bool IsLocked { get; }
+
+        /// <summary>Creates an unlocked Shooter definition; throws for Ammo of 0 or less.</summary>
         public ShooterDef(ColorId color, int ammo, bool hidden)
+            : this(color, ammo, hidden, false)
+        {
+        }
+
+        /// <summary>Creates a Shooter definition; throws for Ammo of 0 or less.</summary>
+        public ShooterDef(ColorId color, int ammo, bool hidden, bool isLocked)
         {
             if (ammo <= 0)
             {
@@ -29,6 +43,10 @@ namespace LoopBlast.Core
             Color = color;
             Ammo = ammo;
             Hidden = hidden;
+            IsLocked = isLocked;
         }
+
+        /// <summary>A copy with another lock flag.</summary>
+        public ShooterDef WithLocked(bool isLocked) => new ShooterDef(Color, Ammo, Hidden, isLocked);
     }
 }

@@ -12,8 +12,12 @@ namespace LoopBlast.Simulation
     /// sequence of inputs can put a Shooter with Ammo whose Color is exposed
     /// onto the Conveyor. Lap position is irrelevant (a riding Shooter passes
     /// every edge), so this is a timeless breadth-first search over resources
-    /// only: Queue advancement per column and, for each live group, Conveyor
-    /// or Slot.
+    /// only: Queue advancement per column, for each live group Conveyor or
+    /// Slot, and which Locks have opened (D36). A Locked entry cannot launch;
+    /// a Key in flight counts as having opened its Lock; waiting Keys open the
+    /// Locks that reach the front row by the simulation's pairing rule. Keys
+    /// still on the Board are released only by hits, which need a launch the
+    /// search already counts as progress, so they add no move.
     /// </summary>
     public static class StallDetector
     {
@@ -85,6 +89,11 @@ namespace LoopBlast.Simulation
 
             public IReadOnlyList<ColorId> ExposedColors { get; }
 
+            // Board column of every waiting Key, in release order (D35).
+            public IReadOnlyList<int> WaitingKeyX { get; }
+
+            public int BoardWidth { get; }
+
             public Snapshot(
                 int trayCount,
                 int slotCount,
@@ -92,7 +101,27 @@ namespace LoopBlast.Simulation
                 IReadOnlyList<int> frontIndex,
                 IReadOnlyList<SnapshotGroup> groups,
                 IReadOnlyList<ColorId> exposedColors)
+                : this(trayCount, slotCount, queue, frontIndex, groups, exposedColors, Array.Empty<int>(), 1)
             {
+            }
+
+            public Snapshot(
+                int trayCount,
+                int slotCount,
+                QueueLayout queue,
+                IReadOnlyList<int> frontIndex,
+                IReadOnlyList<SnapshotGroup> groups,
+                IReadOnlyList<ColorId> exposedColors,
+                IReadOnlyList<int> waitingKeyX,
+                int boardWidth)
+            {
+                WaitingKeyX = waitingKeyX ?? throw new ArgumentNullException(nameof(waitingKeyX));
+                BoardWidth = boardWidth;
+                if (boardWidth < 1)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(boardWidth), boardWidth, "Board width must be at least 1.");
+                }
+
                 TrayCount = trayCount;
                 SlotCount = slotCount;
                 Queue = queue ?? throw new ArgumentNullException(nameof(queue));
@@ -138,15 +167,33 @@ namespace LoopBlast.Simulation
                     groups.Add(new SnapshotGroup(members, first.Location != ShooterLocation.Parked));
                 }
 
+                // Entries a Key flies to count as open; waiting Keys keep their order.
+                var opening = new HashSet<int>();
+                foreach (var key in state.Keys)
+                {
+                    if (key.Phase == KeyPhase.Flying)
+                    {
+                        opening.Add(key.TargetEntryId);
+                    }
+                }
+
+                var waitingX = new int[state.WaitingKeys.Count];
+                for (var i = 0; i < waitingX.Length; i++)
+                {
+                    waitingX[i] = state.WaitingKeys[i].Cell.X;
+                }
+
                 // The Queue as it is now (after any Hand pick, Shuffle or removal),
                 // with every front at row 0.
                 return new Snapshot(
                     state.TrayCount,
                     state.SlotCount,
-                    state.Queue.ToLayout(),
+                    state.Queue.ToLayout(opening),
                     new int[state.Queue.ColumnCount],
                     groups,
-                    ExposureMap.Compute(state.BoardView).ExposedColors);
+                    ExposureMap.Compute(state.BoardView).ExposedColors,
+                    waitingX,
+                    state.BoardView.Width);
             }
         }
 
@@ -157,13 +204,22 @@ namespace LoopBlast.Simulation
         // row) of their first member; the advance counts fix that list, so the
         // encoding is unique. Every live member holds a Tray or a Slot, so at
         // most TrayCount + SlotCount groups and launches exist in any state.
+        // Alongside it, one bit per Locked cell of the snapshot Queue (in Cells
+        // order) marks the Locks a waiting Key has opened. Keys are used in
+        // release order, so the number of set bits tells which waiting Keys are
+        // left; which Lock a Key opened depends on launch order, not only on the
+        // advances, so the bits are part of the state.
         private sealed class Search
         {
+            private const int MaxLocks = 64;
+
             private readonly Snapshot snapshot;
             private readonly HashSet<ColorId> exposed;
             private readonly List<int> baseSizes = new List<int>();
             private readonly List<bool> baseProgress = new List<bool>();
             private readonly List<bool> baseOnConveyor = new List<bool>();
+            private readonly Dictionary<(int, int), int> lockBit = new Dictionary<(int, int), int>();
+            private readonly List<bool> freeLockColumns = new List<bool>();
             private readonly int columnCount;
             private readonly int[] frontRows;
 
@@ -173,6 +229,19 @@ namespace LoopBlast.Simulation
                 exposed = new HashSet<ColorId>(snapshot.ExposedColors);
                 columnCount = snapshot.Queue.ColumnCount;
                 frontRows = new int[columnCount];
+
+                foreach (var cell in snapshot.Queue.Cells)
+                {
+                    if (cell.Shooter.IsLocked)
+                    {
+                        if (lockBit.Count == MaxLocks)
+                        {
+                            throw new ArgumentException($"The stall search supports at most {MaxLocks} Locked Shooters.", nameof(snapshot));
+                        }
+
+                        lockBit.Add((cell.Column, cell.Row), lockBit.Count);
+                    }
+                }
 
                 // Vanish move, applied up front: a group vanishes on the hit that
                 // spends its last Ammo and never holds a Tray afterwards, so a
@@ -208,7 +277,7 @@ namespace LoopBlast.Simulation
                     return true;
                 }
 
-                var root = 0UL;
+                var rootCore = 0UL;
                 for (var g = 0; g < baseSizes.Count; g++)
                 {
                     if (baseOnConveyor[g])
@@ -218,21 +287,24 @@ namespace LoopBlast.Simulation
                             return false;
                         }
 
-                        root |= 1UL << (GroupBitsOffset + g);
+                        rootCore |= 1UL << (GroupBitsOffset + g);
                     }
                 }
 
-                var visited = new HashSet<ulong> { root };
-                var frontier = new Queue<ulong>();
-                frontier.Enqueue(root);
                 var advances = new int[columnCount];
+                var root = new StateKey(rootCore, ServeKeys(advances, 0UL));
+                var visited = new HashSet<StateKey> { root };
+                var frontier = new Queue<StateKey>();
+                frontier.Enqueue(root);
                 var groupList = new List<GroupRef>();
                 var nextAdvances = new int[columnCount];
                 var nextList = new List<GroupRef>();
 
                 while (frontier.Count > 0)
                 {
-                    var key = frontier.Dequeue();
+                    var state = frontier.Dequeue();
+                    var key = state.Core;
+                    var locks = state.Locks;
                     Decode(key, advances);
                     BuildGroupList(advances, groupList);
 
@@ -260,7 +332,7 @@ namespace LoopBlast.Simulation
                         {
                             if (groupList[i].Size <= freeSlots)
                             {
-                                Visit(key & ~bit, visited, frontier);
+                                Visit(new StateKey(key & ~bit, locks), visited, frontier);
                             }
                         }
                         else if (groupList[i].Size <= freeTrays)
@@ -270,13 +342,13 @@ namespace LoopBlast.Simulation
                                 return false;
                             }
 
-                            Visit(key | bit, visited, frontier);
+                            Visit(new StateKey(key | bit, locks), visited, frontier);
                         }
                     }
 
                     for (var column = 0; column < columnCount; column++)
                     {
-                        var members = FrontGroup(column, advances);
+                        var members = FrontGroup(column, advances, locks);
                         if (members == null || members.Count > freeTrays)
                         {
                             continue;
@@ -303,11 +375,66 @@ namespace LoopBlast.Simulation
                         }
 
                         BuildGroupList(nextAdvances, nextList);
-                        Visit(EncodeAfterLaunch(key, groupList, nextAdvances, nextList, members[0]), visited, frontier);
+                        var nextCore = EncodeAfterLaunch(key, groupList, nextAdvances, nextList, members[0]);
+                        Visit(new StateKey(nextCore, ServeKeys(nextAdvances, locks)), visited, frontier);
                     }
                 }
 
                 return true;
+            }
+
+            // The simulation's serve step (D30, D35) on the search's Queue: each
+            // waiting Key still unused, in release order, opens the free
+            // front-row Lock nearest by fraction, until no Key or no free Lock is
+            // left. Returns the new lock bits.
+            private ulong ServeKeys(int[] advances, ulong locks)
+            {
+                var waiting = snapshot.WaitingKeyX;
+                var used = BitCount(locks);
+                while (used < waiting.Count)
+                {
+                    freeLockColumns.Clear();
+                    var hasFree = false;
+                    for (var column = 0; column < columnCount; column++)
+                    {
+                        var isFree = TryLockBit(column, advances, out var bitIndex) && (locks & (1UL << bitIndex)) == 0;
+                        freeLockColumns.Add(isFree);
+                        hasFree |= isFree;
+                    }
+
+                    if (!hasFree)
+                    {
+                        break;
+                    }
+
+                    var target = KeyPairing.NearestColumn(waiting[used], snapshot.BoardWidth, freeLockColumns);
+                    TryLockBit(target, advances, out var targetBit);
+                    locks |= 1UL << targetBit;
+                    used++;
+                }
+
+                return locks;
+            }
+
+            // True when the front cell of column under advances is Locked in the
+            // snapshot; bitIndex is its lock bit.
+            private bool TryLockBit(int column, int[] advances, out int bitIndex)
+            {
+                var cell = snapshot.Queue.Get(column, snapshot.FrontIndex[column] + advances[column]);
+                bitIndex = -1;
+                return cell.HasValue && cell.Value.Shooter.IsLocked && lockBit.TryGetValue((cell.Value.Column, cell.Value.Row), out bitIndex);
+            }
+
+            private static int BitCount(ulong value)
+            {
+                var count = 0;
+                while (value != 0)
+                {
+                    value &= value - 1;
+                    count++;
+                }
+
+                return count;
             }
 
             private bool AnyCandidate()
@@ -336,12 +463,18 @@ namespace LoopBlast.Simulation
             }
 
             // The front group of column under the given advances, or null when the
-            // column is empty or the link rule (D20) is not met.
-            private IReadOnlyList<QueueCell> FrontGroup(int column, int[] advances)
+            // column is empty, its front is a Lock no Key has opened, or the link
+            // rule (D20) is not met.
+            private IReadOnlyList<QueueCell> FrontGroup(int column, int[] advances, ulong locks)
             {
                 var queue = snapshot.Queue;
                 var cell = queue.Get(column, snapshot.FrontIndex[column] + advances[column]);
                 if (!cell.HasValue)
+                {
+                    return null;
+                }
+
+                if (cell.Value.Shooter.IsLocked && (locks & (1UL << lockBit[(cell.Value.Column, cell.Value.Row)])) == 0)
                 {
                     return null;
                 }
@@ -443,7 +576,7 @@ namespace LoopBlast.Simulation
 
             private static bool IsOnConveyor(ulong key, int groupIndex) => ((key >> (GroupBitsOffset + groupIndex)) & 1UL) != 0;
 
-            private static void Visit(ulong key, HashSet<ulong> visited, Queue<ulong> frontier)
+            private static void Visit(StateKey key, HashSet<StateKey> visited, Queue<StateKey> frontier)
             {
                 if (visited.Add(key))
                 {
@@ -462,6 +595,25 @@ namespace LoopBlast.Simulation
                 }
 
                 return true;
+            }
+
+            // Advances and group bits, plus the opened-Lock bits.
+            private readonly struct StateKey : IEquatable<StateKey>
+            {
+                public readonly ulong Core;
+                public readonly ulong Locks;
+
+                public StateKey(ulong core, ulong locks)
+                {
+                    Core = core;
+                    Locks = locks;
+                }
+
+                public bool Equals(StateKey other) => Core == other.Core && Locks == other.Locks;
+
+                public override bool Equals(object obj) => obj is StateKey other && Equals(other);
+
+                public override int GetHashCode() => unchecked(Core.GetHashCode() * 31 + Locks.GetHashCode());
             }
 
             private readonly struct GroupRef

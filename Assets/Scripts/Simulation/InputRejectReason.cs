@@ -31,7 +31,10 @@ namespace LoopBlast.Simulation
         /// <summary>Hand: no Queue entry at the given (column, row).</summary>
         NoQueueEntry,
 
-        /// <summary>Hand: the entry is under a Lock (D29). Returned once Locks exist (Module 11).</summary>
+        /// <summary>
+        /// Launch from the Queue or Hand: the entry is under a Lock, also while a
+        /// Key flies to it (D29, D35, D36). Nothing is spent.
+        /// </summary>
         EntryLocked,
 
         /// <summary>Shuffle: fewer than <see cref="BoosterRules.MinShuffleMovable"/> entries can move.</summary>

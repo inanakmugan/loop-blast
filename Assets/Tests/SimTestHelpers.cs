@@ -13,7 +13,8 @@ namespace LoopBlast.Tests
     /// <summary>
     /// Fixtures, a runner and scripted policies for the simulation tests. Levels
     /// are written as text: board rows with one symbol per cell ('.' empty), and
-    /// one string per Queue column such as "A10 ?B20" ('?' marks hidden).
+    /// one string per Queue column such as "A10 ?B20 !A10" ('?' marks hidden,
+    /// '!' marks Locked).
     /// The palette is made from the symbols used, in alphabetical order.
     /// </summary>
     public static class SimTestHelpers
@@ -49,7 +50,8 @@ namespace LoopBlast.Tests
             double? cornerWeightCells = null,
             double? gateWeightCells = null,
             int? trayGapUnits = null,
-            double? stallCheckLaps = null)
+            double? stallCheckLaps = null,
+            double? keyFlightSeconds = null)
         {
             var d = SimConfigData.Default;
             return new SimConfigData(
@@ -63,7 +65,8 @@ namespace LoopBlast.Tests
                 cornerWeightCells ?? d.CornerWeightCells,
                 gateWeightCells ?? d.GateWeightCells,
                 trayGapUnits ?? d.TrayGapUnits,
-                stallCheckLaps ?? d.StallCheckLaps);
+                stallCheckLaps ?? d.StallCheckLaps,
+                keyFlightSeconds ?? d.KeyFlightSeconds);
         }
 
         /// <summary>
@@ -91,7 +94,7 @@ namespace LoopBlast.Tests
                 }
             }
 
-            var parsed = new List<(int Column, int Row, char Symbol, int Ammo, bool Hidden)>();
+            var parsed = new List<(int Column, int Row, char Symbol, int Ammo, bool Hidden, bool Locked)>();
             for (var column = 0; column < queueColumns.Length; column++)
             {
                 var tokens = queueColumns[column].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
@@ -99,13 +102,14 @@ namespace LoopBlast.Tests
                 {
                     var token = tokens[row];
                     var isHidden = token[0] == '?';
-                    if (isHidden)
+                    var isLocked = token[0] == '!';
+                    if (isHidden || isLocked)
                     {
                         token = token.Substring(1);
                     }
 
                     symbols.Add(token[0]);
-                    parsed.Add((column, row, token[0], int.Parse(token.Substring(1)), isHidden));
+                    parsed.Add((column, row, token[0], int.Parse(token.Substring(1)), isHidden, isLocked));
                 }
             }
 
@@ -132,7 +136,7 @@ namespace LoopBlast.Tests
             {
                 palette.TryGetBySymbol(p.Symbol, out var entry);
                 int? linkId = linkOf.TryGetValue((p.Column, p.Row), out var found) ? found : (int?)null;
-                cells.Add(new QueueCell(p.Column, p.Row, new ShooterDef(entry.Id, p.Ammo, p.Hidden), linkId));
+                cells.Add(new QueueCell(p.Column, p.Row, new ShooterDef(entry.Id, p.Ammo, p.Hidden, p.Locked), linkId));
             }
 
             return new LevelData(
@@ -156,6 +160,12 @@ namespace LoopBlast.Tests
 
         /// <summary>The Module 10 Hard Pixel test level, Resources/Levels/dev_hard.json.</summary>
         public static LevelData DevHard() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_hard")));
+
+        /// <summary>The Module 12 Key and Lock test level, Resources/Levels/dev_keys.json.</summary>
+        public static LevelData DevKeys() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_keys")));
+
+        /// <summary>A 1x1 Key at (x, y).</summary>
+        public static BoardElement Key(int id, int x, int y) => new BoardElement(id, ElementType.Key, null, x, y, 1, 1, 0);
 
         /// <summary>A Hard Pixel covering (x, y, width, height).</summary>
         public static BoardElement HardPixel(int id, ColorId color, int x, int y, int width, int height, int hitCount) =>

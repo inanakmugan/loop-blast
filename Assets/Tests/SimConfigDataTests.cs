@@ -87,5 +87,32 @@ namespace LoopBlast.Tests
             Assert.AreEqual("stallCheckLaps", exception.ParamName);
             StringAssert.Contains(nameof(SimConfigData.StallCheckLaps), exception.Message);
         }
+
+        // D35: the Key flight lasts 0.5 s, 30 ticks at 60 ticks per second.
+        [Test]
+        public void Default_KeyFlight_HalfSecondThirtyTicks()
+        {
+            Assert.AreEqual(0.5, SimConfigData.Default.KeyFlightSeconds);
+            Assert.AreEqual(30, new Sim(TinyLevel(), SimConfigData.Default).KeyFlightTicks);
+        }
+
+        [TestCase(0.0)]
+        [TestCase(-1.0)]
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        public void Constructor_InvalidKeyFlight_Throws(double seconds)
+        {
+            var exception = Assert.Throws<ArgumentOutOfRangeException>(() => ConfigWith(keyFlightSeconds: seconds));
+
+            Assert.AreEqual("keyFlightSeconds", exception.ParamName);
+            StringAssert.Contains(nameof(SimConfigData.KeyFlightSeconds), exception.Message);
+        }
+
+        // A flight shorter than a tick still takes one: the Lock never opens on its pairing tick.
+        [Test]
+        public void KeyFlightTicks_TinyFlight_AtLeastOne()
+        {
+            Assert.AreEqual(1, new Sim(TinyLevel(), ConfigWith(keyFlightSeconds: 0.001)).KeyFlightTicks);
+        }
     }
 }

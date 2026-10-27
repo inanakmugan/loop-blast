@@ -14,7 +14,7 @@ namespace LoopBlast.Simulation
         /// <summary>Index of the entry's starting cell in the layout's Cells (sorted by column, then row); stable for the level.</summary>
         public int Id { get; }
 
-        /// <summary>Color, Ammo and the Hidden flag from the level.</summary>
+        /// <summary>Color, Ammo, the Hidden flag and the starting lock flag from the level; <see cref="IsLocked"/> is the current one.</summary>
         public ShooterDef Shooter { get; }
 
         /// <summary>
@@ -30,6 +30,14 @@ namespace LoopBlast.Simulation
         /// </summary>
         public bool IsRevealed { get; internal set; }
 
+        /// <summary>
+        /// True while a Lock covers the entry (MECHANICS 5.3): it cannot be
+        /// launched, picked or shuffled, and the view hides its Color and Ammo.
+        /// Stays true while a Key flies to it; turns false on LockOpened and
+        /// never back.
+        /// </summary>
+        public bool IsLocked { get; internal set; }
+
         /// <summary>Current Queue column.</summary>
         public int Column { get; internal set; }
 
@@ -42,11 +50,15 @@ namespace LoopBlast.Simulation
             Shooter = cell.Shooter;
             LinkId = cell.LinkId;
             IsRevealed = !cell.Shooter.Hidden;
+            IsLocked = cell.Shooter.IsLocked;
             Column = cell.Column;
             Row = cell.Row;
         }
 
-        /// <summary>The entry as a QueueCell at its current position, for <see cref="QueueRules"/>.</summary>
-        public QueueCell ToCell() => new QueueCell(Column, Row, Shooter, LinkId);
+        /// <summary>
+        /// The entry as a QueueCell at its current position and with its current
+        /// lock state, for <see cref="QueueRules"/> and the stall search.
+        /// </summary>
+        public QueueCell ToCell() => new QueueCell(Column, Row, Shooter.WithLocked(IsLocked), LinkId);
     }
 }

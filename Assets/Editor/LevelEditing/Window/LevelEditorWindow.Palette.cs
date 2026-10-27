@@ -125,8 +125,15 @@ namespace LoopBlast.EditorTools.LevelEditing
                 if (tool == BoardTool.Element)
                 {
                     elementType = (ElementType)EditorGUILayout.EnumPopup("Element type", elementType);
-                    newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
-                    EditorGUILayout.LabelField("Click or drag on free cells to create; click an element to select it, drag it to move it.", EditorStyles.wordWrappedMiniLabel);
+                    if (ElementRules.HasColorAndHitCount(elementType))
+                    {
+                        newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
+                        EditorGUILayout.LabelField("Click or drag on free cells to create; click an element to select it, drag it to move it.", EditorStyles.wordWrappedMiniLabel);
+                    }
+                    else
+                    {
+                        EditorGUILayout.LabelField("Click a free or Cube cell to place a 1x1 Key (a Cube there is cleared).", EditorStyles.wordWrappedMiniLabel);
+                    }
                 }
 
                 DrawSelectedElementFields(draft, inner);
@@ -397,16 +404,20 @@ namespace LoopBlast.EditorTools.LevelEditing
             var element = draft.Elements[index];
             EditorGUILayout.LabelField(
                 $"Selected: {element.Type} {element.Width}x{element.Height} at ({element.X}, {element.Y})", EditorStyles.boldLabel);
-            var color = EditorGUILayout.Popup("Color", element.ColorIndex, PaletteNames(draft));
-            if (color != element.ColorIndex)
+            // A Key has neither a Color nor a hit count (D35).
+            if (element.HasColor)
             {
-                session.Apply("Element color", d => ElementTools.SetColor(d, index, color));
-            }
+                var color = EditorGUILayout.Popup("Color", element.ColorIndex, PaletteNames(draft));
+                if (color != element.ColorIndex)
+                {
+                    session.Apply("Element color", d => ElementTools.SetColor(d, index, color));
+                }
 
-            var hitCount = EditorGUILayout.DelayedIntField("Hit count", element.HitCount);
-            if (hitCount != element.HitCount)
-            {
-                session.Apply("Element hit count", d => ElementTools.SetHitCount(d, index, hitCount));
+                var hitCount = EditorGUILayout.DelayedIntField("Hit count", element.HitCount);
+                if (hitCount != element.HitCount)
+                {
+                    session.Apply("Element hit count", d => ElementTools.SetHitCount(d, index, hitCount));
+                }
             }
 
             if (GUILayout.Button("Delete", GUILayout.Width(ButtonWidth(rowWidth, 1, GUI.skin.button))))

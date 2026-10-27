@@ -302,6 +302,88 @@ namespace LoopBlast.Tests
             Assert.AreEqual(before, Describe(state));
         }
 
+        // D36: a Locked front with nothing else on the Conveyor or in the Slots is a
+        // stall, and the simulation ends it with the existing "Locked" loss.
+        [Test]
+        public void IsStalled_OnlyLockedFrontNoKeyComing_TrueAndLevelLost()
+        {
+            // The only Key sits in a pocket of A at (4, 1); only an A Shooter could free it.
+            var level = WithElements(
+                Level(new[] { "AAAAAAAAAA", "AAAA.AAAAA", "AAAAAAAAAA", "A........." }, new[] { "!A10 A10 A10" }),
+                Key(0, 4, 1));
+            var sim = new Sim(level, Config);
+
+            Assert.IsTrue(StallDetector.IsStalled(sim.State));
+            StepUntil(sim, s => s.Phase == SimPhase.Lost, 2 * LapEndTick);
+            Assert.AreEqual(LossReason.Stall, sim.State.LossReason);
+        }
+
+        // D36: a Key in flight counts as having opened its Lock.
+        [Test]
+        public void IsStalled_KeyFlyingToOnlyFrontLock_False()
+        {
+            var level = WithElements(Level(new[] { "..........", "AAAAAAAAAA" }, new[] { "!A10" }), Key(0, 0, 0));
+            var sim = new Sim(level, NoAutoCheck);
+            StepWith(sim);
+
+            Assert.AreEqual(KeyPhase.Flying, sim.State.Keys[0].Phase);
+            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+        }
+
+        // D36: a waiting Key opens the Lock that a blind launch brings to the front,
+        // so the position is alive; without the Key it is a stall.
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void IsStalled_WaitingKeyOpensLockAfterBlindLaunch_AliveOnlyWithKey(bool hasWaitingKey, bool expected)
+        {
+            var a = new ColorId(0);
+            var c = new ColorId(1);
+            var queue = new QueueLayout(1, new[]
+            {
+                new QueueCell(0, 0, new ShooterDef(c, 10, false), null),
+                new QueueCell(0, 1, new ShooterDef(a, 10, false, true), null)
+            });
+            var snapshot = new StallDetector.Snapshot(
+                5,
+                5,
+                queue,
+                new[] { 0 },
+                new StallDetector.SnapshotGroup[0],
+                new[] { a },
+                hasWaitingKey ? new[] { 0 } : new int[0],
+                10);
+
+            Assert.AreEqual(expected, StallDetector.IsStalled(snapshot));
+        }
+
+        // Which Lock a waiting Key opens depends on launch order: launching column 1
+        // first would send the Key to the blind Lock there, launching column 0 first
+        // sends it to the exposed one. One good order exists, so it is not a stall.
+        [Test]
+        public void IsStalled_KeyPairingDependsOnLaunchOrder_FindsTheGoodOrder()
+        {
+            var a = new ColorId(0);
+            var c = new ColorId(1);
+            var queue = new QueueLayout(2, new[]
+            {
+                new QueueCell(0, 0, new ShooterDef(c, 10, false), null),
+                new QueueCell(0, 1, new ShooterDef(a, 10, false, true), null),
+                new QueueCell(1, 0, new ShooterDef(c, 10, false), null),
+                new QueueCell(1, 1, new ShooterDef(c, 10, false, true), null)
+            });
+            var snapshot = new StallDetector.Snapshot(
+                1,
+                1,
+                queue,
+                new[] { 0, 0 },
+                new StallDetector.SnapshotGroup[0],
+                new[] { a },
+                new[] { 9 },
+                10);
+
+            Assert.IsFalse(StallDetector.IsStalled(snapshot));
+        }
+
         private static StallDetector.SnapshotGroup Group(bool isOnConveyor, params (ColorId Color, int Ammo)[] members) =>
             new StallDetector.SnapshotGroup(members, isOnConveyor);
 

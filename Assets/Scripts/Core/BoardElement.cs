@@ -18,8 +18,8 @@ namespace LoopBlast.Core
         /// <summary>What kind of element this is.</summary>
         public ElementType Type { get; }
 
-        /// <summary>The element's Color.</summary>
-        public ColorId Color { get; }
+        /// <summary>The element's Color; null for a type without one (a Key, D35).</summary>
+        public ColorId? Color { get; }
 
         /// <summary>Left column of the rectangle.</summary>
         public int X { get; }
@@ -43,7 +43,7 @@ namespace LoopBlast.Core
         /// Creates an element covering the rectangle (x, y, width, height).
         /// Throws for a negative id or a width or height below 1.
         /// </summary>
-        public BoardElement(int id, ElementType type, ColorId color, int x, int y, int width, int height, int hitCount)
+        public BoardElement(int id, ElementType type, ColorId? color, int x, int y, int width, int height, int hitCount)
         {
             if (id < 0)
             {

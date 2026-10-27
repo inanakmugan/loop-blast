@@ -10,11 +10,17 @@ namespace LoopBlast.EditorTools.LevelEditing
     /// </summary>
     public sealed class DraftElement
     {
+        /// <summary>The <see cref="ColorIndex"/> of an element type without a Color (a Key).</summary>
+        public const int NoColor = -1;
+
         /// <summary>What kind of element this is.</summary>
         public ElementType Type { get; }
 
-        /// <summary>Palette index of the element's Color.</summary>
+        /// <summary>Palette index of the element's Color; <see cref="NoColor"/> for a Key.</summary>
         public int ColorIndex { get; }
+
+        /// <summary>True when the type has a Color and a hit count to edit (not a Key).</summary>
+        public bool HasColor => ElementRules.HasColorAndHitCount(Type);
 
         /// <summary>Left column.</summary>
         public int X { get; }
@@ -42,6 +48,9 @@ namespace LoopBlast.EditorTools.LevelEditing
             Height = height;
             HitCount = hitCount;
         }
+
+        /// <summary>A 1x1 Key at (x, y): no Color, hit count 0 (D35).</summary>
+        public static DraftElement Key(int x, int y) => new DraftElement(ElementType.Key, NoColor, x, y, 1, 1, 0);
 
         /// <summary>A copy with another Color.</summary>
         public DraftElement WithColor(int colorIndex) => new DraftElement(Type, colorIndex, X, Y, Width, Height, HitCount);

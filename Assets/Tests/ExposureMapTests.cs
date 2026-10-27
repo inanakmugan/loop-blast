@@ -105,6 +105,22 @@ namespace LoopBlast.Tests
             Assert.AreEqual(a, map.FirstColor(Edge.Left, 1));
         }
 
+        // Module 12: a Key stops the ray but is never a hit target, so it adds no Color
+        // and hides what is behind it.
+        [Test]
+        public void Compute_KeyInFrontOfCube_RayStopsNoColorExposed()
+        {
+            var level = WithElements(Level(new[] { "...", ".A.", "..." }, new[] { "A10" }), Key(0, 1, 0), Key(1, 1, 2), Key(2, 0, 1), Key(3, 2, 1));
+            var board = new BoardView(level.Board, level.Elements);
+
+            var map = ExposureMap.Compute(board);
+
+            CollectionAssert.IsEmpty(map.ExposedColors);
+            Assert.AreEqual(new Coord(1, 0), board.FirstOccupied(Edge.Top, 1));
+            Assert.IsNull(map.FirstColor(Edge.Top, 1));
+            Assert.IsNull(ExposureMap.HittableColor(board, new Coord(1, 0)));
+        }
+
         [Test]
         public void FirstOccupied_RayStopsAtFirstCube()
         {

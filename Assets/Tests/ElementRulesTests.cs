@@ -30,6 +30,36 @@ namespace LoopBlast.Tests
             Assert.AreEqual(6, ElementRules.HitDemand(PinkHardPixel));
         }
 
+        private static readonly BoardElement AKey = new BoardElement(1, ElementType.Key, null, 2, 2, 1, 1, 0);
+
+        // D35: a Key blocks every ray, accepts no Color, Hit Demand 0.
+        [Test]
+        public void BlocksRay_Key_True()
+        {
+            Assert.IsTrue(ElementRules.BlocksRay(ElementType.Key));
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void Accepts_Key_NoColor(int color)
+        {
+            Assert.IsFalse(ElementRules.Accepts(AKey, new ColorId(color)));
+        }
+
+        [Test]
+        public void HitDemand_Key_Zero()
+        {
+            Assert.AreEqual(0, ElementRules.HitDemand(AKey));
+            Assert.IsNull(AKey.Color);
+        }
+
+        [Test]
+        public void HasColorAndHitCount_HardPixelYesKeyNo()
+        {
+            Assert.IsTrue(ElementRules.HasColorAndHitCount(ElementType.HardPixel));
+            Assert.IsFalse(ElementRules.HasColorAndHitCount(ElementType.Key));
+        }
+
         [Test]
         public void BlocksRay_UnknownType_Throws()
         {

@@ -174,12 +174,18 @@ namespace LoopBlast.Simulation
         }
 
         /// <summary>
-        /// True when the column has a front Shooter and its group passes
-        /// <see cref="QueueRules.IsGroupLaunchable"/> for the current positions.
+        /// True when the column has a front Shooter that is not Locked and its
+        /// group passes <see cref="QueueRules.IsGroupLaunchable"/> for the current
+        /// positions. Policies and the view ask this, so a Locked front is never
+        /// offered.
         /// </summary>
-        public bool IsFrontGroupLaunchable(int column) => QueueRules.IsGroupLaunchable(FrontGroup(column), frontRows);
+        public bool IsFrontGroupLaunchable(int column)
+        {
+            var front = Front(column);
+            return front != null && !front.IsLocked && QueueRules.IsGroupLaunchable(FrontGroup(column), frontRows);
+        }
 
-        /// <summary>Entries Shuffle may move: every unlinked entry (Module 11 will also exclude locked ones).</summary>
+        /// <summary>Entries Shuffle may move: every entry that is neither linked nor Locked (D17, D36).</summary>
         public int MovableCount
         {
             get
@@ -187,7 +193,25 @@ namespace LoopBlast.Simulation
                 var count = 0;
                 for (var i = 0; i < entries.Count; i++)
                 {
-                    if (!entries[i].LinkId.HasValue)
+                    if (IsMovable(entries[i]))
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>Locked entries still in the Queue, wherever they are.</summary>
+        public int LockedCount
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < entries.Count; i++)
+                {
+                    if (entries[i].IsLocked)
                     {
                         count++;
                     }
@@ -262,10 +286,18 @@ namespace LoopBlast.Simulation
         // Shows a hidden entry's Color and Ammo (Hand pick).
         internal void Reveal(QueueEntry entry) => entry.IsRevealed = true;
 
+        // A Key arrived: the entry is no longer Locked (D35).
+        internal void Unlock(QueueEntry entry)
+        {
+            entry.IsLocked = false;
+            Invalidate();
+        }
+
         // Permutes every movable entry across the movable positions with a
         // Fisher-Yates pass on rng, both taken in (column, row) order. An identity
         // result is replaced by a rotation by one, so an accepted Shuffle always
-        // moves something. Column lengths and linked entries never change.
+        // moves something. Column lengths, linked entries and Locked entries
+        // never change (D36).
         internal void Shuffle(Random rng, List<ShuffleMove> moves, List<QueueEntry> revealed)
         {
             var movable = new List<QueueEntry>();
@@ -273,7 +305,7 @@ namespace LoopBlast.Simulation
             {
                 for (var row = 0; row < columns[column].Count; row++)
                 {
-                    if (!columns[column][row].LinkId.HasValue)
+                    if (IsMovable(columns[column][row]))
                     {
                         movable.Add(columns[column][row]);
                     }
@@ -335,17 +367,27 @@ namespace LoopBlast.Simulation
         }
 
         // The current Queue as a layout with every front at row 0, for the stall
-        // search (which works on an immutable layout and front indices).
-        internal QueueLayout ToLayout()
+        // search (which works on an immutable layout and front indices). Entries
+        // whose id is in openingEntryIds (a Key is flying to them) are written
+        // unlocked: their Lock is as good as open (D36).
+        internal QueueLayout ToLayout(ICollection<int> openingEntryIds = null)
         {
             var cells = new QueueCell[entries.Count];
             for (var i = 0; i < cells.Length; i++)
             {
-                cells[i] = entries[i].ToCell();
+                var cell = entries[i].ToCell();
+                if (cell.Shooter.IsLocked && openingEntryIds != null && openingEntryIds.Contains(entries[i].Id))
+                {
+                    cell = new QueueCell(cell.Column, cell.Row, cell.Shooter.WithLocked(false), cell.LinkId);
+                }
+
+                cells[i] = cell;
             }
 
             return new QueueLayout(columns.Length, cells);
         }
+
+        private static bool IsMovable(QueueEntry entry) => !entry.LinkId.HasValue && !entry.IsLocked;
 
         private void Renumber(int column)
         {

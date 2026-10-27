@@ -143,6 +143,38 @@ namespace LoopBlast.Tests
             Assert.IsTrue(result.HitDemandMatches);
         }
 
+        // Module 12: the Key and Lock test level validates (three Keys, three Locks, none in front)
+        // and is won with hits equal to its Hit Demand (Keys add 0).
+        [Test]
+        public void Validate_DevKeys_NoErrors()
+        {
+            var level = DevKeys();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            Assert.AreEqual(3, level.Elements.Count);
+            var locks = 0;
+            foreach (var cell in level.Queue.Cells)
+            {
+                if (cell.Shooter.IsLocked)
+                {
+                    locks++;
+                    Assert.Greater(cell.Row, 0, "no Lock starts in the front row");
+                }
+            }
+
+            Assert.AreEqual(3, locks);
+        }
+
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevKeys_WonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(DevKeys(), Config, PolicyNamed(policyName));
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(DevKeys()), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+        }
+
         [Test]
         public void Pressure_DefaultPolicies_OneRunPerPolicyInOrder()
         {

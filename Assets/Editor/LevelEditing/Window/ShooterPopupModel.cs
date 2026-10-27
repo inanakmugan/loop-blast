@@ -26,12 +26,22 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>Palette size the popup was opened with.</summary>
         public int PaletteCount { get; }
 
+        /// <summary>True when the popup shows the Locked toggle (editing an existing Shooter).</summary>
+        public bool HasLockToggle { get; }
+
+        /// <summary>The Locked toggle's value; false when there is no toggle.</summary>
+        public bool IsLocked { get; private set; }
+
         /// <summary>
         /// Opens on <paramref name="color"/> (clamped into the palette, -1 when it is
-        /// empty) and <paramref name="ammo"/> (the first choice when it is not one of them).
+        /// empty) and <paramref name="ammo"/> (the first choice when it is not one of
+        /// them). With <paramref name="isLocked"/> set the popup shows a Locked
+        /// toggle starting at that value; null shows none (adding a Shooter).
         /// </summary>
-        public ShooterPopupModel(int paletteCount, int color, int ammo)
+        public ShooterPopupModel(int paletteCount, int color, int ammo, bool? isLocked = null)
         {
+            HasLockToggle = isLocked.HasValue;
+            IsLocked = isLocked ?? false;
             if (paletteCount < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(paletteCount), paletteCount, "Palette count must not be negative.");
@@ -48,6 +58,15 @@ namespace LoopBlast.EditorTools.LevelEditing
             if (color >= 0 && color < PaletteCount)
             {
                 Color = color;
+            }
+        }
+
+        /// <summary>Sets the Locked toggle; ignored when the popup has none.</summary>
+        public void SetLocked(bool isLocked)
+        {
+            if (HasLockToggle)
+            {
+                IsLocked = isLocked;
             }
         }
 

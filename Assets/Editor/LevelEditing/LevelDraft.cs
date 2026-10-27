@@ -210,7 +210,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 for (var r = 0; r < level.Queue.RowCount(c); r++)
                 {
                     var cell = level.Queue.Get(c, r).Value;
-                    column.Add(new DraftShooter(cell.Shooter.Color.Value, cell.Shooter.Ammo, cell.Shooter.Hidden, cell.LinkId));
+                    column.Add(new DraftShooter(cell.Shooter.Color.Value, cell.Shooter.Ammo, cell.Shooter.Hidden, cell.LinkId, cell.Shooter.IsLocked));
                 }
 
                 queue.Add(column);
@@ -220,7 +220,13 @@ namespace LoopBlast.EditorTools.LevelEditing
             foreach (var element in level.Elements)
             {
                 draftElements.Add(new DraftElement(
-                    element.Type, element.Color.Value, element.X, element.Y, element.Width, element.Height, element.HitCount));
+                    element.Type,
+                    element.Color.HasValue ? element.Color.Value.Value : DraftElement.NoColor,
+                    element.X,
+                    element.Y,
+                    element.Width,
+                    element.Height,
+                    element.HitCount));
             }
 
             return new LevelDraft(level.Id, level.Name, grid, draftPalette, queue, draftElements, level.TrayCount, level.SlotCount);
@@ -344,7 +350,7 @@ namespace LoopBlast.EditorTools.LevelEditing
 
                     try
                     {
-                        var def = new ShooterDef(new ColorId(shooter.ColorIndex), shooter.Ammo, shooter.Hidden);
+                        var def = new ShooterDef(new ColorId(shooter.ColorIndex), shooter.Ammo, shooter.Hidden, shooter.IsLocked);
                         queueCells.Add(new QueueCell(c, r, def, shooter.LinkId));
                     }
                     catch (ArgumentException exception)
@@ -384,8 +390,9 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var element = elements[i];
                 try
                 {
-                    result[i] = new BoardElement(
-                        i, element.Type, new ColorId(element.ColorIndex), element.X, element.Y, element.Width, element.Height, element.HitCount);
+                    // Types without a Color (Keys) are built with none, whatever the index says.
+                    var color = ElementRules.HasColorAndHitCount(element.Type) ? new ColorId(element.ColorIndex) : (ColorId?)null;
+                    result[i] = new BoardElement(i, element.Type, color, element.X, element.Y, element.Width, element.Height, element.HitCount);
                 }
                 catch (ArgumentException exception)
                 {

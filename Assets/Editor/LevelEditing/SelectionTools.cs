@@ -162,7 +162,11 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             foreach (var element in clipboard.Elements)
             {
-                RequirePaletteIndex(draft, element.ColorIndex);
+                // Keys have no Color to check.
+                if (element.HasColor)
+                {
+                    RequirePaletteIndex(draft, element.ColorIndex);
+                }
             }
 
             foreach (var target in Targets(clipboard, x, y))

@@ -17,6 +17,7 @@ namespace LoopBlast.Core
             switch (type)
             {
                 case ElementType.HardPixel:
+                case ElementType.Key:
                     return true;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
@@ -35,6 +36,8 @@ namespace LoopBlast.Core
             {
                 case ElementType.HardPixel:
                     return element.Color == color;
+                case ElementType.Key:
+                    return false;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(element), element.Type, $"Element {element.Id} has an unknown type.");
             }
@@ -52,8 +55,27 @@ namespace LoopBlast.Core
             {
                 case ElementType.HardPixel:
                     return element.HitCount;
+                case ElementType.Key:
+                    return 0;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(element), element.Type, $"Element {element.Id} has an unknown type.");
+            }
+        }
+
+        /// <summary>
+        /// True when the type carries a Color and a hit count that the editor
+        /// and the file format store (Hard Pixel); false for a Key.
+        /// </summary>
+        public static bool HasColorAndHitCount(ElementType type)
+        {
+            switch (type)
+            {
+                case ElementType.HardPixel:
+                    return true;
+                case ElementType.Key:
+                    return false;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
             }
         }
     }

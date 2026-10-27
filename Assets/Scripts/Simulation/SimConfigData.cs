@@ -53,6 +53,9 @@ namespace LoopBlast.Simulation
         /// <summary>Default for <see cref="StallCheckLaps"/>.</summary>
         public const double DefaultStallCheckLaps = 1.0;
 
+        /// <summary>Default for <see cref="KeyFlightSeconds"/> (D35): 30 ticks at 60 ticks per second.</summary>
+        public const double DefaultKeyFlightSeconds = 0.5;
+
         /// <summary>A shared instance holding the default values.</summary>
         public static SimConfigData Default { get; } = new SimConfigData(
             DefaultTicksPerSecond,
@@ -65,7 +68,8 @@ namespace LoopBlast.Simulation
             DefaultCornerWeightCells,
             DefaultGateWeightCells,
             DefaultTrayGapUnits,
-            DefaultStallCheckLaps);
+            DefaultStallCheckLaps,
+            DefaultKeyFlightSeconds);
 
         /// <summary>Fixed simulation steps per second. At least 1.</summary>
         public readonly int TicksPerSecond;
@@ -106,6 +110,13 @@ namespace LoopBlast.Simulation
         public readonly double StallCheckLaps;
 
         /// <summary>
+        /// Time from a Key's release or pairing until its Lock opens (D35); the
+        /// Shooter stays Locked while the Key flies. Greater than 0; the
+        /// simulation rounds it to whole ticks, at least one.
+        /// </summary>
+        public readonly double KeyFlightSeconds;
+
+        /// <summary>
         /// Creates a validated configuration. Throws
         /// <see cref="ArgumentOutOfRangeException"/> whose ParamName is the
         /// offending parameter and whose message names the field.
@@ -121,7 +132,8 @@ namespace LoopBlast.Simulation
             double cornerWeightCells,
             double gateWeightCells,
             int trayGapUnits,
-            double stallCheckLaps)
+            double stallCheckLaps,
+            double keyFlightSeconds = DefaultKeyFlightSeconds)
         {
             RequireCount(ticksPerSecond, nameof(ticksPerSecond), nameof(TicksPerSecond));
             RequireDuration(lapDurationSeconds, nameof(lapDurationSeconds), nameof(LapDurationSeconds));
@@ -139,6 +151,11 @@ namespace LoopBlast.Simulation
             RequireNonNegative(gateWeightCells, nameof(gateWeightCells), nameof(GateWeightCells));
             RequireCount(trayGapUnits, nameof(trayGapUnits), nameof(TrayGapUnits));
             RequireDuration(stallCheckLaps, nameof(stallCheckLaps), nameof(StallCheckLaps));
+            RequireDuration(keyFlightSeconds, nameof(keyFlightSeconds), nameof(KeyFlightSeconds));
+            if (double.IsInfinity(keyFlightSeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(keyFlightSeconds), keyFlightSeconds, $"{nameof(KeyFlightSeconds)} must be finite.");
+            }
 
             TicksPerSecond = ticksPerSecond;
             LapDurationSeconds = lapDurationSeconds;
@@ -151,6 +168,7 @@ namespace LoopBlast.Simulation
             GateWeightCells = gateWeightCells;
             TrayGapUnits = trayGapUnits;
             StallCheckLaps = stallCheckLaps;
+            KeyFlightSeconds = keyFlightSeconds;
         }
 
         // Written as "not greater than" so NaN is rejected too.

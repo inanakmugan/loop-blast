@@ -37,6 +37,20 @@ namespace LoopBlast.Tests
             Assert.AreEqual(2, restored.Elements.Count);
         }
 
+        // Module 12: Keys and Locked flags survive a domain reload.
+        [Test]
+        public void ToDtoThenFromDto_KeyAndLocked_ContentEqual()
+        {
+            var draft = Draft("A...").WithQueue("!A10 B10");
+            ElementTools.CreateKey(draft, 2, 0);
+
+            var restored = DraftSnapshot.FromDto(DraftSnapshot.ToDto(draft));
+
+            Assert.IsTrue(restored.ContentEquals(draft));
+            Assert.IsTrue(restored.Column(0)[0].IsLocked);
+            Assert.AreEqual(LoopBlast.Core.ElementType.Key, restored.Elements[0].Type);
+        }
+
         [Test]
         public void FromDto_SnapshotWithoutElements_NoElements()
         {

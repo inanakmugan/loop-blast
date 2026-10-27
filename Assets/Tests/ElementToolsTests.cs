@@ -117,6 +117,57 @@ namespace LoopBlast.Tests
             Assert.IsTrue(editor.Current.ContentEquals(start));
         }
 
+        // Module 12: a click places a 1x1 Key on a Cube Cell, clearing the Cube in the same undo step.
+        [Test]
+        public void CreateKey_OnCubeCell_KeyPlacedCubeClearedOneUndoStep()
+        {
+            var editor = new DraftEditor(Draft("AAA", "BBB"));
+            var start = editor.Current;
+
+            var result = editor.Apply("Create Key", d => ElementTools.CreateKey(d, 1, 0));
+
+            Assert.IsTrue(result.IsSuccess);
+            Assert.IsTrue(editor.Current.Elements[0].ContentEquals(DraftElement.Key(1, 0)));
+            Assert.AreEqual(DraftElement.NoColor, editor.Current.Elements[0].ColorIndex);
+            Assert.IsFalse(editor.Current.Elements[0].HasColor);
+            CollectionAssert.AreEqual(new[] { "A.A", "BBB" }, Rows(editor.Current));
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(start));
+        }
+
+        [Test]
+        public void CreateKey_OnElementCell_Throws()
+        {
+            var draft = Draft("...", "...");
+            ElementTools.CreateKey(draft, 0, 0);
+
+            Assert.Throws<InvalidOperationException>(() => ElementTools.CreateKey(draft, 0, 0));
+            Assert.Throws<ArgumentException>(() => ElementTools.CreateKey(draft, 3, 0));
+        }
+
+        // A Key has neither a Color nor a hit count to edit.
+        [Test]
+        public void SetColorOrHitCount_Key_Throws()
+        {
+            var draft = Draft("...");
+            ElementTools.CreateKey(draft, 2, 0);
+
+            Assert.Throws<InvalidOperationException>(() => ElementTools.SetColor(draft, 0, A));
+            Assert.Throws<InvalidOperationException>(() => ElementTools.SetHitCount(draft, 0, 3));
+        }
+
+        // The draft builds a Key without a Color, whatever the stored index.
+        [Test]
+        public void TryBuildElements_Key_NoColor()
+        {
+            var draft = Draft("...");
+            ElementTools.CreateKey(draft, 1, 0);
+
+            Assert.IsTrue(draft.TryBuildElements(out var built, out _));
+            Assert.AreEqual(ElementType.Key, built[0].Type);
+            Assert.IsNull(built[0].Color);
+        }
+
         [Test]
         public void DraftEditor_RejectedCreate_FailureAndNoStep()
         {

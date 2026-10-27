@@ -16,6 +16,9 @@ namespace LoopBlast.Runtime
         /// <summary>Label of a hidden ("?") Bot.</summary>
         public const string HiddenLabel = "?";
 
+        // Shown-ammo sentinel for the Locked label; int.MinValue is the hidden label.
+        private const int LockedAmmo = int.MinValue + 1;
+
         private readonly Transform root;
         private readonly SpriteRenderer body;
         private readonly SpriteRenderer outline;
@@ -149,6 +152,10 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>Shows a Locked Queue cell: the padlock placeholder, no Color and no Ammo (MECHANICS 5.3).</summary>
+        public void ShowLockedCell(Vector2 position, float alpha, float size) =>
+            Show(position, Layout.LockedBotColor, LockedAmmo, alpha, size);
+
         /// <summary>Hides the Bot; it stays in its pool.</summary>
         public void Hide()
         {
@@ -158,7 +165,7 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // ammo == int.MinValue shows the hidden label.
+        // ammo == int.MinValue shows the hidden label, LockedAmmo the Locked label.
         private void Show(Vector2 position, Color color, int ammo, float alpha, float size)
         {
             root.localPosition = position;
@@ -179,6 +186,10 @@ namespace LoopBlast.Runtime
                 if (ammo == int.MinValue)
                 {
                     label.SetText(HiddenLabel);
+                }
+                else if (ammo == LockedAmmo)
+                {
+                    label.SetText(Layout.LockedLabel);
                 }
                 else
                 {

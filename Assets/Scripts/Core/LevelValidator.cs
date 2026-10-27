@@ -40,6 +40,18 @@ namespace LoopBlast.Core
         /// <summary>A Board Element's HitCount is below 1.</summary>
         public const string ElementHitCountInvalid = "ElementHitCountInvalid";
 
+        /// <summary>The number of Keys on the Board differs from the number of Locked Shooters (MECHANICS 3.1, D35).</summary>
+        public const string KeyLockCountMismatch = "KeyLockCountMismatch";
+
+        /// <summary>A Locked Shooter is also a Surprise Shooter (D35).</summary>
+        public const string LockedHidden = "LockedHidden";
+
+        /// <summary>A Locked Shooter is a link member (D35).</summary>
+        public const string LockedLinked = "LockedLinked";
+
+        /// <summary>A Key is not 1x1 (D35).</summary>
+        public const string KeySize = "KeySize";
+
         /// <summary>
         /// Two palette entries share a hex (compared ignoring case). They look
         /// identical but are different Colors to the game, so the level cannot be read.
@@ -150,9 +162,9 @@ namespace LoopBlast.Core
             var elementsByColor = new int[palette.Count];
             foreach (var element in level.Elements)
             {
-                if (element.Color.Value < palette.Count)
+                if (element.Color.HasValue && element.Color.Value.Value < palette.Count)
                 {
-                    elementsByColor[element.Color.Value]++;
+                    elementsByColor[element.Color.Value.Value]++;
                 }
             }
 
@@ -202,7 +214,68 @@ namespace LoopBlast.Core
             }
 
             AddElementErrors(level, errors);
+            AddKeyAndLockErrors(level, errors);
             return errors.AsReadOnly();
+        }
+
+        // D35: Keys are 1x1, Keys and Locks are equal in number, and a Locked
+        // Shooter is neither Hidden nor Linked. A Key free at the start is valid.
+        private static void AddKeyAndLockErrors(LevelData level, List<ValidationError> errors)
+        {
+            var keyCount = 0;
+            foreach (var element in level.Elements)
+            {
+                if (element.Type != ElementType.Key)
+                {
+                    continue;
+                }
+
+                keyCount++;
+                if (element.Width != 1 || element.Height != 1)
+                {
+                    errors.Add(new ValidationError(KeySize,
+                        Invariant($"Element {element.Id} (Key) is {element.Width}x{element.Height}; a Key must be 1x1."),
+                        cell: element.Cells[0]));
+                }
+            }
+
+            var cells = level.Queue.Cells;
+            var lockCount = 0;
+            for (var i = 0; i < cells.Count; i++)
+            {
+                if (cells[i].Shooter.IsLocked)
+                {
+                    lockCount++;
+                }
+            }
+
+            if (keyCount != lockCount)
+            {
+                errors.Add(new ValidationError(KeyLockCountMismatch,
+                    Invariant($"The board has {keyCount} keys but the queue has {lockCount} locked shooters; they must be equal.")));
+            }
+
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var cell = cells[i];
+                if (cell.Shooter.IsLocked && cell.Shooter.Hidden)
+                {
+                    errors.Add(new ValidationError(LockedHidden,
+                        Invariant($"Queue cell (column {cell.Column}, row {cell.Row}) is both locked and hidden; a locked shooter cannot be a surprise shooter."),
+                        color: cell.Shooter.Color, column: cell.Column, row: cell.Row));
+                }
+            }
+
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var cell = cells[i];
+                if (cell.Shooter.IsLocked && cell.LinkId.HasValue)
+                {
+                    errors.Add(new ValidationError(LockedLinked,
+                        Invariant($"Queue cell (column {cell.Column}, row {cell.Row}) is locked and in link {cell.LinkId.Value}; a locked shooter cannot be linked."),
+                        color: cell.Shooter.Color, column: cell.Column, row: cell.Row, linkId: cell.LinkId));
+                }
+            }
         }
 
         // Element rules in code order, each element by id; one error per element and rule.
@@ -269,19 +342,31 @@ namespace LoopBlast.Core
                 }
             }
 
+            // Types without a Color and hit count (Keys) are not checked for either.
             foreach (var element in elements)
             {
-                if (element.Color.Value >= level.Palette.Count)
+                if (!ElementRules.HasColorAndHitCount(element.Type))
+                {
+                    continue;
+                }
+
+                if (!element.Color.HasValue)
                 {
                     errors.Add(new ValidationError(ElementColorNotInPalette,
-                        Invariant($"Element {element.Id} ({element.Type}) uses {element.Color}, which is not in the {level.Palette.Count}-entry palette."),
+                        Invariant($"Element {element.Id} ({element.Type}) has no color; it needs a palette color."),
+                        cell: element.Cells[0]));
+                }
+                else if (element.Color.Value.Value >= level.Palette.Count)
+                {
+                    errors.Add(new ValidationError(ElementColorNotInPalette,
+                        Invariant($"Element {element.Id} ({element.Type}) uses {element.Color.Value}, which is not in the {level.Palette.Count}-entry palette."),
                         cell: element.Cells[0]));
                 }
             }
 
             foreach (var element in elements)
             {
-                if (element.HitCount < 1)
+                if (ElementRules.HasColorAndHitCount(element.Type) && element.HitCount < 1)
                 {
                     errors.Add(new ValidationError(ElementHitCountInvalid,
                         Invariant($"Element {element.Id} ({element.Type}) has hit count {element.HitCount}; it must be at least 1."),

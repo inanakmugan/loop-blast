@@ -34,6 +34,25 @@ namespace LoopBlast.EditorTools.LevelEditing
         }
 
         /// <summary>
+        /// Adds a 1x1 Key at (x, y) and returns its index (D35). A Cube in the Cell
+        /// is cleared in the same step. Throws when the Cell is off the board or
+        /// already holds an element.
+        /// </summary>
+        public static int CreateKey(LevelDraft draft, int x, int y)
+        {
+            if (draft == null)
+            {
+                throw new ArgumentNullException(nameof(draft));
+            }
+
+            var element = DraftElement.Key(x, y);
+            RequirePlaceable(draft, element, -1);
+            draft.ElementList.Add(element);
+            ClearCubesUnder(draft, element);
+            return draft.Elements.Count - 1;
+        }
+
+        /// <summary>
         /// Moves element <paramref name="index"/> by (dx, dy). Throws when it
         /// would leave the board or overlap another element.
         /// </summary>
@@ -58,6 +77,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         public static void SetColor(LevelDraft draft, int index, int color)
         {
             RequireIndex(draft, index);
+            RequireHasColor(draft, index);
             RequireColor(draft, color);
             draft.ElementList[index] = draft.Elements[index].WithColor(color);
         }
@@ -69,6 +89,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         public static void SetHitCount(LevelDraft draft, int index, int hitCount)
         {
             RequireIndex(draft, index);
+            RequireHasColor(draft, index);
             draft.ElementList[index] = draft.Elements[index].WithHitCount(hitCount);
         }
 
@@ -113,6 +134,15 @@ namespace LoopBlast.EditorTools.LevelEditing
                     throw new InvalidOperationException(
                         $"Element at ({element.X}, {element.Y}) would overlap element {i} at ({other.X}, {other.Y}).");
                 }
+            }
+        }
+
+        // Keys have neither a Color nor a hit count to edit.
+        private static void RequireHasColor(LevelDraft draft, int index)
+        {
+            if (!draft.Elements[index].HasColor)
+            {
+                throw new InvalidOperationException($"Element {index} ({draft.Elements[index].Type}) has no color or hit count.");
             }
         }
 
