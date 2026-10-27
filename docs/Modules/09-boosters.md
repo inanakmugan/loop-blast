@@ -2,7 +2,7 @@
 
 Phase 6 of docs/ROADMAP.md, first module. The four boosters in the
 simulation and in the game view, with counts from a development
-setting. Board elements (Modules 10-15) do not exist yet; the rules
+setting. Board elements (Modules 10 and 12-16) do not exist yet; the rules
 that involve them (Locks for Hand and Shuffle, elements for Super
 Shooter) are noted where they will plug in.
 
@@ -46,9 +46,9 @@ New input kinds (SimInput gains a second argument where needed):
   were at the front (D29). Linked: the whole group launches, whatever
   its shape; rejected if free Trays < group size. Hidden entries reveal
   first (ShooterRevealed). Column entries behind close up. Locked
-  entries (Module 11) will be rejected here with a dedicated reason;
+  entries (Module 12) will be rejected here with a dedicated reason;
   add the reject reason now (EntryLocked) and leave a test marked for
-  Module 11.
+  Module 12.
 - UseShuffle: permutes all unlinked entries across the whole Queue
   (all columns, all depths); linked entries and, later, locked entries
   keep their positions (D17, MECHANICS 9). Hidden entries take part and
@@ -117,7 +117,7 @@ New input kinds (SimInput gains a second argument where needed):
 - Add Tray: +1, cap rejection, finale rule unchanged (D19: Slots).
 - Hand: middle entry, deep entry, linked diagonal group launches whole,
   not enough Trays rejected and nothing spent, hidden reveals on pick,
-  rejected in Won/Lost, EntryLocked reason exists (Module 11 test
+  rejected in Won/Lost, EntryLocked reason exists (Module 12 test
   placeholder marked ignored with a reason).
 - Shuffle: linked entries fixed, unlinked permuted across columns and
   depths, deterministic per seed inputs, hidden stay hidden and reveal
@@ -164,7 +164,7 @@ count, owner steps in order, deviations with reasons.
 - SimInput gained Arg2. New events: TraysAdded, HandUsed, Shuffled
   (value equality over its moves), SuperShooterUsed, ShooterRemoved
   (ShooterId or EntryId). New reject reasons: TrayCapReached,
-  NoQueueEntry, EntryLocked (unused until Module 11), NotEnoughMovable,
+  NoQueueEntry, EntryLocked (unused until Module 12), NotEnoughMovable,
   ColorNotOnBoard.
 - Shuffle seed: unchecked((0x5EEDB1A5 * 31 + tick) * 31 + ShufflesUsed);
   Fisher-Yates over movable entries in (column, row) order; an identity
@@ -184,6 +184,6 @@ count, owner steps in order, deviations with reasons.
 - Constants: MaxTrayCount 10, MinShuffleMovable 2; DevBoosterCounts 3;
   ColorPickZoom 1.12, ShuffleLerpSeconds 0.5, SuperSweepSeconds 2.0,
   RemovedFlashSeconds 0.3, reject shake 0.3 s, Hand pulse 0.8 s.
-- One test ignored on purpose until Module 11 (Locks). WebGL build
+- One test ignored on purpose until Module 12 (Locks). WebGL build
   checked. Build output: C:\Users\inan\Loop Blast Builds (outside the
   repository).

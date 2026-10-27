@@ -86,9 +86,11 @@ when its exit check passes in the Unity Editor.
 - Module 10, Element layer and Hard Pixel: optional JSON element layer,
   the shared "blocks / accepts / Hit Demand" contract, editor element
   tool, Hard Pixel on top of it.
-- Module 11, Key and Lock (D30). Module 12, Door (D31). Module 13, Pixel
-  Pipe, single colour (D22). Module 14, Surprise Pixel and Wall.
-  Module 15, Snake (D31).
+- Module 11, Editor selection tool: select, move, copy, paste and
+  delete cubes and elements with any tool.
+- Module 12, Key and Lock (D30). Module 13, Door (D31). Module 14, Pixel
+  Pipe, single colour (D22). Module 15, Surprise Pixel and Wall.
+  Module 16, Snake (D31).
 - Each element module: Hit Demand test first (D21), simulation, editor
   tool, view, a reference-like test level. Egg Box is not included
   (D33).

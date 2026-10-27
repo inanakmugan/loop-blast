@@ -2,7 +2,7 @@
 
 Phase 6 of docs/ROADMAP.md, second module. Adds the Board Element layer
 every later element module builds on, and the first element on top of
-it: the Hard Pixel. Modules 11-15 add one element type each through the
+it: the Hard Pixel. Modules 12-16 add one element type each through the
 contract defined here, without changing the layer again.
 
 Read first: docs/MECHANICS.md sections 2, 3, 3.1 (Hard Pixel), 4;
@@ -29,7 +29,7 @@ Editor core (LevelDraft, BoardTools, QueueGenerator) and window
 ## Out of scope
 
 Keys, Locks, Doors, Pipes, Surprise Pixels, Walls, Snakes (Modules
-11-15); final art.
+12-16); final art.
 
 ## Core
 
@@ -170,3 +170,34 @@ Plain text: files created and modified, the element model and JSON
 shape, the HitDemand overload shape, how exposure and the stall
 detector see elements, named constants, test count, owner steps in
 order, deviations with reasons.
+
+## Resolved during implementation
+
+- ElementType enum (HardPixel = 0), BoardElement (Id, Type, Color,
+  rectangle, derived Cells, HitCount), ElementRules switches that throw
+  on unknown types. LevelData stays lenient on element colour and
+  bounds so the validator codes can fire.
+- JSON: "elements" after slotCount (type, color, x, y, width, height,
+  hitCount; type "hardPixel"). Files without elements are written
+  through a private mirror class without the field; a reflection test
+  keeps it in step with LevelDto.
+- HitDemand.PerColor(Board, IReadOnlyList<BoardElement>, int) replaced
+  the Board-only overload. StaticMetrics.LayerDepthPerColor gained an
+  element-aware overload, used by QueueGenerator.
+- BoardView.FirstCube renamed FirstOccupied; Occupant(x, y);
+  ExposureMap.HittableColor shared with the solver; StallDetector code
+  unchanged. PolicyCandidates.ExposedCubes keeps its name and counts
+  element cells. EmptyBoard means total Hit Demand 0.
+- The view tells a Super Shooter removal from a hit removal by whether
+  the element is still shown. SuperShooterSweep removes elements at
+  their left column.
+- Editor: Element tool (click = 1x1, drag = rectangle), moving clears
+  cubes under the new position, BoardTools.Clear, whole-board edits and
+  imports keep elements (Q1 answers). Selecting and deleting elements
+  only works with the Element tool active; replaced by the editor-wide
+  selection in Module 11.
+- dev_hard: 12x12, pink 50 / cyan 70 / yellow 40 Hit Demand, six Hard
+  Pixels (3x1 of 6, 1x3 of 6, 3x3 of 10, 1x1 of 3, 2 and 7). dev_
+  levels are test fixtures: do not save edits to them.
+- Claude Code wrote HitDemand.cs once with a shell heredoc (rule 8
+  breach, content correct). 778 tests green, one ignored until Locks.
