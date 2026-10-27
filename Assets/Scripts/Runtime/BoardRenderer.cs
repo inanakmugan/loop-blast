@@ -8,8 +8,9 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// Draws the Board: one pooled <see cref="CubeView"/> per Cube, one pooled
     /// <see cref="ElementView"/> per Board Element, and a one-frame flash where a
-    /// Cube is destroyed or an element is hit. It never decides what is hit; it
-    /// only shows what CubeDestroyed, ElementHit and ElementRemoved name.
+    /// Cube is destroyed or an element is hit. Keys and Doors have their own
+    /// pooled views. It never decides what is hit; it only shows what
+    /// CubeDestroyed, ElementHit, DoorRetracted and ElementRemoved name.
     /// </summary>
     public sealed class BoardRenderer
     {
@@ -18,6 +19,8 @@ namespace LoopBlast.Runtime
         private readonly List<ElementView> elementPool = new List<ElementView>();
         private readonly List<KeyView> keyPool = new List<KeyView>();
         private KeyView[] keyAt = new KeyView[0];
+        private readonly List<DoorView> doorPool = new List<DoorView>();
+        private DoorView[] doorAt = new DoorView[0];
         private IReadOnlyList<BoardElement> elements;
         private readonly Stack<SpriteRenderer> freeFlashes = new Stack<SpriteRenderer>();
         private readonly List<SpriteRenderer> activeFlashes = new List<SpriteRenderer>();
@@ -105,6 +108,30 @@ namespace LoopBlast.Runtime
             {
                 keyPool[i].Hide();
             }
+
+            // Doors get a bar and housing view that shrinks toward the housing (Module 13).
+            doorAt = new DoorView[elements.Count];
+            var doors = 0;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                if (elements[i].Type != ElementType.Door)
+                {
+                    continue;
+                }
+
+                if (doors == doorPool.Count)
+                {
+                    doorPool.Add(new DoorView(root));
+                }
+
+                doorAt[i] = doorPool[doors];
+                doors++;
+            }
+
+            for (var i = 0; i < doorPool.Count; i++)
+            {
+                doorPool[i].Hide();
+            }
         }
 
         /// <summary>World centre of cell (x, y); row 0 is the top row.</summary>
@@ -150,6 +177,21 @@ namespace LoopBlast.Runtime
                     else
                     {
                         keyAt[i].ShowOnBoard(CellToWorld(element.X, element.Y), cellSize * Layout.KeyCellFraction);
+                    }
+
+                    continue;
+                }
+
+                if (doorAt[i] != null)
+                {
+                    elementPool[i].Hide();
+                    if (board.IsElementRemoved(i) || !element.Color.HasValue)
+                    {
+                        doorAt[i].Hide();
+                    }
+                    else
+                    {
+                        ShowDoor(i, board);
                     }
 
                     continue;
@@ -203,23 +245,74 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void HitElement(int elementId, Coord cell, int hitsLeft)
         {
+            var door = doorAt[elementId];
             if (hitsLeft > 0)
             {
-                elementPool[elementId].SetHits(hitsLeft);
+                if (door != null)
+                {
+                    door.SetHits(hitsLeft);
+                }
+                else
+                {
+                    elementPool[elementId].SetHits(hitsLeft);
+                }
             }
             else
             {
-                elementPool[elementId].Hide();
+                HideElement(elementId);
             }
 
             Flash(cell);
         }
 
-        /// <summary>True while element <paramref name="elementId"/> is on screen.</summary>
-        public bool IsElementShown(int elementId) => elementPool[elementId].IsShown;
+        /// <summary>Starts Door <paramref name="elementId"/>'s bar shrinking to <paramref name="newLength"/> cells (DoorRetracted).</summary>
+        public void RetractDoor(int elementId, int newLength) => doorAt[elementId]?.Retract(newLength);
 
-        /// <summary>Hides element <paramref name="elementId"/> (Super Shooter sweep).</summary>
-        public void HideElement(int elementId) => elementPool[elementId].Hide();
+        /// <summary>Advances every Door's shrink lerp by <paramref name="deltaSeconds"/>.</summary>
+        public void AnimateDoors(float deltaSeconds)
+        {
+            for (var i = 0; i < doorPool.Count; i++)
+            {
+                doorPool[i].Animate(deltaSeconds);
+            }
+        }
+
+        /// <summary>True while element <paramref name="elementId"/> is on screen.</summary>
+        public bool IsElementShown(int elementId) =>
+            doorAt[elementId] != null ? doorAt[elementId].IsShown : elementPool[elementId].IsShown;
+
+        /// <summary>Hides element <paramref name="elementId"/> (its last hit, or the Super Shooter sweep).</summary>
+        public void HideElement(int elementId)
+        {
+            if (doorAt[elementId] != null)
+            {
+                doorAt[elementId].Hide();
+            }
+            else
+            {
+                elementPool[elementId].Hide();
+            }
+        }
+
+        // Shows Door i at the length and hits the simulation holds now; the housing sits on its end Cell (D37).
+        private void ShowDoor(int i, BoardView board)
+        {
+            var door = elements[i];
+            var isHorizontal = door.Width > 1;
+            var housingX = door.HousingAtStart ? door.X : door.X + door.Width - 1;
+            var housingY = door.HousingAtStart ? door.Y : door.Y + door.Height - 1;
+            // Board rows grow downward and world y upward, so a vertical Door housed at the top extends toward -y.
+            var towardFarEnd = isHorizontal
+                ? new Vector2(door.HousingAtStart ? 1f : -1f, 0f)
+                : new Vector2(0f, door.HousingAtStart ? -1f : 1f);
+            doorAt[i].Show(
+                CellToWorld(housingX, housingY),
+                towardFarEnd,
+                board.DoorLength(i),
+                cellSize,
+                SpriteLibrary.ParseHex(palette[door.Color.Value].Hex),
+                board.ElementHitsLeft(i));
+        }
 
         /// <summary>The view of Key element <paramref name="elementId"/>, or null when that element is not a Key.</summary>
         public KeyView Key(int elementId) => elementId >= 0 && elementId < keyAt.Length ? keyAt[elementId] : null;

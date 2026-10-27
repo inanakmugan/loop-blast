@@ -396,6 +396,52 @@ namespace LoopBlast.Tests
             Assert.AreEqual(new Coord(0, 0), error.Cell);
         }
 
+        // D37: a Door is a straight 1-Cell-thick line.
+        [Test]
+        public void Validate_DoorTwoByTwo_ReportsDoorShape()
+        {
+            var level = new LevelBuilder()
+                .WithCell(0, 0, '.').WithCell(1, 0, '.').WithCell(0, 1, '.').WithCell(1, 1, '.')
+                .WithDoor(LevelBuilder.A, 0, 0, 2, 2, 4, true)
+                .Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.DoorShape);
+
+            StringAssert.Contains("2x2", error.Message);
+            Assert.AreEqual(new Coord(0, 0), error.Cell);
+        }
+
+        [TestCase(3, 1, TestName = "Validate_DoorHorizontal_NoDoorShape")]
+        [TestCase(1, 3, TestName = "Validate_DoorVertical_NoDoorShape")]
+        [TestCase(1, 1, TestName = "Validate_DoorOneByOne_NoDoorShape")]
+        public void Validate_DoorLine_NoDoorShape(int width, int height)
+        {
+            var builder = new LevelBuilder();
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    builder.WithCell(x, y, '.');
+                }
+            }
+
+            var errors = LevelValidator.Validate(builder.WithDoor(LevelBuilder.A, 0, 0, width, height, 2, false).Build());
+
+            Assert.IsFalse(HasCode(errors, LevelValidator.DoorShape));
+            Assert.IsFalse(HasCode(errors, LevelValidator.ElementOverlap));
+        }
+
+        // D37: a Door's hit count is at least 1; the existing code reports it.
+        [Test]
+        public void Validate_DoorHitCountZero_ReportsElementHitCountInvalid()
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithDoor(LevelBuilder.A, 0, 0, 1, 1, 0, true).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.ElementHitCountInvalid);
+
+            StringAssert.Contains("Door", error.Message);
+        }
+
         // A Key has no Color and no hit count; neither is reported for it.
         [Test]
         public void Validate_Key_NoElementColorOrHitCountErrors()

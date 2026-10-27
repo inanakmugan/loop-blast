@@ -168,6 +168,92 @@ namespace LoopBlast.Tests
             Assert.IsNull(built[0].Color);
         }
 
+        // Module 13, D37: the line follows the drag's longer axis and the press Cell is the housing end.
+        [TestCase(1, 1, 4, 2, 1, 1, 4, 1, true, TestName = "DoorLine_DragRight_HorizontalHousingAtStart")]
+        [TestCase(4, 1, 1, 2, 1, 1, 4, 1, false, TestName = "DoorLine_DragLeft_HorizontalHousingAtEnd")]
+        [TestCase(2, 0, 3, 3, 2, 0, 1, 4, true, TestName = "DoorLine_DragDown_VerticalHousingAtStart")]
+        [TestCase(2, 3, 1, 0, 2, 0, 1, 4, false, TestName = "DoorLine_DragUp_VerticalHousingAtEnd")]
+        [TestCase(1, 1, 3, 3, 1, 1, 3, 1, true, TestName = "DoorLine_DiagonalTie_Horizontal")]
+        [TestCase(2, 2, 2, 2, 2, 2, 1, 1, true, TestName = "DoorLine_Click_OneByOneHousingAtStart")]
+        public void DoorLine_Cases(int pressX, int pressY, int currentX, int currentY, int x, int y, int width, int height, bool housingAtStart)
+        {
+            var line = ElementTools.DoorLine(pressX, pressY, currentX, currentY);
+
+            Assert.AreEqual((x, y, width, height, housingAtStart), line);
+        }
+
+        // D37: a new Door's hit count is DoorHitCountPerCell x length; Cubes under it are cleared.
+        [Test]
+        public void CreateDoor_DragLeft_LineHousingAtPressCellDefaultHitCount()
+        {
+            var draft = Draft("AAAAA", "BBBBB");
+
+            var index = ElementTools.CreateDoor(draft, C, 3, 1, 0, 0);
+
+            Assert.AreEqual(0, index);
+            var expected = new DraftElement(ElementType.Door, C, 0, 1, 4, 1, ElementTools.DoorHitCountPerCell * 4, false);
+            Assert.IsTrue(draft.Elements[0].ContentEquals(expected));
+            CollectionAssert.AreEqual(new[] { "AAAAA", "....B" }, Rows(draft));
+        }
+
+        [Test]
+        public void CreateDoor_OffBoardOrOverlapping_Throws()
+        {
+            var draft = Draft("....", "....");
+            ElementTools.CreateKey(draft, 2, 0);
+
+            Assert.Throws<ArgumentException>(() => ElementTools.CreateDoor(draft, A, 0, 1, 5, 1));
+            Assert.Throws<InvalidOperationException>(() => ElementTools.CreateDoor(draft, A, 0, 0, 3, 0));
+            Assert.AreEqual(1, draft.Elements.Count);
+        }
+
+        // Flip housing is one undo step; a Door's housing survives a move.
+        [Test]
+        public void DraftEditor_CreateDoorFlipMove_HousingKeptAndEachUndoes()
+        {
+            var editor = new DraftEditor(Draft("....", "...."));
+            var start = editor.Current;
+
+            editor.Apply("Create Door", d => ElementTools.CreateDoor(d, A, 0, 0, 2, 0));
+            var created = editor.Current;
+            editor.Apply("Flip housing", d => ElementTools.FlipHousing(d, 0));
+            var flipped = editor.Current;
+            editor.Apply("Move", d => ElementTools.Move(d, 0, 1, 1));
+
+            Assert.IsTrue(created.Elements[0].HousingAtStart);
+            Assert.IsFalse(flipped.Elements[0].HousingAtStart);
+            Assert.IsFalse(editor.Current.Elements[0].HousingAtStart, "a moved Door keeps its housing end");
+            Assert.AreEqual(1, editor.Current.Elements[0].X);
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(flipped));
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(created));
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(start));
+        }
+
+        [Test]
+        public void FlipHousing_NotADoor_Throws()
+        {
+            var draft = Draft("...");
+            ElementTools.Create(draft, ElementType.HardPixel, A, 0, 0, 1, 0, 6);
+
+            Assert.Throws<InvalidOperationException>(() => ElementTools.FlipHousing(draft, 0));
+        }
+
+        // The draft builds a Door with its housing end.
+        [Test]
+        public void TryBuildElements_Door_KeepsHousingEnd()
+        {
+            var draft = Draft("....");
+            ElementTools.CreateDoor(draft, B, 3, 0, 0, 0);
+
+            Assert.IsTrue(draft.TryBuildElements(out var built, out _));
+            Assert.AreEqual(ElementType.Door, built[0].Type);
+            Assert.IsFalse(built[0].HousingAtStart);
+            Assert.AreEqual(8, built[0].HitCount);
+        }
+
         [Test]
         public void DraftEditor_RejectedCreate_FailureAndNoStep()
         {

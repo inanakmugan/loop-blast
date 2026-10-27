@@ -39,6 +39,21 @@ namespace LoopBlast.Tests
             Assert.AreEqual(59, HitDemand.Total(level));
         }
 
+        // D31, D37: a Door adds its hit count, not its length, to its Color.
+        [Test]
+        public void PerColor_Door_AddsHitCountToItsColor()
+        {
+            var level = new LevelBuilder()
+                .WithCell(0, 0, '.').WithCell(1, 0, '.').WithCell(2, 0, '.')
+                .WithDoor(LevelBuilder.A, 0, 0, 3, 1, 7, true)
+                .Build();
+
+            var demand = HitDemand.PerColor(level);
+
+            Assert.AreEqual(27 + 7, demand[LevelBuilder.A.Value]);
+            Assert.AreEqual(30, demand[LevelBuilder.B.Value]);
+        }
+
         // D35: a Key has Hit Demand 0 and no Color, so it adds to no Color.
         [Test]
         public void PerColor_KeyOnBoard_AddsNothing()

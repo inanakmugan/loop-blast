@@ -19,6 +19,7 @@ namespace LoopBlast.Simulation
         private readonly int[,] elementAt;
         private readonly int[] hitsLeft;
         private readonly bool[] isRemoved;
+        private readonly int[] doorLength;
         private readonly Dictionary<ColorId, int> cubeCounts;
 
         /// <summary>Number of columns.</summary>
@@ -100,6 +101,7 @@ namespace LoopBlast.Simulation
             var copy = new BoardElement[elements.Count];
             hitsLeft = new int[elements.Count];
             isRemoved = new bool[elements.Count];
+            doorLength = new int[elements.Count];
             for (var i = 0; i < elements.Count; i++)
             {
                 var element = elements[i] ?? throw new ArgumentException($"Element at index {i} is null.", nameof(elements));
@@ -116,6 +118,7 @@ namespace LoopBlast.Simulation
 
                 copy[i] = element;
                 hitsLeft[i] = element.HitCount;
+                doorLength[i] = element.Type == ElementType.Door ? element.Cells.Count : 0;
                 if (ElementRules.HitDemand(element) > 0)
                 {
                     LiveDemandElementCount++;
@@ -147,6 +150,21 @@ namespace LoopBlast.Simulation
 
         /// <summary>True once element <paramref name="elementId"/> has left the Board.</summary>
         public bool IsElementRemoved(int elementId) => isRemoved[elementId];
+
+        /// <summary>
+        /// Cells Door <paramref name="elementId"/> still occupies, nearest its
+        /// housing (D37): its full length at the start, 0 once removed. Throws
+        /// for an element that is not a Door.
+        /// </summary>
+        public int DoorLength(int elementId)
+        {
+            if (Elements[elementId].Type != ElementType.Door)
+            {
+                throw new ArgumentException($"Element {elementId} ({Elements[elementId].Type}) is not a Door.", nameof(elementId));
+            }
+
+            return doorLength[elementId];
+        }
 
         /// <summary>
         /// True when some Cube of <paramref name="color"/> or some live element of
@@ -212,6 +230,24 @@ namespace LoopBlast.Simulation
             return hitsLeft[elementId];
         }
 
+        // Shortens a live Door to newLength (1..current) and frees the Cells
+        // beyond it, at the end opposite the housing (D37).
+        internal void RetractDoor(int elementId, int newLength)
+        {
+            var door = Elements[elementId];
+            var range = ElementRules.DoorCellRange(door, newLength);
+            for (var i = 0; i < door.Cells.Count; i++)
+            {
+                if (i < range.Start || i >= range.Start + range.Count)
+                {
+                    var cell = door.Cells[i];
+                    elementAt[cell.X, cell.Y] = NoElement;
+                }
+            }
+
+            doorLength[elementId] = newLength;
+        }
+
         // Takes a live element off every Cell it covers.
         internal void RemoveElement(int elementId)
         {
@@ -223,6 +259,7 @@ namespace LoopBlast.Simulation
 
             isRemoved[elementId] = true;
             hitsLeft[elementId] = 0;
+            doorLength[elementId] = 0;
             if (ElementRules.HitDemand(element) > 0)
             {
                 LiveDemandElementCount--;

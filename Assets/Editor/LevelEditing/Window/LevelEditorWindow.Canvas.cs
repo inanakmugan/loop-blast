@@ -19,6 +19,7 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         // Element drawing: border darkened to this share of the element color; the hit count only on cells this big.
         private const float ElementBorderDarken = 0.6f;
+        private const float DoorHousingDarken = 0.45f;
         private const float ElementBorderWidth = 2f;
         private const float ElementLabelMinCellPixels = 10f;
 
@@ -373,9 +374,14 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var created = -1;
                 // A Key is 1x1: a click or a drag makes one Key at the press Cell (D35).
                 var isKey = type == ElementType.Key;
-                if (session.Apply(isKey ? "Create Key" : "Create element", d => created = isKey
+                // A Door is a line along the drag's longer axis with its housing at the press Cell (D37).
+                var isDoor = type == ElementType.Door;
+                var label = isKey ? "Create Key" : isDoor ? "Create Door" : "Create element";
+                if (session.Apply(label, d => created = isKey
                         ? ElementTools.CreateKey(d, start.X, start.Y)
-                        : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
+                        : isDoor
+                            ? ElementTools.CreateDoor(d, color, start.X, start.Y, end.X, end.Y)
+                            : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
                 {
                     boardSelection.SelectElement(session.Current, created);
                 }
@@ -437,6 +443,19 @@ namespace LoopBlast.EditorTools.LevelEditing
             EditorGUI.DrawRect(new Rect(rect.x, rect.yMax - ElementBorderWidth, rect.width, ElementBorderWidth), border);
             EditorGUI.DrawRect(new Rect(rect.x, rect.y, ElementBorderWidth, rect.height), border);
             EditorGUI.DrawRect(new Rect(rect.xMax - ElementBorderWidth, rect.y, ElementBorderWidth, rect.height), border);
+            // A Door's count sits on a darker housing square on its housing-end Cell (D37).
+            var labelRect = rect;
+            var labelBackground = fill;
+            if (element.Type == ElementType.Door)
+            {
+                var isAtStart = element.HousingAtStart;
+                var housingX = isAtStart ? element.X : element.X + element.Width - 1;
+                var housingY = isAtStart ? element.Y : element.Y + element.Height - 1;
+                labelRect = layout.RectOf(housingX, housingY);
+                labelBackground = new Color(fill.r * DoorHousingDarken, fill.g * DoorHousingDarken, fill.b * DoorHousingDarken);
+                EditorGUI.DrawRect(labelRect, labelBackground);
+            }
+
             if (layout.CellSize >= ElementLabelMinCellPixels)
             {
                 if (elementLabelStyle == null)
@@ -444,9 +463,9 @@ namespace LoopBlast.EditorTools.LevelEditing
                     elementLabelStyle = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter };
                 }
 
-                elementLabelStyle.normal.textColor = TextColorOn(fill);
+                elementLabelStyle.normal.textColor = TextColorOn(labelBackground);
                 var label = element.HasColor ? element.HitCount.ToString(System.Globalization.CultureInfo.InvariantCulture) : KeyLabel;
-                GUI.Label(rect, label, elementLabelStyle);
+                GUI.Label(labelRect, label, elementLabelStyle);
             }
 
             if (isSelected)
@@ -492,10 +511,25 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 var previewColor = stroke.IsErase || currentColor >= colors.Length ? EmptyCellColor : colors[currentColor];
                 previewColor.a = PreviewAlpha;
-                var cells = stroke.IsRectangleShaped ? stroke.RectangleCells(isRectangleFilled || stroke.Tool == BoardTool.Element) : stroke.Cells;
-                foreach (var cell in cells)
+                if (stroke.Tool == BoardTool.Element && elementType == ElementType.Door)
                 {
-                    EditorGUI.DrawRect(layout.RectOf(cell.X, cell.Y), previewColor);
+                    // The 1-thick line the release will create.
+                    var line = ElementTools.DoorLine(stroke.Start.X, stroke.Start.Y, stroke.Current.X, stroke.Current.Y);
+                    for (var y = Math.Max(0, line.Y); y < Math.Min(draft.Height, line.Y + line.Height); y++)
+                    {
+                        for (var x = Math.Max(0, line.X); x < Math.Min(draft.Width, line.X + line.Width); x++)
+                        {
+                            EditorGUI.DrawRect(layout.RectOf(x, y), previewColor);
+                        }
+                    }
+                }
+                else
+                {
+                    var cells = stroke.IsRectangleShaped ? stroke.RectangleCells(isRectangleFilled || stroke.Tool == BoardTool.Element) : stroke.Cells;
+                    foreach (var cell in cells)
+                    {
+                        EditorGUI.DrawRect(layout.RectOf(cell.X, cell.Y), previewColor);
+                    }
                 }
             }
 

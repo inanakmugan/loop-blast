@@ -25,6 +25,20 @@ namespace LoopBlast.Tests
             Assert.IsTrue(Sample.WithPosition(0, 0).ContentEquals(new DraftElement(ElementType.HardPixel, 1, 0, 0, 3, 1, 6)));
         }
 
+        // Module 13: every copy keeps a Door's housing end; only WithHousingFlipped changes it.
+        [Test]
+        public void WithCopies_Door_KeepHousingEnd()
+        {
+            var door = new DraftElement(ElementType.Door, 1, 2, 3, 4, 1, 8, true);
+
+            Assert.IsTrue(door.WithColor(2).HousingAtStart);
+            Assert.IsTrue(door.WithHitCount(5).HousingAtStart);
+            Assert.IsTrue(door.WithPosition(0, 0).HousingAtStart);
+            Assert.IsFalse(door.WithHousingFlipped().HousingAtStart);
+            Assert.IsFalse(door.ContentEquals(door.WithHousingFlipped()));
+            Assert.IsTrue(door.WithHousingFlipped().WithHousingFlipped().ContentEquals(door));
+        }
+
         [Test]
         public void ContentEquals_DifferentSize_False()
         {

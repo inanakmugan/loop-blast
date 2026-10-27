@@ -60,6 +60,55 @@ namespace LoopBlast.Tests
             Assert.IsFalse(ElementRules.HasColorAndHitCount(ElementType.Key));
         }
 
+        // A horizontal Door of 10 Cells with 20 hits, housed at the left end; and the same at the right end.
+        private static readonly BoardElement LeftHousedDoor = new BoardElement(2, ElementType.Door, new ColorId(1), 0, 4, 10, 1, 20, true);
+        private static readonly BoardElement RightHousedDoor = new BoardElement(3, ElementType.Door, new ColorId(1), 0, 4, 10, 1, 20, false);
+
+        // D37: a Door blocks every ray, accepts its own Color, Hit Demand = hit count (not its length, D31).
+        [Test]
+        public void Rules_Door_BlocksAcceptsOwnColorDemandIsHitCount()
+        {
+            Assert.AreEqual(ElementType.Door, (ElementType)2);
+            Assert.IsTrue(ElementRules.BlocksRay(ElementType.Door));
+            Assert.IsTrue(ElementRules.Accepts(LeftHousedDoor, new ColorId(1)));
+            Assert.IsFalse(ElementRules.Accepts(LeftHousedDoor, new ColorId(0)));
+            Assert.AreEqual(20, ElementRules.HitDemand(LeftHousedDoor));
+            Assert.IsTrue(ElementRules.HasColorAndHitCount(ElementType.Door));
+        }
+
+        // D31, D37: length = ceiling(length x hitsLeft / hitCount), at least 1 while hits are left, 0 at the end.
+        [TestCase(10, 20, 20, 10, TestName = "DoorLength_AtStart_Full")]
+        [TestCase(10, 10, 20, 5, TestName = "DoorLength_Half_Proportional")]
+        [TestCase(10, 19, 20, 10, TestName = "DoorLength_NineAndAHalf_RoundsUp")]
+        [TestCase(10, 11, 20, 6, TestName = "DoorLength_FiveAndAHalf_RoundsUp")]
+        [TestCase(10, 1, 20, 1, TestName = "DoorLength_BeforeLastHit_One")]
+        [TestCase(10, 0, 20, 0, TestName = "DoorLength_AfterLastHit_Zero")]
+        [TestCase(10, 2, 3, 7, TestName = "DoorLength_HitCountSmallerThanLength_TwoThirds")]
+        [TestCase(10, 1, 3, 4, TestName = "DoorLength_HitCountSmallerThanLength_OneThird")]
+        [TestCase(1, 5, 9, 1, TestName = "DoorLength_OneCell_OneWhileHitsLeft")]
+        public void DoorLength_Cases(int length, int hitsLeft, int hitCount, int expected)
+        {
+            Assert.AreEqual(expected, ElementRules.DoorLength(length, hitsLeft, hitCount));
+        }
+
+        [Test]
+        public void DoorLength_LengthOrHitCountBelowOne_Throws()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => ElementRules.DoorLength(0, 1, 1));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => ElementRules.DoorLength(3, 1, 0));
+        }
+
+        // D37: the occupied Cells are the ones nearest the housing; Cells is ordered from the left or top end.
+        [Test]
+        public void DoorCellRange_EachHousingEnd_NearestCells()
+        {
+            Assert.AreEqual((0, 4), ElementRules.DoorCellRange(LeftHousedDoor, 4));
+            Assert.AreEqual((6, 4), ElementRules.DoorCellRange(RightHousedDoor, 4));
+            Assert.AreEqual((10, 0), ElementRules.DoorCellRange(RightHousedDoor, 0));
+            Assert.Throws<System.ArgumentException>(() => ElementRules.DoorCellRange(PinkHardPixel, 1));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => ElementRules.DoorCellRange(LeftHousedDoor, 11));
+        }
+
         [Test]
         public void BlocksRay_UnknownType_Throws()
         {

@@ -164,6 +164,13 @@ namespace LoopBlast.Tests
         /// <summary>The Module 12 Key and Lock test level, Resources/Levels/dev_keys.json.</summary>
         public static LevelData DevKeys() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_keys")));
 
+        /// <summary>The Module 13 Door test level, Resources/Levels/dev_doors.json.</summary>
+        public static LevelData DevDoors() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_doors")));
+
+        /// <summary>A Door covering (x, y, width, height) with its housing at the left or top end when <paramref name="housingAtStart"/>.</summary>
+        public static BoardElement Door(int id, ColorId color, int x, int y, int width, int height, int hitCount, bool housingAtStart) =>
+            new BoardElement(id, ElementType.Door, color, x, y, width, height, hitCount, housingAtStart);
+
         /// <summary>A 1x1 Key at (x, y).</summary>
         public static BoardElement Key(int id, int x, int y) => new BoardElement(id, ElementType.Key, null, x, y, 1, 1, 0);
 

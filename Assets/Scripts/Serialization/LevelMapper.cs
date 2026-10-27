@@ -19,6 +19,9 @@ namespace LoopBlast.Serialization
         /// <summary>The "type" string of a Key element.</summary>
         public const string KeyTypeName = "key";
 
+        /// <summary>The "type" string of a Door element.</summary>
+        public const string DoorTypeName = "door";
+
         /// <summary>The color value written for an element without a Color (a Key); never a palette index.</summary>
         public const int NoColor = -1;
 
@@ -106,7 +109,8 @@ namespace LoopBlast.Serialization
 
                 try
                 {
-                    // A Key's color and hitCount are written as NoColor and 0 and ignored here.
+                    // A Key's color and hitCount are written as NoColor and 0 and ignored here;
+                    // housingAtStart is read only for Doors.
                     var hasColor = ElementRules.HasColorAndHitCount(type);
                     elements[i] = new BoardElement(
                         i,
@@ -116,7 +120,8 @@ namespace LoopBlast.Serialization
                         elementDto.y,
                         elementDto.width,
                         elementDto.height,
-                        hasColor ? elementDto.hitCount : 0);
+                        hasColor ? elementDto.hitCount : 0,
+                        type == ElementType.Door && elementDto.housingAtStart);
                 }
                 catch (ArgumentException exception)
                 {
@@ -136,6 +141,8 @@ namespace LoopBlast.Serialization
                     return HardPixelTypeName;
                 case ElementType.Key:
                     return KeyTypeName;
+                case ElementType.Door:
+                    return DoorTypeName;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Element type has no file name.");
             }
@@ -151,6 +158,9 @@ namespace LoopBlast.Serialization
                     return true;
                 case KeyTypeName:
                     type = ElementType.Key;
+                    return true;
+                case DoorTypeName:
+                    type = ElementType.Door;
                     return true;
                 default:
                     type = default;
@@ -222,7 +232,8 @@ namespace LoopBlast.Serialization
                     y = element.Y,
                     width = element.Width,
                     height = element.Height,
-                    hitCount = element.HitCount
+                    hitCount = element.HitCount,
+                    housingAtStart = element.Type == ElementType.Door && element.HousingAtStart
                 };
             }
 

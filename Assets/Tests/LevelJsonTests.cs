@@ -193,6 +193,119 @@ namespace LoopBlast.Tests
             return names;
         }
 
+        // Module 13: a Door round trips with both housing ends; with a Door every element writes housingAtStart.
+        [TestCase(false, TestName = "WriteThenRead_DoorsNoLocks_RoundTripBothHousingEnds")]
+        [TestCase(true, TestName = "WriteThenRead_DoorsWithLock_RoundTripBothHousingEnds")]
+        public void WriteThenRead_Doors_RoundTripBothHousingEnds(bool withLock)
+        {
+            var builder = new LevelBuilder()
+                .WithCell(0, 0, '.').WithCell(1, 0, '.').WithCell(2, 0, '.').WithCell(0, 1, '.').WithCell(0, 2, '.').WithCell(5, 9, '.')
+                .WithDoor(LevelBuilder.A, 0, 0, 3, 1, 5, true)
+                .WithDoor(LevelBuilder.A, 0, 1, 1, 2, 4, false)
+                .WithHardPixel(LevelBuilder.B, 5, 9, 1, 1, 1);
+            if (withLock)
+            {
+                builder.WithCell(4, 9, '.').WithKey(4, 9).WithLocked(0, 1);
+            }
+
+            var dto = builder.BuildDto();
+            var json = LevelJson.Write(dto);
+            var roundTripped = LevelJson.Read(json);
+
+            StringAssert.Contains("\"door\"", json);
+            StringAssert.Contains("\"housingAtStart\": true", json);
+            StringAssert.Contains("\"housingAtStart\": false", json);
+            Assert.AreEqual(withLock ? 4 : 3, CountOf(json, "\"housingAtStart\""), "every element writes the key");
+            Assert.AreEqual(withLock, json.Contains("\"locked\""));
+            LevelDtoAssert.AreEqual(dto, roundTripped);
+            var level = LevelMapper.ToModel(roundTripped);
+            Assert.IsTrue(level.Elements[0].HousingAtStart);
+            Assert.IsFalse(level.Elements[1].HousingAtStart);
+        }
+
+        // Files with elements but no Doors stay byte-identical: no housingAtStart key, with or without Locks.
+        [TestCase(false, TestName = "Write_ElementsNoDoorsNoLocks_NoHousingKey")]
+        [TestCase(true, TestName = "Write_ElementsNoDoorsWithLock_NoHousingKey")]
+        public void Write_ElementsNoDoors_NoHousingKey(bool withLock)
+        {
+            var builder = new LevelBuilder().WithCell(0, 0, '.').WithHardPixel(LevelBuilder.A, 0, 0, 1, 1, 1);
+            if (withLock)
+            {
+                builder.WithCell(5, 9, '.').WithKey(5, 9).WithLocked(0, 1);
+            }
+
+            var json = LevelJson.Write(builder.BuildDto());
+
+            StringAssert.Contains("\"elements\"", json);
+            StringAssert.DoesNotContain("housingAtStart", json);
+            Assert.AreEqual(withLock, json.Contains("\"locked\""));
+        }
+
+        // housingAtStart is read only for Doors; a stray true on another type is ignored.
+        [Test]
+        public void ToModel_HousingOnHardPixel_Ignored()
+        {
+            var dto = new LevelBuilder().WithCell(0, 0, '.').WithHardPixel(LevelBuilder.A, 0, 0, 1, 1, 1).BuildDto();
+            dto.elements[0].housingAtStart = true;
+
+            Assert.IsFalse(LevelMapper.ToModel(dto).Elements[0].HousingAtStart);
+        }
+
+        // The no-housing mirrors keep the field names and types of the classes they mirror.
+        [TestCase("LevelWithoutHousingDto", "QueueDto")]
+        [TestCase("LevelWithoutLockedOrHousingDto", "QueueWithoutLockedDto")]
+        public void WithoutHousingLevelMirrors_FieldsMatchLevelDto(string mirrorName, string queueTypeName)
+        {
+            var expected = new System.Collections.Generic.List<string>();
+            foreach (var field in typeof(LevelDto).GetFields(PublicInstance))
+            {
+                var typeName = field.Name == nameof(LevelDto.queue) ? queueTypeName
+                    : field.Name == nameof(LevelDto.elements) ? "ElementWithoutHousingDto[]"
+                    : field.FieldType.Name;
+                expected.Add(field.Name + ":" + typeName);
+            }
+
+            var actual = new System.Collections.Generic.List<string>();
+            foreach (var field in Mirror(mirrorName).GetFields(PublicInstance))
+            {
+                actual.Add(field.Name + ":" + field.FieldType.Name);
+            }
+
+            CollectionAssert.AreEqual(expected, actual);
+        }
+
+        [Test]
+        public void WithoutHousingElementMirror_FieldsMatchElementDtoMinusHousing()
+        {
+            var expected = new System.Collections.Generic.List<string>();
+            foreach (var field in typeof(ElementDto).GetFields(PublicInstance))
+            {
+                if (field.Name != nameof(ElementDto.housingAtStart))
+                {
+                    expected.Add(field.Name + ":" + field.FieldType.Name);
+                }
+            }
+
+            var actual = new System.Collections.Generic.List<string>();
+            foreach (var field in Mirror("ElementWithoutHousingDto").GetFields(PublicInstance))
+            {
+                actual.Add(field.Name + ":" + field.FieldType.Name);
+            }
+
+            CollectionAssert.AreEqual(expected, actual);
+        }
+
+        private static int CountOf(string text, string value)
+        {
+            var count = 0;
+            for (var index = text.IndexOf(value, StringComparison.Ordinal); index >= 0; index = text.IndexOf(value, index + 1, StringComparison.Ordinal))
+            {
+                count++;
+            }
+
+            return count;
+        }
+
         // The writing mirror must keep LevelDto's fields, names and order, minus elements.
         [Test]
         public void WithoutElementsMirror_FieldsMatchLevelDtoMinusElements()

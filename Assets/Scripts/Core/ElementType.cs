@@ -15,6 +15,13 @@ namespace LoopBlast.Core
         /// (MECHANICS 3.1, Level 40, D30, D35). Blocks every ray, is never hit,
         /// Hit Demand 0.
         /// </summary>
-        Key = 1
+        Key = 1,
+
+        /// <summary>
+        /// A straight 1-Cell-thick bar of one Color with its own hit count that
+        /// retracts toward its housing end as it is hit (MECHANICS 3.1, Level 55,
+        /// D31, D37). Blocks every ray, accepts its own Color, Hit Demand = HitCount.
+        /// </summary>
+        Door = 2
     }
 }

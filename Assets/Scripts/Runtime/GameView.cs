@@ -165,6 +165,9 @@ namespace LoopBlast.Runtime
                 case ElementHit hit:
                     Board.HitElement(hit.ElementId, hit.Cell, hit.HitsLeft);
                     break;
+                case DoorRetracted retracted:
+                    Board.RetractDoor(retracted.ElementId, retracted.NewLength);
+                    break;
                 case ElementRemoved removed:
                     // A removal by a hit was already hidden by its ElementHit (HitsLeft 0); one still shown is
                     // Super Shooter's (D32), and the sweep hides it when it reaches the element's left column.
@@ -276,6 +279,7 @@ namespace LoopBlast.Runtime
             }
 
             Board.AnimateKeys(deltaSeconds);
+            Board.AnimateDoors(deltaSeconds);
             Queue.Animate(deltaSeconds);
         }
 

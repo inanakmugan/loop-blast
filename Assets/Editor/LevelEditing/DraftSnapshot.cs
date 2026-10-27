@@ -80,7 +80,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                     y = element.Y,
                     width = element.Width,
                     height = element.Height,
-                    hitCount = element.HitCount
+                    hitCount = element.HitCount,
+                    housingAtStart = element.HousingAtStart
                 };
             }
 
@@ -157,7 +158,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
 
                 draft.ElementList.Add(new DraftElement(
-                    (ElementType)element.type, element.color, element.x, element.y, element.width, element.height, element.hitCount));
+                    (ElementType)element.type, element.color, element.x, element.y, element.width, element.height, element.hitCount,
+                    element.housingAtStart));
             }
 
             return draft;
@@ -225,6 +227,9 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>Hit count.</summary>
         public int hitCount;
+
+        /// <summary>A Door's housing end; absent (false) in snapshots written before Doors existed.</summary>
+        public bool housingAtStart;
     }
 
     /// <summary>One palette entry of a <see cref="DraftDto"/>.</summary>

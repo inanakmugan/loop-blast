@@ -51,6 +51,21 @@ namespace LoopBlast.Tests
             Assert.AreEqual(LoopBlast.Core.ElementType.Key, restored.Elements[0].Type);
         }
 
+        // Module 13: a Door's housing end survives a domain reload, both ends.
+        [Test]
+        public void ToDtoThenFromDto_DoorsBothHousingEnds_ContentEqual()
+        {
+            var draft = Draft("....", "....");
+            ElementTools.CreateDoor(draft, A, 0, 0, 3, 0);
+            ElementTools.CreateDoor(draft, B, 3, 1, 0, 1);
+
+            var restored = DraftSnapshot.FromDto(DraftSnapshot.ToDto(draft));
+
+            Assert.IsTrue(restored.ContentEquals(draft));
+            Assert.IsTrue(restored.Elements[0].HousingAtStart);
+            Assert.IsFalse(restored.Elements[1].HousingAtStart);
+        }
+
         [Test]
         public void FromDto_SnapshotWithoutElements_NoElements()
         {

@@ -18,6 +18,7 @@ namespace LoopBlast.Core
             {
                 case ElementType.HardPixel:
                 case ElementType.Key:
+                case ElementType.Door:
                     return true;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
@@ -35,6 +36,7 @@ namespace LoopBlast.Core
             switch (element.Type)
             {
                 case ElementType.HardPixel:
+                case ElementType.Door:
                     return element.Color == color;
                 case ElementType.Key:
                     return false;
@@ -54,6 +56,7 @@ namespace LoopBlast.Core
             switch (element.Type)
             {
                 case ElementType.HardPixel:
+                case ElementType.Door:
                     return element.HitCount;
                 case ElementType.Key:
                     return 0;
@@ -64,19 +67,71 @@ namespace LoopBlast.Core
 
         /// <summary>
         /// True when the type carries a Color and a hit count that the editor
-        /// and the file format store (Hard Pixel); false for a Key.
+        /// and the file format store (Hard Pixel, Door); false for a Key.
         /// </summary>
         public static bool HasColorAndHitCount(ElementType type)
         {
             switch (type)
             {
                 case ElementType.HardPixel:
+                case ElementType.Door:
                     return true;
                 case ElementType.Key:
                     return false;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
             }
+        }
+
+        /// <summary>
+        /// Visible length of a Door (D31, D37): ceiling(length x hitsLeft /
+        /// hitCount) in integers, so at least 1 while any hit is left and 0 at
+        /// the end. Throws for a length or hit count below 1.
+        /// </summary>
+        public static int DoorLength(int length, int hitsLeft, int hitCount)
+        {
+            if (length < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(length), length, "Door length must be at least 1.");
+            }
+
+            if (hitCount < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(hitCount), hitCount, "Door hit count must be at least 1.");
+            }
+
+            if (hitsLeft <= 0)
+            {
+                return 0;
+            }
+
+            return (int)(((long)length * hitsLeft + hitCount - 1) / hitCount);
+        }
+
+        /// <summary>
+        /// The Cells a Door occupies at <paramref name="length"/>, as a range of
+        /// <see cref="BoardElement.Cells"/> (which run from the left or top end):
+        /// the <paramref name="length"/> Cells nearest the housing (D37). Throws
+        /// for an element that is not a Door or a length outside 0..Cells.Count.
+        /// </summary>
+        public static (int Start, int Count) DoorCellRange(BoardElement door, int length)
+        {
+            if (door == null)
+            {
+                throw new ArgumentNullException(nameof(door));
+            }
+
+            if (door.Type != ElementType.Door)
+            {
+                throw new ArgumentException($"Element {door.Id} ({door.Type}) is not a Door.", nameof(door));
+            }
+
+            if (length < 0 || length > door.Cells.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(length), length, $"Door {door.Id} length must be 0..{door.Cells.Count}.");
+            }
+
+            return (door.HousingAtStart ? 0 : door.Cells.Count - length, length);
         }
     }
 }
