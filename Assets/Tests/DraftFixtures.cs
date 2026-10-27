@@ -7,7 +7,7 @@ namespace LoopBlast.Tests
     /// <summary>
     /// Builds level editor drafts from text. Boards are rows of palette symbols
     /// ('.' empty) against a palette of A, B and C (indices 0, 1, 2); queues are
-    /// one string per column such as "A10 ?B20" ('?' marks hidden).
+    /// one string per column such as "A10 ?B20 !C10" ('?' marks hidden, '!' Locked).
     /// </summary>
     public static class DraftFixtures
     {
@@ -37,8 +37,9 @@ namespace LoopBlast.Tests
                 foreach (var token in column.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
                 {
                     var hidden = token[0] == '?';
-                    var symbolIndex = hidden ? 1 : 0;
-                    shooters.Add(new DraftShooter(token[symbolIndex] - 'A', int.Parse(token.Substring(symbolIndex + 1)), hidden));
+                    var isLocked = token[0] == '!';
+                    var symbolIndex = hidden || isLocked ? 1 : 0;
+                    shooters.Add(new DraftShooter(token[symbolIndex] - 'A', int.Parse(token.Substring(symbolIndex + 1)), hidden, null, isLocked));
                 }
 
                 parsed.Add(shooters);
@@ -57,7 +58,7 @@ namespace LoopBlast.Tests
             var tokens = new List<string>();
             foreach (var shooter in draft.Column(column))
             {
-                var token = (shooter.Hidden ? "?" : string.Empty) + (char)('A' + shooter.ColorIndex) + shooter.Ammo;
+                var token = (shooter.Hidden ? "?" : string.Empty) + (shooter.IsLocked ? "!" : string.Empty) + (char)('A' + shooter.ColorIndex) + shooter.Ammo;
                 if (shooter.LinkId.HasValue)
                 {
                     token += "#" + shooter.LinkId.Value;

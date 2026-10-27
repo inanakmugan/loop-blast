@@ -39,6 +39,17 @@ namespace LoopBlast.Tests
             Assert.AreEqual(59, HitDemand.Total(level));
         }
 
+        // D35: a Key has Hit Demand 0 and no Color, so it adds to no Color.
+        [Test]
+        public void PerColor_KeyOnBoard_AddsNothing()
+        {
+            var without = new LevelBuilder().WithCell(0, 0, '.').Build();
+            var with = new LevelBuilder().WithCell(0, 0, '.').WithKey(0, 0).Build();
+
+            CollectionAssert.AreEqual(HitDemand.PerColor(without), HitDemand.PerColor(with));
+            Assert.AreEqual(HitDemand.Total(without), HitDemand.Total(with));
+        }
+
         // The board-and-elements overload feeds the level editor's queue generator and live panel.
         [Test]
         public void PerColorBoard_Level001_SameAsLevelOverload()

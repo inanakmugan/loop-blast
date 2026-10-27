@@ -47,10 +47,10 @@ namespace LoopBlast.Serialization
     [Serializable]
     public sealed class ElementDto
     {
-        /// <summary>Element type name, e.g. "hardPixel" (LevelMapper.HardPixelTypeName).</summary>
+        /// <summary>Element type name, e.g. "hardPixel" (LevelMapper.HardPixelTypeName) or "key".</summary>
         public string type;
 
-        /// <summary>Palette index of the element's Color.</summary>
+        /// <summary>Palette index of the element's Color; LevelMapper.NoColor (-1) for a Key, ignored on read.</summary>
         public int color;
 
         /// <summary>Left column of the rectangle.</summary>
@@ -65,7 +65,7 @@ namespace LoopBlast.Serialization
         /// <summary>Rows covered.</summary>
         public int height;
 
-        /// <summary>Hits needed before the element is gone.</summary>
+        /// <summary>Hits needed before the element is gone; 0 for a Key, ignored on read.</summary>
         public int hitCount;
     }
 
@@ -132,5 +132,12 @@ namespace LoopBlast.Serialization
 
         /// <summary>Link group id, or LevelMapper.NoLinkId (-1) when unlinked.</summary>
         public int linkId;
+
+        /// <summary>
+        /// True when a Lock covers the Shooter (MECHANICS 5.3). Absent means
+        /// false; a level without Locks is written without this key on any cell
+        /// (LevelJson.Write), a level with Locks writes it on every cell.
+        /// </summary>
+        public bool locked;
     }
 }

@@ -79,6 +79,35 @@ namespace LoopBlast.Tests
             Assert.AreEqual(10, model.Demand[A].QueueAmmo);
         }
 
+        // Module 12: the "Keys N / Locks M" line, and the mismatch code in the validator lines.
+        [Test]
+        public void Observe_OneKeyTwoLocks_KeysLocksLineAndMismatchCode()
+        {
+            var draft = Draft("AAAAAAAAAA.").WithQueue("!A10");
+            ElementTools.CreateKey(draft, 10, 0);
+            QueueTools.Insert(draft, 0, 1, A, 10);
+            QueueTools.SetLocked(draft, 0, 1, true);
+            var model = new LivePanelModel();
+
+            model.Observe(1, draft, 0);
+
+            Assert.AreEqual(1, model.KeyCount);
+            Assert.AreEqual(2, model.LockCount);
+            Assert.AreEqual("Keys 1 / Locks 2", model.KeysAndLocksLine);
+            Assert.IsTrue(model.ValidatorLines.Any(l => l.StartsWith(LevelValidator.KeyLockCountMismatch)));
+        }
+
+        [Test]
+        public void Observe_DevKeys_ThreeKeysThreeLocksSolvable()
+        {
+            var model = new LivePanelModel();
+
+            model.Observe(1, LevelDraft.FromLevel(DevKeys()), 0);
+
+            Assert.AreEqual("Keys 3 / Locks 3", model.KeysAndLocksLine);
+            Assert.IsTrue(model.IsSolvable, string.Join("\n", model.ValidatorLines));
+        }
+
         [Test]
         public void Observe_BoardIndexOutsidePalette_BuildProblemAndUnknownDemand()
         {

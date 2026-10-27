@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LoopBlast.Core;
 using UnityEditor;
 using UnityEngine;
 
@@ -27,6 +28,10 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         // Elements a move or paste would remove are outlined in red while dragging.
         private static readonly Color RemovalOutlineColor = new Color(0.95f, 0.2f, 0.2f);
+
+        // A Key (no Color) is drawn as a gold square marked "K" (placeholder, Module 12).
+        private static readonly Color KeyFillColor = new Color(0.95f, 0.75f, 0.15f);
+        private const string KeyLabel = "K";
 
         private (int X, int Y)? hoverCell;
 
@@ -366,7 +371,11 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var type = elementType;
                 var hitCount = newElementHitCount;
                 var created = -1;
-                if (session.Apply("Create element", d => created = ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
+                // A Key is 1x1: a click or a drag makes one Key at the press Cell (D35).
+                var isKey = type == ElementType.Key;
+                if (session.Apply(isKey ? "Create Key" : "Create element", d => created = isKey
+                        ? ElementTools.CreateKey(d, start.X, start.Y)
+                        : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
                 {
                     boardSelection.SelectElement(session.Current, created);
                 }
@@ -420,7 +429,8 @@ namespace LoopBlast.EditorTools.LevelEditing
         private void DrawElement(BoardCanvasLayout layout, DraftElement element, Color[] colors, bool isSelected)
         {
             var rect = ElementRect(layout, element.X, element.Y, element.Width, element.Height);
-            var fill = element.ColorIndex >= 0 && element.ColorIndex < colors.Length ? colors[element.ColorIndex] : EmptyCellColor;
+            var fill = !element.HasColor ? KeyFillColor
+                : element.ColorIndex >= 0 && element.ColorIndex < colors.Length ? colors[element.ColorIndex] : EmptyCellColor;
             EditorGUI.DrawRect(rect, fill);
             var border = new Color(fill.r * ElementBorderDarken, fill.g * ElementBorderDarken, fill.b * ElementBorderDarken);
             EditorGUI.DrawRect(new Rect(rect.x, rect.y, rect.width, ElementBorderWidth), border);
@@ -435,7 +445,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
 
                 elementLabelStyle.normal.textColor = TextColorOn(fill);
-                GUI.Label(rect, element.HitCount.ToString(System.Globalization.CultureInfo.InvariantCulture), elementLabelStyle);
+                var label = element.HasColor ? element.HitCount.ToString(System.Globalization.CultureInfo.InvariantCulture) : KeyLabel;
+                GUI.Label(rect, label, elementLabelStyle);
             }
 
             if (isSelected)

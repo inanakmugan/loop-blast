@@ -31,6 +31,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const float DisabledAddColumnAlpha = 0.4f;
         private const int DoubleClick = 2;
         private const string HiddenMark = "?";
+        private const string LockedMark = "L";
         private const string PlaceholderMark = "+";
 
         [SerializeField] private int lastShooterAmmo = NewShooterAmmo;
@@ -291,17 +292,30 @@ namespace LoopBlast.EditorTools.LevelEditing
         private void OpenEditPopup(LevelDraft draft, int column, int row, Rect cellRect)
         {
             var shooter = draft.Column(column)[row];
-            var model = new ShooterPopupModel(draft.Palette.Count, shooter.ColorIndex, shooter.Ammo);
+            var model = new ShooterPopupModel(draft.Palette.Count, shooter.ColorIndex, shooter.Ammo, shooter.IsLocked);
             PopupWindow.Show(cellRect, new ShooterPopup($"Edit column {column}, row {row}", PaletteColors(draft), PaletteTooltips(draft), model, (color, ammo) =>
             {
                 lastShooterAmmo = ammo;
-                session.Apply("Edit Shooter", d =>
+                var isLocked = model.IsLocked;
+                ApplyWithNote("Edit Shooter", d =>
                 {
                     QueueTools.SetColor(d, column, row, color);
                     QueueTools.SetAmmo(d, column, row, ammo);
+                    return isLocked != d.Column(column)[row].IsLocked ? QueueTools.SetLocked(d, column, row, isLocked) : null;
                 });
                 Repaint();
             }));
+        }
+
+        // One undo step whose tool returns a note (what a Locked, Hidden or Link
+        // change cleared); the note replaces the cleared message line on success.
+        private void ApplyWithNote(string label, Func<LevelDraft, string> change)
+        {
+            string note = null;
+            if (session.Apply(label, d => note = change(d)).IsSuccess && note != null)
+            {
+                session.SetMessage(note, false);
+            }
         }
 
         private void ShowShooterMenu(LevelDraft draft, int column, int row)
@@ -310,7 +324,9 @@ namespace LoopBlast.EditorTools.LevelEditing
             var menu = new GenericMenu();
             menu.AddItem(new GUIContent("Delete"), false, () => DeleteShooters(selection.Shooters(session.Current)));
             menu.AddItem(new GUIContent("Hidden"), shooter.Hidden, () =>
-                session.Apply("Set Hidden", d => QueueTools.SetHidden(d, column, row, !shooter.Hidden)));
+                ApplyWithNote("Set Hidden", d => QueueTools.SetHidden(d, column, row, !shooter.Hidden)));
+            menu.AddItem(new GUIContent("Locked"), shooter.IsLocked, () =>
+                ApplyWithNote("Set Locked", d => QueueTools.SetLocked(d, column, row, !shooter.IsLocked)));
             if (shooter.LinkId.HasValue)
             {
                 menu.AddItem(new GUIContent("Unlink"), false, () => session.Apply("Unlink", d => QueueTools.Unlink(d, column, row)));
@@ -466,6 +482,11 @@ namespace LoopBlast.EditorTools.LevelEditing
                 GUI.Label(new Rect(rect.xMax - HiddenMarkSize, rect.y, HiddenMarkSize, HiddenMarkSize), HiddenMark, CenteredLabel);
             }
 
+            if (shooter.IsLocked)
+            {
+                GUI.Label(new Rect(rect.x, rect.y, HiddenMarkSize, HiddenMarkSize), LockedMark, CenteredLabel);
+            }
+
             GUI.contentColor = previous;
         }
 
@@ -535,7 +556,13 @@ namespace LoopBlast.EditorTools.LevelEditing
             var hidden = EditorGUILayout.Toggle("Hidden", shooter.Hidden);
             if (hidden != shooter.Hidden)
             {
-                session.Apply("Set Hidden", d => QueueTools.SetHidden(d, column, row, hidden));
+                ApplyWithNote("Set Hidden", d => QueueTools.SetHidden(d, column, row, hidden));
+            }
+
+            var isLocked = EditorGUILayout.Toggle("Locked", shooter.IsLocked);
+            if (isLocked != shooter.IsLocked)
+            {
+                ApplyWithNote("Set Locked", d => QueueTools.SetLocked(d, column, row, isLocked));
             }
         }
 
@@ -559,7 +586,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                     }
                     else
                     {
-                        session.Apply("Link", d => QueueTools.Link(d, members));
+                        ApplyWithNote("Link", d => QueueTools.Link(d, members));
                     }
                 }
 

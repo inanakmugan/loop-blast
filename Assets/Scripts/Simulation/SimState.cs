@@ -14,6 +14,8 @@ namespace LoopBlast.Simulation
         private readonly List<ShooterInstance> shooters = new List<ShooterInstance>();
         private readonly List<ShooterGroup> groups = new List<ShooterGroup>();
         private readonly int[] slots;
+        private readonly List<KeyInstance> keys = new List<KeyInstance>();
+        private readonly List<KeyInstance> waitingKeys = new List<KeyInstance>();
 
         /// <summary>The tick the next <see cref="Sim.Step"/> will process.</summary>
         public int Tick { get; internal set; }
@@ -72,6 +74,17 @@ namespace LoopBlast.Simulation
         /// <summary>The configuration this level runs with.</summary>
         public SimConfigData Config { get; }
 
+        /// <summary>Every Key of the level, in element id order, whatever its phase.</summary>
+        public IReadOnlyList<KeyInstance> Keys { get; }
+
+        /// <summary>Released Keys still waiting for a free front-row Lock, in release order (D35).</summary>
+        public IReadOnlyList<KeyInstance> WaitingKeys { get; }
+
+        internal List<KeyInstance> WaitingKeyList => waitingKeys;
+
+        // Release order handed to the next released Key.
+        internal int NextReleaseOrder { get; set; }
+
         internal int TraysInUse { get; set; }
 
         internal int ParkedCount { get; set; }
@@ -96,6 +109,8 @@ namespace LoopBlast.Simulation
             Speed = LapGeometry.UnitsPerTick;
             Shooters = shooters.AsReadOnly();
             Groups = groups.AsReadOnly();
+            Keys = keys.AsReadOnly();
+            WaitingKeys = waitingKeys.AsReadOnly();
         }
 
         /// <summary>The Shooter parked in <paramref name="slot"/>, or null when empty. Throws outside 0..SlotCount-1.</summary>
@@ -133,5 +148,7 @@ namespace LoopBlast.Simulation
         internal void AddShooter(ShooterInstance shooter) => shooters.Add(shooter);
 
         internal void AddGroup(ShooterGroup group) => groups.Add(group);
+
+        internal void AddKey(KeyInstance key) => keys.Add(key);
     }
 }

@@ -16,6 +16,12 @@ namespace LoopBlast.Serialization
         /// <summary>The "type" string of a Hard Pixel element.</summary>
         public const string HardPixelTypeName = "hardPixel";
 
+        /// <summary>The "type" string of a Key element.</summary>
+        public const string KeyTypeName = "key";
+
+        /// <summary>The color value written for an element without a Color (a Key); never a palette index.</summary>
+        public const int NoColor = -1;
+
         /// <summary>Builds a LevelData; throws ArgumentException naming the malformed element.</summary>
         public static LevelData ToModel(LevelDto dto)
         {
@@ -77,7 +83,7 @@ namespace LoopBlast.Serialization
                     throw new ArgumentException($"Level '{dto.id}' queue cell at index {i} is null.", nameof(dto));
                 }
 
-                var shooter = new ShooterDef(new ColorId(cellDto.color), cellDto.ammo, cellDto.hidden);
+                var shooter = new ShooterDef(new ColorId(cellDto.color), cellDto.ammo, cellDto.hidden, cellDto.locked);
                 int? linkId = cellDto.linkId == NoLinkId ? (int?)null : cellDto.linkId;
                 cells[i] = new QueueCell(cellDto.column, cellDto.row, shooter, linkId);
             }
@@ -100,8 +106,17 @@ namespace LoopBlast.Serialization
 
                 try
                 {
+                    // A Key's color and hitCount are written as NoColor and 0 and ignored here.
+                    var hasColor = ElementRules.HasColorAndHitCount(type);
                     elements[i] = new BoardElement(
-                        i, type, new ColorId(elementDto.color), elementDto.x, elementDto.y, elementDto.width, elementDto.height, elementDto.hitCount);
+                        i,
+                        type,
+                        hasColor ? new ColorId(elementDto.color) : (ColorId?)null,
+                        elementDto.x,
+                        elementDto.y,
+                        elementDto.width,
+                        elementDto.height,
+                        hasColor ? elementDto.hitCount : 0);
                 }
                 catch (ArgumentException exception)
                 {
@@ -119,6 +134,8 @@ namespace LoopBlast.Serialization
             {
                 case ElementType.HardPixel:
                     return HardPixelTypeName;
+                case ElementType.Key:
+                    return KeyTypeName;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Element type has no file name.");
             }
@@ -131,6 +148,9 @@ namespace LoopBlast.Serialization
             {
                 case HardPixelTypeName:
                     type = ElementType.HardPixel;
+                    return true;
+                case KeyTypeName:
+                    type = ElementType.Key;
                     return true;
                 default:
                     type = default;
@@ -185,7 +205,8 @@ namespace LoopBlast.Serialization
                     color = cell.Shooter.Color.Value,
                     ammo = cell.Shooter.Ammo,
                     hidden = cell.Shooter.Hidden,
-                    linkId = cell.LinkId ?? NoLinkId
+                    linkId = cell.LinkId ?? NoLinkId,
+                    locked = cell.Shooter.IsLocked
                 };
             }
 
@@ -196,7 +217,7 @@ namespace LoopBlast.Serialization
                 elements[i] = new ElementDto
                 {
                     type = TypeName(element.Type),
-                    color = element.Color.Value,
+                    color = element.Color.HasValue ? element.Color.Value.Value : NoColor,
                     x = element.X,
                     y = element.Y,
                     width = element.Width,

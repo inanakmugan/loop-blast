@@ -233,7 +233,10 @@ namespace LoopBlast.Solver
 
             foreach (var element in elements)
             {
-                var c = element.Color.Value < colorCount && ElementRules.Accepts(element, element.Color) ? element.Color.Value : BlockingCell;
+                var elementColor = element.Color;
+                var c = elementColor.HasValue && elementColor.Value.Value < colorCount && ElementRules.Accepts(element, elementColor.Value)
+                    ? elementColor.Value.Value
+                    : BlockingCell;
                 var isBlocking = ElementRules.BlocksRay(element.Type);
                 foreach (var cell in element.Cells)
                 {

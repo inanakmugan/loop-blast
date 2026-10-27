@@ -56,9 +56,10 @@ namespace LoopBlast.Core
             for (var i = 0; i < elements.Count; i++)
             {
                 var element = elements[i];
-                if (element != null && element.Color.Value < paletteCount)
+                // Elements without a Color (Keys) have no demand to add.
+                if (element != null && element.Color.HasValue && element.Color.Value.Value < paletteCount)
                 {
-                    demand[element.Color.Value] += ElementRules.HitDemand(element);
+                    demand[element.Color.Value.Value] += ElementRules.HitDemand(element);
                 }
             }
 

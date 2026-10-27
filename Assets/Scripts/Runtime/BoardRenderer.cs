@@ -16,6 +16,8 @@ namespace LoopBlast.Runtime
         private readonly Transform root;
         private readonly List<CubeView> cubePool = new List<CubeView>();
         private readonly List<ElementView> elementPool = new List<ElementView>();
+        private readonly List<KeyView> keyPool = new List<KeyView>();
+        private KeyView[] keyAt = new KeyView[0];
         private IReadOnlyList<BoardElement> elements;
         private readonly Stack<SpriteRenderer> freeFlashes = new Stack<SpriteRenderer>();
         private readonly List<SpriteRenderer> activeFlashes = new List<SpriteRenderer>();
@@ -79,6 +81,30 @@ namespace LoopBlast.Runtime
             {
                 elementPool[i].Hide();
             }
+
+            // Keys get their own pooled view, which can leave the Board and fly (Module 12).
+            keyAt = new KeyView[elements.Count];
+            var keys = 0;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                if (elements[i].Type != ElementType.Key)
+                {
+                    continue;
+                }
+
+                if (keys == keyPool.Count)
+                {
+                    keyPool.Add(new KeyView(root));
+                }
+
+                keyAt[i] = keyPool[keys];
+                keys++;
+            }
+
+            for (var i = 0; i < keyPool.Count; i++)
+            {
+                keyPool[i].Hide();
+            }
         }
 
         /// <summary>World centre of cell (x, y); row 0 is the top row.</summary>
@@ -113,16 +139,31 @@ namespace LoopBlast.Runtime
             ReleaseFlashes();
             for (var i = 0; i < elements.Count; i++)
             {
-                if (board.IsElementRemoved(i))
+                var element = elements[i];
+                if (keyAt[i] != null)
+                {
+                    elementPool[i].Hide();
+                    if (board.IsElementRemoved(i))
+                    {
+                        keyAt[i].Hide();
+                    }
+                    else
+                    {
+                        keyAt[i].ShowOnBoard(CellToWorld(element.X, element.Y), cellSize * Layout.KeyCellFraction);
+                    }
+
+                    continue;
+                }
+
+                if (board.IsElementRemoved(i) || !element.Color.HasValue)
                 {
                     elementPool[i].Hide();
                     continue;
                 }
 
-                var element = elements[i];
                 var center = (CellToWorld(element.X, element.Y) + CellToWorld(element.X + element.Width - 1, element.Y + element.Height - 1)) * 0.5f;
                 elementPool[i].Show(
-                    center, element.Width, element.Height, cellSize, SpriteLibrary.ParseHex(palette[element.Color].Hex), board.ElementHitsLeft(i));
+                    center, element.Width, element.Height, cellSize, SpriteLibrary.ParseHex(palette[element.Color.Value].Hex), board.ElementHitsLeft(i));
             }
 
             for (var y = 0; y < board.Height; y++)
@@ -179,6 +220,18 @@ namespace LoopBlast.Runtime
 
         /// <summary>Hides element <paramref name="elementId"/> (Super Shooter sweep).</summary>
         public void HideElement(int elementId) => elementPool[elementId].Hide();
+
+        /// <summary>The view of Key element <paramref name="elementId"/>, or null when that element is not a Key.</summary>
+        public KeyView Key(int elementId) => elementId >= 0 && elementId < keyAt.Length ? keyAt[elementId] : null;
+
+        /// <summary>Advances every Key's bob and fade by <paramref name="deltaSeconds"/>.</summary>
+        public void AnimateKeys(float deltaSeconds)
+        {
+            for (var i = 0; i < keyPool.Count; i++)
+            {
+                keyPool[i].Animate(deltaSeconds);
+            }
+        }
 
         private void Flash(Coord cell)
         {

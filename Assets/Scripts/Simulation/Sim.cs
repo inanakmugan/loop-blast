@@ -18,6 +18,9 @@ namespace LoopBlast.Simulation
         private readonly ReadOnlyCollection<SimEvent> readOnlyEvents;
         private readonly int finaleSpeed;
         private readonly long stallCheckUnits;
+        private readonly int keyFlightTicks;
+        private readonly List<KeyInstance> releasedThisTick = new List<KeyInstance>();
+        private readonly List<bool> freeLockColumns = new List<bool>();
         private bool hitThisTick;
 
         /// <summary>The level in progress. Read-only outside the simulation.</summary>
@@ -25,6 +28,9 @@ namespace LoopBlast.Simulation
 
         /// <summary>Events produced at construction (reveals of hidden front-row Shooters), all at tick 0.</summary>
         public IReadOnlyList<SimEvent> InitialEvents { get; }
+
+        /// <summary>Ticks from a Key's release or pairing until its Lock opens: KeyFlightSeconds rounded, at least 1 (D35).</summary>
+        public int KeyFlightTicks => keyFlightTicks;
 
         /// <summary>
         /// Starts <paramref name="level"/>. Throws ArgumentException listing the
@@ -80,7 +86,16 @@ namespace LoopBlast.Simulation
 
             finaleSpeed = (int)Math.Round(LapGeometry.UnitsPerTick * config.FinaleSpeedMultiplier, MidpointRounding.AwayFromZero);
             stallCheckUnits = Math.Max(1L, (long)Math.Round(config.StallCheckLaps * lap.LapUnits, MidpointRounding.AwayFromZero));
+            keyFlightTicks = Math.Max(1, (int)Math.Round(config.KeyFlightSeconds * config.TicksPerSecond, MidpointRounding.AwayFromZero));
             readOnlyEvents = events.AsReadOnly();
+
+            foreach (var element in level.Elements)
+            {
+                if (element.Type == ElementType.Key)
+                {
+                    state.AddKey(new KeyInstance(element.Id, element.Cells[0]));
+                }
+            }
 
             var initial = new List<SimEvent>();
             for (var column = 0; column < state.Queue.ColumnCount; column++)
@@ -122,6 +137,9 @@ namespace LoopBlast.Simulation
             }
 
             hitThisTick = false;
+
+            // Locks open before inputs, so a launch on the arrival tick is accepted.
+            OpenArrivedLocks(tick);
             ApplyInputs(inputs, tick);
 
             // Super Shooter can end the level from the input step (a group it
@@ -134,6 +152,9 @@ namespace LoopBlast.Simulation
 
             if (state.Phase != SimPhase.Lost)
             {
+                // After every removal of the tick (input step and firing).
+                ReleaseKeys(tick);
+                ServeKeys(tick);
                 UpdateSlotsFullWarning(tick);
                 CheckWin(tick);
                 CheckFinale(tick);
@@ -199,6 +220,11 @@ namespace LoopBlast.Simulation
             if (column < 0 || column >= queue.ColumnCount || queue.Front(column) == null)
             {
                 return InputRejectReason.NoFrontShooter;
+            }
+
+            if (queue.Front(column).IsLocked)
+            {
+                return InputRejectReason.EntryLocked;
             }
 
             if (!queue.IsFrontGroupLaunchable(column))
@@ -283,7 +309,8 @@ namespace LoopBlast.Simulation
 
         // D29: any entry at any depth launches as if it were at the front; a
         // linked entry takes its whole group whatever the shape. Hidden members
-        // reveal first. Locked entries (Module 11) will return EntryLocked here.
+        // reveal first. A Locked entry, also one a Key flies to, is refused and
+        // nothing is spent (D36).
         private InputRejectReason? TryUseHand(int column, int row, int tick)
         {
             var queue = state.Queue;
@@ -294,6 +321,14 @@ namespace LoopBlast.Simulation
             }
 
             var members = queue.GroupOf(entry);
+            for (var k = 0; k < members.Count; k++)
+            {
+                if (members[k].IsLocked)
+                {
+                    return InputRejectReason.EntryLocked;
+                }
+            }
+
             if (members.Count > state.FreeTrays)
             {
                 return InputRejectReason.NotEnoughTrays;
@@ -395,10 +430,255 @@ namespace LoopBlast.Simulation
             if (removedEntries.Count > 0)
             {
                 RemoveFromQueue(removedEntries, tick);
+                ReturnKeysOfRemovedLocks(removedEntries);
             }
 
             RemoveLaunched(color, tick);
             return null;
+        }
+
+        // D36: a Key flying to a Locked entry that Super Shooter removed waits
+        // again, in its release order; ServeKeys later this tick serves it.
+        private void ReturnKeysOfRemovedLocks(List<QueueEntry> removedEntries)
+        {
+            var keys = state.Keys;
+            for (var i = 0; i < keys.Count; i++)
+            {
+                var key = keys[i];
+                if (key.Phase != KeyPhase.Flying)
+                {
+                    continue;
+                }
+
+                for (var k = 0; k < removedEntries.Count; k++)
+                {
+                    if (removedEntries[k].Id == key.TargetEntryId)
+                    {
+                        key.Phase = KeyPhase.Waiting;
+                        key.TargetEntryId = -1;
+                        key.ArrivalTick = -1;
+                        key.IsWaitingAnnounced = false;
+                        InsertWaiting(key);
+                        break;
+                    }
+                }
+            }
+        }
+
+        private void InsertWaiting(KeyInstance key)
+        {
+            var waiting = state.WaitingKeyList;
+            var index = 0;
+            while (index < waiting.Count && waiting[index].ReleaseOrder < key.ReleaseOrder)
+            {
+                index++;
+            }
+
+            waiting.Insert(index, key);
+        }
+
+        // D35: a Key's Lock opens on its arrival tick; Keys arriving on the same
+        // tick open in element id order.
+        private void OpenArrivedLocks(int tick)
+        {
+            var keys = state.Keys;
+            for (var i = 0; i < keys.Count; i++)
+            {
+                var key = keys[i];
+                if (key.Phase != KeyPhase.Flying || key.ArrivalTick > tick)
+                {
+                    continue;
+                }
+
+                var entry = FindEntry(key.TargetEntryId);
+                if (entry == null)
+                {
+                    throw new InvalidOperationException($"Key {key.ElementId} flies to queue entry {key.TargetEntryId}, which is no longer in the Queue.");
+                }
+
+                state.Queue.Unlock(entry);
+                key.Phase = KeyPhase.Used;
+                events.Add(new LockOpened(tick, key.ElementId, entry.Id, entry.Shooter.Color, entry.Shooter.Ammo));
+            }
+        }
+
+        private QueueEntry FindEntry(int entryId)
+        {
+            var entries = state.Queue.Entries;
+            for (var i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].Id == entryId)
+                {
+                    return entries[i];
+                }
+            }
+
+            return null;
+        }
+
+        // D30, D35: every Key whose row or column is clear to some edge leaves
+        // the Board. Repeated until nothing more is released, so a Key behind
+        // another Key goes in the same tick. Keys released together are ordered
+        // left to right, then top first, then by element id, and join the
+        // waiting list behind the Keys released earlier.
+        private void ReleaseKeys(int tick)
+        {
+            var keys = state.Keys;
+            var board = state.BoardView;
+            releasedThisTick.Clear();
+            bool isReleased;
+            do
+            {
+                isReleased = false;
+                for (var i = 0; i < keys.Count; i++)
+                {
+                    var key = keys[i];
+                    if (key.Phase == KeyPhase.OnBoard && HasClearLine(board, key.Cell))
+                    {
+                        board.RemoveElement(key.ElementId);
+                        key.Phase = KeyPhase.Waiting;
+                        releasedThisTick.Add(key);
+                        isReleased = true;
+                    }
+                }
+            }
+            while (isReleased);
+
+            if (releasedThisTick.Count == 0)
+            {
+                return;
+            }
+
+            releasedThisTick.Sort(CompareByReleasePosition);
+            for (var i = 0; i < releasedThisTick.Count; i++)
+            {
+                var key = releasedThisTick[i];
+                key.ReleaseOrder = state.NextReleaseOrder++;
+                key.IsWaitingAnnounced = false;
+                state.WaitingKeyList.Add(key);
+                events.Add(new KeyReleased(tick, key.ElementId, key.Cell));
+            }
+        }
+
+        private static int CompareByReleasePosition(KeyInstance a, KeyInstance b)
+        {
+            if (a.Cell.X != b.Cell.X)
+            {
+                return a.Cell.X.CompareTo(b.Cell.X);
+            }
+
+            return a.Cell.Y != b.Cell.Y ? a.Cell.Y.CompareTo(b.Cell.Y) : a.ElementId.CompareTo(b.ElementId);
+        }
+
+        // True when one of the four straight lines from cell to a Board edge
+        // holds no Cube and no element (D35).
+        private static bool HasClearLine(BoardView board, Coord cell)
+        {
+            return IsClear(board, cell, -1, 0) || IsClear(board, cell, 1, 0) || IsClear(board, cell, 0, -1) || IsClear(board, cell, 0, 1);
+        }
+
+        private static bool IsClear(BoardView board, Coord cell, int dx, int dy)
+        {
+            var x = cell.X + dx;
+            var y = cell.Y + dy;
+            while (x >= 0 && x < board.Width && y >= 0 && y < board.Height)
+            {
+                if (board.Occupant(x, y).Kind != OccupantKind.Empty)
+                {
+                    return false;
+                }
+
+                x += dx;
+                y += dy;
+            }
+
+            return true;
+        }
+
+        // D30, D35, D36: waiting Keys, in release order, each take the free
+        // front-row Lock nearest by fraction; a Lock is free when no Key flies
+        // to it. With no free Lock the Key keeps waiting (KeyWaiting once), or
+        // is discarded when no Locked entry without a Key on its way is left.
+        private void ServeKeys(int tick)
+        {
+            var waiting = state.WaitingKeyList;
+            if (waiting.Count == 0)
+            {
+                return;
+            }
+
+            var queue = state.Queue;
+            var index = 0;
+            while (index < waiting.Count)
+            {
+                var key = waiting[index];
+                freeLockColumns.Clear();
+                var hasFree = false;
+                for (var column = 0; column < queue.ColumnCount; column++)
+                {
+                    var front = queue.Front(column);
+                    var isFree = front != null && front.IsLocked && !IsTargeted(front.Id);
+                    freeLockColumns.Add(isFree);
+                    hasFree |= isFree;
+                }
+
+                if (hasFree)
+                {
+                    var targetColumn = KeyPairing.NearestColumn(key.Cell.X, state.BoardView.Width, freeLockColumns);
+                    var target = queue.Front(targetColumn);
+                    key.Phase = KeyPhase.Flying;
+                    key.TargetEntryId = target.Id;
+                    key.ArrivalTick = tick + keyFlightTicks;
+                    waiting.RemoveAt(index);
+                    events.Add(new KeyFlying(tick, key.ElementId, target.Id, targetColumn, key.ArrivalTick));
+                    continue;
+                }
+
+                if (UntargetedLockCount() == 0)
+                {
+                    key.Phase = KeyPhase.Discarded;
+                    waiting.RemoveAt(index);
+                    events.Add(new KeyDiscarded(tick, key.ElementId));
+                    continue;
+                }
+
+                if (!key.IsWaitingAnnounced)
+                {
+                    key.IsWaitingAnnounced = true;
+                    events.Add(new KeyWaiting(tick, key.ElementId));
+                }
+
+                index++;
+            }
+        }
+
+        private bool IsTargeted(int entryId)
+        {
+            var keys = state.Keys;
+            for (var i = 0; i < keys.Count; i++)
+            {
+                if (keys[i].Phase == KeyPhase.Flying && keys[i].TargetEntryId == entryId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private int UntargetedLockCount()
+        {
+            var count = 0;
+            var entries = state.Queue.Entries;
+            for (var i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].IsLocked && !IsTargeted(entries[i].Id))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private void RemoveLaunched(ColorId color, int tick)

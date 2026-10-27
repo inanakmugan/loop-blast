@@ -98,7 +98,8 @@ namespace LoopBlast.Simulation
                     return occupant.Color;
                 case OccupantKind.Element:
                     var element = board.Elements[occupant.ElementId];
-                    return ElementRules.Accepts(element, element.Color) ? element.Color : (ColorId?)null;
+                    // A Key stops the ray but has no Color, so it adds nothing to the exposed set.
+                    return element.Color.HasValue && ElementRules.Accepts(element, element.Color.Value) ? element.Color : null;
                 default:
                     return null;
             }

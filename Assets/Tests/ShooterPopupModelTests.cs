@@ -77,6 +77,29 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, model.Color);
         }
 
+        // Module 12: the edit popup shows a Locked toggle; the add popup does not.
+        [Test]
+        public void Constructor_EditWithLockState_HasToggleStartingThere()
+        {
+            var model = new ShooterPopupModel(2, 0, 10, true);
+
+            Assert.IsTrue(model.HasLockToggle);
+            Assert.IsTrue(model.IsLocked);
+            model.SetLocked(false);
+            Assert.IsFalse(model.IsLocked);
+        }
+
+        [Test]
+        public void Constructor_Add_NoToggleSetLockedIgnored()
+        {
+            var model = new ShooterPopupModel(2, 0, 10);
+
+            model.SetLocked(true);
+
+            Assert.IsFalse(model.HasLockToggle);
+            Assert.IsFalse(model.IsLocked);
+        }
+
         [Test]
         public void Constructor_NegativePaletteCount_Throws()
         {

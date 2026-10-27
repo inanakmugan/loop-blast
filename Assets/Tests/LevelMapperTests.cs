@@ -78,6 +78,52 @@ namespace LoopBlast.Tests
             LevelDtoAssert.AreEqual(dto, LevelMapper.ToDto(level));
         }
 
+        // Module 12: a Key is written as type "key" with color NoColor (-1) and hitCount 0.
+        [Test]
+        public void ToModelThenToDto_Key_RoundTripsWithoutColor()
+        {
+            var dto = new LevelBuilder().WithCell(3, 2, '.').WithKey(3, 2).WithLocked(1, 1).BuildDto();
+
+            var level = LevelMapper.ToModel(dto);
+
+            var key = level.Elements[0];
+            Assert.AreEqual(LoopBlast.Core.ElementType.Key, key.Type);
+            Assert.IsNull(key.Color);
+            Assert.AreEqual(0, key.HitCount);
+            Assert.AreEqual(LevelMapper.KeyTypeName, dto.elements[0].type);
+            Assert.AreEqual(LevelMapper.NoColor, dto.elements[0].color);
+            Assert.AreEqual(0, dto.elements[0].hitCount);
+            Assert.AreEqual(1, dto.elements[0].width);
+            Assert.AreEqual(1, dto.elements[0].height);
+            LevelDtoAssert.AreEqual(dto, LevelMapper.ToDto(level));
+        }
+
+        // A Key's color and hitCount are ignored on read, whatever a file holds.
+        [Test]
+        public void ToModel_KeyWithColorAndHitCount_Ignored()
+        {
+            var dto = new LevelBuilder().BuildDto();
+            dto.elements = new[] { new ElementDto { type = LevelMapper.KeyTypeName, color = 1, x = 2, y = 3, width = 1, height = 1, hitCount = 5 } };
+
+            var key = LevelMapper.ToModel(dto).Elements[0];
+
+            Assert.IsNull(key.Color);
+            Assert.AreEqual(0, key.HitCount);
+            Assert.AreEqual(new LoopBlast.Core.Coord(2, 3), key.Cells[0]);
+        }
+
+        [Test]
+        public void ToModelThenToDto_LockedShooter_RoundTrips()
+        {
+            var dto = new LevelBuilder().WithLocked(2, 1).BuildDto();
+
+            var level = LevelMapper.ToModel(dto);
+
+            Assert.IsTrue(level.Queue.Get(2, 1).Value.Shooter.IsLocked);
+            Assert.IsFalse(level.Queue.Get(2, 0).Value.Shooter.IsLocked);
+            LevelDtoAssert.AreEqual(dto, LevelMapper.ToDto(level));
+        }
+
         [Test]
         public void ToModel_UnknownElementType_NamesTypeAndIndex()
         {

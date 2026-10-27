@@ -8,6 +8,13 @@ namespace LoopBlast.Core
     public enum ElementType
     {
         /// <summary>A rectangle of one Color that needs HitCount hits (MECHANICS 3.1, Level 30).</summary>
-        HardPixel = 0
+        HardPixel = 0,
+
+        /// <summary>
+        /// A 1x1 element without a Color that opens a Lock once it is released
+        /// (MECHANICS 3.1, Level 40, D30, D35). Blocks every ray, is never hit,
+        /// Hit Demand 0.
+        /// </summary>
+        Key = 1
     }
 }

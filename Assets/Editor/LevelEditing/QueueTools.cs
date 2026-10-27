@@ -150,19 +150,71 @@ namespace LoopBlast.EditorTools.LevelEditing
             draft.ColumnList[column][row] = draft.ColumnList[column][row].WithAmmo(ammo);
         }
 
-        /// <summary>Marks the Shooter at (column, row) as a Surprise Shooter or not.</summary>
-        public static void SetHidden(LevelDraft draft, int column, int row, bool hidden)
+        /// <summary>
+        /// Marks the Shooter at (column, row) as a Surprise Shooter or not. A
+        /// Locked Shooter cannot be hidden (D35), so hiding one clears Locked in
+        /// the same step. Returns a note for the message line naming what was
+        /// cleared, or null when nothing was.
+        /// </summary>
+        public static string SetHidden(LevelDraft draft, int column, int row, bool hidden)
         {
             RequireCell(draft, column, row);
-            draft.ColumnList[column][row] = draft.ColumnList[column][row].WithHidden(hidden);
+            var shooter = draft.ColumnList[column][row];
+            string note = null;
+            if (hidden && shooter.IsLocked)
+            {
+                shooter = shooter.WithLocked(false);
+                note = "Hidden: Locked cleared (a locked Shooter cannot be hidden).";
+            }
+
+            draft.ColumnList[column][row] = shooter.WithHidden(hidden);
+            return note;
+        }
+
+        /// <summary>
+        /// Puts a Lock on the Shooter at (column, row) or takes it off. A Locked
+        /// Shooter is neither Hidden nor Linked (D35), so locking clears Hidden
+        /// and takes the Shooter out of its link (a pair left with one member
+        /// dissolves) in the same step. Returns a note for the message line
+        /// naming what was cleared, or null when nothing was.
+        /// </summary>
+        public static string SetLocked(LevelDraft draft, int column, int row, bool isLocked)
+        {
+            RequireCell(draft, column, row);
+            var shooter = draft.ColumnList[column][row];
+            string note = null;
+            if (isLocked)
+            {
+                var wasHidden = shooter.Hidden;
+                var wasLinked = shooter.LinkId.HasValue;
+                shooter = shooter.WithHidden(false).WithLinkId(null);
+                if (wasHidden && wasLinked)
+                {
+                    note = "Locked: Hidden and link cleared (a locked Shooter cannot be hidden or linked).";
+                }
+                else if (wasHidden)
+                {
+                    note = "Locked: Hidden cleared (a locked Shooter cannot be hidden).";
+                }
+                else if (wasLinked)
+                {
+                    note = "Locked: link cleared (a locked Shooter cannot be linked).";
+                }
+            }
+
+            draft.ColumnList[column][row] = shooter.WithLocked(isLocked);
+            NormalizeLinks(draft);
+            return note;
         }
 
         /// <summary>
         /// Links the given cells as one new group. Members leave any group they
         /// were in. Needs at least two distinct existing cells. Whether the
-        /// group can ever launch is the validator's and solver's call (D20).
+        /// group can ever launch is the validator's and solver's call (D20). A
+        /// Locked member loses its Lock in the same step (D35); returns a note
+        /// for the message line when that happened, otherwise null.
         /// </summary>
-        public static void Link(LevelDraft draft, IReadOnlyList<(int Column, int Row)> cells)
+        public static string Link(LevelDraft draft, IReadOnlyList<(int Column, int Row)> cells)
         {
             RequireDraft(draft);
             if (cells == null)
@@ -194,12 +246,28 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
+            var unlocked = 0;
             foreach (var (column, row) in distinct)
             {
-                draft.ColumnList[column][row] = draft.ColumnList[column][row].WithLinkId(freshId);
+                var shooter = draft.ColumnList[column][row];
+                if (shooter.IsLocked)
+                {
+                    shooter = shooter.WithLocked(false);
+                    unlocked++;
+                }
+
+                draft.ColumnList[column][row] = shooter.WithLinkId(freshId);
             }
 
             NormalizeLinks(draft);
+            if (unlocked == 0)
+            {
+                return null;
+            }
+
+            return unlocked == 1
+                ? "Linked: Locked cleared on 1 Shooter (a locked Shooter cannot be linked)."
+                : $"Linked: Locked cleared on {unlocked} Shooters (a locked Shooter cannot be linked).";
         }
 
         /// <summary>Dissolves the group of the Shooter at (column, row), every member included. No-op when it is unlinked.</summary>

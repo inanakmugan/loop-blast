@@ -27,6 +27,7 @@ namespace LoopBlast.Tests
         private readonly char[][] rows;
         private readonly Dictionary<(int Column, int Row), (ColorId Color, int Ammo, bool Hidden, int? LinkId)> shooters;
         private readonly List<BoardElement> elements = new List<BoardElement>();
+        private readonly HashSet<(int Column, int Row)> locked = new HashSet<(int, int)>();
         private int columnCount = 3;
         private int trayCount = 5;
         private int slotCount = 5;
@@ -108,6 +109,31 @@ namespace LoopBlast.Tests
             return this;
         }
 
+        /// <summary>
+        /// Adds a Key (no Color, hit count 0); ids follow the order of the element
+        /// calls. The board under it is not cleared, so the test clears the Cell.
+        /// </summary>
+        public LevelBuilder WithKey(int x, int y, int width = 1, int height = 1)
+        {
+            elements.Add(new BoardElement(elements.Count, ElementType.Key, null, x, y, width, height, 0));
+            return this;
+        }
+
+        /// <summary>Puts a Lock on the existing shooter at (column, row).</summary>
+        public LevelBuilder WithLocked(int column, int row)
+        {
+            locked.Add((column, row));
+            return this;
+        }
+
+        /// <summary>Makes the existing shooter at (column, row) a Surprise Shooter.</summary>
+        public LevelBuilder WithHidden(int column, int row)
+        {
+            var shooter = shooters[(column, row)];
+            shooters[(column, row)] = (shooter.Color, shooter.Ammo, true, shooter.LinkId);
+            return this;
+        }
+
         public LevelBuilder WithTrayCount(int count)
         {
             trayCount = count;
@@ -132,7 +158,7 @@ namespace LoopBlast.Tests
             var cells = new List<QueueCell>();
             foreach (var pair in shooters)
             {
-                var shooter = new ShooterDef(pair.Value.Color, pair.Value.Ammo, pair.Value.Hidden);
+                var shooter = new ShooterDef(pair.Value.Color, pair.Value.Ammo, pair.Value.Hidden, locked.Contains(pair.Key));
                 cells.Add(new QueueCell(pair.Key.Column, pair.Key.Row, shooter, pair.Value.LinkId));
             }
 
@@ -187,6 +213,7 @@ namespace LoopBlast.Tests
                 Assert.AreEqual(e.ammo, a.ammo, $"cells[{i}].ammo");
                 Assert.AreEqual(e.hidden, a.hidden, $"cells[{i}].hidden");
                 Assert.AreEqual(e.linkId, a.linkId, $"cells[{i}].linkId");
+                Assert.AreEqual(e.locked, a.locked, $"cells[{i}].locked");
             }
 
             var expectedElements = expected.elements ?? new ElementDto[0];

@@ -127,6 +127,85 @@ namespace LoopBlast.Tests
             Assert.AreEqual("?B25", ColumnText(draft, 0));
         }
 
+        // Module 12, D35: locking clears Hidden and takes the Shooter out of its
+        // link (a pair dissolves); the returned note names both.
+        [Test]
+        public void SetLocked_HiddenLinkedShooter_ClearsHiddenAndLinkWithNote()
+        {
+            var draft = Draft("A").WithQueue("?A10", "B10");
+            QueueTools.Link(draft, new[] { (0, 0), (1, 0) });
+
+            var note = QueueTools.SetLocked(draft, 0, 0, true);
+
+            Assert.AreEqual("!A10", ColumnText(draft, 0));
+            Assert.AreEqual("B10", ColumnText(draft, 1), "the pair dissolved");
+            StringAssert.Contains("Hidden and link cleared", note);
+        }
+
+        [Test]
+        public void SetLocked_GroupOfThree_OnlyThatMemberLeaves()
+        {
+            var draft = Draft("A").WithQueue("A10", "B10", "C10");
+            QueueTools.Link(draft, new[] { (0, 0), (1, 0), (2, 0) });
+
+            var note = QueueTools.SetLocked(draft, 1, 0, true);
+
+            Assert.AreEqual("A10#0", ColumnText(draft, 0));
+            Assert.AreEqual("!B10", ColumnText(draft, 1));
+            Assert.AreEqual("C10#0", ColumnText(draft, 2));
+            StringAssert.Contains("link cleared", note);
+        }
+
+        [Test]
+        public void SetLocked_PlainShooter_NoNoteAndUnlockAgain()
+        {
+            var draft = Draft("A").WithQueue("A10");
+
+            Assert.IsNull(QueueTools.SetLocked(draft, 0, 0, true));
+            Assert.AreEqual("!A10", ColumnText(draft, 0));
+            Assert.IsNull(QueueTools.SetLocked(draft, 0, 0, false));
+            Assert.AreEqual("A10", ColumnText(draft, 0));
+        }
+
+        // Module 12 plan answer: the symmetric direction clears Locked.
+        [Test]
+        public void SetHidden_LockedShooter_ClearsLockedWithNote()
+        {
+            var draft = Draft("A").WithQueue("!A10");
+
+            var note = QueueTools.SetHidden(draft, 0, 0, true);
+
+            Assert.AreEqual("?A10", ColumnText(draft, 0));
+            StringAssert.Contains("Locked cleared", note);
+        }
+
+        [Test]
+        public void Link_LockedMember_ClearsLockedWithNote()
+        {
+            var draft = Draft("A").WithQueue("!A10", "B10");
+
+            var note = QueueTools.Link(draft, new[] { (0, 0), (1, 0) });
+
+            Assert.AreEqual("A10#0", ColumnText(draft, 0));
+            Assert.AreEqual("B10#0", ColumnText(draft, 1));
+            StringAssert.Contains("Locked cleared on 1 Shooter", note);
+        }
+
+        [Test]
+        public void SetLocked_OneUndoStep_UndoRestoresHiddenAndLink()
+        {
+            var draft = Draft("A").WithQueue("?A10", "B10");
+            QueueTools.Link(draft, new[] { (0, 0), (1, 0) });
+            var editor = new DraftEditor(draft);
+            var before = editor.Current;
+
+            editor.Apply("Set Locked", d => QueueTools.SetLocked(d, 0, 0, true));
+            editor.Undo();
+
+            Assert.IsTrue(editor.Current.ContentEquals(before));
+            Assert.AreEqual("?A10#0", ColumnText(editor.Current, 0));
+        }
+
         [Test]
         public void SetAmmo_Zero_Throws()
         {

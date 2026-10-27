@@ -61,6 +61,57 @@ namespace LoopBlast.Simulation
     /// <param name="ElementId">The removed element.</param>
     public sealed record ElementRemoved(int Tick, int ElementId) : SimEvent(Tick);
 
+    /// <summary>
+    /// A Key left the Board: after this tick's removals its row or column is
+    /// clear to an edge (D30, D35). Its Cell is free from now on; no
+    /// ElementRemoved is emitted for it. KeyFlying or KeyWaiting follows in the
+    /// same tick unless the Key is discarded.
+    /// </summary>
+    /// <param name="Tick">Tick of the release.</param>
+    /// <param name="KeyElementId">The Key's element id.</param>
+    /// <param name="Cell">The Cell it left.</param>
+    public sealed record KeyReleased(int Tick, int KeyElementId, Coord Cell) : SimEvent(Tick);
+
+    /// <summary>
+    /// A served Key found no free front-row Lock and waits; it is served again
+    /// every tick and flies once a Lock reaches the front row. Emitted once each
+    /// time a Key starts waiting.
+    /// </summary>
+    /// <param name="Tick">Tick the wait began.</param>
+    /// <param name="KeyElementId">The Key's element id.</param>
+    public sealed record KeyWaiting(int Tick, int KeyElementId) : SimEvent(Tick);
+
+    /// <summary>
+    /// A Key took the front-row Lock of <paramref name="Column"/> (D30, D35). The
+    /// entry stays Locked until <paramref name="ArrivalTick"/>, when LockOpened
+    /// follows; the view lands the Key on that tick.
+    /// </summary>
+    /// <param name="Tick">Tick of the pairing.</param>
+    /// <param name="KeyElementId">The Key's element id.</param>
+    /// <param name="EntryId">The Locked Queue entry it flies to.</param>
+    /// <param name="Column">That entry's Queue column (it is in the front row).</param>
+    /// <param name="ArrivalTick">The tick the Lock opens: pairing tick + KeyFlightTicks.</param>
+    public sealed record KeyFlying(int Tick, int KeyElementId, int EntryId, int Column, int ArrivalTick) : SimEvent(Tick);
+
+    /// <summary>
+    /// A Key arrived and its Lock opened: the entry can be launched from this
+    /// tick's inputs on, and its Color and Ammo may be shown.
+    /// </summary>
+    /// <param name="Tick">The arrival tick.</param>
+    /// <param name="KeyElementId">The Key that opened it.</param>
+    /// <param name="EntryId">The opened Queue entry.</param>
+    /// <param name="Color">The entry's Color, shown from now on.</param>
+    /// <param name="Ammo">The entry's Ammo, shown from now on.</param>
+    public sealed record LockOpened(int Tick, int KeyElementId, int EntryId, ColorId Color, int Ammo) : SimEvent(Tick);
+
+    /// <summary>
+    /// A served Key had nothing left to open: no Locked entry without a Key on
+    /// its way is in the Queue (Super Shooter removed it, D36). It disappears.
+    /// </summary>
+    /// <param name="Tick">Tick of the discard.</param>
+    /// <param name="KeyElementId">The Key's element id.</param>
+    public sealed record KeyDiscarded(int Tick, int KeyElementId) : SimEvent(Tick);
+
     /// <summary>A Shooter finished its lap with Ammo (or with a linked partner that has Ammo) and parked.</summary>
     /// <param name="Tick">Tick of parking.</param>
     /// <param name="ShooterId">The parked Shooter.</param>

@@ -206,6 +206,23 @@ namespace LoopBlast.Runtime
                     }
 
                     break;
+                case KeyReleased _:
+                    // The Key leaves its pocket; KeyWaiting or KeyFlying in the same tick says where it goes.
+                    break;
+                case KeyWaiting waiting:
+                    Board.Key(waiting.KeyElementId)?.BeginWaiting();
+                    break;
+                case KeyFlying flying:
+                    Board.Key(flying.KeyElementId)?.BeginFlight(flying.Column, flying.Tick, flying.ArrivalTick);
+                    break;
+                case LockOpened opened:
+                    Board.Key(opened.KeyElementId)?.Hide();
+                    Queue.FlashOpened(opened.EntryId);
+                    Queue.Refresh(state.Queue);
+                    break;
+                case KeyDiscarded discarded:
+                    Board.Key(discarded.KeyElementId)?.BeginFade();
+                    break;
                 case SlotsFullWarning warning:
                     Slots.SetWarning(warning.Active);
                     break;
@@ -258,6 +275,7 @@ namespace LoopBlast.Runtime
                 }
             }
 
+            Board.AnimateKeys(deltaSeconds);
             Queue.Animate(deltaSeconds);
         }
 
@@ -281,6 +299,18 @@ namespace LoopBlast.Runtime
                 }
 
                 bots[i].Apply(shooters[i], palette, path, Slots, lapOffset, wrapLap, botSize);
+            }
+
+            // Flights follow simulation time: the last completed tick plus alpha, so a Key lands on its ArrivalTick.
+            var now = state.Tick - 1 + alpha;
+            var elementCount = state.BoardView.Elements.Count;
+            for (var i = 0; i < elementCount; i++)
+            {
+                var key = Board.Key(i);
+                if (key != null && key.TargetColumn >= 0)
+                {
+                    key.RefreshFlight(now, Queue.FrontCellCenter(key.TargetColumn));
+                }
             }
 
             Hud.RefreshTrays(state);
@@ -356,6 +386,7 @@ namespace LoopBlast.Runtime
             }
             else if (occupant.Kind == OccupantKind.Element)
             {
+                // Null for a Key: it has no Color to pick (D32).
                 color = state.BoardView.Elements[occupant.ElementId].Color;
             }
 

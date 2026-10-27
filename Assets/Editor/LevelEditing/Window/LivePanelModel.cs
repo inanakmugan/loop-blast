@@ -166,6 +166,15 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>Hit Demand next to queue Ammo, one row per palette Color.</summary>
         public IReadOnlyList<DemandRow> Demand { get; private set; } = Array.AsReadOnly(new DemandRow[0]);
 
+        /// <summary>Keys on the draft's board (D35).</summary>
+        public int KeyCount { get; private set; }
+
+        /// <summary>Locked Shooters in the draft's queue (D35).</summary>
+        public int LockCount { get; private set; }
+
+        /// <summary>The "Keys N / Locks M" line; the validator reports a difference as KeyLockCountMismatch.</summary>
+        public string KeysAndLocksLine => $"Keys {KeyCount} / Locks {LockCount}";
+
         /// <summary>The built level, or null when the draft does not build.</summary>
         public LevelData Level { get; private set; }
 
@@ -202,6 +211,34 @@ namespace LoopBlast.EditorTools.LevelEditing
             Level = build.Level;
             ValidatorLines = build.Succeeded ? Lines(LevelValidator.Validate(build.Level)) : None;
             Demand = DemandOf(draft);
+            CountKeysAndLocks(draft);
+        }
+
+        private void CountKeysAndLocks(LevelDraft draft)
+        {
+            var keys = 0;
+            foreach (var element in draft.Elements)
+            {
+                if (element.Type == ElementType.Key)
+                {
+                    keys++;
+                }
+            }
+
+            var locks = 0;
+            for (var c = 0; c < draft.ColumnCount; c++)
+            {
+                foreach (var shooter in draft.Column(c))
+                {
+                    if (shooter.IsLocked)
+                    {
+                        locks++;
+                    }
+                }
+            }
+
+            KeyCount = keys;
+            LockCount = locks;
         }
 
         /// <summary>

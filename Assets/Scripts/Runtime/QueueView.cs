@@ -12,7 +12,9 @@ namespace LoopBlast.Runtime
     /// mode the area grows, every row is bright, entries pulse and the Queue
     /// scrolls. Hidden entries are grey "?" until revealed, link bars join
     /// linked members, Shuffle moves lerp, a refused Hand pick shakes and a
-    /// Super Shooter removal flashes. Launchability is the simulation's call.
+    /// Super Shooter removal flashes. Locked entries show a padlock placeholder
+    /// without Color or Ammo, never pulse, and flash once when their Lock opens.
+    /// Launchability is the simulation's call.
     /// </summary>
     public sealed class QueueView
     {
@@ -38,6 +40,7 @@ namespace LoopBlast.Runtime
         private Vector2[] lerpFrom = new Vector2[0];
         private float[] lerpElapsed = new float[0];
         private float[] flashLeft = new float[0];
+        private float[] openFlashLeft = new float[0];
 
         /// <summary>True while the grown Hand-mode layout is showing.</summary>
         public bool IsHandMode => isHandMode;
@@ -78,6 +81,7 @@ namespace LoopBlast.Runtime
             lerpFrom = new Vector2[count];
             lerpElapsed = new float[count];
             flashLeft = new float[count];
+            openFlashLeft = new float[count];
         }
 
         /// <summary>Shows <paramref name="state"/> from scratch: normal layout, no animation in progress.</summary>
@@ -90,6 +94,7 @@ namespace LoopBlast.Runtime
             {
                 isLerping[i] = false;
                 flashLeft[i] = 0f;
+                openFlashLeft[i] = 0f;
             }
 
             Refresh(state);
@@ -187,6 +192,18 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>LockOpened: a short flash on the entry, after which its Color and Ammo show.</summary>
+        public void FlashOpened(int entryId)
+        {
+            if (entryId >= 0 && entryId < openFlashLeft.Length)
+            {
+                openFlashLeft[entryId] = Layout.LockOpenFlashSeconds;
+            }
+        }
+
+        /// <summary>Where the front cell of <paramref name="column"/> is drawn now (a Key's landing point).</summary>
+        public Vector2 FrontCellCenter(int column) => CellCenter(column, 0);
+
         /// <summary>Advances the lerps, shake, flashes and pulse by <paramref name="deltaSeconds"/> and re-lays the Queue out.</summary>
         public void Animate(float deltaSeconds)
         {
@@ -207,6 +224,11 @@ namespace LoopBlast.Runtime
                 if (flashLeft[i] > 0f)
                 {
                     flashLeft[i] -= deltaSeconds;
+                }
+
+                if (openFlashLeft[i] > 0f)
+                {
+                    openFlashLeft[i] -= deltaSeconds;
                 }
             }
 
@@ -349,16 +371,28 @@ namespace LoopBlast.Runtime
                 shownAlpha[id] = alpha;
                 var shooter = entry.Shooter;
                 bot.SetHandLayer(isHandMode);
-                bot.ShowQueueCell(
-                    position,
-                    SpriteLibrary.ParseHex(palette[shooter.Color].Hex),
-                    shooter.Ammo,
-                    !entry.IsRevealed,
-                    alpha,
-                    Layout.QueueBotSize);
+                if (entry.IsLocked)
+                {
+                    bot.ShowLockedCell(position, alpha, Layout.QueueBotSize);
+                }
+                else
+                {
+                    bot.ShowQueueCell(
+                        position,
+                        SpriteLibrary.ParseHex(palette[shooter.Color].Hex),
+                        shooter.Ammo,
+                        !entry.IsRevealed,
+                        alpha,
+                        Layout.QueueBotSize);
+                }
 
-                // Every entry is pickable until Locks exist (Module 11); locked ones will not pulse.
-                bot.SetOutline(isHandMode ? outlineAlpha : 0f);
+                if (openFlashLeft[id] > 0f)
+                {
+                    bot.ShowFlash(Layout.LockOpenFlashColor);
+                }
+
+                // Locked entries cannot be picked (D29), so they do not pulse.
+                bot.SetOutline(isHandMode && !entry.IsLocked ? outlineAlpha : 0f);
             }
 
             for (var id = 0; id < isPresent.Length; id++)

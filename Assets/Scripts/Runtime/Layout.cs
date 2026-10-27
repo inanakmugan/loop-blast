@@ -274,6 +274,42 @@ namespace LoopBlast.Runtime
         /// <summary>A Shooter removed by Super Shooter, during its flash.</summary>
         public static readonly Color RemovedFlashColor = Color.white;
 
+        /// <summary>The placeholder Key on the Board and in flight (Module 12).</summary>
+        public static readonly Color KeyColor = new Color32(0xF2, 0xC0, 0x26, 0xFF);
+
+        /// <summary>A Locked Queue Bot: padlock placeholder, Color and Ammo hidden.</summary>
+        public static readonly Color LockedBotColor = new Color32(0x8A, 0x6A, 0x3A, 0xFF);
+
+        /// <summary>A Queue Bot whose Lock just opened, during its flash.</summary>
+        public static readonly Color LockOpenFlashColor = new Color32(0xFF, 0xE8, 0x80, 0xFF);
+
+        /// <summary>Seconds of the flash when a Lock opens.</summary>
+        public const float LockOpenFlashSeconds = 0.25f;
+
+        /// <summary>Key sprite size as a fraction of a board cell.</summary>
+        public const float KeyCellFraction = 0.8f;
+
+        /// <summary>Key size in flight and while it waits, as a fraction of <see cref="QueueBotSize"/>.</summary>
+        public const float KeyFlightSizeFraction = 0.5f;
+
+        /// <summary>Height of the Key's flight arc above the straight line, in world units.</summary>
+        public const float KeyArcHeight = 2f;
+
+        /// <summary>Vertical amplitude of a waiting Key's idle bob, in world units.</summary>
+        public const float KeyBobAmplitude = 0.15f;
+
+        /// <summary>Period of a waiting Key's idle bob.</summary>
+        public const float KeyBobPeriodSeconds = 1f;
+
+        /// <summary>Seconds a discarded Key takes to fade out.</summary>
+        public const float KeyFadeSeconds = 0.4f;
+
+        /// <summary>Label on a Key sprite.</summary>
+        public const string KeyLabel = "K";
+
+        /// <summary>Label on a Locked Queue Bot (padlock placeholder).</summary>
+        public const string LockedLabel = "L";
+
         /// <summary>Where the Super Shooter Bot appears: the bottom centre of the Conveyor.</summary>
         public static Vector2 SuperShooterBotPosition => new Vector2(ConveyorCenterline.center.x, ConveyorCenterline.yMin);
 
@@ -322,6 +358,12 @@ namespace LoopBlast.Runtime
 
             /// <summary>Bot numbers, above the Bot body.</summary>
             public const int BotText = 21;
+
+            /// <summary>Keys on the Board and in flight, above Bots so a landing Key shows over its Lock.</summary>
+            public const int Keys = 22;
+
+            /// <summary>The Key label.</summary>
+            public const int KeyText = 23;
 
             /// <summary>HUD text.</summary>
             public const int Hud = 30;
