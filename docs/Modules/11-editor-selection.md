@@ -38,15 +38,19 @@ free-form selection; rotate or flip of a selection.
   - Delete(selection): empties the Cells' Cubes and removes the
     selected elements.
   - Move(selection, dx, dy): moves Cubes and elements together. Target
-    Cells outside the board: rejected. Target Cells that hold Cubes not
-    in the selection: overwritten. Target Cells that hold elements not
-    in the selection: rejected (message names the element).
+    Cells outside the board: rejected. Whatever the target holds that is
+    not in the selection is overwritten: Cubes are replaced, and an
+    element touched by even one target Cell is removed whole (elements
+    are rectangles and are never cut). The operation returns the removed
+    element count; the window shows it in the message line, e.g.
+    "2 elements removed". Move and removals are one undo step.
   - Copy(selection) returns a clipboard (Cube colours by relative
     offset, empty Cells kept as holes, elements by relative rectangle,
     colour, type, hit count). The clipboard lives in the window for the
     session; it is not the system clipboard.
   - Paste(clipboard, x, y): places it with its top-left at (x, y);
-    the same overwrite / reject rules as Move. Pasting palette colour
+    the same overwrite rules as Move (off-board rejected, Cubes
+    replaced, touched elements removed whole). Pasting palette colour
     indices that are no longer in the palette is rejected with a message.
 - Hit testing: element under a Cell (existing LevelDraft.ElementAt),
   Cells in a rectangle.
@@ -58,7 +62,9 @@ free-form selection; rotate or flip of a selection.
   since painting already skips element Cells). Its fields (colour, hit
   count) appear under the tools as today, independent of the active
   tool. Clicking an empty or Cube Cell with a painting tool paints as
-  today and clears the element selection.
+  today and clears the element selection. With a painting tool, a drag
+  that starts on an element does nothing (no paint, no move); moving is
+  done only with the Select tool.
 - Select tool:
   - Click on a Cube or empty Cell: selects that Cell. Click on an
     element: selects the element.
@@ -66,9 +72,11 @@ free-form selection; rotate or flip of a selection.
     outline preview; releases into a selection of those Cells plus the
     elements fully inside.
   - Drag starting inside the current selection: moves it, with a
-    preview of the moved content; release applies Move.
+    preview of the moved content; elements that the drop would remove
+    get a red outline during the drag; release applies Move.
   - Ctrl+C copies, Ctrl+V pastes at the cursor Cell (or at the
-    selection's top-left when the cursor is outside the board), Ctrl+X
+    selection's top-left when the cursor is outside the board; with no
+    selection either, at the clipboard's original position), Ctrl+X
     cuts (Copy then Delete, one undo step for the delete).
   - Arrow keys nudge the selection by one Cell (one undo step each).
   - Escape clears the selection.
@@ -89,7 +97,8 @@ free-form selection; rotate or flip of a selection.
 - BoardSelection: rectangle selection includes only elements fully
   inside; cleared or clamped after resize and undo.
 - SelectionTools: delete Cubes and elements; move with overwrite of
-  Cubes, rejection on foreign elements and off-board targets; copy and
+  Cubes, whole removal of a foreign element touched by one Cell (and
+  the removed count), rejection of off-board targets; copy and
   paste round trip including holes and elements; paste rejected for a
   missing palette index; every operation is one undo step and a failed
   one leaves the draft and history unchanged.
@@ -104,13 +113,16 @@ free-form selection; rotate or flip of a selection.
 3. Select tool (V): drag a rectangle over Cubes and a Hard Pixel; drag
    the selection to another place; nudge with arrows; Delete; undo
    each step.
-4. Copy a half of a symmetric drawing with Ctrl+C, paste it with Ctrl+V
+4. Drag a selection so it touches a corner of another Hard Pixel: that
+   element shows a red outline; release: it is gone and the message
+   line says so; Ctrl+Z brings back both the move and the element.
+5. Copy a half of a symmetric drawing with Ctrl+C, paste it with Ctrl+V
    elsewhere, then Mirror if needed.
-5. Ctrl+Z, Ctrl+C, Ctrl+V and arrows do nothing in the Scene view while
+6. Ctrl+Z, Ctrl+C, Ctrl+V and arrows do nothing in the Scene view while
    the Level Editor has focus.
-6. Use a new draft or a copy for these checks; do not save edits to the
+7. Use a new draft or a copy for these checks; do not save edits to the
    dev_ levels (they are test fixtures).
-7. WebGL build: not needed (Editor assembly only).
+8. WebGL build: not needed (Editor assembly only).
 
 ## Report format
 
