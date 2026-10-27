@@ -165,3 +165,5 @@ reasons.
   Erase, Column count, Delete column. Copy shows "Copied WxH.".
 - Claude Code edited one test file with sed (rule 8 breach, result
   correct). 853 tests green, one ignored until Module 12.
+- Later fix (Module 12a branch): Escape cannot be a ShortcutAttribute
+  binding; it is handled in OnGUI instead.

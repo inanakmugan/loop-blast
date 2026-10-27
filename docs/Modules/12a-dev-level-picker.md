@@ -77,3 +77,32 @@ change to release builds; level thumbnails; search.
 Plain text: files created and modified, how the picker decides it is
 active, how a level is torn down and rebuilt, test count, owner steps
 in order, deviations with reasons.
+
+## Resolved during implementation
+
+- LevelSelection.IsPickerActive(isEditor, isDebugBuild, editorFlag):
+  the Editor uses only the SessionState flag (EditorPickerKey), because
+  Debug.isDebugBuild is always true there; players use isDebugBuild.
+  The flag is one-shot: GameBootstrap erases it when read. A Play
+  Level... override is ignored (not cleared) while the list is active.
+- No scene reload: each level is built under a runtime "Game" child
+  (GameView, SimDriver, TapInput, Restart) and destroyed on return. The
+  view, driver and input hold no C# event subscriptions, so destroying
+  the root releases everything. Release builds use the same StartLevel
+  path, so their objects also sit under "Game".
+- UI in the existing world-space style (SpriteLibrary squares, TMP
+  text, hand-written hit tests); no Canvas. Rows partly outside the list
+  band are hidden, not clipped. The Levels button is the same top-left
+  button drawn above the win and loss overlays; TapInput routes it first
+  (TapKind.Levels).
+- RuntimeLevelCatalog uses Resources.LoadAll(string, Type); a level_
+  name without a number sorts with "the rest"; equal numbers fall back
+  to ordinal order. A failed level shows "name: error" on one line, the
+  full message goes to the console, and a half-built Game root is
+  destroyed.
+- Fix done on the same branch: Unity's ShortcutManager rejects Escape,
+  so the Module 11 Clear Selection shortcut was ignored with a warning;
+  Escape is now handled at the end of LevelEditorWindow.OnGUI (text
+  fields and the queue drag still get it first), with a regression test
+  against Escape bindings.
+- 962 tests green; WebGL checked with and without Development Build.
