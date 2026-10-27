@@ -27,10 +27,12 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>Ammo of a Shooter added with Insert: one ammo unit.</summary>
         public const int NewShooterAmmo = LevelValidator.AmmoUnit;
 
-        // Three full-height columns below the toolbar: the side columns keep these widths, the centre column
-        // takes the rest but never less than CentreMinWidth. The centre splits into canvas, splitter and bottom area.
+        // Three full-height columns below the toolbar: the palette column keeps its width; the queue column is as wide
+        // as QueuePanelWidth derives (room for the maximum queue columns), taking it from the centre column down to
+        // CentreMinWidth, and never narrower than QueuePanelMinWidth (then its grid scrolls sideways). The centre column
+        // takes the rest and splits into canvas, splitter and bottom area.
         private const float PalettePanelWidth = 300f;
-        private const float QueuePanelWidth = 300f;
+        private const float QueuePanelMinWidth = 300f;
         private const float CentreMinWidth = 240f;
         private const float CanvasMinHeight = 200f;
         private const float BottomAreaMinHeight = 150f;
@@ -39,7 +41,7 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         // Used when the toolbar style reports no fixed height.
         private const float ToolbarAllowance = 22f;
-        private const float WindowMinWidth = PalettePanelWidth + QueuePanelWidth + CentreMinWidth;
+        private const float WindowMinWidth = PalettePanelWidth + QueuePanelMinWidth + CentreMinWidth;
         private const float WindowMinHeight = ToolbarAllowance + CanvasMinHeight + SplitterHeight + BottomAreaMinHeight;
 
         // Slack kept free inside a panel beyond the vertical scrollbar, so no control touches the edge.
@@ -123,8 +125,11 @@ namespace LoopBlast.EditorTools.LevelEditing
         [NonSerialized] private readonly DeferredCommand pendingCommand = new DeferredCommand();
         private int syncedVersion = -1;
 
-        // Index of the element selected with the Element tool, or -1.
-        private int selectedElement = -1;
+        // Board selection (Cells and elements), shared by every tool; clamped whenever the draft changes.
+        private readonly BoardSelection boardSelection = new BoardSelection();
+
+        // The last Copy or Cut, for the whole window session; not the system clipboard.
+        private SelectionClipboard clipboard;
 
         [MenuItem("Loop Blast/Level Editor")]
         private static void ShowWindow() => GetWindow<LevelEditorWindow>(WindowTitle);
@@ -298,7 +303,8 @@ namespace LoopBlast.EditorTools.LevelEditing
             // passes agree. The three widths add up to the window width and the columns reach the bottom edge.
             var toolbarHeight = EditorStyles.toolbar.fixedHeight > 0f ? EditorStyles.toolbar.fixedHeight : ToolbarAllowance;
             var columnHeight = Math.Max(0f, position.height - toolbarHeight);
-            var centreWidth = Math.Max(CentreMinWidth, position.width - PalettePanelWidth - QueuePanelWidth);
+            var queueWidth = QueuePanelWidth(position.width);
+            var centreWidth = Math.Max(CentreMinWidth, position.width - PalettePanelWidth - queueWidth);
             using (new EditorGUILayout.HorizontalScope(GUILayout.Height(columnHeight)))
             {
                 var labelWidth = EditorGUIUtility.labelWidth;
@@ -308,7 +314,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                     EditorGUIUtility.labelWidth = PanelLabelWidth;
                     DrawPalettePanel(PalettePanelWidth, columnHeight);
                     DrawCentreColumn(centreWidth, columnHeight);
-                    DrawQueuePanel(QueuePanelWidth, columnHeight);
+                    DrawQueuePanel(queueWidth, columnHeight);
                 }
                 finally
                 {
@@ -357,10 +363,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             syncedVersion = session.Version;
             var draft = session.Current;
             selection.Clamp(draft);
-            if (selectedElement >= draft.Elements.Count)
-            {
-                selectedElement = -1;
-            }
+            boardSelection.Clamp(draft);
 
             currentColor = Math.Max(0, Math.Min(currentColor, draft.Palette.Count - 1));
             resizeWidth = draft.Width;
@@ -546,7 +549,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         private void ClearDraftUiState()
         {
             selection.Clear();
-            selectedElement = -1;
+            boardSelection.Clear();
             gridText = string.Empty;
 
             // A focused text area keeps showing its own buffer; drop focus so the cleared field shows.
@@ -656,26 +659,70 @@ namespace LoopBlast.EditorTools.LevelEditing
         [Shortcut(ShortcutPrefix + "Rectangle", typeof(LevelEditorWindow), KeyCode.R, ShortcutModifiers.None)]
         private static void RectangleShortcut(ShortcutArguments args) => ToolShortcut(args, BoardTool.Rectangle);
 
-        // Deletes the selected Shooters while the queue grid has focus (last click was on it); otherwise, with the
-        // Element tool, the selected element.
-        [Shortcut(ShortcutPrefix + "Delete Shooters", typeof(LevelEditorWindow), KeyCode.Delete, ShortcutModifiers.None)]
+        [Shortcut(ShortcutPrefix + "Element", typeof(LevelEditorWindow), KeyCode.U, ShortcutModifiers.None)]
+        private static void ElementShortcut(ShortcutArguments args) => ToolShortcut(args, BoardTool.Element);
+
+        [Shortcut(ShortcutPrefix + "Select", typeof(LevelEditorWindow), KeyCode.V, ShortcutModifiers.None)]
+        private static void SelectShortcut(ShortcutArguments args) => ToolShortcut(args, BoardTool.Select);
+
+        // Deletes the selected Shooters while the queue grid has focus (last click was on it); otherwise the board
+        // selection, with any tool.
+        [Shortcut(ShortcutPrefix + "Delete", typeof(LevelEditorWindow), KeyCode.Delete, ShortcutModifiers.None)]
         private static void DeleteShortcut(ShortcutArguments args)
         {
-            if (EditorGUIUtility.editingTextField || !(args.context is LevelEditorWindow window))
+            if (!(ActiveWindow(args) is LevelEditorWindow window))
             {
                 return;
             }
 
-            window.CommitColorPick();
             if (window.queueHasFocus)
             {
                 window.DeleteShooters(window.selection.Shooters(window.session.Current));
             }
-            else if (window.tool == BoardTool.Element)
+            else
             {
-                window.DeleteSelectedElement();
-                window.Repaint();
+                window.DeleteBoardSelection();
             }
+        }
+
+        // Copy, Cut, Paste, the arrows and Escape act on the board selection with any tool. As context shortcuts they
+        // keep these keys from Unity's own bindings (Scene view, Edit menu) while this window has focus.
+
+        [Shortcut(ShortcutPrefix + "Copy", typeof(LevelEditorWindow), KeyCode.C, ShortcutModifiers.Action)]
+        private static void CopyShortcut(ShortcutArguments args) => ActiveWindow(args)?.CopyBoardSelection();
+
+        [Shortcut(ShortcutPrefix + "Cut", typeof(LevelEditorWindow), KeyCode.X, ShortcutModifiers.Action)]
+        private static void CutShortcut(ShortcutArguments args) => ActiveWindow(args)?.CutBoardSelection();
+
+        [Shortcut(ShortcutPrefix + "Paste", typeof(LevelEditorWindow), KeyCode.V, ShortcutModifiers.Action)]
+        private static void PasteShortcut(ShortcutArguments args) => ActiveWindow(args)?.PasteClipboard();
+
+        [Shortcut(ShortcutPrefix + "Nudge Left", typeof(LevelEditorWindow), KeyCode.LeftArrow, ShortcutModifiers.None)]
+        private static void NudgeLeftShortcut(ShortcutArguments args) => ActiveWindow(args)?.NudgeBoardSelection(-1, 0);
+
+        [Shortcut(ShortcutPrefix + "Nudge Right", typeof(LevelEditorWindow), KeyCode.RightArrow, ShortcutModifiers.None)]
+        private static void NudgeRightShortcut(ShortcutArguments args) => ActiveWindow(args)?.NudgeBoardSelection(1, 0);
+
+        [Shortcut(ShortcutPrefix + "Nudge Up", typeof(LevelEditorWindow), KeyCode.UpArrow, ShortcutModifiers.None)]
+        private static void NudgeUpShortcut(ShortcutArguments args) => ActiveWindow(args)?.NudgeBoardSelection(0, -1);
+
+        [Shortcut(ShortcutPrefix + "Nudge Down", typeof(LevelEditorWindow), KeyCode.DownArrow, ShortcutModifiers.None)]
+        private static void NudgeDownShortcut(ShortcutArguments args) => ActiveWindow(args)?.NudgeBoardSelection(0, 1);
+
+        [Shortcut(ShortcutPrefix + "Clear Selection", typeof(LevelEditorWindow), KeyCode.Escape, ShortcutModifiers.None)]
+        private static void ClearSelectionShortcut(ShortcutArguments args) => ActiveWindow(args)?.ClearBoardSelection();
+
+        // The window a selection shortcut acts on, or null while a text field is edited (its keys are text then).
+        // A pending color pick is committed first so it stays its own undo step.
+        private static LevelEditorWindow ActiveWindow(ShortcutArguments args)
+        {
+            if (EditorGUIUtility.editingTextField || !(args.context is LevelEditorWindow window))
+            {
+                return null;
+            }
+
+            window.CommitColorPick();
+            return window;
         }
 
         private static void ToolShortcut(ShortcutArguments args, BoardTool value)

@@ -70,5 +70,20 @@ namespace LoopBlast.Tests
             Assert.IsTrue(selection.IsEmpty);
             Assert.Throws<InvalidOperationException>(() => _ = selection.Primary);
         }
+
+        [Test]
+        public void RemoveColumn_DeletedColumnDroppedRightColumnsShiftedOrderKept()
+        {
+            var selection = new QueueSelection();
+            selection.Select((2, 1));
+            selection.Add((1, 0));
+            selection.Add((0, 3));
+            selection.Add((2, 0));
+
+            selection.RemoveColumn(1);
+
+            CollectionAssert.AreEqual(new[] { (1, 1), (0, 3), (1, 0) }, selection.Cells);
+            Assert.AreEqual((1, 0), selection.Primary);
+        }
     }
 }

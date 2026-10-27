@@ -42,6 +42,66 @@ namespace LoopBlast.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => QueueTools.SetColumnCount(draft, 0));
         }
 
+        // The column "+" in the Level Editor queue grid runs exactly this step (Module 11).
+        [Test]
+        public void SetColumnCount_OneMoreAsOneStep_EmptyColumnAtEndUndoRemovesIt()
+        {
+            var editor = new DraftEditor(Draft("AB").WithQueue("A10", "B10"));
+            var before = editor.Current;
+            var count = before.ColumnCount;
+
+            var result = editor.Apply("Column count", d => QueueTools.SetColumnCount(d, count + 1));
+
+            Assert.IsTrue(result.IsSuccess);
+            Assert.AreEqual(3, editor.Current.ColumnCount);
+            Assert.AreEqual(0, editor.Current.Column(2).Count);
+            Assert.AreEqual("A10", ColumnText(editor.Current, 0));
+            Assert.AreEqual("B10", ColumnText(editor.Current, 1));
+            Assert.AreEqual(1, editor.History.UndoCount);
+            editor.Undo();
+            Assert.AreSame(before, editor.Current);
+        }
+
+        [Test]
+        public void SetColumnCount_OneMore_HitDemandAndValidationUnchanged()
+        {
+            var draft = Draft("AAAAAAAAAA").WithQueue("A10");
+            var levelBefore = draft.TryBuild().Level;
+
+            QueueTools.SetColumnCount(draft, draft.ColumnCount + 1);
+            var levelAfter = draft.TryBuild().Level;
+
+            Assert.IsNotNull(levelBefore);
+            Assert.IsNotNull(levelAfter);
+            CollectionAssert.AreEqual(ErrorTexts(levelBefore), ErrorTexts(levelAfter));
+            CollectionAssert.AreEqual(HitDemand.PerColor(levelBefore), HitDemand.PerColor(levelAfter));
+        }
+
+        [Test]
+        public void CanAddColumn_BelowAndAtTheLimit()
+        {
+            var draft = Draft("A").WithQueue("A10");
+            Assert.IsTrue(QueueTools.CanAddColumn(draft));
+
+            QueueTools.SetColumnCount(draft, QueueLayout.MaxColumnCount);
+
+            Assert.IsFalse(QueueTools.CanAddColumn(draft));
+        }
+
+        [Test]
+        public void SetColumnCount_OneMoreAtTheLimit_RejectedDraftAndHistoryUnchanged()
+        {
+            var draft = Draft("A").WithQueue("A10");
+            QueueTools.SetColumnCount(draft, QueueLayout.MaxColumnCount);
+            var editor = new DraftEditor(draft);
+
+            var result = editor.Apply("Column count", d => QueueTools.SetColumnCount(d, QueueLayout.MaxColumnCount + 1));
+
+            Assert.IsFalse(result.IsSuccess);
+            Assert.AreSame(draft, editor.Current);
+            Assert.AreEqual(0, editor.History.UndoCount);
+        }
+
         [Test]
         public void InsertRemoveMove_EditColumns()
         {
@@ -130,6 +190,99 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(2, draft.ColumnCount);
             Assert.AreEqual(0, draft.ShooterCount);
+        }
+
+        [Test]
+        public void DeleteColumn_Middle_ShootersRemovedRightColumnsShiftLeft()
+        {
+            var draft = Draft("A").WithQueue("A10", "B20 ?C30", "C10 A40");
+
+            QueueTools.DeleteColumn(draft, 1);
+
+            Assert.AreEqual(2, draft.ColumnCount);
+            Assert.AreEqual("A10", ColumnText(draft, 0));
+            Assert.AreEqual("C10 A40", ColumnText(draft, 1));
+            Assert.AreEqual(3, draft.ShooterCount);
+        }
+
+        [Test]
+        public void DeleteColumn_OneUndoStep_UndoRestoresExactly()
+        {
+            var draft = Draft("A").WithQueue("A10", "B20 ?C30", "C10");
+            QueueTools.Link(draft, new[] { (0, 0), (1, 0) });
+            var editor = new DraftEditor(draft);
+
+            var result = editor.Apply("Delete column", d => QueueTools.DeleteColumn(d, 1));
+
+            Assert.IsTrue(result.IsSuccess);
+            Assert.AreEqual(1, editor.History.UndoCount);
+            Assert.AreEqual("Delete column", editor.History.UndoLabel);
+            editor.Undo();
+            Assert.AreSame(draft, editor.Current);
+            Assert.AreEqual("B20#0 ?C30", ColumnText(editor.Current, 1));
+        }
+
+        [Test]
+        public void DeleteColumn_LinkLeftWithOneMember_Dissolves()
+        {
+            var draft = Draft("A").WithQueue("A10", "B10", "C10");
+            QueueTools.Link(draft, new[] { (0, 0), (1, 0) });
+
+            QueueTools.DeleteColumn(draft, 1);
+
+            Assert.AreEqual("A10", ColumnText(draft, 0));
+            Assert.AreEqual("C10", ColumnText(draft, 1));
+        }
+
+        [Test]
+        public void DeleteColumn_LinkKeepsTwoMembers_StaysLinkedAndRenumbered()
+        {
+            var draft = Draft("A").WithQueue("A10", "B10 B20", "C10 C20");
+            QueueTools.Link(draft, new[] { (0, 0), (1, 0) });
+            QueueTools.Link(draft, new[] { (1, 1), (2, 0), (2, 1) });
+            Assert.AreEqual("B10#0 B20#1", ColumnText(draft, 1));
+
+            QueueTools.DeleteColumn(draft, 1);
+
+            // Group 0 is left with A10 alone and dissolves; group 1 keeps C10 and C20 and becomes group 0.
+            Assert.AreEqual("A10", ColumnText(draft, 0));
+            Assert.AreEqual("C10#0 C20#0", ColumnText(draft, 1));
+        }
+
+        [Test]
+        public void DeleteColumn_LastColumn_RejectedDraftAndHistoryUnchanged()
+        {
+            var draft = Draft("A").WithQueue("A10");
+            var editor = new DraftEditor(draft);
+
+            Assert.IsFalse(QueueTools.CanDeleteColumn(draft));
+            var result = editor.Apply("Delete column", d => QueueTools.DeleteColumn(d, 0));
+
+            Assert.IsFalse(result.IsSuccess);
+            Assert.AreSame(draft, editor.Current);
+            Assert.AreEqual(0, editor.History.UndoCount);
+        }
+
+        [Test]
+        public void DeleteColumn_OutsideTheQueue_Throws()
+        {
+            var draft = Draft("A").WithQueue("A10", "B10");
+
+            Assert.IsTrue(QueueTools.CanDeleteColumn(draft));
+            Assert.Throws<ArgumentOutOfRangeException>(() => QueueTools.DeleteColumn(draft, 2));
+        }
+
+        // ValidationError has reference equality; compare what the live panel shows.
+        private static string[] ErrorTexts(LevelData level)
+        {
+            var errors = LevelValidator.Validate(level);
+            var texts = new string[errors.Count];
+            for (var i = 0; i < texts.Length; i++)
+            {
+                texts[i] = errors[i].ToString();
+            }
+
+            return texts;
         }
     }
 }

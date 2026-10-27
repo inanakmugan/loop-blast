@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LoopBlast.Core;
 using UnityEditor;
 using UnityEngine;
 
@@ -27,6 +28,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const float QueueDragThreshold = 4f;
         private const float QueueDropIndicatorThickness = 3f;
         private const float DraggedShooterAlpha = 0.35f;
+        private const float DisabledAddColumnAlpha = 0.4f;
         private const int DoubleClick = 2;
         private const string HiddenMark = "?";
         private const string PlaceholderMark = "+";
@@ -58,11 +60,21 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 queuePanelScroll = panelScroll.scrollPosition;
                 EditorGUILayout.LabelField("Queue (front row at the top)", EditorStyles.boldLabel);
-                using (var scroll = VerticalScroll(queueScroll, GUILayout.Height(columnsHeight)))
+                // Sideways scrolling only when the column is narrower than the grid (a window too narrow to give the
+                // queue its full width); the grid's height is kept and the scrollbar's height added below it. Inside the
+                // scroll view mouse positions are in grid coordinates, so QueueGridLayout hit testing needs no offset.
+                var probe = new QueueGridLayout(Vector2.zero, lengths, QueueCellSize, QueueCellSpacing, QueueHeaderHeight);
+                var visibleWidth = inner - (contentHeight > maxColumnsHeight ? VerticalBarWidth : 0f) - GUI.skin.scrollView.padding.horizontal;
+                if (probe.WidthWithAddColumn > visibleWidth)
+                {
+                    columnsHeight += HorizontalBarHeight;
+                }
+
+                using (var scroll = new EditorGUILayout.ScrollViewScope(
+                           queueScroll, false, false, GUI.skin.horizontalScrollbar, GUI.skin.verticalScrollbar, GUI.skin.scrollView, GUILayout.Height(columnsHeight)))
                 {
                     queueScroll = scroll.scrollPosition;
-                    var probe = new QueueGridLayout(Vector2.zero, lengths, QueueCellSize, QueueCellSpacing, QueueHeaderHeight);
-                    var rect = GUILayoutUtility.GetRect(probe.Width, probe.Height, GUILayout.Width(probe.Width), GUILayout.Height(probe.Height));
+                    var rect = GUILayoutUtility.GetRect(probe.WidthWithAddColumn, probe.Height, GUILayout.Width(probe.WidthWithAddColumn), GUILayout.Height(probe.Height));
                     var layout = new QueueGridLayout(rect.position, lengths, QueueCellSize, QueueCellSpacing, QueueHeaderHeight);
                     HandleQueueInput(layout, draft);
                     if (Event.current.type == EventType.Repaint)
@@ -77,6 +89,27 @@ namespace LoopBlast.EditorTools.LevelEditing
                 DrawQueueActions(draft, inner);
             }
         }
+
+        // The queue column's width for a window this wide: the width it needs, taken from the centre column down to
+        // CentreMinWidth, but never below QueuePanelMinWidth (the grid then scrolls sideways).
+        private static float QueuePanelWidth(float windowWidth)
+        {
+            var room = windowWidth - PalettePanelWidth - CentreMinWidth;
+            return Math.Max(QueuePanelMinWidth, Math.Min(QueuePanelNeededWidth(), room));
+        }
+
+        // Room for the maximum column count and the "+" cell side by side, plus what the panel puts around the grid:
+        // its padding, its own vertical scrollbar, the grid's vertical scrollbar and the scroll view padding. Read from
+        // QueueLayout, the cell constants and the GUI skin, so none of it is a typed width.
+        private static float QueuePanelNeededWidth()
+        {
+            var grid = QueueGridLayout.WidthWithAddColumnFor(QueueLayout.MaxColumnCount, QueueCellSize, QueueCellSpacing);
+            return grid + 2f * VerticalBarWidth + 2f * PanelPadding + GUI.skin.scrollView.padding.horizontal;
+        }
+
+        private static float VerticalBarWidth => GUI.skin.verticalScrollbar.fixedWidth + GUI.skin.verticalScrollbar.margin.horizontal;
+
+        private static float HorizontalBarHeight => GUI.skin.horizontalScrollbar.fixedHeight + GUI.skin.horizontalScrollbar.margin.vertical;
 
         private static int[] ColumnLengths(LevelDraft draft)
         {
@@ -96,6 +129,32 @@ namespace LoopBlast.EditorTools.LevelEditing
             switch (e.GetTypeForControl(controlId))
             {
                 case EventType.MouseDown:
+                    if (e.button == LeftButton && layout.AddColumnRect.Contains(e.mousePosition))
+                    {
+                        // The column "+" adds through the same step as the "Columns +" button; the selection is left as it
+                        // is. At the column limit it is disabled and the click does nothing.
+                        queueHasFocus = true;
+                        GUIUtility.keyboardControl = 0;
+                        if (QueueTools.CanAddColumn(draft))
+                        {
+                            AddQueueColumn(draft);
+                        }
+
+                        e.Use();
+                        Repaint();
+                        return;
+                    }
+
+                    if (e.button == RightButton && layout.TryHeaderAt(e.mousePosition, out var headerColumn))
+                    {
+                        queueHasFocus = true;
+                        GUIUtility.keyboardControl = 0;
+                        ShowColumnMenu(draft, headerColumn);
+                        e.Use();
+                        Repaint();
+                        return;
+                    }
+
                     if (!layout.TryCellAt(e.mousePosition, out var c, out var r))
                     {
                         return;
@@ -264,6 +323,34 @@ namespace LoopBlast.EditorTools.LevelEditing
             menu.ShowAsContext();
         }
 
+        // A column header's right-click menu, in the same GenericMenu style as the Shooter menu. Disabled on the last column.
+        private void ShowColumnMenu(LevelDraft draft, int column)
+        {
+            var menu = new GenericMenu();
+            var item = new GUIContent("Delete column");
+            if (QueueTools.CanDeleteColumn(draft))
+            {
+                menu.AddItem(item, false, () => DeleteColumn(column));
+            }
+            else
+            {
+                menu.AddDisabledItem(item);
+            }
+
+            menu.ShowAsContext();
+        }
+
+        // One step; the queue selection drops the deleted column's cells and the columns to its right keep theirs.
+        private void DeleteColumn(int column)
+        {
+            if (session.Apply("Delete column", d => QueueTools.DeleteColumn(d, column)).IsSuccess)
+            {
+                selection.RemoveColumn(column);
+            }
+
+            Repaint();
+        }
+
         // Removes the given Shooters as one step, back to front within each column so earlier rows keep their index.
         private void DeleteShooters(IReadOnlyList<(int Column, int Row)> cells)
         {
@@ -327,12 +414,41 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
+            DrawAddColumnCell(draft, layout);
             DrawLinkLines(draft, layout);
             if (isQueueDragging && queuePress.HasValue && queueDrop.HasValue &&
                 QueueGridLayout.MoveTarget(queuePress.Value.Column, queuePress.Value.Row, queueDrop.Value.Column, queueDrop.Value.InsertRow, out _))
             {
                 EditorGUI.DrawRect(layout.IndicatorRect(queueDrop.Value.Column, queueDrop.Value.InsertRow, QueueDropIndicatorThickness), SelectionColor);
             }
+        }
+
+        // Styled like a column's "+" placeholder; dimmed at the column limit, with a tooltip either way.
+        private void DrawAddColumnCell(LevelDraft draft, QueueGridLayout layout)
+        {
+            var rect = layout.AddColumnRect;
+            var canAdd = QueueTools.CanAddColumn(draft);
+            var fill = EmptyCellColor;
+            var previous = GUI.color;
+            if (!canAdd)
+            {
+                fill.a = DisabledAddColumnAlpha;
+                GUI.color = new Color(previous.r, previous.g, previous.b, DisabledAddColumnAlpha);
+            }
+
+            EditorGUI.DrawRect(rect, fill);
+            var tooltip = canAdd
+                ? $"Add a queue column ({draft.ColumnCount + 1} of at most {QueueLayout.MaxColumnCount})"
+                : $"The queue already has the maximum of {QueueLayout.MaxColumnCount} columns (QueueLayout.MaxColumnCount)";
+            GUI.Label(rect, new GUIContent(PlaceholderMark, tooltip), CenteredLabel);
+            GUI.color = previous;
+        }
+
+        // The one way a column is added: the "Columns +" button and the column "+" cell both run this Apply.
+        private void AddQueueColumn(LevelDraft draft)
+        {
+            var count = draft.ColumnCount;
+            session.Apply("Column count", d => QueueTools.SetColumnCount(d, count + 1));
         }
 
         private void DrawShooterCell(Rect rect, DraftShooter shooter, Color[] colors, float alpha)
@@ -466,7 +582,7 @@ namespace LoopBlast.EditorTools.LevelEditing
 
                 if (GUILayout.Button($"Columns + ({count})", half))
                 {
-                    session.Apply("Column count", d => QueueTools.SetColumnCount(d, count + 1));
+                    AddQueueColumn(draft);
                 }
             }
 

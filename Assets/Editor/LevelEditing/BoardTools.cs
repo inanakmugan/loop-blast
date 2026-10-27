@@ -56,6 +56,58 @@ namespace LoopBlast.EditorTools.LevelEditing
         }
 
         /// <summary>
+        /// An erase stroke that also removes elements (the right mouse button):
+        /// every Cube on <paramref name="cells"/> is emptied, and every element
+        /// touched by even one of them is removed whole, since elements are
+        /// rectangles and are never cut. Returns the removed element count. Cells
+        /// outside the board are ignored.
+        /// </summary>
+        public static int EraseWithElements(LevelDraft draft, IReadOnlyList<(int X, int Y)> cells)
+        {
+            var touched = ElementsOnCells(draft, cells);
+            for (var i = touched.Count - 1; i >= 0; i--)
+            {
+                draft.ElementList.RemoveAt(touched[i]);
+            }
+
+            foreach (var cell in cells)
+            {
+                Erase(draft, cell.X, cell.Y);
+            }
+
+            return touched.Count;
+        }
+
+        /// <summary>
+        /// Indices, ascending, of the elements covering at least one of
+        /// <paramref name="cells"/>: what <see cref="EraseWithElements"/> removes,
+        /// and what the window outlines in red while the stroke is dragged.
+        /// </summary>
+        public static IReadOnlyList<int> ElementsOnCells(LevelDraft draft, IReadOnlyList<(int X, int Y)> cells)
+        {
+            RequireDraft(draft);
+            if (cells == null)
+            {
+                throw new ArgumentNullException(nameof(cells));
+            }
+
+            var result = new List<int>();
+            for (var i = 0; i < draft.Elements.Count; i++)
+            {
+                foreach (var cell in cells)
+                {
+                    if (draft.Elements[i].Contains(cell.X, cell.Y))
+                    {
+                        result.Add(i);
+                        break;
+                    }
+                }
+            }
+
+            return result.AsReadOnly();
+        }
+
+        /// <summary>
         /// Paints the 4-connected region of cells that hold the same value as
         /// (x, y); an empty region is a region like any other. Element Cells are
         /// walls: never part of a region, and a click on one does nothing.
