@@ -122,3 +122,35 @@ Plain text: files created and modified, the deduction order used, the
 events, how 0-Ammo entries vanish (event and timing), what was removed
 from Modules 09, 10, 13 and 14, StallDetector changes, test count,
 owner steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: Hand on an all-0 group is rejected with a new reason
+  EntryHasNoAmmo (appended to the enum); unlinked 0 entries take part
+  in Shuffle and vanish if they land in the front row; a hidden "?"
+  entry at 0 vanishes without ShooterRevealed; ShooterAmmoChanged is
+  (Tick, ShooterId, EntryId, Ammo), like ShooterRemoved.
+- Spec hole found by Claude Code: with the Pipe left in place a swept
+  Pipe Colour could never be won. Owner chose to drain the Pipe (D43):
+  ElementRemoved after the CubeDestroyed events, capacity added to the
+  amount owed; the view hides the Pipe when the sweep ends.
+- Owner corrections after testing (D43): linked entries at 0 keep their
+  cells and links; a mixed group launches whole with a Tray per member
+  and vanishes only when all members are at 0 (normal play already did
+  this; only the new Super Shooter code had broken it); an all-0 group
+  vanishes when launchable. The Finale count (QueueState.RemainingToRide)
+  includes linked 0 entries whose group still has Ammo.
+- Deduction order as implemented: Conveyor by lap position (highest
+  first, ties by lower id), Pending Shooters by id, Slots left to right,
+  Queue row by row from the front, left to right. Owed Ammo left over
+  throws (I1 broken upstream).
+- QueueEntry.Ammo holds live Ammo (ShooterDef cannot hold 0). Removed:
+  D16 Shooter removal, D32 element removal, SuperShooterSweep element
+  support, ReturnKeysOfRemovedLocks, InsertWaiting, BoardView.HasColor,
+  ShooterGroup.RemoveMember. The D36 surplus-Key code stays untested
+  (unreachable from a valid level).
+- WallTests and SurprisePixelTests fixtures rebuilt (they used Super
+  Shooter to remove Hard Pixels). QueueView keeps an entry's last shown
+  state so the vanish flash plays; an all-0 linked group vanishes
+  without the flash, like a spent group.
+- 1179 tests green; WebGL checked with and without Development Build.

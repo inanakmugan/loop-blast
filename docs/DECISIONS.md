@@ -633,3 +633,25 @@ mixed-colour ring, and two Blocks of 60 dropped together to 20; the
 Cubes under the Ice are not visible. Element hits and Super Shooter
 were not observed (ASSUMED). Same idea as the frozen block in the
 owner's earlier project.
+
+## D43: Super Shooter, Pipes and linked groups (amends D40)
+
+**Decision.** A live Pipe of the chosen Colour is removed by Super
+Shooter and its remaining capacity is taken from the Ammo together with
+the swept Cubes; swept Cubes are never refilled. Linked Shooters at 0
+keep their cells and links in the Queue; a group with some Ammo launches
+whole with one Tray per member, rides and parks as a whole, and vanishes
+only when every member is at 0; a group whose members are all at 0
+vanishes whole, without a Tray, when it becomes launchable (D20). Hand
+on an all-0 group is rejected (EntryHasNoAmmo). The Finale count
+includes Queue entries that will still ride.
+
+**Rationale.** With D40 as first written a Pipe could never drain after
+its Colour was swept, so the level always ended "Locked". The owner
+confirmed in the reference that linked Shooters at 0 stay in the Queue
+and that a linked group on the Conveyor holds all its Trays until every
+member is spent.
+
+**Rejected.** Rejecting Super Shooter on a Pipe Colour (the booster
+would be unusable there); letting the Pipe refill swept Cells (not
+observed); dropping 0 members from a linked group at launch.
