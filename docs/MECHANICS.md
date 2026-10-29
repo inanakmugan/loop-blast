@@ -163,7 +163,9 @@ Demand.
   toward its nest, one Cell per hit, from the head; vacated Cells stay
   empty; the nest disappears at the end. VERIFIED (Level 101: each
   20-Ammo Shooter removed about 20 body Cells). Blocks other Colors'
-  rays (ASSUMED, same as Door). Hit Demand = body length in Cells.
+  rays like a Door; unlike a Door it bends. The nest is the last Cell
+  and takes a hit too. VERIFIED (owner). Hit Demand = path length in
+  Cells, nest included. Details: D44.
 - Ice Block (Level 200, "Break the ice by destroying pixels!"). A
   rectangle over Cubes with a count; the Cubes under it are hidden and
   cannot be hit. Every Cube destroyed anywhere lowers every Ice count

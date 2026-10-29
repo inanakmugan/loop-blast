@@ -655,3 +655,20 @@ member is spent.
 **Rejected.** Rejecting Super Shooter on a Pipe Colour (the booster
 would be unusable there); letting the Pipe refill swept Cells (not
 observed); dropping 0 members from a linked group at launch.
+
+## D44: Snake details
+
+**Decision.** A Snake is a path of Board Cells, each orthogonally next
+to the one before, never crossing itself, of one Colour. Its first Cell
+is the head and its last Cell is the nest. It blocks every ray and
+accepts its own Colour, exactly like a Door, but its line can bend. A
+ray of its Colour whose first occupied Cell is any Snake Cell takes one
+hit per Cell crossing, and every hit removes the Cell at the head end;
+the nest is the last Cell removed and counts as a hit. Hit Demand =
+path length, nest included. Freed Cells become empty. Super Shooter
+leaves Snakes in place (D40).
+
+**Rationale.** Levels 100 and 101: the head retracts toward the nest
+one Cell per hit wherever the ray meets the body; the owner confirmed
+that the nest takes a hit and that the Snake blocks like a Door, the
+only difference being that it bends.
