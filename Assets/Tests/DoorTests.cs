@@ -154,25 +154,31 @@ namespace LoopBlast.Tests
             Assert.AreEqual(5, sim.State.BoardView.DoorLength(1), "only the A Shooter rode; the middle Door is whole");
         }
 
-        // D32: Super Shooter removes a Door of its Color, retracted or not, freeing every Cell it still held.
+        // D40 (owner's observation): Super Shooter leaves a Door of its Color whole;
+        // the Ammo left clears it afterwards.
         [Test]
-        public void SuperShooter_DoorOfColor_RemovedWithoutHitOrRetraction()
+        public void SuperShooter_DoorOfColor_StaysWholeLevelStillWon()
         {
             var cubes = Level(new[] { "AAAAA", "....." }, new[] { "A10" });
             var a = ColorOf(cubes, 'A');
-            var sim = new Sim(WithElements(cubes, Door(0, a, 0, 1, 5, 1, 5, false)), Config);
+            var level = WithElements(cubes, Door(0, a, 0, 1, 5, 1, 5, false));
+            var sim = new Sim(level, Config);
 
             var events = StepWith(sim, SimInput.UseSuperShooter(a));
 
-            Assert.AreEqual(new ElementRemoved(0, 0), events.Find(e => e is ElementRemoved));
+            CollectionAssert.IsEmpty(OfType<ElementRemoved>(events));
             CollectionAssert.IsEmpty(OfType<ElementHit>(events));
             CollectionAssert.IsEmpty(OfType<DoorRetracted>(events));
+            Assert.AreEqual(5, sim.State.BoardView.DoorLength(0));
             for (var x = 0; x < 5; x++)
             {
-                Assert.AreEqual(OccupantKind.Empty, sim.State.BoardView.Occupant(x, 1).Kind, "cell " + x);
+                Assert.AreEqual(OccupantKind.Element, sim.State.BoardView.Occupant(x, 1).Kind, "cell " + x);
             }
 
-            Assert.AreEqual(SimPhase.Won, sim.State.Phase);
+            SuperShooterTests.AssertAmmoMatchesHitDemand(level, sim.State);
+            var result = Run(sim, GreedyFront, MaxTicks);
+
+            Assert.AreEqual(1, OfType<Won>(result.Events).Count);
         }
 
         // Module 12 with D37: Cells freed by a retraction count for Key release in the same tick.

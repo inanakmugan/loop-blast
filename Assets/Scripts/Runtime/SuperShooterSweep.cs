@@ -5,21 +5,21 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// The placeholder Super Shooter sweep: the simulation has already removed
-    /// the Cubes and Board Elements; this only delays their disappearance on
-    /// screen, left to right over <see cref="Layout.SuperSweepSeconds"/>. An
-    /// element goes when the sweep reaches its left column. Plain C# so its
-    /// timing can be tested; the caller hides each Cube and element it reports as due.
+    /// the Cubes; this only delays their disappearance on screen, left to right
+    /// over <see cref="Layout.SuperSweepSeconds"/>. The only element it removes,
+    /// the Color's live Pipe, is hidden by the caller when the sweep ends (D40).
+    /// Plain C# so its timing can be tested; the caller hides each Cube it
+    /// reports as due.
     /// </summary>
     public sealed class SuperShooterSweep
     {
         private readonly List<(Coord Cell, float Due)> pending = new List<(Coord, float)>();
-        private readonly List<(int ElementId, float Due)> pendingElements = new List<(int, float)>();
         private int boardWidth;
         private float duration;
         private float elapsed;
         private bool isRunning;
 
-        /// <summary>True from <see cref="Begin"/> until the sweep's time has passed and every Cube and element was reported.</summary>
+        /// <summary>True from <see cref="Begin"/> until the sweep's time has passed and every Cube was reported.</summary>
         public bool IsActive => isRunning;
 
         /// <summary>
@@ -34,7 +34,6 @@ namespace LoopBlast.Runtime
         public void Begin(int width, float sweepSeconds)
         {
             pending.Clear();
-            pendingElements.Clear();
             boardWidth = width;
             duration = sweepSeconds;
             elapsed = 0f;
@@ -44,15 +43,8 @@ namespace LoopBlast.Runtime
         /// <summary>Adds a Cube removed by this use.</summary>
         public void Add(Coord cell) => pending.Add((cell, Delay(cell.X, boardWidth, duration)));
 
-        /// <summary>Adds an element removed by this use; <paramref name="leftColumn"/> is its leftmost column.</summary>
-        public void AddElement(int elementId, int leftColumn) =>
-            pendingElements.Add((elementId, Delay(leftColumn, boardWidth, duration)));
-
-        /// <summary>
-        /// Advances by <paramref name="deltaSeconds"/> and appends every Cube now
-        /// due to <paramref name="due"/> and every element now due to <paramref name="dueElements"/>.
-        /// </summary>
-        public void Advance(float deltaSeconds, List<Coord> due, List<int> dueElements)
+        /// <summary>Advances by <paramref name="deltaSeconds"/> and appends every Cube now due to <paramref name="due"/>.</summary>
+        public void Advance(float deltaSeconds, List<Coord> due)
         {
             if (!isRunning)
             {
@@ -69,16 +61,7 @@ namespace LoopBlast.Runtime
                 }
             }
 
-            for (var i = pendingElements.Count - 1; i >= 0; i--)
-            {
-                if (pendingElements[i].Due <= elapsed)
-                {
-                    dueElements.Add(pendingElements[i].ElementId);
-                    pendingElements.RemoveAt(i);
-                }
-            }
-
-            if (pending.Count == 0 && pendingElements.Count == 0 && elapsed >= duration)
+            if (pending.Count == 0 && elapsed >= duration)
             {
                 isRunning = false;
             }
@@ -88,7 +71,6 @@ namespace LoopBlast.Runtime
         public void Clear()
         {
             pending.Clear();
-            pendingElements.Clear();
             isRunning = false;
         }
     }

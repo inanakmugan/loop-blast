@@ -17,7 +17,11 @@ namespace LoopBlast.Simulation
     /// a Key in flight counts as having opened its Lock; waiting Keys open the
     /// Locks that reach the front row by the simulation's pairing rule. Keys
     /// still on the Board are released only by hits, which need a launch the
-    /// search already counts as progress, so they add no move.
+    /// search already counts as progress, so they add no move. Queue entries
+    /// that Super Shooter left at 0 Ammo (D40) vanish without a move: an
+    /// unlinked one when it reaches the front unlocked, an all-0 link group
+    /// when it becomes launchable. A linked 0 member never opens its column on
+    /// its own; it launches with its group and holds a Tray like any member.
     /// </summary>
     public static class StallDetector
     {
@@ -94,6 +98,10 @@ namespace LoopBlast.Simulation
 
             public int BoardWidth { get; }
 
+            // Queue cells (column, row) whose entry has 0 Ammo (D40). The layout
+            // cannot hold 0, so those cells carry their starting Ammo.
+            public IReadOnlyCollection<(int Column, int Row)> ZeroAmmoCells { get; }
+
             public Snapshot(
                 int trayCount,
                 int slotCount,
@@ -113,8 +121,10 @@ namespace LoopBlast.Simulation
                 IReadOnlyList<SnapshotGroup> groups,
                 IReadOnlyList<ColorId> exposedColors,
                 IReadOnlyList<int> waitingKeyX,
-                int boardWidth)
+                int boardWidth,
+                IReadOnlyCollection<(int Column, int Row)> zeroAmmoCells = null)
             {
+                ZeroAmmoCells = zeroAmmoCells ?? Array.Empty<(int, int)>();
                 WaitingKeyX = waitingKeyX ?? throw new ArgumentNullException(nameof(waitingKeyX));
                 BoardWidth = boardWidth;
                 if (boardWidth < 1)
@@ -145,12 +155,6 @@ namespace LoopBlast.Simulation
                 for (var g = 0; g < state.Groups.Count; g++)
                 {
                     var group = state.Groups[g];
-                    if (group.MemberCount == 0)
-                    {
-                        // Every member was removed by Super Shooter (D16).
-                        continue;
-                    }
-
                     var first = state.Shooters[group.MemberIds[0]];
                     if (first.Location == ShooterLocation.Gone)
                     {
@@ -183,7 +187,16 @@ namespace LoopBlast.Simulation
                     waitingX[i] = state.WaitingKeys[i].Cell.X;
                 }
 
-                // The Queue as it is now (after any Hand pick, Shuffle or removal),
+                var zeroCells = new List<(int, int)>();
+                foreach (var entry in state.Queue.Entries)
+                {
+                    if (entry.Ammo == 0)
+                    {
+                        zeroCells.Add((entry.Column, entry.Row));
+                    }
+                }
+
+                // The Queue as it is now (after any Hand pick, Shuffle or vanish),
                 // with every front at row 0.
                 return new Snapshot(
                     state.TrayCount,
@@ -193,7 +206,8 @@ namespace LoopBlast.Simulation
                     groups,
                     ExposureMap.Compute(state.BoardView).ExposedColors,
                     waitingX,
-                    state.BoardView.Width);
+                    state.BoardView.Width,
+                    zeroCells);
             }
         }
 
@@ -209,11 +223,22 @@ namespace LoopBlast.Simulation
         // release order, so the number of set bits tells which waiting Keys are
         // left; which Lock a Key opened depends on launch order, not only on the
         // advances, so the bits are part of the state.
+        //
+        // Entries at 0 Ammo (D40): after every launch and at the root, Settle
+        // advances each column past an unlinked, unlocked (or Key-opened) front
+        // cell at 0, and past every member of an all-0 link group that is
+        // launchable, like the simulation's vanish, serving waiting Keys in
+        // between. A group leaves the Queue only whole and only when launchable,
+        // so columns never close up over a member left behind. A launched group
+        // takes a Tray for every member, 0 members included, and a snapshot
+        // group with a member at 0 holds its Trays or Slots like any other.
         private sealed class Search
         {
             private const int MaxLocks = 64;
 
             private readonly Snapshot snapshot;
+            private readonly HashSet<(int, int)> zeroCells;
+            private readonly HashSet<int> allZeroLinks = new HashSet<int>();
             private readonly HashSet<ColorId> exposed;
             private readonly List<int> baseSizes = new List<int>();
             private readonly List<bool> baseProgress = new List<bool>();
@@ -229,6 +254,17 @@ namespace LoopBlast.Simulation
                 exposed = new HashSet<ColorId>(snapshot.ExposedColors);
                 columnCount = snapshot.Queue.ColumnCount;
                 frontRows = new int[columnCount];
+                zeroCells = new HashSet<(int, int)>(snapshot.ZeroAmmoCells);
+                if (zeroCells.Count > 0)
+                {
+                    foreach (var link in snapshot.Queue.Links)
+                    {
+                        if (CountWithAmmo(link.Value) == 0)
+                        {
+                            allZeroLinks.Add(link.Key);
+                        }
+                    }
+                }
 
                 foreach (var cell in snapshot.Queue.Cells)
                 {
@@ -292,7 +328,13 @@ namespace LoopBlast.Simulation
                 }
 
                 var advances = new int[columnCount];
-                var root = new StateKey(rootCore, ServeKeys(advances, 0UL));
+                var rootLocks = Settle(advances, 0UL);
+                for (var c = 0; c < columnCount; c++)
+                {
+                    rootCore |= (ulong)advances[c] << (c * AdvanceBits);
+                }
+
+                var root = new StateKey(rootCore, rootLocks);
                 var visited = new HashSet<StateKey> { root };
                 var frontier = new Queue<StateKey>();
                 frontier.Enqueue(root);
@@ -360,23 +402,15 @@ namespace LoopBlast.Simulation
                         }
 
                         Array.Copy(advances, nextAdvances, columnCount);
-                        var isTooDeep = false;
-                        for (var k = 0; k < members.Count; k++)
-                        {
-                            if (++nextAdvances[members[k].Column] > MaxAdvance)
-                            {
-                                isTooDeep = true;
-                            }
-                        }
-
-                        if (isTooDeep)
+                        if (!AdvancePast(members, nextAdvances))
                         {
                             continue;
                         }
 
+                        var nextLocks = Settle(nextAdvances, locks);
                         BuildGroupList(nextAdvances, nextList);
                         var nextCore = EncodeAfterLaunch(key, groupList, nextAdvances, nextList, members[0]);
-                        Visit(new StateKey(nextCore, ServeKeys(nextAdvances, locks)), visited, frontier);
+                        Visit(new StateKey(nextCore, nextLocks), visited, frontier);
                     }
                 }
 
@@ -416,6 +450,116 @@ namespace LoopBlast.Simulation
                 return locks;
             }
 
+            // Advances each member's column past that member, as a launch does;
+            // false, leaving advances unchanged, when a member lies beyond
+            // MaxAdvance.
+            private bool AdvancePast(IReadOnlyList<QueueCell> members, int[] advances)
+            {
+                for (var k = 0; k < members.Count; k++)
+                {
+                    if (members[k].Row + 1 - snapshot.FrontIndex[members[k].Column] > MaxAdvance)
+                    {
+                        return false;
+                    }
+                }
+
+                for (var k = 0; k < members.Count; k++)
+                {
+                    var memberColumn = members[k].Column;
+                    advances[memberColumn] = Math.Max(advances[memberColumn], members[k].Row + 1 - snapshot.FrontIndex[memberColumn]);
+                }
+
+                return true;
+            }
+
+            // Serves waiting Keys, then lets 0-Ammo fronts vanish (SkipZeroFronts),
+            // until neither changes anything (D40). Updates advances in place;
+            // returns the new lock bits. A column stops at MaxAdvance, leaving a
+            // 0 front that never launches.
+            private ulong Settle(int[] advances, ulong locks)
+            {
+                while (true)
+                {
+                    locks = ServeKeys(advances, locks);
+                    if (zeroCells.Count == 0 || !SkipZeroFronts(advances, locks))
+                    {
+                        return locks;
+                    }
+                }
+            }
+
+            // Each column skips unlinked front cells at 0 that are unlocked or
+            // opened; an all-0 link group whose front is here and which is
+            // launchable is skipped whole. A linked 0 cell of a group with Ammo
+            // left stops its column. True when any column advanced.
+            private bool SkipZeroFronts(int[] advances, ulong locks)
+            {
+                var isSkipped = false;
+                for (var column = 0; column < columnCount; column++)
+                {
+                    while (advances[column] < MaxAdvance)
+                    {
+                        var cell = snapshot.Queue.Get(column, snapshot.FrontIndex[column] + advances[column]);
+                        if (!cell.HasValue || !IsZero(cell.Value))
+                        {
+                            break;
+                        }
+
+                        if (cell.Value.LinkId.HasValue)
+                        {
+                            if (!allZeroLinks.Contains(cell.Value.LinkId.Value))
+                            {
+                                break;
+                            }
+
+                            SetFrontRows(advances);
+                            var members = snapshot.Queue.Links[cell.Value.LinkId.Value];
+                            if (!QueueRules.IsGroupLaunchable(members, frontRows) || !AdvancePast(members, advances))
+                            {
+                                break;
+                            }
+
+                            isSkipped = true;
+                            continue;
+                        }
+
+                        if (cell.Value.Shooter.IsLocked && (locks & (1UL << lockBit[(cell.Value.Column, cell.Value.Row)])) == 0)
+                        {
+                            break;
+                        }
+
+                        advances[column]++;
+                        isSkipped = true;
+                    }
+                }
+
+                return isSkipped;
+            }
+
+            private void SetFrontRows(int[] advances)
+            {
+                for (var c = 0; c < columnCount; c++)
+                {
+                    frontRows[c] = snapshot.FrontIndex[c] + advances[c];
+                }
+            }
+
+            private bool IsZero(QueueCell cell) => zeroCells.Contains((cell.Column, cell.Row));
+
+            private int CountWithAmmo(IReadOnlyList<QueueCell> members)
+            {
+                var count = 0;
+                for (var k = 0; k < members.Count; k++)
+                {
+                    if (!IsZero(members[k]))
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+
             // True when the front cell of column under advances is Locked in the
             // snapshot; bitIndex is its lock bit.
             private bool TryLockBit(int column, int[] advances, out int bitIndex)
@@ -452,7 +596,8 @@ namespace LoopBlast.Simulation
                 {
                     for (var row = snapshot.FrontIndex[column]; row < queue.RowCount(column); row++)
                     {
-                        if (exposed.Contains(queue.Get(column, row).Value.Shooter.Color))
+                        var cell = queue.Get(column, row).Value;
+                        if (!IsZero(cell) && exposed.Contains(cell.Shooter.Color))
                         {
                             return true;
                         }
@@ -462,14 +607,21 @@ namespace LoopBlast.Simulation
                 return false;
             }
 
-            // The front group of column under the given advances, or null when the
-            // column is empty, its front is a Lock no Key has opened, or the link
-            // rule (D20) is not met.
+            // The front group of column under the given advances, at its layout
+            // rows, or null when the column is empty, its front is a Lock no Key
+            // has opened, an unlinked 0 Settle could not skip or a member of an
+            // all-0 link group, or the link rule (D20) is not met. A group with
+            // Ammo left is a normal launch even when its front member is at 0.
             private IReadOnlyList<QueueCell> FrontGroup(int column, int[] advances, ulong locks)
             {
-                var queue = snapshot.Queue;
-                var cell = queue.Get(column, snapshot.FrontIndex[column] + advances[column]);
+                var cell = snapshot.Queue.Get(column, snapshot.FrontIndex[column] + advances[column]);
                 if (!cell.HasValue)
+                {
+                    return null;
+                }
+
+                var members = MembersOf(cell.Value);
+                if (CountWithAmmo(members) == 0)
                 {
                     return null;
                 }
@@ -479,12 +631,7 @@ namespace LoopBlast.Simulation
                     return null;
                 }
 
-                for (var c = 0; c < columnCount; c++)
-                {
-                    frontRows[c] = snapshot.FrontIndex[c] + advances[c];
-                }
-
-                var members = MembersOf(cell.Value);
+                SetFrontRows(advances);
                 return QueueRules.IsGroupLaunchable(members, frontRows) ? members : null;
             }
 
@@ -495,7 +642,7 @@ namespace LoopBlast.Simulation
             {
                 for (var k = 0; k < members.Count; k++)
                 {
-                    if (exposed.Contains(members[k].Shooter.Color))
+                    if (!IsZero(members[k]) && exposed.Contains(members[k].Shooter.Color))
                     {
                         return true;
                     }
@@ -520,9 +667,10 @@ namespace LoopBlast.Simulation
                     var start = snapshot.FrontIndex[column];
                     for (var row = start; row < start + advances[column]; row++)
                     {
-                        var cell = queue.Get(column, row).Value;
-                        var members = MembersOf(cell);
-                        if (members[0].Column != column || members[0].Row != row)
+                        // A group with no Ammo (an unlinked 0 cell or an all-0
+                        // link) vanished instead of launching (D40).
+                        var members = MembersOf(queue.Get(column, row).Value);
+                        if (CountWithAmmo(members) == 0 || members[0].Column != column || members[0].Row != row)
                         {
                             continue;
                         }

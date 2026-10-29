@@ -67,8 +67,9 @@ namespace LoopBlast.Simulation
 
     /// <summary>
     /// A Board Element left the Board and freed every Cell it covered: its last
-    /// hit (right after the ElementHit with HitsLeft 0) or Super Shooter (D32,
-    /// with no ElementHit before it).
+    /// hit (right after the ElementHit with HitsLeft 0), or a Pipe's last refill
+    /// (right after the CubeRefilled with CapacityLeft 0). Super Shooter removes
+    /// only its Color's live Pipe, after its CubeDestroyed events (D40).
     /// </summary>
     /// <param name="Tick">Tick of the removal.</param>
     /// <param name="ElementId">The removed element.</param>
@@ -141,7 +142,8 @@ namespace LoopBlast.Simulation
 
     /// <summary>
     /// A served Key had nothing left to open: no Locked entry without a Key on
-    /// its way is in the Queue (Super Shooter removed it, D36). It disappears.
+    /// its way is in the Queue (D36). It disappears. Kept for safety: valid
+    /// levels have as many Keys as Locks and Locks are never removed (D40).
     /// </summary>
     /// <param name="Tick">Tick of the discard.</param>
     /// <param name="KeyElementId">The Key's element id.</param>
@@ -182,9 +184,10 @@ namespace LoopBlast.Simulation
     public sealed record ShooterRevealed(int Tick, int Column, int Row, ColorId Color, int Ammo) : SimEvent(Tick);
 
     /// <summary>
-    /// Entries left a Queue column (launch, Hand pick or Super Shooter) and the
-    /// column closed up. Emitted once per affected column per input; the view
-    /// re-lays the column out from QueueState.
+    /// Entries left a Queue column (launch, Hand pick, or an entry at 0 Ammo
+    /// vanishing at the front) and the column closed up. Emitted once per
+    /// affected column per change, after the ShooterRemoved of the entries that
+    /// vanished; the view re-lays the column out from QueueState.
     /// </summary>
     /// <param name="Tick">Tick of the change.</param>
     /// <param name="Column">Queue column.</param>
@@ -243,18 +246,39 @@ namespace LoopBlast.Simulation
     }
 
     /// <summary>
-    /// Super Shooter was accepted for <paramref name="Color"/> (D16); its
-    /// CubeDestroyed (ShooterId -1), ElementRemoved (D32) and ShooterRemoved
-    /// events follow in the same tick.
+    /// Super Shooter was accepted for <paramref name="Color"/> (D40). In the
+    /// same tick follow: SurpriseRevealed for hidden Cubes of the Color, its
+    /// CubeDestroyed (ShooterId -1), ElementRemoved for the Color's live Pipe
+    /// (its capacity is deducted too), ShooterAmmoChanged in deduction order,
+    /// ShooterRemoved for unlinked launched Shooters left at 0, ShooterVanished
+    /// for each member of a launched group left all at 0 (a linked member at 0
+    /// otherwise stays with its group), SlotsShifted when a Slot freed, then
+    /// ShooterRemoved and QueueChanged for Queue entries at 0 that vanish.
     /// </summary>
     /// <param name="Tick">Tick of the use.</param>
-    /// <param name="Color">The cleared Color.</param>
+    /// <param name="Color">The swept Color.</param>
     public sealed record SuperShooterUsed(int Tick, ColorId Color) : SimEvent(Tick);
 
     /// <summary>
-    /// Super Shooter removed a Shooter (D16). Exactly one id is set: a launched
-    /// Shooter (Pending, OnConveyor or Parked) has its ShooterId and EntryId -1;
-    /// a Queue entry has its EntryId and ShooterId -1.
+    /// Super Shooter took Ammo from a Shooter (D40). Exactly one id is set, as in
+    /// <see cref="ShooterRemoved"/>. A hidden or Locked Queue entry keeps hiding
+    /// its Ammo in the view.
+    /// </summary>
+    /// <param name="Tick">Tick of the use.</param>
+    /// <param name="ShooterId">The launched Shooter (Pending, OnConveyor or Parked), or -1.</param>
+    /// <param name="EntryId">The Queue entry, or -1.</param>
+    /// <param name="Ammo">Its Ammo after the deduction; 0 or more.</param>
+    public sealed record ShooterAmmoChanged(int Tick, int ShooterId, int EntryId, int Ammo) : SimEvent(Tick);
+
+    /// <summary>
+    /// A Shooter left at 0 Ammo by Super Shooter left without a hit (D40); the
+    /// view flashes it. Exactly one id is set: an unlinked launched Shooter has
+    /// its ShooterId and EntryId -1 (removed in the Super Shooter tick, Tray or
+    /// Slot returned; a launched group left all at 0 gets ShooterVanished
+    /// instead); a Queue entry has its EntryId and ShooterId -1 (an unlinked
+    /// one when it is, or reaches, the front row unlocked; a linked one with
+    /// its whole group once every member is at 0 and the group is launchable;
+    /// never takes a Tray).
     /// </summary>
     /// <param name="Tick">Tick of the removal.</param>
     /// <param name="ShooterId">The launched Shooter, or -1.</param>

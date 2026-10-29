@@ -384,6 +384,162 @@ namespace LoopBlast.Tests
             Assert.IsFalse(StallDetector.IsStalled(snapshot));
         }
 
+        // D40: an entry at 0 at the front vanishes without a move, so it never
+        // blocks its column. One Tray and no Slot: launching the blind B would
+        // hold the Tray for good, so only the skip reaches the exposed A behind it.
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void IsStalled_ZeroEntryAtFront_SkippedWithoutMove(bool isZero, bool expected)
+        {
+            var a = new ColorId(0);
+            var b = new ColorId(1);
+            var queue = new QueueLayout(1, new[]
+            {
+                new QueueCell(0, 0, new ShooterDef(b, 10, false), null),
+                new QueueCell(0, 1, new ShooterDef(a, 10, false), null)
+            });
+            var zero = isZero ? new[] { (0, 0) } : new (int, int)[0];
+            var snapshot = new StallDetector.Snapshot(
+                1, 0, queue, new[] { 0 }, new StallDetector.SnapshotGroup[0], new[] { a }, new int[0], 1, zero);
+
+            Assert.AreEqual(expected, StallDetector.IsStalled(snapshot));
+        }
+
+        // D40: a Locked entry at 0 waits for its Key like any Lock; once a waiting
+        // Key opens it at the front it vanishes and the column moves on.
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void IsStalled_LockedZeroEntryAtFront_SkippedOnlyWhenOpened(bool hasWaitingKey, bool expected)
+        {
+            var a = new ColorId(0);
+            var b = new ColorId(1);
+            var queue = new QueueLayout(1, new[]
+            {
+                new QueueCell(0, 0, new ShooterDef(b, 10, false, true), null),
+                new QueueCell(0, 1, new ShooterDef(a, 10, false), null)
+            });
+            var keys = hasWaitingKey ? new[] { 0 } : new int[0];
+            var snapshot = new StallDetector.Snapshot(
+                1, 1, queue, new[] { 0 }, new StallDetector.SnapshotGroup[0], new[] { a }, keys, 1, new[] { (0, 0) });
+
+            Assert.AreEqual(expected, StallDetector.IsStalled(snapshot));
+        }
+
+        // D40: a linked 0 member never opens its column on its own, and its
+        // mixed group launches whole on a Tray per member. With no Slot the pair
+        // holds its two Trays for good, so the exposed A behind the 0 member
+        // needs a third Tray: one or two Trays stall, three do not. Skipping the
+        // 0 member alone, or not counting it for a Tray, would answer "not
+        // stalled" with two.
+        [TestCase(1, true)]
+        [TestCase(2, true)]
+        [TestCase(3, false)]
+        public void IsStalled_LinkedZeroMember_GroupLaunchNeedsTrayForEveryMember(int trays, bool expected)
+        {
+            var a = new ColorId(0);
+            var b = new ColorId(1);
+            var queue = new QueueLayout(2, new[]
+            {
+                new QueueCell(0, 0, new ShooterDef(b, 10, false), 0),
+                new QueueCell(0, 1, new ShooterDef(a, 10, false), null),
+                new QueueCell(1, 0, new ShooterDef(b, 10, false), 0)
+            });
+            var snapshot = new StallDetector.Snapshot(
+                trays, 0, queue, new[] { 0, 0 }, new StallDetector.SnapshotGroup[0], new[] { a }, new int[0], 1, new[] { (0, 0) });
+
+            Assert.AreEqual(expected, StallDetector.IsStalled(snapshot));
+        }
+
+        // D40: a riding group with a member at 0 still holds a Tray for that
+        // member. The blind pair rides with no Slot to park in, so the exposed A
+        // in the Queue needs a third Tray.
+        [TestCase(2, true)]
+        [TestCase(3, false)]
+        public void IsStalled_RidingGroupWithZeroMember_HoldsEveryTray(int trays, bool expected)
+        {
+            var a = new ColorId(0);
+            var b = new ColorId(1);
+            var d = new ColorId(2);
+            var queue = new QueueLayout(1, new[] { new QueueCell(0, 0, new ShooterDef(a, 10, false), null) });
+            var riding = Group(true, (b, 0), (d, 10));
+            var snapshot = new StallDetector.Snapshot(trays, 0, queue, new[] { 0 }, new[] { riding }, new[] { a });
+
+            Assert.AreEqual(expected, StallDetector.IsStalled(snapshot));
+        }
+
+        // D40: the simulation's snapshot of a riding pair with a member at 0
+        // keeps both members, so the detector counts both Trays.
+        [Test]
+        public void Snapshot_RidingPairWithZeroMember_KeepsBothMembers()
+        {
+            var level = Level(new[] { "AAAAAAAAAA", "BBBBBBBBBB" }, new[] { "A10", "B10" }, links: new[] { (0, 0), (1, 0) });
+            var sim = new Sim(level, NoAutoCheck);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            StepWith(sim, SimInput.UseSuperShooter(ColorOf(level, 'B')));
+
+            var snapshot = StallDetector.Snapshot.From(sim.State);
+
+            Assert.AreEqual(1, snapshot.Groups.Count);
+            Assert.AreEqual(2, snapshot.Groups[0].Members.Count);
+            Assert.AreEqual(10, snapshot.Groups[0].Members[0].Ammo);
+            Assert.AreEqual(0, snapshot.Groups[0].Members[1].Ammo);
+            Assert.IsTrue(snapshot.Groups[0].IsOnConveyor);
+            SuperShooterTests.AssertAmmoMatchesHitDemand(level, sim.State);
+        }
+
+        // D40: an all-0 diagonal group is skipped only once it is launchable.
+        // The blind B in column 1 must launch first; with a Slot it parks and
+        // frees the only Tray, so once the group vanishes the exposed A behind
+        // it launches (not stalled). Without a Slot the B keeps the Tray
+        // (stalled). If the group vanished at once, the A would launch first in
+        // both cases.
+        [TestCase(1, false)]
+        [TestCase(0, true)]
+        public void IsStalled_AllZeroDiagonalGroup_SkippedOnlyWhenLaunchable(int slots, bool expected)
+        {
+            var a = new ColorId(0);
+            var b = new ColorId(1);
+            var c = new ColorId(2);
+            var queue = new QueueLayout(2, new[]
+            {
+                new QueueCell(0, 0, new ShooterDef(c, 10, false), 0),
+                new QueueCell(0, 1, new ShooterDef(a, 10, false), null),
+                new QueueCell(1, 0, new ShooterDef(b, 10, false), null),
+                new QueueCell(1, 1, new ShooterDef(c, 10, false), 0)
+            });
+            var snapshot = new StallDetector.Snapshot(
+                1, slots, queue, new[] { 0, 0 }, new StallDetector.SnapshotGroup[0], new[] { a }, new int[0], 1, new[] { (0, 0), (1, 1) });
+
+            Assert.AreEqual(expected, StallDetector.IsStalled(snapshot));
+        }
+
+        // D40: the simulation and the detector agree on dev_links after the
+        // owner's Super Shooter on amber: the linked amber at 0 blocks nothing
+        // for good, so the level is not stalled.
+        [Test]
+        public void IsStalled_DevLinksAfterSuperShooterOnAmber_False()
+        {
+            var level = DevLinks();
+            var sim = new Sim(level, NoAutoCheck);
+            StepWith(sim, SimInput.UseSuperShooter(ColorOf(level, 'A')));
+            Assert.AreEqual(0, sim.State.Queue.Front(0).Ammo);
+
+            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+        }
+
+        // D40: a Super Shooter that leaves an entry at 0 behind a front still
+        // lets the detector snapshot the Queue (a QueueCell cannot hold 0).
+        [Test]
+        public void IsStalled_AfterSuperShooterLeftZeroEntry_SnapshotsAndFindsProgress()
+        {
+            var level = TwoColorLevel();
+            var sim = new Sim(level, NoAutoCheck);
+            StepWith(sim, SimInput.UseSuperShooter(ColorOf(level, 'A')));
+            Assert.AreEqual(0, sim.State.Queue.EntryAt(1, 1).Ammo);
+
+            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+        }
+
         private static StallDetector.SnapshotGroup Group(bool isOnConveyor, params (ColorId Color, int Ammo)[] members) =>
             new StallDetector.SnapshotGroup(members, isOnConveyor);
 

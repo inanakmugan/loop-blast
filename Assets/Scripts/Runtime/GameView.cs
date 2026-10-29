@@ -25,7 +25,7 @@ namespace LoopBlast.Runtime
         private readonly BoosterModeState mode = new BoosterModeState();
         private readonly SuperShooterSweep sweep = new SuperShooterSweep();
         private readonly List<Coord> dueCubes = new List<Coord>();
-        private readonly List<int> dueElements = new List<int>();
+        private readonly List<int> sweptElements = new List<int>();
         private readonly BotView superShooterBot;
         private DevBoosterCounts initialCounts = new DevBoosterCounts();
         private Palette palette;
@@ -125,6 +125,7 @@ namespace LoopBlast.Runtime
             boosterCounts.Reset(initialCounts);
             mode.Reset();
             sweep.Clear();
+            sweptElements.Clear();
             superShooterBot.Hide();
             Queue.Reset(state.Queue);
             Slots.Build(state.SlotCount);
@@ -176,13 +177,12 @@ namespace LoopBlast.Runtime
                 case DoorRetracted retracted:
                     Board.RetractDoor(retracted.ElementId, retracted.NewLength);
                     break;
-                case ElementRemoved removed:
-                    // A removal by a hit was already hidden by its ElementHit (HitsLeft 0), a Pipe's by its
-                    // CubeRefilled (CapacityLeft 0); one still shown is
-                    // Super Shooter's (D32), and the sweep hides it when it reaches the element's left column.
-                    if (Board.IsElementShown(removed.ElementId))
+                case ElementRemoved removedElement:
+                    // A last hit or refill has already hidden its element; the Pipe that
+                    // Super Shooter drains hides when the sweep ends (D40). Hiding twice is harmless.
+                    if (sweep.IsActive)
                     {
-                        sweep.AddElement(removed.ElementId, state.BoardView.Elements[removed.ElementId].X);
+                        sweptElements.Add(removedElement.ElementId);
                     }
 
                     break;
@@ -190,6 +190,14 @@ namespace LoopBlast.Runtime
                 case QueueChanged _:
                 case ShooterRevealed _:
                     Queue.Refresh(state.Queue);
+                    break;
+                case ShooterAmmoChanged changed:
+                    // Launched Bots read their Ammo every frame; a Queue entry shows its new number, or keeps "?" (D40).
+                    if (changed.EntryId >= 0)
+                    {
+                        Queue.Refresh(state.Queue);
+                    }
+
                     break;
                 case Shuffled shuffled:
                     Queue.BeginShuffle(shuffled.Moves);
@@ -262,21 +270,21 @@ namespace LoopBlast.Runtime
         public void Animate(float deltaSeconds)
         {
             dueCubes.Clear();
-            dueElements.Clear();
-            sweep.Advance(deltaSeconds, dueCubes, dueElements);
+            sweep.Advance(deltaSeconds, dueCubes);
             for (var i = 0; i < dueCubes.Count; i++)
             {
                 Board.DestroyCube(dueCubes[i]);
             }
 
-            for (var i = 0; i < dueElements.Count; i++)
-            {
-                Board.HideElement(dueElements[i]);
-            }
-
             if (!sweep.IsActive)
             {
                 superShooterBot.Hide();
+                for (var i = 0; i < sweptElements.Count; i++)
+                {
+                    Board.HideElement(sweptElements[i]);
+                }
+
+                sweptElements.Clear();
             }
 
             for (var i = 0; i < removedFlashLeft.Count; i++)
@@ -384,7 +392,8 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// A colour-pick tap on board cell (x, y): when it holds a Cube or a Board
         /// Element, reserves Super Shooter and returns its input for that Color.
-        /// A hidden Surprise Cube shakes and is refused (D39).
+        /// A hidden Surprise Cube shakes and is refused (D39). The simulation
+        /// rejects a Color with no Cube left (D40), which releases the reservation.
         /// </summary>
         public bool TryPickCell(int x, int y, out SimInput input)
         {
@@ -409,7 +418,7 @@ namespace LoopBlast.Runtime
             }
             else if (occupant.Kind == OccupantKind.Element)
             {
-                // Null for a Key: it has no Color to pick (D32).
+                // Null for a Key or a Wall: it has no Color to pick.
                 color = state.BoardView.Elements[occupant.ElementId].Color;
             }
 

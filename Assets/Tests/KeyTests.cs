@@ -139,41 +139,32 @@ namespace LoopBlast.Tests
             Assert.AreEqual(KeyPhase.Used, sim.State.Keys[0].Phase);
         }
 
-        // D36: Super Shooter removes the Locked entry of its Colour with its Lock;
-        // the Key released afterwards has nothing to open and is discarded.
+        // D40: Super Shooter leaves a Locked entry of its Colour at 0 under its
+        // Lock; the Key still flies to it, and it vanishes when the Lock opens at
+        // the front (LockOpened first, then ShooterRemoved and QueueChanged).
         [Test]
-        public void Step_SuperShooterRemovedTheOnlyLock_ReleasedKeyDiscarded()
+        public void Step_SuperShooterLeftLockedEntryAtZero_VanishesWhenItsLockOpens()
         {
             var level = LevelWithKeys(new[] { "K.........", "AAAAAAAAAA", "BBBBBBBBBB" }, new[] { "A10", "!B10" });
             var sim = new Sim(level, Config);
 
-            var events = StepWith(sim, SimInput.UseSuperShooter(ColorOf(level, 'B')));
+            var sweep = StepWith(sim, SimInput.UseSuperShooter(ColorOf(level, 'B')));
+            var isStillLocked = sim.State.Queue.Front(1).IsLocked;
+            var flight = OfType<KeyFlying>(sweep);
+            var after = StepIdle(sim, flight[0].ArrivalTick);
 
-            CollectionAssert.Contains(events, new ShooterRemoved(0, -1, 1));
-            CollectionAssert.Contains(events, new KeyDiscarded(0, 0));
-            Assert.AreEqual(0, OfType<KeyFlying>(events).Count);
-            Assert.AreEqual(KeyPhase.Discarded, sim.State.Keys[0].Phase);
-        }
-
-        // D36: a Key flying to a Lock that Super Shooter removes waits again and is
-        // served at once; the removed Lock never opens.
-        [Test]
-        public void Step_SuperShooterRemovesTargetOfFlyingKey_KeyServedToOtherLock()
-        {
-            var level = LevelWithKeys(
-                new[] { "K........A", "AAAAAAAAAA", "AAAAAKAAAA", "AAAAAAAAAA", "BBBBBBBBBB" },
-                new[] { "!B10", "!A10", "A20" });
-            var sim = new Sim(level, Config);
-
-            var start = StepWith(sim);
-            StepIdle(sim, 2);
-            var removal = StepWith(sim, SimInput.UseSuperShooter(ColorOf(level, 'B')));
-            var after = StepIdle(sim, 31);
-
-            Assert.AreEqual(new KeyFlying(0, 0, 0, 0, 30), OfType<KeyFlying>(start)[0]);
-            CollectionAssert.Contains(removal, new ShooterRemoved(3, -1, 0));
-            Assert.AreEqual(new KeyFlying(3, 0, 1, 1, 33), OfType<KeyFlying>(removal)[0]);
-            CollectionAssert.AreEqual(new[] { new LockOpened(33, 0, 1, ColorOf(level, 'A'), 10) }, OfType<LockOpened>(after));
+            CollectionAssert.AreEqual(new[] { new ShooterAmmoChanged(0, -1, 1, 0) }, OfType<ShooterAmmoChanged>(sweep));
+            CollectionAssert.IsEmpty(OfType<ShooterRemoved>(sweep));
+            Assert.IsTrue(isStillLocked, "kept its cell under the Lock");
+            Assert.AreEqual(new KeyFlying(0, 0, 1, 1, 30), flight[0]);
+            var arrival = 30;
+            var opened = after.IndexOf(new LockOpened(arrival, 0, 1, ColorOf(level, 'B'), 0));
+            var removed = after.IndexOf(new ShooterRemoved(arrival, -1, 1));
+            Assert.GreaterOrEqual(opened, 0);
+            Assert.Greater(removed, opened);
+            Assert.Greater(after.IndexOf(new QueueChanged(arrival, 1)), removed);
+            Assert.AreEqual(0, sim.State.Queue.RowCount(1));
+            CollectionAssert.IsEmpty(OfType<KeyDiscarded>(after));
         }
 
         // D36: Shuffle leaves Locked entries in place and does not list them.
@@ -216,11 +207,11 @@ namespace LoopBlast.Tests
             Assert.IsFalse(sim.State.Queue.IsFrontGroupLaunchable(0));
         }
 
-        // Keys have Hit Demand 0: the win needs no Key gone. Here the only Lock is
-        // removed by Super Shooter, the Key stays in its pocket while A is cleared,
-        // and the level is won.
+        // D40: Super Shooter leaves the only Lock's Shooter at 0 (its Colour is
+        // swept); the Key released while A is cleared still opens that Lock, the
+        // entry vanishes at the front, nothing is discarded, and the level is won.
         [Test]
-        public void Run_KeyNeverOpensALock_LevelStillWon()
+        public void Run_SuperShooterLeftLockAtZero_KeyOpensItLevelWon()
         {
             var level = LevelWithKeys(
                 new[] { "AAAAAAAAAA", "AAAAKAAAAA", "AAAAAAAAAA", "A.........", "BBBBBBBBBB" },
@@ -237,8 +228,11 @@ namespace LoopBlast.Tests
             var result = Run(new Sim(level, Config), policy, MaxTicks);
 
             Assert.AreEqual(1, OfType<Won>(result.Events).Count);
-            Assert.AreEqual(1, OfType<KeyDiscarded>(result.Events).Count);
-            Assert.AreEqual(0, OfType<LockOpened>(result.Events).Count);
+            Assert.AreEqual(0, OfType<KeyDiscarded>(result.Events).Count);
+            var opened = OfType<LockOpened>(result.Events);
+            Assert.AreEqual(1, opened.Count);
+            Assert.AreEqual(0, opened[0].Ammo);
+            CollectionAssert.Contains(result.Events, new ShooterRemoved(opened[0].Tick, -1, opened[0].EntryId));
         }
 
         // Hit Demand 0: a Board holding only a Key is clear for the win check.

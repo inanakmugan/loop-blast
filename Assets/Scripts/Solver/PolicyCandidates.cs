@@ -97,6 +97,7 @@ namespace LoopBlast.Solver
                     continue;
                 }
 
+                // Every member takes a Tray; one left at 0 by Super Shooter cannot hit, so it adds no score (D40).
                 var members = queue.FrontGroup(column);
                 if (members.Count > state.FreeTrays)
                 {
@@ -104,9 +105,9 @@ namespace LoopBlast.Solver
                 }
 
                 var score = 0;
-                if (isScored)
+                for (var k = 0; k < members.Count && isScored; k++)
                 {
-                    for (var k = 0; k < members.Count; k++)
+                    if (queue.EntryAt(members[k].Column, members[k].Row).Ammo > 0)
                     {
                         score = Math.Max(score, ExposedCubes(members[k].Shooter.Color));
                     }
