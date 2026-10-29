@@ -682,6 +682,9 @@ namespace LoopBlast.EditorTools.LevelEditing
         [Shortcut(ShortcutPrefix + "Select", typeof(LevelEditorWindow), KeyCode.V, ShortcutModifiers.None)]
         private static void SelectShortcut(ShortcutArguments args) => ToolShortcut(args, BoardTool.Select);
 
+        [Shortcut(ShortcutPrefix + "Surprise", typeof(LevelEditorWindow), KeyCode.S, ShortcutModifiers.None)]
+        private static void SurpriseShortcut(ShortcutArguments args) => ToolShortcut(args, BoardTool.Surprise);
+
         // Deletes the selected Shooters while the queue grid has focus (last click was on it); otherwise the board
         // selection, with any tool.
         [Shortcut(ShortcutPrefix + "Delete", typeof(LevelEditorWindow), KeyCode.Delete, ShortcutModifiers.None)]

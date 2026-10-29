@@ -328,5 +328,58 @@ namespace LoopBlast.Tests
             Assert.IsFalse(result.IsSuccess);
             CollectionAssert.IsEmpty(editor.Current.Elements);
         }
+
+        // Module 15: a drag makes a Wall rectangle of any size, without a Color or hit count; the Cubes under it
+        // go in the same undo step.
+        [Test]
+        public void CreateWall_Drag_RectangleWithoutColorCubesClearedOneUndoStep()
+        {
+            var editor = new DraftEditor(Draft("AAA", "BBB", "CCC"));
+            var start = editor.Current;
+
+            var result = editor.Apply("Create Wall", d => ElementTools.CreateWall(d, 2, 1, 1, 0));
+
+            Assert.IsTrue(result.IsSuccess);
+            var wall = editor.Current.Elements[0];
+            Assert.IsTrue(wall.ContentEquals(new DraftElement(ElementType.Wall, DraftElement.NoColor, 1, 0, 2, 2, 0)));
+            Assert.IsFalse(wall.HasColor);
+            CollectionAssert.AreEqual(new[] { "A..", "B..", "CCC" }, Rows(editor.Current));
+            Assert.IsTrue(editor.Current.TryBuildElements(out var built, out _));
+            Assert.AreEqual(ElementType.Wall, built[0].Type);
+            Assert.IsNull(built[0].Color);
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(start));
+        }
+
+        [Test]
+        public void CreateWall_Click_OneByOne()
+        {
+            var draft = Draft("AA");
+
+            ElementTools.CreateWall(draft, 1, 0, 1, 0);
+
+            Assert.AreEqual((1, 0, 1, 1), (draft.Elements[0].X, draft.Elements[0].Y, draft.Elements[0].Width, draft.Elements[0].Height));
+        }
+
+        [Test]
+        public void CreateWall_OverElementOrOffBoard_Throws()
+        {
+            var draft = Draft("AAA");
+            ElementTools.CreateKey(draft, 1, 0);
+
+            Assert.Throws<InvalidOperationException>(() => ElementTools.CreateWall(draft, 0, 0, 2, 0));
+            Assert.Throws<ArgumentException>(() => ElementTools.CreateWall(draft, 2, 0, 3, 0));
+        }
+
+        // A Wall has no Color or hit count to edit, like a Key.
+        [Test]
+        public void SetColorAndHitCount_Wall_Throw()
+        {
+            var draft = Draft("..");
+            ElementTools.CreateWall(draft, 0, 0, 0, 0);
+
+            Assert.Throws<InvalidOperationException>(() => ElementTools.SetColor(draft, 0, A));
+            Assert.Throws<InvalidOperationException>(() => ElementTools.SetHitCount(draft, 0, 3));
+        }
     }
 }

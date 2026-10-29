@@ -21,7 +21,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const float OutlineWidth = 2f;
 
         // Instance fields, not statics: arrays are mutable and the project allows no mutable statics.
-        private readonly string[] toolNames = { "Pencil (B)", "Eraser (E)", "Fill (G)", "Rect (R)", "Element (U)", "Select (V)" };
+        private readonly string[] toolNames = { "Pencil (B)", "Eraser (E)", "Fill (G)", "Rect (R)", "Element (U)", "Select (V)", "Surprise (S)" };
         private readonly GUIContent[] symmetryContents =
         {
             new GUIContent("Off", "No mirroring"),
@@ -139,6 +139,13 @@ namespace LoopBlast.EditorTools.LevelEditing
                             $"Click or drag to place a {ElementRules.PipeSize}x{ElementRules.PipeSize} Pipe with the pressed cell as its top-left corner. New capacity = {ElementTools.DefaultPipeCapacity}.",
                             EditorStyles.wordWrappedMiniLabel);
                     }
+                    else if (elementType == ElementType.Wall)
+                    {
+                        // A Wall has no Color and no hit count (D39).
+                        EditorGUILayout.LabelField(
+                            "Drag a rectangle of any size; a click makes a 1x1 Wall. Cubes under it are cleared. Walls are never hit or removed.",
+                            EditorStyles.wordWrappedMiniLabel);
+                    }
                     else if (ElementRules.HasColorAndHitCount(elementType))
                     {
                         newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
@@ -148,6 +155,12 @@ namespace LoopBlast.EditorTools.LevelEditing
                     {
                         EditorGUILayout.LabelField("Click a free or Cube cell to place a 1x1 Key (a Cube there is cleared).", EditorStyles.wordWrappedMiniLabel);
                     }
+                }
+                else if (tool == BoardTool.Surprise)
+                {
+                    EditorGUILayout.LabelField(
+                        "Click or drag over Cubes to mark them Surprise (\"?\" in game until a line to an edge clears). The first Cube decides mark or unmark; empty cells are skipped.",
+                        EditorStyles.wordWrappedMiniLabel);
                 }
 
                 DrawSelectedElementFields(draft, inner);

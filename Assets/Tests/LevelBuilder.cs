@@ -28,6 +28,7 @@ namespace LoopBlast.Tests
         private readonly Dictionary<(int Column, int Row), (ColorId Color, int Ammo, bool Hidden, int? LinkId)> shooters;
         private readonly List<BoardElement> elements = new List<BoardElement>();
         private readonly HashSet<(int Column, int Row)> locked = new HashSet<(int, int)>();
+        private readonly List<Coord> surprise = new List<Coord>();
         private int columnCount = 3;
         private int trayCount = 5;
         private int slotCount = 5;
@@ -148,6 +149,31 @@ namespace LoopBlast.Tests
             return this;
         }
 
+        /// <summary>
+        /// Adds a Wall (no Color, hit count 0) covering (x, y, width, height); ids
+        /// follow the order of the element calls. The board under it is cleared.
+        /// </summary>
+        public LevelBuilder WithWall(int x, int y, int width = 1, int height = 1)
+        {
+            for (var row = y; row < y + height; row++)
+            {
+                for (var column = x; column < x + width; column++)
+                {
+                    rows[row][column] = Board.EmptySymbol;
+                }
+            }
+
+            elements.Add(new BoardElement(elements.Count, ElementType.Wall, null, x, y, width, height, 0));
+            return this;
+        }
+
+        /// <summary>Marks board cell (x, y) Surprise (D39); the Cell is not checked for a Cube.</summary>
+        public LevelBuilder WithSurprise(int x, int y)
+        {
+            surprise.Add(new Coord(x, y));
+            return this;
+        }
+
         /// <summary>Puts a Lock on the existing shooter at (column, row).</summary>
         public LevelBuilder WithLocked(int column, int row)
         {
@@ -195,7 +221,7 @@ namespace LoopBlast.Tests
                 "test_level",
                 "Test Level",
                 builtPalette,
-                Board.FromRows(textRows, builtPalette),
+                Board.FromRows(textRows, builtPalette).WithSurprise(surprise),
                 new QueueLayout(columnCount, cells),
                 trayCount,
                 slotCount,
@@ -260,6 +286,15 @@ namespace LoopBlast.Tests
                 Assert.AreEqual(e.height, a.height, $"elements[{i}].height");
                 Assert.AreEqual(e.hitCount, a.hitCount, $"elements[{i}].hitCount");
                 Assert.AreEqual(e.housingAtStart, a.housingAtStart, $"elements[{i}].housingAtStart");
+            }
+
+            var expectedSurprise = expected.surprise ?? new SurpriseCellDto[0];
+            var actualSurprise = actual.surprise ?? new SurpriseCellDto[0];
+            Assert.AreEqual(expectedSurprise.Length, actualSurprise.Length, "surprise length");
+            for (var i = 0; i < expectedSurprise.Length; i++)
+            {
+                Assert.AreEqual(expectedSurprise[i].x, actualSurprise[i].x, $"surprise[{i}].x");
+                Assert.AreEqual(expectedSurprise[i].y, actualSurprise[i].y, $"surprise[{i}].y");
             }
         }
     }

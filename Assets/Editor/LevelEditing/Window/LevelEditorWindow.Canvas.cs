@@ -34,6 +34,13 @@ namespace LoopBlast.EditorTools.LevelEditing
         private static readonly Color KeyFillColor = new Color(0.95f, 0.75f, 0.15f);
         private const string KeyLabel = "K";
 
+        // A Wall (no Color, no number) is a dark grey block (placeholder, Module 15).
+        private static readonly Color WallFillColor = new Color(0.23f, 0.23f, 0.25f);
+
+        // A Surprise Cube keeps its Color with this mark on top; a Surprise stroke previews in this color.
+        private const string SurpriseLabel = "?";
+        private static readonly Color SurprisePreviewColor = new Color(0.85f, 0.85f, 0.9f);
+
         private (int X, int Y)? hoverCell;
 
         // True while the board selection is dragged (any tool); the drag runs from moveStart to moveCurrent. A drag
@@ -378,14 +385,18 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var isDoor = type == ElementType.Door;
                 // A Pipe is 3x3 with the press Cell as its top-left corner, click or drag (D38).
                 var isPipe = type == ElementType.Pipe;
-                var label = isKey ? "Create Key" : isDoor ? "Create Door" : isPipe ? "Create Pipe" : "Create element";
+                // A Wall is any rectangle without a Color, a click is 1x1 (D39).
+                var isWall = type == ElementType.Wall;
+                var label = isKey ? "Create Key" : isDoor ? "Create Door" : isPipe ? "Create Pipe" : isWall ? "Create Wall" : "Create element";
                 if (session.Apply(label, d => created = isKey
                         ? ElementTools.CreateKey(d, start.X, start.Y)
                         : isDoor
                             ? ElementTools.CreateDoor(d, color, start.X, start.Y, end.X, end.Y)
                             : isPipe
                                 ? ElementTools.CreatePipe(d, color, start.X, start.Y)
-                                : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
+                                : isWall
+                                    ? ElementTools.CreateWall(d, start.X, start.Y, end.X, end.Y)
+                                    : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
                 {
                     boardSelection.SelectElement(session.Current, created);
                 }
@@ -413,6 +424,10 @@ namespace LoopBlast.EditorTools.LevelEditing
                     ReportRemoved(removed);
                 }
             }
+            else if (stroke.Tool == BoardTool.Surprise)
+            {
+                session.Apply("Surprise", d => BoardTools.ToggleSurprise(d, cells));
+            }
             else if (stroke.IsErase)
             {
                 session.Apply("Erase", d =>
@@ -439,7 +454,8 @@ namespace LoopBlast.EditorTools.LevelEditing
         private void DrawElement(BoardCanvasLayout layout, DraftElement element, Color[] colors, bool isSelected)
         {
             var rect = ElementRect(layout, element.X, element.Y, element.Width, element.Height);
-            var fill = !element.HasColor ? KeyFillColor
+            var fill = element.Type == ElementType.Wall ? WallFillColor
+                : !element.HasColor ? KeyFillColor
                 : element.ColorIndex >= 0 && element.ColorIndex < colors.Length ? colors[element.ColorIndex] : EmptyCellColor;
             EditorGUI.DrawRect(rect, fill);
             var border = new Color(fill.r * ElementBorderDarken, fill.g * ElementBorderDarken, fill.b * ElementBorderDarken);
@@ -460,13 +476,10 @@ namespace LoopBlast.EditorTools.LevelEditing
                 EditorGUI.DrawRect(labelRect, labelBackground);
             }
 
-            if (layout.CellSize >= ElementLabelMinCellPixels)
+            // A Wall carries no number.
+            if (layout.CellSize >= ElementLabelMinCellPixels && element.Type != ElementType.Wall)
             {
-                if (elementLabelStyle == null)
-                {
-                    elementLabelStyle = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter };
-                }
-
+                EnsureElementLabelStyle();
                 elementLabelStyle.normal.textColor = TextColorOn(labelBackground);
                 var label = element.HasColor ? element.HitCount.ToString(System.Globalization.CultureInfo.InvariantCulture) : KeyLabel;
                 GUI.Label(labelRect, label, elementLabelStyle);
@@ -475,6 +488,14 @@ namespace LoopBlast.EditorTools.LevelEditing
             if (isSelected)
             {
                 DrawOutline(rect, SelectionColor);
+            }
+        }
+
+        private void EnsureElementLabelStyle()
+        {
+            if (elementLabelStyle == null)
+            {
+                elementLabelStyle = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter };
             }
         }
 
@@ -502,6 +523,13 @@ namespace LoopBlast.EditorTools.LevelEditing
                     var value = draft[x, y];
                     var color = value >= 0 && value < colors.Length ? colors[value] : EmptyCellColor;
                     EditorGUI.DrawRect(layout.RectOf(x, y), color);
+                    if (draft.IsSurprise(x, y) && layout.CellSize >= ElementLabelMinCellPixels)
+                    {
+                        // The designer keeps seeing the picture; the "?" marks the Surprise Cube (Module 15).
+                        EnsureElementLabelStyle();
+                        elementLabelStyle.normal.textColor = TextColorOn(color);
+                        GUI.Label(layout.RectOf(x, y), SurpriseLabel, elementLabelStyle);
+                    }
                 }
             }
 
@@ -513,7 +541,9 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             if (stroke.IsActive && stroke.Tool != BoardTool.Select)
             {
-                var previewColor = stroke.IsErase || currentColor >= colors.Length ? EmptyCellColor : colors[currentColor];
+                var previewColor = stroke.Tool == BoardTool.Surprise ? SurprisePreviewColor
+                    : stroke.Tool == BoardTool.Element && elementType == ElementType.Wall ? WallFillColor
+                    : stroke.IsErase || currentColor >= colors.Length ? EmptyCellColor : colors[currentColor];
                 previewColor.a = PreviewAlpha;
                 if (stroke.Tool == BoardTool.Element && elementType == ElementType.Door)
                 {

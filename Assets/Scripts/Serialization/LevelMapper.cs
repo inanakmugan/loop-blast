@@ -25,6 +25,9 @@ namespace LoopBlast.Serialization
         /// <summary>The "type" string of a Pipe element; its hitCount is the capacity (D38).</summary>
         public const string PipeTypeName = "pipe";
 
+        /// <summary>The "type" string of a Wall element; written with color NoColor and hitCount 0 (D39).</summary>
+        public const string WallTypeName = "wall";
+
         /// <summary>The color value written for an element without a Color (a Key); never a palette index.</summary>
         public const int NoColor = -1;
 
@@ -75,6 +78,25 @@ namespace LoopBlast.Serialization
                     nameof(dto));
             }
 
+            if (dto.surprise != null && dto.surprise.Length > 0)
+            {
+                var surpriseCells = new Coord[dto.surprise.Length];
+                for (var i = 0; i < surpriseCells.Length; i++)
+                {
+                    var cellDto = dto.surprise[i] ?? throw new ArgumentException($"Level '{dto.id}' surprise cell at index {i} is null.", nameof(dto));
+                    surpriseCells[i] = new Coord(cellDto.x, cellDto.y);
+                }
+
+                try
+                {
+                    board = board.WithSurprise(surpriseCells);
+                }
+                catch (ArgumentException exception)
+                {
+                    throw new ArgumentException($"Level '{dto.id}': {exception.Message}", nameof(dto), exception);
+                }
+            }
+
             if (dto.queue == null || dto.queue.cells == null)
             {
                 throw new ArgumentException($"Level '{dto.id}' has no queue cells.", nameof(dto));
@@ -112,7 +134,7 @@ namespace LoopBlast.Serialization
 
                 try
                 {
-                    // A Key's color and hitCount are written as NoColor and 0 and ignored here;
+                    // A Key's or Wall's color and hitCount are written as NoColor and 0 and ignored here;
                     // housingAtStart is read only for Doors.
                     var hasColor = ElementRules.HasColorAndHitCount(type);
                     elements[i] = new BoardElement(
@@ -148,6 +170,8 @@ namespace LoopBlast.Serialization
                     return DoorTypeName;
                 case ElementType.Pipe:
                     return PipeTypeName;
+                case ElementType.Wall:
+                    return WallTypeName;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Element type has no file name.");
             }
@@ -169,6 +193,9 @@ namespace LoopBlast.Serialization
                     return true;
                 case PipeTypeName:
                     type = ElementType.Pipe;
+                    return true;
+                case WallTypeName:
+                    type = ElementType.Wall;
                     return true;
                 default:
                     type = default;
@@ -245,6 +272,19 @@ namespace LoopBlast.Serialization
                 };
             }
 
+            var surprise = new SurpriseCellDto[board.SurpriseCount];
+            var surpriseIndex = 0;
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    if (board.IsSurprise(x, y))
+                    {
+                        surprise[surpriseIndex++] = new SurpriseCellDto { x = x, y = y };
+                    }
+                }
+            }
+
             return new LevelDto
             {
                 formatVersion = LevelJson.FormatVersion,
@@ -255,7 +295,8 @@ namespace LoopBlast.Serialization
                 queue = new QueueDto { columnCount = level.Queue.ColumnCount, cells = cells },
                 trayCount = level.TrayCount,
                 slotCount = level.SlotCount,
-                elements = elements
+                elements = elements,
+                surprise = surprise
             };
         }
     }

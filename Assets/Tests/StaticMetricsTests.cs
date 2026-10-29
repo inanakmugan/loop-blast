@@ -217,5 +217,34 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, metrics.HiddenCount);
             Assert.AreEqual(1, metrics.LinkCount);
         }
+
+        // Module 15 (Q4 answer): a ray that meets a Wall gives no depth for that direction, since a Wall never goes.
+        // B at (1, 2) has a Wall on its left; up and down are 2 deep, right 3, so its depth is 2, not 1 through the Wall.
+        [Test]
+        public void Compute_WallOnCheapestSide_ImpassableForDepth()
+        {
+            var cubes = Level(new[] { "AAAAA", "AAAAA", ".BAAA", "AAAAA", "AAAAA" }, new[] { "A10 B10" });
+            var level = WithElements(cubes, Wall(0, 0, 2));
+            var b = ColorOf(level, 'B').Value;
+
+            var metrics = StaticMetrics.Compute(level);
+
+            Assert.AreEqual(2, metrics.Colors[b].LayerDepth);
+            Assert.AreEqual(new[] { 0, 2 }, StaticMetrics.LayerDepthPerColor(level.Board, level.Elements, level.Palette.Count));
+        }
+
+        // An invalid draft (UnreachableBehindWalls) still reads sensibly: a walled-in Cube gets depth 0, not an overflow.
+        [Test]
+        public void Compute_CubeWalledInOnAllSides_DepthZero()
+        {
+            var cubes = Level(new[] { "A.A", ".B.", "A.A" }, new[] { "A10 B10" });
+            var level = WithElements(cubes, Wall(0, 1, 0), Wall(1, 0, 1), Wall(2, 2, 1), Wall(3, 1, 2));
+            var b = ColorOf(level, 'B').Value;
+
+            var metrics = StaticMetrics.Compute(level);
+
+            Assert.AreEqual(0, metrics.Colors[b].LayerDepth);
+            Assert.AreEqual(0, metrics.Colors[b].MaxLayerDepth);
+        }
     }
 }

@@ -142,7 +142,8 @@ namespace LoopBlast.Tests
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(LevelDto).GetFields(PublicInstance))
             {
-                if (!isWithoutElements || field.Name != nameof(LevelDto.elements))
+                // surprise is never in a mirror; Write splices it in.
+                if ((!isWithoutElements || field.Name != nameof(LevelDto.elements)) && field.Name != nameof(LevelDto.surprise))
                 {
                     expected.Add(field.Name);
                 }
@@ -279,6 +280,11 @@ namespace LoopBlast.Tests
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(LevelDto).GetFields(PublicInstance))
             {
+                if (field.Name == nameof(LevelDto.surprise))
+                {
+                    continue;
+                }
+
                 var typeName = field.Name == nameof(LevelDto.queue) ? queueTypeName
                     : field.Name == nameof(LevelDto.elements) ? "ElementWithoutHousingDto[]"
                     : field.FieldType.Name;
@@ -336,7 +342,7 @@ namespace LoopBlast.Tests
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(LevelDto).GetFields(flags))
             {
-                if (field.Name != nameof(LevelDto.elements))
+                if (field.Name != nameof(LevelDto.elements) && field.Name != nameof(LevelDto.surprise))
                 {
                     expected.Add(field.Name + ":" + field.FieldType.Name);
                 }
@@ -349,6 +355,119 @@ namespace LoopBlast.Tests
             }
 
             CollectionAssert.AreEqual(expected, actual);
+        }
+
+        // Module 15: the full-shape mirror is LevelDto minus surprise, which is the last field.
+        [Test]
+        public void WithoutSurpriseMirror_FieldsMatchLevelDtoMinusSurprise()
+        {
+            var expected = new System.Collections.Generic.List<string>();
+            foreach (var field in typeof(LevelDto).GetFields(PublicInstance))
+            {
+                expected.Add(field.Name + ":" + field.FieldType.Name);
+            }
+
+            Assert.AreEqual(nameof(LevelDto.surprise) + ":SurpriseCellDto[]", expected[expected.Count - 1], "surprise must stay the last field for the splice");
+            expected.RemoveAt(expected.Count - 1);
+            var actual = new System.Collections.Generic.List<string>();
+            foreach (var field in Mirror("LevelWithoutSurpriseDto").GetFields(PublicInstance))
+            {
+                actual.Add(field.Name + ":" + field.FieldType.Name);
+            }
+
+            CollectionAssert.AreEqual(expected, actual);
+        }
+
+        // Module 15: the spliced "surprise" key gives exactly what JsonUtility writes for a full LevelDto.
+        [Test]
+        public void Write_SurpriseWithElementsLocksAndDoors_ByteIdenticalToJsonUtilityOfLevelDto()
+        {
+            var dto = new LevelBuilder()
+                .WithCell(0, 0, '.').WithCell(1, 0, '.').WithCell(5, 9, '.')
+                .WithDoor(LevelBuilder.A, 0, 0, 2, 1, 4, true)
+                .WithKey(5, 9).WithLocked(0, 1)
+                .WithSurprise(2, 3).WithSurprise(4, 7)
+                .BuildDto();
+
+            var json = LevelJson.Write(dto);
+
+            Assert.AreEqual(UnityEngine.JsonUtility.ToJson(dto, true), json);
+        }
+
+        [Test]
+        public void WriteThenRead_Surprise_RoundTrips()
+        {
+            var dto = new LevelBuilder().WithSurprise(1, 2).WithSurprise(0, 5).BuildDto();
+
+            var json = LevelJson.Write(dto);
+            var roundTripped = LevelJson.Read(json);
+
+            StringAssert.Contains("\"surprise\"", json);
+            StringAssert.DoesNotContain("\"elements\"", json);
+            LevelDtoAssert.AreEqual(dto, roundTripped);
+            var board = LevelMapper.ToModel(roundTripped).Board;
+            Assert.AreEqual(2, board.SurpriseCount);
+            Assert.IsTrue(board.IsSurprise(1, 2));
+            Assert.IsTrue(board.IsSurprise(0, 5));
+        }
+
+        // Module 15: files without Surprise Cubes have no "surprise" key, so they stay byte-identical.
+        [Test]
+        public void Write_NoSurprise_NoSurpriseKeyAndSameAsNullList()
+        {
+            var dto = new LevelBuilder().WithCell(5, 9, '.').WithKey(5, 9).WithLocked(0, 1).BuildDto();
+            dto.surprise = new SurpriseCellDto[0];
+
+            var json = LevelJson.Write(dto);
+            dto.surprise = null;
+
+            StringAssert.DoesNotContain("surprise", json);
+            Assert.AreEqual(json, LevelJson.Write(dto));
+        }
+
+        [Test]
+        public void Read_SurpriseOutsideBoard_ToModelThrowsNamingCell()
+        {
+            var dto = new LevelBuilder().BuildDto();
+            dto.surprise = new[] { new SurpriseCellDto { x = 6, y = 0 } };
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("(6, 0)", exception.Message);
+        }
+
+        // Module 15: a Wall is type "wall", written with color -1 and hitCount 0, both ignored on read.
+        [Test]
+        public void WriteThenRead_Wall_RoundTripsWithoutColor()
+        {
+            var dto = new LevelBuilder().WithWall(2, 4, 2, 3).BuildDto();
+
+            var json = LevelJson.Write(dto);
+            var roundTripped = LevelJson.Read(json);
+
+            StringAssert.Contains("\"type\": \"wall\"", json);
+            StringAssert.Contains("\"color\": -1", json);
+            StringAssert.Contains("\"hitCount\": 0", json);
+            LevelDtoAssert.AreEqual(dto, roundTripped);
+            var wall = LevelMapper.ToModel(roundTripped).Elements[0];
+            Assert.AreEqual(LoopBlast.Core.ElementType.Wall, wall.Type);
+            Assert.IsNull(wall.Color);
+            Assert.AreEqual(0, wall.HitCount);
+            Assert.AreEqual(2, wall.Width);
+            Assert.AreEqual(3, wall.Height);
+        }
+
+        [Test]
+        public void ToModel_WallWithColorAndHitCount_Ignored()
+        {
+            var dto = new LevelBuilder().WithWall(2, 4).BuildDto();
+            dto.elements[0].color = 1;
+            dto.elements[0].hitCount = 7;
+
+            var wall = LevelMapper.ToModel(dto).Elements[0];
+
+            Assert.IsNull(wall.Color);
+            Assert.AreEqual(0, wall.HitCount);
         }
     }
 }

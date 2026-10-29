@@ -46,6 +46,22 @@ namespace LoopBlast.Runtime
             root.gameObject.SetActive(true);
         }
 
+        /// <summary>
+        /// Shows a plain block without a number, filled with <paramref name="color"/>
+        /// as given (a Wall, D39), centred and sized like <see cref="Show"/>.
+        /// </summary>
+        public void ShowBlock(Vector2 center, int widthCells, int heightCells, float cellSize, Color color)
+        {
+            root.localPosition = center;
+            root.localScale = new Vector3(cellSize, cellSize, 1f);
+            var gap = 1f - Layout.CubeCellFraction;
+            body.transform.localScale = new Vector3(widthCells - gap, heightCells - gap, 1f);
+            body.color = color;
+            shownHits = int.MinValue;
+            label.SetText(string.Empty);
+            root.gameObject.SetActive(true);
+        }
+
         /// <summary>Shows <paramref name="hitsLeft"/> as the number.</summary>
         public void SetHits(int hitsLeft)
         {

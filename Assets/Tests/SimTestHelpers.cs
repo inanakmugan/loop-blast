@@ -170,6 +170,20 @@ namespace LoopBlast.Tests
         /// <summary>The Module 14 Pipe test level, Resources/Levels/dev_pipes.json.</summary>
         public static LevelData DevPipes() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_pipes")));
 
+        /// <summary>The Module 15 Surprise Pixel test level, Resources/Levels/dev_surprise.json.</summary>
+        public static LevelData DevSurprise() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_surprise")));
+
+        /// <summary>The Module 15 Wall test level, Resources/Levels/dev_walls.json.</summary>
+        public static LevelData DevWalls() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_walls")));
+
+        /// <summary>A Wall covering (x, y, width, height) (D39).</summary>
+        public static BoardElement Wall(int id, int x, int y, int width = 1, int height = 1) =>
+            new BoardElement(id, ElementType.Wall, null, x, y, width, height, 0);
+
+        /// <summary><paramref name="level"/> with exactly the Surprise Cells <paramref name="cells"/>; everything else unchanged.</summary>
+        public static LevelData WithSurprise(LevelData level, params Coord[] cells) =>
+            new LevelData(level.Id, level.Name, level.Palette, level.Board.WithSurprise(cells), level.Queue, level.TrayCount, level.SlotCount, level.Elements);
+
         /// <summary>A 3x3 Pipe with (x, y) as its top-left corner and <paramref name="capacity"/> (D38).</summary>
         public static BoardElement Pipe(int id, ColorId color, int x, int y, int capacity) =>
             new BoardElement(id, ElementType.Pipe, color, x, y, ElementRules.PipeSize, ElementRules.PipeSize, capacity);

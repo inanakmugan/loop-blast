@@ -13,6 +13,7 @@ namespace LoopBlast.EditorTools.LevelEditing
     public sealed class SelectionClipboard
     {
         private readonly int[,] cubes;
+        private readonly bool[,] surprise;
 
         /// <summary>Board column of the copied bounds' left edge, where the copy came from.</summary>
         public int OriginX { get; }
@@ -39,6 +40,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             int height,
             (int X, int Y, int Width, int Height)? cells,
             int[,] cubes,
+            bool[,] surprise,
             IReadOnlyList<DraftElement> elements)
         {
             OriginX = originX;
@@ -47,6 +49,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             Height = height;
             Cells = cells;
             this.cubes = cubes;
+            this.surprise = surprise;
             Elements = elements;
         }
 
@@ -62,6 +65,20 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             return cubes[dx, dy];
+        }
+
+        /// <summary>
+        /// True when the copied Cube at (dx, dy) inside <see cref="Cells"/> is a
+        /// Surprise Pixel (Module 15). Throws outside the copied Cells.
+        /// </summary>
+        public bool IsSurpriseAt(int dx, int dy)
+        {
+            if (!Cells.HasValue || dx < 0 || dy < 0 || dx >= Cells.Value.Width || dy >= Cells.Value.Height)
+            {
+                throw new ArgumentOutOfRangeException(nameof(dx), $"({dx}, {dy}) is outside the copied Cells.");
+            }
+
+            return surprise != null && surprise[dx, dy];
         }
     }
 }

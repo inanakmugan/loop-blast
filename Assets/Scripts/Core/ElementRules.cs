@@ -23,6 +23,7 @@ namespace LoopBlast.Core
                 case ElementType.Key:
                 case ElementType.Door:
                 case ElementType.Pipe:
+                case ElementType.Wall:
                     return true;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
@@ -44,7 +45,9 @@ namespace LoopBlast.Core
                     return element.Color == color;
                 case ElementType.Key:
                 case ElementType.Pipe:
+                case ElementType.Wall:
                     // A Pipe is never a hit target; its Color drains through refilled Cubes (D38).
+                    // A Wall is never hit and never removed (D39).
                     return false;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(element), element.Type, $"Element {element.Id} has an unknown type.");
@@ -66,6 +69,7 @@ namespace LoopBlast.Core
                 case ElementType.Pipe:
                     return element.HitCount;
                 case ElementType.Key:
+                case ElementType.Wall:
                     return 0;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(element), element.Type, $"Element {element.Id} has an unknown type.");
@@ -75,7 +79,7 @@ namespace LoopBlast.Core
         /// <summary>
         /// True when the type carries a Color and a hit count that the editor
         /// and the file format store (Hard Pixel, Door, Pipe with its capacity);
-        /// false for a Key.
+        /// false for a Key and a Wall.
         /// </summary>
         public static bool HasColorAndHitCount(ElementType type)
         {
@@ -86,6 +90,7 @@ namespace LoopBlast.Core
                 case ElementType.Pipe:
                     return true;
                 case ElementType.Key:
+                case ElementType.Wall:
                     return false;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");

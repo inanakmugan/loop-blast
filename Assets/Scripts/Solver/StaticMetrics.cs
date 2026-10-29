@@ -18,6 +18,9 @@ namespace LoopBlast.Solver
         private const int EmptyCell = -1;
         private const int BlockingCell = -2;
 
+        // A Wall Cell: never removed (D39), so a ray stops there and gives no depth beyond it.
+        private const int WallCell = -3;
+
         /// <summary>One entry per palette Color, in palette order.</summary>
         public IReadOnlyList<ColorMetrics> Colors { get; }
 
@@ -218,7 +221,8 @@ namespace LoopBlast.Solver
 
         // The Board as one grid of Color indices: Cubes, then every on-board
         // element Cell as the element's Color, or BlockingCell when that Color
-        // is outside colorCount or the element accepts no Color of its own.
+        // is outside colorCount or the element accepts no Color of its own;
+        // WallCell for a Wall.
         private static int[,] Occupancy(Board board, IReadOnlyList<BoardElement> elements, int colorCount)
         {
             var grid = new int[board.Width, board.Height];
@@ -234,9 +238,10 @@ namespace LoopBlast.Solver
             foreach (var element in elements)
             {
                 var elementColor = element.Color;
-                var c = elementColor.HasValue && elementColor.Value.Value < colorCount && ElementRules.Accepts(element, elementColor.Value)
-                    ? elementColor.Value.Value
-                    : BlockingCell;
+                var c = element.Type == ElementType.Wall ? WallCell
+                    : elementColor.HasValue && elementColor.Value.Value < colorCount && ElementRules.Accepts(element, elementColor.Value)
+                        ? elementColor.Value.Value
+                        : BlockingCell;
                 var isBlocking = ElementRules.BlocksRay(element.Type);
                 foreach (var cell in element.Cells)
                 {
@@ -252,8 +257,10 @@ namespace LoopBlast.Solver
 
         // Per-cell depth d: over the four rays through an occupied Cell of a
         // Color, the fewest occupied Cells of other Colors (blocking Cells
-        // included) between the edge and it. Also marks the Cells that are first
-        // on some ray.
+        // included) between the edge and it. A ray ends at a Wall Cell. A Cell
+        // walled in from all four edges (UnreachableBehindWalls) gets depth 0, so
+        // an invalid draft still reads sensibly. Also marks the Cells that are
+        // first on some ray.
         private static int[,] CubeDepths(int[,] grid, int colorCount, out bool[,] isExposed)
         {
             var width = grid.GetLength(0);
@@ -284,6 +291,11 @@ namespace LoopBlast.Solver
                             continue;
                         }
 
+                        if (c == WallCell)
+                        {
+                            break;
+                        }
+
                         if (c == BlockingCell)
                         {
                             cellsInFront++;
@@ -298,6 +310,17 @@ namespace LoopBlast.Solver
                         depth[cell.X, cell.Y] = Math.Min(depth[cell.X, cell.Y], cellsInFront - sameColorInFront[c]);
                         sameColorInFront[c]++;
                         cellsInFront++;
+                    }
+                }
+            }
+
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    if (grid[x, y] >= 0 && depth[x, y] == int.MaxValue)
+                    {
+                        depth[x, y] = 0;
                     }
                 }
             }

@@ -136,6 +136,28 @@ namespace LoopBlast.EditorTools.LevelEditing
         }
 
         /// <summary>
+        /// Adds a Wall covering the rectangle with corners (x0, y0) and (x1, y1),
+        /// inclusive, in either order (a click is 1x1), and returns its index
+        /// (D39). It has no Color and no hit count. Cubes under it are cleared in
+        /// the same step. Throws when the rectangle leaves the board or overlaps
+        /// another element.
+        /// </summary>
+        public static int CreateWall(LevelDraft draft, int x0, int y0, int x1, int y1)
+        {
+            if (draft == null)
+            {
+                throw new ArgumentNullException(nameof(draft));
+            }
+
+            var element = new DraftElement(
+                ElementType.Wall, DraftElement.NoColor, Math.Min(x0, x1), Math.Min(y0, y1), Math.Abs(x1 - x0) + 1, Math.Abs(y1 - y0) + 1, 0);
+            RequirePlaceable(draft, element, -1);
+            draft.ElementList.Add(element);
+            ClearCubesUnder(draft, element);
+            return draft.Elements.Count - 1;
+        }
+
+        /// <summary>
         /// Moves element <paramref name="index"/> by (dx, dy). Throws when it
         /// would leave the board or overlap another element.
         /// </summary>
@@ -221,7 +243,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        // Keys have neither a Color nor a hit count to edit.
+        // Keys and Walls have neither a Color nor a hit count to edit.
         private static void RequireHasColor(LevelDraft draft, int index)
         {
             if (!draft.Elements[index].HasColor)

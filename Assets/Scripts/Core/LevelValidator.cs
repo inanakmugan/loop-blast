@@ -64,6 +64,18 @@ namespace LoopBlast.Core
         /// <summary>A Pipe's Color has no Cube on the Board, so it could never refill anything (D38).</summary>
         public const string PipeWithoutCubes = "PipeWithoutCubes";
 
+        /// <summary>A Cell carries the Surprise flag but holds no Cube (D39).</summary>
+        public const string SurpriseOnEmpty = "SurpriseOnEmpty";
+
+        /// <summary>
+        /// A Cube or a Board Element other than a Wall or Pipe can never be reached:
+        /// each of the four straight lines from each of its Cells to the edges
+        /// meets a Wall Cell (D39). Only Walls count, since everything else can
+        /// be removed; a Pipe is never hit and empties through refills, so it is
+        /// not checked.
+        /// </summary>
+        public const string UnreachableBehindWalls = "UnreachableBehindWalls";
+
         /// <summary>
         /// Two palette entries share a hex (compared ignoring case). They look
         /// identical but are different Colors to the game, so the level cannot be read.
@@ -229,7 +241,154 @@ namespace LoopBlast.Core
             AddKeyAndLockErrors(level, errors);
             AddDoorErrors(level, errors);
             AddPipeErrors(level, errors);
+            AddSurpriseErrors(level, errors);
+            AddWallErrors(level, errors);
             return errors.AsReadOnly();
+        }
+
+        // D39: the Surprise flag belongs on a Cube; element Cells hold no Cube.
+        private static void AddSurpriseErrors(LevelData level, List<ValidationError> errors)
+        {
+            var board = level.Board;
+            if (board.SurpriseCount == 0)
+            {
+                return;
+            }
+
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    if (board.IsSurprise(x, y) && !board[x, y].HasValue)
+                    {
+                        errors.Add(new ValidationError(SurpriseOnEmpty,
+                            Invariant($"Cell {new Coord(x, y)} is marked Surprise but holds no cube."),
+                            cell: new Coord(x, y)));
+                    }
+                }
+            }
+        }
+
+        // D39: a Cube or element is unreachable when every line from every one of
+        // its Cells to the four edges meets a Wall Cell. Four prefix scans mark,
+        // per Cell and direction, whether a Wall lies between the Cell and that edge.
+        private static void AddWallErrors(LevelData level, List<ValidationError> errors)
+        {
+            var board = level.Board;
+            var width = board.Width;
+            var height = board.Height;
+            var isWall = new bool[width, height];
+            var hasWall = false;
+            foreach (var element in level.Elements)
+            {
+                if (element.Type != ElementType.Wall)
+                {
+                    continue;
+                }
+
+                foreach (var cell in element.Cells)
+                {
+                    if (board.IsInside(cell))
+                    {
+                        isWall[cell.X, cell.Y] = true;
+                        hasWall = true;
+                    }
+                }
+            }
+
+            if (!hasWall)
+            {
+                return;
+            }
+
+            var isEnclosed = new bool[width, height];
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    isEnclosed[x, y] = true;
+                }
+            }
+
+            for (var y = 0; y < height; y++)
+            {
+                var seen = false;
+                for (var x = 0; x < width; x++)
+                {
+                    isEnclosed[x, y] &= seen;
+                    seen |= isWall[x, y];
+                }
+
+                seen = false;
+                for (var x = width - 1; x >= 0; x--)
+                {
+                    isEnclosed[x, y] &= seen;
+                    seen |= isWall[x, y];
+                }
+            }
+
+            for (var x = 0; x < width; x++)
+            {
+                var seen = false;
+                for (var y = 0; y < height; y++)
+                {
+                    isEnclosed[x, y] &= seen;
+                    seen |= isWall[x, y];
+                }
+
+                seen = false;
+                for (var y = height - 1; y >= 0; y--)
+                {
+                    isEnclosed[x, y] &= seen;
+                    seen |= isWall[x, y];
+                }
+            }
+
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    if (board[x, y].HasValue && isEnclosed[x, y])
+                    {
+                        errors.Add(new ValidationError(UnreachableBehindWalls,
+                            Invariant($"The cube at {new Coord(x, y)} is walled in from all four edges."),
+                            color: board[x, y], cell: new Coord(x, y)));
+                    }
+                }
+            }
+
+            foreach (var element in level.Elements)
+            {
+                if (element.Type == ElementType.Wall || element.Type == ElementType.Pipe)
+                {
+                    continue;
+                }
+
+                // An element wholly off the board is left to ElementOutOfBounds.
+                var isReachable = false;
+                var isOnBoard = false;
+                foreach (var cell in element.Cells)
+                {
+                    if (!board.IsInside(cell))
+                    {
+                        continue;
+                    }
+
+                    isOnBoard = true;
+                    if (!isEnclosed[cell.X, cell.Y])
+                    {
+                        isReachable = true;
+                        break;
+                    }
+                }
+
+                if (isOnBoard && !isReachable)
+                {
+                    errors.Add(new ValidationError(UnreachableBehindWalls,
+                        Invariant($"Element {element.Id} ({element.Type}) is walled in from all four edges."),
+                        cell: element.Cells[0]));
+                }
+            }
         }
 
         // D38: a Pipe is 3x3, one Pipe per Color, and its Color has Cubes to

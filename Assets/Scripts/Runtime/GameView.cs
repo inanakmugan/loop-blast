@@ -162,6 +162,10 @@ namespace LoopBlast.Runtime
                     }
 
                     break;
+                case SurpriseRevealed revealed:
+                    // Always before a CubeDestroyed of a hidden Cube, so no grey Cube is removed on screen (D39).
+                    Board.RevealSurprise(revealed.Cell, revealed.Color);
+                    break;
                 case CubeRefilled refilled:
                     // The simulation has already put the Cube back; the view flies it in (D38).
                     Board.RefillCube(refilled.Cell, refilled.Color, refilled.PipeElementId, refilled.CapacityLeft);
@@ -286,6 +290,7 @@ namespace LoopBlast.Runtime
             Board.AnimateKeys(deltaSeconds);
             Board.AnimateDoors(deltaSeconds);
             Board.AnimateRefills(deltaSeconds);
+            Board.AnimateShake(deltaSeconds);
             Queue.Animate(deltaSeconds);
         }
 
@@ -379,6 +384,7 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// A colour-pick tap on board cell (x, y): when it holds a Cube or a Board
         /// Element, reserves Super Shooter and returns its input for that Color.
+        /// A hidden Surprise Cube shakes and is refused (D39).
         /// </summary>
         public bool TryPickCell(int x, int y, out SimInput input)
         {
@@ -390,6 +396,13 @@ namespace LoopBlast.Runtime
 
             var occupant = state.BoardView.Occupant(x, y);
             ColorId? color = null;
+            if (occupant.Kind == OccupantKind.Cube && state.BoardView.IsHidden(x, y))
+            {
+                // D39: a hidden Colour cannot be picked; shake, spend nothing, stay in colour-pick mode.
+                Board.ShakeCube(new Coord(x, y));
+                return false;
+            }
+
             if (occupant.Kind == OccupantKind.Cube)
             {
                 color = occupant.Color;

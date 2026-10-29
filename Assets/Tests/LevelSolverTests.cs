@@ -229,6 +229,84 @@ namespace LoopBlast.Tests
             Assert.IsTrue(result.HitDemandMatches);
         }
 
+        // Module 15: the Surprise test level validates: an inner picture of Surprise Cubes behind an outer ring,
+        // plus one Surprise Cube free at the start.
+        [Test]
+        public void Validate_DevSurprise_NoErrors()
+        {
+            var level = DevSurprise();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            Assert.AreEqual(4, level.Palette.Count);
+            Assert.AreEqual(65, level.Board.SurpriseCount);
+            Assert.IsFalse(level.Board.IsSurprise(0, 0), "the outer ring is plain");
+            Assert.IsTrue(level.Board.IsSurprise(3, 12), "free at the start");
+        }
+
+        // D39: every Surprise Cube is revealed before it is destroyed, and the hits equal the Hit Demand.
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevSurprise_WonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var level = DevSurprise();
+
+            var result = LevelSolver.Playable(level, Config, PolicyNamed(policyName));
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.IsTrue(result.HitDemandMatches);
+            var revealed = new HashSet<Coord>();
+            foreach (var simEvent in result.Events)
+            {
+                if (simEvent is LoopBlast.Simulation.SurpriseRevealed reveal)
+                {
+                    revealed.Add(reveal.Cell);
+                }
+                else if (simEvent is LoopBlast.Simulation.CubeDestroyed destroyed && level.Board.IsSurprise(destroyed.Cell.X, destroyed.Cell.Y))
+                {
+                    Assert.IsTrue(revealed.Contains(destroyed.Cell), $"{destroyed.Cell} destroyed while hidden");
+                }
+            }
+
+            Assert.AreEqual(level.Board.SurpriseCount, revealed.Count);
+        }
+
+        // Module 15: the Wall test level validates: a region open from one direction, one open from two, and a
+        // Key behind a gap in the Walls with its Lock.
+        [Test]
+        public void Validate_DevWalls_NoErrors()
+        {
+            var level = DevWalls();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            var walls = 0;
+            var keys = 0;
+            foreach (var element in level.Elements)
+            {
+                walls += element.Type == ElementType.Wall ? 1 : 0;
+                keys += element.Type == ElementType.Key ? 1 : 0;
+            }
+
+            Assert.AreEqual(8, walls);
+            Assert.AreEqual(1, keys);
+        }
+
+        // D39: Walls take no hits, so the hits equal the Hit Demand; the Key is released once the gap clears.
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevWalls_WonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(DevWalls(), Config, PolicyNamed(policyName));
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(DevWalls()), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+            var keyReleased = 0;
+            foreach (var simEvent in result.Events)
+            {
+                keyReleased += simEvent is LoopBlast.Simulation.KeyReleased ? 1 : 0;
+            }
+
+            Assert.AreEqual(1, keyReleased);
+        }
+
         [Test]
         public void Pressure_DefaultPolicies_OneRunPerPolicyInOrder()
         {

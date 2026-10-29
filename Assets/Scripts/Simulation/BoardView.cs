@@ -16,6 +16,7 @@ namespace LoopBlast.Simulation
         private const int NoElement = -1;
 
         private readonly ColorId?[,] cells;
+        private readonly bool[,] isHidden;
         private readonly int[,] elementAt;
         private readonly int[] hitsLeft;
         private readonly bool[] isRemoved;
@@ -43,6 +44,13 @@ namespace LoopBlast.Simulation
         /// element with Hit Demand above 0.
         /// </summary>
         public bool IsClear => TotalCubeCount == 0 && LiveDemandElementCount == 0;
+
+        /// <summary>Surprise Cells (D39) not yet revealed, whether or not their Cube is still there.</summary>
+        public int HiddenCount { get; private set; }
+
+        // Bumped by every change of occupancy, so the Surprise reveal pass can
+        // skip ticks in which nothing left or arrived on the Board.
+        internal int ChangeCount { get; private set; }
 
         /// <summary>The Cube at (x, y), or null if empty, destroyed or covered by an element; throws outside the board.</summary>
         public ColorId? this[int x, int y]
@@ -81,6 +89,7 @@ namespace LoopBlast.Simulation
             Width = source.Width;
             Height = source.Height;
             cells = new ColorId?[Width, Height];
+            isHidden = new bool[Width, Height];
             elementAt = new int[Width, Height];
             cubeCounts = new Dictionary<ColorId, int>();
             for (var y = 0; y < Height; y++)
@@ -88,6 +97,12 @@ namespace LoopBlast.Simulation
                 for (var x = 0; x < Width; x++)
                 {
                     elementAt[x, y] = NoElement;
+                    if (source.IsSurprise(x, y))
+                    {
+                        isHidden[x, y] = true;
+                        HiddenCount++;
+                    }
+
                     var color = source[x, y];
                     cells[x, y] = color;
                     if (color.HasValue)
@@ -150,6 +165,17 @@ namespace LoopBlast.Simulation
 
             var element = elementAt[x, y];
             return element == NoElement ? CellOccupant.Empty : CellOccupant.Element(element);
+        }
+
+        /// <summary>
+        /// True while (x, y) is a Surprise Cell (D39) that has not been revealed:
+        /// the view shows its Cube without its Color, and Super Shooter's colour
+        /// pick refuses it. Revealing is for good. Throws outside the board.
+        /// </summary>
+        public bool IsHidden(int x, int y)
+        {
+            RequireInside(x, y);
+            return isHidden[x, y];
         }
 
         /// <summary>
@@ -234,6 +260,14 @@ namespace LoopBlast.Simulation
             cells[cell.X, cell.Y] = null;
             cubeCounts[color]--;
             TotalCubeCount--;
+            ChangeCount++;
+        }
+
+        // Reveals the hidden Surprise Cell at cell for good (D39); the caller has checked IsHidden.
+        internal void Reveal(Coord cell)
+        {
+            isHidden[cell.X, cell.Y] = false;
+            HiddenCount--;
         }
 
         // Puts a Cube of color back into the empty cell from live Pipe pipeId and
@@ -244,6 +278,7 @@ namespace LoopBlast.Simulation
             cubeCounts.TryGetValue(color, out var count);
             cubeCounts[color] = count + 1;
             TotalCubeCount++;
+            ChangeCount++;
             hitsLeft[pipeId]--;
             return hitsLeft[pipeId];
         }
@@ -271,6 +306,7 @@ namespace LoopBlast.Simulation
             }
 
             doorLength[elementId] = newLength;
+            ChangeCount++;
         }
 
         // Takes a live element off every Cell it covers.
@@ -283,6 +319,7 @@ namespace LoopBlast.Simulation
             }
 
             isRemoved[elementId] = true;
+            ChangeCount++;
             hitsLeft[elementId] = 0;
             doorLength[elementId] = 0;
             if (element.Type == ElementType.Pipe && element.Color.HasValue && LivePipeOf(element.Color.Value) == elementId)

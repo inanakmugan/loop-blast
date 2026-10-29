@@ -36,6 +36,15 @@ namespace LoopBlast.Runtime
         /// <summary>Font size of a Board Element's hit count, per board cell.</summary>
         public const float ElementFontSizePerUnit = 4f;
 
+        /// <summary>Font size of the "?" on a hidden Surprise Cube, per board cell (D39 placeholder).</summary>
+        public const float SurpriseMarkFontSizePerUnit = 5f;
+
+        /// <summary>A hidden Surprise Cube's placeholder fill until SurpriseRevealed (D39).</summary>
+        public static readonly Color SurpriseHiddenColor = new Color32(0x9A, 0x9A, 0xA2, 0xFF);
+
+        /// <summary>A Wall's placeholder fill: dark grey, never hidden (D39).</summary>
+        public static readonly Color WallColor = new Color32(0x3A, 0x3A, 0x40, 0xFF);
+
         /// <summary>A Door's housing square as a share of its palette color, darker than its bar (D37).</summary>
         public const float DoorHousingDarken = 0.55f;
 
@@ -421,6 +430,9 @@ namespace LoopBlast.Runtime
 
             /// <summary>Board Element hit counts, above the element and a Door's housing, below the flash.</summary>
             public const int ElementText = 12;
+
+            /// <summary>The "?" on a hidden Surprise Cube; shares ElementText's order, never on the same Cell.</summary>
+            public const int SurpriseMark = 12;
 
             /// <summary>A refilled Cube flying from its Pipe, above Cubes, elements and their numbers.</summary>
             public const int RefillFlight = 13;

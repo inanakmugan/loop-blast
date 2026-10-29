@@ -23,6 +23,9 @@ namespace LoopBlast.Simulation
         private readonly List<bool> freeLockColumns = new List<bool>();
         private bool hitThisTick;
 
+        // BoardView.ChangeCount at the last Surprise reveal pass; -1 so the first tick runs it.
+        private int revealCheckedAt = -1;
+
         /// <summary>The level in progress. Read-only outside the simulation.</summary>
         public SimState State => state;
 
@@ -154,6 +157,7 @@ namespace LoopBlast.Simulation
             {
                 // After every removal of the tick (input step and firing).
                 ReleaseKeys(tick);
+                RevealSurprises(tick);
                 ServeKeys(tick);
                 UpdateSlotsFullWarning(tick);
                 CheckWin(tick);
@@ -397,6 +401,20 @@ namespace LoopBlast.Simulation
                 }
             }
 
+            // D39: hidden Cubes of the Color show it before the sweep removes them.
+            for (var x = 0; x < board.Width; x++)
+            {
+                for (var y = 0; y < board.Height; y++)
+                {
+                    if (board[x, y] == color && board.IsHidden(x, y))
+                    {
+                        var cell = new Coord(x, y);
+                        board.Reveal(cell);
+                        events.Add(new SurpriseRevealed(tick, cell, color));
+                    }
+                }
+            }
+
             // Left to right, then bottom to top: the order the view sweeps in.
             for (var x = 0; x < board.Width; x++)
             {
@@ -567,6 +585,40 @@ namespace LoopBlast.Simulation
                 key.IsWaitingAnnounced = false;
                 state.WaitingKeyList.Add(key);
                 events.Add(new KeyReleased(tick, key.ElementId, key.Cell));
+            }
+        }
+
+        // D39: in the Key release pass, every hidden Surprise Cube with a line to
+        // an edge that holds nothing is revealed for good, row by row from the
+        // top, left to right. Skipped while the Board has not changed since the
+        // last pass; the first tick always runs, so a Cube free at the start is
+        // revealed on tick 0.
+        private void RevealSurprises(int tick)
+        {
+            var board = state.BoardView;
+            if (board.HiddenCount == 0 || board.ChangeCount == revealCheckedAt)
+            {
+                return;
+            }
+
+            revealCheckedAt = board.ChangeCount;
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    if (!board.IsHidden(x, y))
+                    {
+                        continue;
+                    }
+
+                    var color = board[x, y];
+                    var cell = new Coord(x, y);
+                    if (color.HasValue && HasClearLine(board, cell))
+                    {
+                        board.Reveal(cell);
+                        events.Add(new SurpriseRevealed(tick, cell, color.Value));
+                    }
+                }
             }
         }
 
@@ -1076,6 +1128,14 @@ namespace LoopBlast.Simulation
                 if (occupant.Color != shooter.Color)
                 {
                     return;
+                }
+
+                // D39: the ray reached it, so its line is clear; a Cube whose line
+                // cleared earlier this tick is revealed now, before it goes.
+                if (board.IsHidden(cell.Value.X, cell.Value.Y))
+                {
+                    board.Reveal(cell.Value);
+                    events.Add(new SurpriseRevealed(tick, cell.Value, occupant.Color));
                 }
 
                 board.Destroy(cell.Value);

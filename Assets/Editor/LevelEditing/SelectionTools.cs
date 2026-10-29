@@ -56,8 +56,9 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 var source = selection.Cells.Value;
                 var values = ReadRect(draft, source);
+                var flags = ReadFlags(draft, source);
                 ClearRect(draft, source);
-                WriteRect(draft, values, source.X + dx, source.Y + dy);
+                WriteRect(draft, values, flags, source.X + dx, source.Y + dy);
             }
 
             var kept = new List<DraftElement>();
@@ -118,11 +119,13 @@ namespace LoopBlast.EditorTools.LevelEditing
             var bounds = selection.Bounds ?? throw new InvalidOperationException("Nothing is selected.");
             (int X, int Y, int Width, int Height)? cells = null;
             int[,] cubes = null;
+            bool[,] surprise = null;
             if (selection.Cells.HasValue)
             {
                 var rect = selection.Cells.Value;
                 cells = (rect.X - bounds.X, rect.Y - bounds.Y, rect.Width, rect.Height);
                 cubes = ReadRect(draft, rect);
+                surprise = ReadFlags(draft, rect);
             }
 
             var elements = new List<DraftElement>();
@@ -132,7 +135,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 elements.Add(element.WithPosition(element.X - bounds.X, element.Y - bounds.Y));
             }
 
-            return new SelectionClipboard(bounds.X, bounds.Y, bounds.Width, bounds.Height, cells, cubes, elements.AsReadOnly());
+            return new SelectionClipboard(bounds.X, bounds.Y, bounds.Width, bounds.Height, cells, cubes, surprise, elements.AsReadOnly());
         }
 
         /// <summary>
@@ -179,15 +182,17 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 var cells = clipboard.Cells.Value;
                 var values = new int[cells.Width, cells.Height];
+                var flags = new bool[cells.Width, cells.Height];
                 for (var cy = 0; cy < cells.Height; cy++)
                 {
                     for (var cx = 0; cx < cells.Width; cx++)
                     {
                         values[cx, cy] = clipboard.CubeAt(cx, cy);
+                        flags[cx, cy] = clipboard.IsSurpriseAt(cx, cy);
                     }
                 }
 
-                WriteRect(draft, values, cells.X + x, cells.Y + y);
+                WriteRect(draft, values, flags, cells.X + x, cells.Y + y);
             }
 
             for (var i = touched.Count - 1; i >= 0; i--)
@@ -283,13 +288,29 @@ namespace LoopBlast.EditorTools.LevelEditing
             return values;
         }
 
-        private static void WriteRect(LevelDraft draft, int[,] values, int left, int top)
+        // The Surprise flags of a Cell rectangle; they travel with the Cubes (Module 15).
+        private static bool[,] ReadFlags(LevelDraft draft, (int X, int Y, int Width, int Height) rect)
+        {
+            var flags = new bool[rect.Width, rect.Height];
+            for (var y = 0; y < rect.Height; y++)
+            {
+                for (var x = 0; x < rect.Width; x++)
+                {
+                    flags[x, y] = draft.IsSurprise(rect.X + x, rect.Y + y);
+                }
+            }
+
+            return flags;
+        }
+
+        private static void WriteRect(LevelDraft draft, int[,] values, bool[,] flags, int left, int top)
         {
             for (var y = 0; y < values.GetLength(1); y++)
             {
                 for (var x = 0; x < values.GetLength(0); x++)
                 {
                     draft.SetCell(left + x, top + y, values[x, y]);
+                    draft.SetSurprise(left + x, top + y, flags[x, y] && values[x, y] != LevelDraft.EmptyCell);
                 }
             }
         }
