@@ -545,3 +545,25 @@ Pipes of one Colour at the same time; rejecting both keeps the rule
 small until chains are understood. Refilling before other checks means
 a refilled Cell never looks empty to Key release, exposure or the win
 check.
+
+## D39: Surprise Pixel and Wall details
+
+**Decision.** A Surprise Pixel is a Cube with a Surprise flag, not an
+element: its true Colour is in the level data, the simulation, the
+stall check and the solver use it, and only the view hides it. It is
+revealed, for good, on the tick one of the four straight lines from its
+Cell to a Board edge holds no Cube or element; one already free at the
+start is revealed on the first tick. A Cube refilled by a Pipe in a
+revealed Cell stays revealed. Super Shooter colour pick rejects a
+hidden Surprise Pixel (shake, nothing spent). A Wall is a colourless
+rectangle of any size: blocks every ray, accepts none, Hit Demand 0,
+never removed, untouched by Super Shooter and Pipes, ignored by the win
+check. The validator rejects any Cube or element whose four straight
+lines to the edges all meet a Wall (UnreachableBehindWalls).
+
+**Rationale.** Level 85 shows "?" Cubes turning to their Colour one by
+one as soon as a straight line to an edge clears, the same test as Key
+release. The player cannot know a hidden Colour, so picking it with
+Super Shooter would be a guess. Wall shapes on Level 120 were not
+checked; a rectangle covers lines and blocks, and only the editor and
+validator would change if the reference differs.

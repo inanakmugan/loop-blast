@@ -151,9 +151,11 @@ Demand.
 - Surprise Pixel (Level 85, "Clear its front to reveal its color!"). A
   Cube drawn grey with "?" until it is exposed, then shown in its true
   Color. VERIFIED. Behaves as a Cube in every other way; the Color is in
-  the level data and only hidden from the player. Hit Demand 1. ASSUMED
-  exposure test: a ray from some edge reaches it with nothing in
-  between.
+  the level data and only hidden from the player. Hit Demand 1.
+  Revealed when a straight line from it to some edge holds nothing
+  (the Key release test). VERIFIED (Level 85: whole layers of "?"
+  turn to their Colour as the layer in front is cleared; Level 125).
+  Details: D39.
 - Snake (Level 100, "Shoot to send the snake back to its nest!"). A
   bent body of one Color with a head at one end and a nest block at the
   other, laid through Board Cells. A ray of its Color that meets any
@@ -165,7 +167,8 @@ Demand.
 - Wall (Level 120, "Blocks the shooters' view."). Indestructible; no
   Color; blocks every ray; never removed. VERIFIED. Hit Demand 0. It is
   a design tool that restricts the angles from which a region can be
-  hit (section 13).
+  hit (section 13). Shape not checked; Loop Blast allows any rectangle
+  (D39).
 
 ## 4. Shooting Rule
 
