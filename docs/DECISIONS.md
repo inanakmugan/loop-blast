@@ -538,7 +538,7 @@ At capacity 0 the Pipe is removed and its Cells become empty. Super
 Shooter removes the Pipe before sweeping, so swept Cubes are not
 refilled. The validator rejects two Pipes of the same Colour and a Pipe
 whose Colour has no Cube on the Board. Colour chains (D22) are deferred
-to Module 17.
+to Module 20.
 
 **Rationale.** Levels 70, 99 and 119 show only 3x3 Pipes, and never two
 Pipes of one Colour at the same time; rejecting both keeps the rule
@@ -567,3 +567,69 @@ release. The player cannot know a hidden Colour, so picking it with
 Super Shooter would be a guess. Wall shapes on Level 120 were not
 checked; a rectangle covers lines and blocks, and only the editor and
 validator would change if the reference differs.
+
+## D40: Super Shooter removes Cubes and takes Ammo, not Shooters
+
+**Decision.** Replaces the Shooter removal of D16 and all of D32. Super
+Shooter removes only the Cubes of the chosen Colour (hidden Surprise
+Cubes revealed first); elements of that Colour (Hard Pixels, Doors,
+Pipes, later Snakes) stay, and swept Cubes are not refilled by a Pipe.
+The number of Cubes removed is taken from the Ammo of that Colour's
+Shooters in this order: Conveyor, Slots, then the Queue from the front
+row backwards; each Shooter loses as much as is still owed, so the one
+at the boundary can be left with a partial amount (for example 5).
+Shooters on the Conveyor or in a Slot that reach 0 vanish at once. In
+the Queue, a front-row Shooter that reaches 0 vanishes at once; the
+others keep their cells with Ammo 0 (linked or Locked ones too), shown
+as "0", and vanish without a Tray when they reach the front row. What
+remains equals the Colour's remaining Hit Demand, so I1 holds. A Colour
+with no Cube on the Board is rejected (ColorNotOnBoard).
+
+**Rationale.** Observed by the owner on a Door level: the Doors stayed,
+front Queue Shooters dropped to 0, one dropped to 5, those further back
+kept 20-30, Conveyor and Slot Shooters vanished, and 0-Ammo Queue
+Shooters, linked ones included, kept their places so the Queue layout
+was not broken. ASSUMED: the Conveyor and Slot order and partial amounts
+there; Hard Pixels, Pipes and Snakes staying like Doors; hidden "?"
+Shooters keep showing "?" when their Ammo drops.
+
+**Rejected.** D16/D32 (remove the Colour's Shooters and elements):
+contradicted by the reference.
+
+## D41: Shooter Tube
+
+**Decision.** A Shooter Tube is a Queue cell that holds an ordered list
+of Shooters. Only its front Shooter is shown (Colour and Ammo), with
+the number of Shooters still inside below it (the shown one not
+counted). When the shown Shooter leaves, the next one comes out in the
+same cell and the column does not advance; when the last one comes out
+the Tube disappears and that Shooter is an ordinary entry. Tubes sit in
+a column with ordinary entries before and after them and advance with
+the column. Shooters inside a Tube are never linked, Locked or hidden.
+Hand can pick only the shown Shooter; Shuffle leaves a Tube and its
+contents in place. The simulation, stall check and solver know the full
+list; every Shooter in a Tube counts for I1.
+
+**Rationale.** Level 171 ("Shooter Tube unlocked! Rescue every shooter
+inside!"): a shown 20 with "8" below became a shown 10 with "7"; the
+owner saw Tubes with other Shooters behind them and the last Shooter
+left as an ordinary one. Hand and Shuffle were not observed (ASSUMED).
+
+## D42: Ice Block
+
+**Decision.** An Ice Block is a rectangle over Cubes with a count. The
+Cubes under it are hidden, cannot be hit and add nothing to exposure;
+the Ice itself blocks every ray, is never hit, and has Hit Demand 0.
+Every Cube destroyed anywhere on the Board (by a Shooter or by Super
+Shooter) lowers the count of every Ice Block by 1; at 0 the Ice breaks
+and its Cubes become ordinary Cubes. Hits on elements do not count.
+Super Shooter does not remove Cubes under unbroken Ice (D40 leaves the
+Ammo for them). The validator rejects a level where the Cubes outside
+all Ice are fewer than the largest Ice count.
+
+**Rationale.** Levels 200 and 201 ("Ice Blocks unlocked! Break the ice
+by destroying pixels!"): 100 dropped to 30 after one red Shooter on a
+mixed-colour ring, and two Blocks of 60 dropped together to 20; the
+Cubes under the Ice are not visible. Element hits and Super Shooter
+were not observed (ASSUMED). Same idea as the frozen block in the
+owner's earlier project.

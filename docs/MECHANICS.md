@@ -147,7 +147,7 @@ Demand.
   Size 3x3 in every case seen (Levels 70, 99, 119). A refilled Cube
   flies from the Pipe to its Cell. Colour chains seen on Level 99
   (corner Pipes, starting green 70) and Level 119 (centre Pipe, yellow
-  110 -> orange -> green). Details: D38; chains: Module 17.
+  110 -> orange -> green). Details: D38; chains: Module 20.
 - Surprise Pixel (Level 85, "Clear its front to reveal its color!"). A
   Cube drawn grey with "?" until it is exposed, then shown in its true
   Color. VERIFIED. Behaves as a Cube in every other way; the Color is in
@@ -164,6 +164,11 @@ Demand.
   empty; the nest disappears at the end. VERIFIED (Level 101: each
   20-Ammo Shooter removed about 20 body Cells). Blocks other Colors'
   rays (ASSUMED, same as Door). Hit Demand = body length in Cells.
+- Ice Block (Level 200, "Break the ice by destroying pixels!"). A
+  rectangle over Cubes with a count; the Cubes under it are hidden and
+  cannot be hit. Every Cube destroyed anywhere lowers every Ice count
+  by 1 (Level 201: two Blocks of 60 dropped together to 20); at 0 the
+  Ice breaks and its Cubes are ordinary. VERIFIED. Rules: D42.
 - Wall (Level 120, "Blocks the shooters' view."). Indestructible; no
   Color; blocks every ray; never removed. VERIFIED. Hit Demand 0. It is
   a design tool that restricts the angles from which a region can be
@@ -260,6 +265,16 @@ Demand.
 
 - See Key and Lock in section 3.1. A Lock occupies a Queue cell; the
   locked Shooter cannot be launched or picked until a Key opens it.
+
+### 5.4 Shooter Tube
+
+- Unlocked at Level 171 ("Shooter Tube unlocked! Rescue every shooter
+  inside!"). A Queue cell holding several Shooters: only the front one
+  is shown, with the number still inside below it (shown one not
+  counted). When it leaves, the next comes out in the same cell (20 / 8
+  became 10 / 7). Other Shooters can stand before and behind a Tube in
+  its column; the last Shooter out is an ordinary one and the Tube
+  disappears. VERIFIED. Rules and assumptions: D41.
 
 ## 6. Conveyor and Trays
 
@@ -392,10 +407,13 @@ Unlock levels in 0.36.3 (the video build differs: 6 / 8 / 14 / 18):
   Shooter appears in a launcher at the bottom centre of the Conveyor; the
   player taps a Cube of the Color; the Shooter sweeps the Board and every
   Cube of that Color flies off; Shooters of that Color leave the Queue
-  with a sparkle. VERIFIED. Loop Blast rule (D16): Shooters of that
-  Color are removed from Queue, Slots and Conveyor. Effect on Hard
-  Pixels, Doors, Snakes and Pipes of that Color is not observed; Loop
-  Blast removes every element of the Color (D32, ASSUMED until seen).
+  with a sparkle. VERIFIED. Correction (owner, Door level): only Cubes
+  are removed, Doors stay; the removed amount is taken from the
+  Color's Shooters, front of the Queue first (front ones 0, one left
+  with 5, those behind kept 20-30); Conveyor and Slot Shooters vanish;
+  0-Ammo Queue Shooters, linked ones too, keep their cells showing "0"
+  and vanish when they reach the front. VERIFIED. Rule: D40 (replaces
+  D16's Shooter removal and D32).
 - Design note (input): tapping a Cube to pick a Color works because the
   reference uses large contiguous regions; on finely interleaved boards
   Loop Blast may add a palette strip (decided in the boosters phase).

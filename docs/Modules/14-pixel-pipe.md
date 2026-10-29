@@ -3,7 +3,7 @@
 Phase 6 of docs/ROADMAP.md. The fourth element type on the Module 10
 layer: a 3x3 block of one Colour that puts destroyed Cubes of its Colour
 back in place until its capacity runs out (D22, D38). Colour chains are
-Module 17.
+Module 20.
 
 Read first: docs/MECHANICS.md section 3.1 (Pixel Pipe); docs/DECISIONS.md
 D21, D22, D32, D38; the Resolved sections of Modules 10, 12 and 13; the
@@ -23,8 +23,8 @@ ElementView, GameView.
 ## Out of scope
 
 Colour chains and the refill of earlier destroyed Cells after a
-recolour (Module 17, OQ13); Surprise Pixels, Walls, Snakes (Modules
-15-16); final refill effects (Phase 7).
+recolour (Module 20, OQ13); Surprise Pixels, Walls, Snakes (Modules
+15 and 17); final refill effects (Phase 7).
 
 ## Core
 

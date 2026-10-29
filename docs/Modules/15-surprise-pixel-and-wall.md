@@ -22,7 +22,7 @@ window, BoardRenderer and ElementView.
 
 ## Out of scope
 
-Snakes (Module 16), Pipe colour chains (Module 17), final art.
+Snakes (Module 17), Pipe colour chains (Module 20), final art.
 
 ## Surprise Pixel
 

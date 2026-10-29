@@ -92,9 +92,14 @@ when its exit check passes in the Unity Editor.
 - Module 12a, development build level picker: Development Builds open
   on a level list (dev_ levels included); release builds unchanged.
 - Module 13, Door (D31). Module 14, Pixel Pipe, single colour (D22,
-  D38). Module 15, Surprise Pixel and Wall. Module 16, Snake (D31).
-- Module 17, Pixel Pipe colour chains (D22, OQ13): after Snake, before
-  Phase 7; Levels 99 and 119 re-watched for the chain order first.
+  D38). Module 15, Surprise Pixel and Wall (D39).
+- Module 16, Super Shooter rework (D40): Cubes only, Ammo taken from
+  the Colour's Shooters front first, 0-Ammo Queue Shooters keep their
+  cells.
+- Module 17, Snake (D31). Module 18, Shooter Tube (D41). Module 19, Ice
+  Block (D42).
+- Module 20, Pixel Pipe colour chains (D22, OQ13), last before Phase 7;
+  Levels 99 and 119 re-watched for the chain order first.
 - Each element module: Hit Demand test first (D21), simulation, editor
   tool, view, a reference-like test level. Egg Box is not included
   (D33).
