@@ -124,3 +124,37 @@ to them.
 Plain text: files created and modified, the path data shape and JSON,
 the new event and validator codes, the editor drawing rules, named
 constants, test count, owner steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: in a file with a Snake every element writes
+  housingAtStart and path ("path": [] on non-Snakes); the path is the
+  source of truth and the rectangle and hitCount are recomputed on read
+  (no throw on mismatch; an empty path throws); a diagonal drag step
+  inserts the horizontal step first, vertical if refused; no hit number
+  on a Snake.
+- ElementType.Snake = 5. BoardElement.Snake(id, color, path) with a
+  private constructor; the rectangle constructors throw for Snakes.
+  ElementRules.HasColorAndHitCount split into HasColor and
+  HasStoredHitCount; SnakeHeadIndex returns the current head (the plan's
+  SnakeFreedIndex). BoardView.SnakeLength(id).
+- JSON mirrors: the full element shape is reused for Snake files; new
+  ElementWithoutPathDto, LevelWithoutPathDto and
+  LevelWithoutLockedOrPathDto for Door files without Snakes. The old
+  byte-identity test now includes a Snake.
+- Editor: SnakePathBuilder (pure, tested) holds the drawing rules;
+  CreateSnake, Reverse; RequirePlaceable, ClearCubesUnder, selection
+  touch tests and erasing work Cell by Cell for Snakes. BoardSelection
+  names an element by its rectangle plus its top-most, then left-most
+  Cell. Resize drops a Snake if any Cell is cut; mirrors keep the head
+  first. DraftElement's rectangle constructor and WithHitCount throw
+  for Snakes.
+- Constants: SnakeRetractSeconds 0.1, SnakeNestDarken 0.55 (game) and
+  0.45 (canvas), SnakeHeadMarkFraction 0.4, SnakeHeadMarkColor #1A1A1E,
+  SnakeBandFraction 0.7, Sorting.SnakeNest 11, Sorting.SnakeHead 12.
+- dev_snake: 14x14 flower (pink 30, yellow 10 Cubes), green Snake of 30
+  Cells (head (8, 6), nest (5, 12)), blue Snake of 10 Cells with one
+  bend (nest (8, 12)); 3 columns of 8 Shooters of 10.
+- Super Shooter on a Colour with only Snakes is rejected
+  (ColorNotOnBoard); Snakes are never swept (D40, ASSUMED until seen).
+- 1249 tests green; WebGL checked with and without Development Build.
