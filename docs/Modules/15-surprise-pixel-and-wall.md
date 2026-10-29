@@ -149,3 +149,41 @@ JSON, where the reveal happens in the tick, the Wall data shape and
 JSON, the reachability check, new events and validator codes, the
 editor shortcut, test count, owner steps in order, deviations with
 reasons.
+
+## Resolved during implementation
+
+- Plan answers: the "surprise" key is spliced in from a one-field
+  wrapper, proven byte-identical to JsonUtility.ToJson of a full
+  LevelDto (plus a mirror LevelWithoutSurpriseDto so files with
+  elements and Locks gain no empty key); a hidden Cube hit in the same
+  tick its line clears gets SurpriseRevealed right before CubeDestroyed;
+  Super Shooter reveals hidden Cubes of its Colour before the sweep;
+  StaticMetrics treats Walls as impassable (WallCell -3, a fully walled
+  Cube reads depth 0); imports keep flags on Cells that are still Cubes;
+  Surprise tool shortcut S, no symmetry, the first Cube entered decides
+  set or clear; Pipes are excluded from UnreachableBehindWalls; a new
+  BoardRenderer.ShakeCube uses the reject shake constants.
+- Board: constructor with bool[,] surprise, IsSurprise, SurpriseCount,
+  WithSurprise (throws for off-board or duplicate cells). Revealed
+  state lives in BoardView (IsHidden, HiddenCount), owned by SimState.
+  Sim.RevealSurprises runs after ReleaseKeys and before ServeKeys, row
+  by row, skipped when a BoardView change counter has not moved; the
+  first tick always runs.
+- ElementType.Wall = 4, colour null, hit count 0, any rectangle; JSON
+  "wall" with color -1 and hitCount 0. UnreachableBehindWalls uses four
+  prefix scans over a Wall grid; one error per enclosed Cube or element.
+- Editor: LevelDraft keeps a surprise grid; setting a Cell empty clears
+  its flag (erase, cut, right-button erase, selection holes); resize and
+  mirror move flags, Clear drops them; DraftSnapshot stores them. The
+  editor has no PNG export, so only the text-grid export notes that
+  flags are not included.
+- Constants: SurpriseHiddenColor #9A9AA2, WallColor #3A3A40,
+  SurpriseMarkFontSizePerUnit 5, Sorting.SurpriseMark 12.
+- dev_surprise: 12x13, green ring two Cells thick around 64 hidden
+  Cubes (yellow, red, blue centre) and one hidden Cube free at the
+  start. dev_walls: 12x12, 8 Walls, a pink vault open only from the
+  bottom, a blue area open from two sides, a Key in a walled pocket at
+  (1, 9) with its Lock on pink.
+- Claude Code used a shell heredoc only for its scratchpad project
+  outside the repo. 1135 tests green; WebGL checked with and without
+  Development Build.
