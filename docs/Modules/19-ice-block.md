@@ -133,3 +133,44 @@ Plain text: files created and modified, how Ice shares Cells with Cubes,
 the JSON, the new events and validator codes, when in the tick the
 count drops and the Ice breaks, named constants, test count, owner
 steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: the Key test uses a Key whose only clear line runs
+  through Ice (no element may lie under Ice); Super Shooter is rejected
+  with ColorNotOnBoard when a Colour has no uncovered Cube (a live Pipe
+  of that Colour then stays); overlapping Ice reports IceOverElement on
+  the later one; Ice with no Cube under it is rejected with a new code,
+  IceWithoutCubes.
+- ElementType.Ice = 6, count in HitCount (no alias). New
+  ElementRules.SharesCellsWithCubes. BoardView keeps an Ice overlay grid
+  (Occupant reports unbroken Ice first) and a public IsCovered; the
+  indexer still returns the Cube under Ice, so RevealSurprises and the
+  Super Shooter reveal and sweep check IsCovered.
+- Tick order: inputs (Super Shooter sweep included), movement and
+  firing, SettleIce, ReleaseKeys, RevealSurprises, ServeKeys, slots
+  warning, win, Finale, stall. SettleIce lowers every unbroken Ice by
+  the tick's destruction total, in id order, one IceCountChanged per Ice
+  per tick, then IceBroken at 0. A Cube freed by a break can first be
+  hit on the next tick.
+- StaticMetrics: a covered Cube is never exposed and counts its Ice as
+  one Cell in front; a covered Cell blocks the Cells behind it.
+- Editor: clicking an Ice selects it alone and moves only the Ice; a
+  rectangle selection with the Ice moves its Cubes too; a moved or
+  pasted Cell rectangle never removes an Ice; moved elements keep the
+  overwrite rule. Constants: DefaultIceCount 20, canvas IceFillColor
+  (alpha 0.45), Layout.IceColor #BFE6F5, IceShatterSeconds 0.25,
+  Sorting.Ice 11. The game count uses the standard white outlined text.
+- dev_ice: 12x12, an 80-Cube red/yellow/green ring, two 4x4 Ice of
+  count 40 over blue and white Cubes, a row of blue and white outside,
+  a Surprise Cube at (3, 4) under the first Ice; 12 Shooters of 10.
+- 1363 tests green; WebGL checked with and without Development Build.
+
+## Later (editor)
+
+- Painting under an existing Ice: Pencil, Fill and Surprise skip Ice
+  Cells and any tool click selects the Ice, so the Cubes under it can
+  only be changed by moving the Ice aside. Proposed for a later editor
+  pass: painting tools paint and erase the Cubes under Ice, the right
+  button erases those Cubes but not the Ice, and only Select (V) and
+  Element (U) select an Ice.
