@@ -135,3 +135,27 @@ Plain text: files created and modified, the Tube data shape and JSON,
 the new events and validator codes, how the stall detector models a
 Tube, the Super Shooter deduction into a Tube, named constants, test
 count, owner steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: Tube files write the full JSON shape ("locked" and
+  "tube" on every cell, all element keys, "elements": [] when empty)
+  with one new level mirror class, files without a Tube unchanged;
+  Hidden, Locked and Link are disabled on a Tube cell and "Link
+  selected" refuses when a Tube is selected; Tube members count in the
+  StaticMetrics Ammo total and Shooter count while only the shown
+  Shooter can be front-most; members inside at 0 are skipped silently
+  and a Tube with only 0 members left leaves with QueueChanged.
+- QueueCell.TubeContents (empty for ordinary cells, Shooter = member
+  0); the tube list is the JSON source of truth. QueueEntry keeps one
+  Id for the Tube's life; TubeAdvanced with RemainingInside 0 means the
+  entry is ordinary (no TubeEmptied event). ShooterAmmoChanged gained a
+  trailing TubeIndex (0 = shown or ordinary). StallDetector expands a
+  Tube into consecutive ordinary rows (exact for launches, the link
+  rule and Key pairing).
+- View after playtest: a "sleeve" design (full-size Shooter, light
+  pocket with a rim, a stripe in the next member's colour, an "xN"
+  counter, the next Shooter sliding up out of the pocket, a fade when
+  the Tube empties). Placeholder; may change in Phase 7.
+- Committed as four commits (feat(sim), feat(editor), feat(runtime),
+  test). 1312 tests green; WebGL checked.
