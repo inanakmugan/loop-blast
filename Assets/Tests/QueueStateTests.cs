@@ -304,6 +304,45 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, layout.Get(1, 0).Value.LinkId);
         }
 
+        // D41: the stall search sees a Tube as one row per Shooter, shown first; the rows behind move back and
+        // 0-Ammo cells are reported in those same rows (D45).
+        [Test]
+        public void ToLayout_Tube_OneRowPerShooterRowsBehindShiftedZeroCellsExpanded()
+        {
+            var level = Level(
+                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB", "BBBBBBBBBB" },
+                new[] { "A10 B10+A10+B10 A10", "B10" });
+            var queue = new QueueState(level.Queue);
+            queue.SetInsideAmmo(queue.EntryAt(0, 1), 0, 0);
+            var zeroCells = new List<(int Column, int Row)>();
+
+            var layout = queue.ToLayout(null, zeroCells);
+
+            Assert.AreEqual(5, layout.RowCount(0));
+            Assert.AreEqual(ColorOf(level, 'B'), layout.Get(0, 1).Value.Shooter.Color, "the shown Shooter first");
+            Assert.AreEqual(ColorOf(level, 'A'), layout.Get(0, 2).Value.Shooter.Color);
+            Assert.AreEqual(ColorOf(level, 'B'), layout.Get(0, 3).Value.Shooter.Color);
+            Assert.AreEqual(ColorOf(level, 'A'), layout.Get(0, 4).Value.Shooter.Color, "the entry behind the Tube");
+            Assert.IsFalse(layout.Get(0, 2).Value.IsTube);
+            CollectionAssert.AreEqual(new[] { (0, 2) }, zeroCells);
+        }
+
+        // D41: Shuffle may not move a Tube; once its last Shooter is out it is ordinary and movable again.
+        [Test]
+        public void MovableCount_Tube_ExcludedUntilEmptied()
+        {
+            var level = Level(new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" }, new[] { "A10+B10 A10", "B10" });
+            var queue = new QueueState(level.Queue);
+            Assert.AreEqual(2, queue.MovableCount);
+
+            var advanced = new List<QueueEntry>();
+            queue.Remove(new[] { queue.Front(0) }, new List<int>(), new List<QueueEntry>(), new List<QueueEntry>(), advanced);
+
+            Assert.AreEqual(3, queue.MovableCount);
+            CollectionAssert.AreEqual(new[] { queue.Front(0) }, advanced);
+            Assert.AreEqual(3, queue.Remaining, "one Shooter left the Tube; no column changed");
+        }
+
         [Test]
         public void RowCount_ColumnOutOfRange_Throws()
         {

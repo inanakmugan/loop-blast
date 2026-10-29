@@ -196,11 +196,17 @@ namespace LoopBlast.Runtime
                     break;
                 case ShooterAmmoChanged changed:
                     // Launched Bots read their Ammo every frame; a Queue entry shows its new number, or keeps "?" (D40).
-                    if (changed.EntryId >= 0)
+                    // Shooters inside a Tube (TubeIndex above 0) are not shown, so nothing changes on screen for them.
+                    if (changed.EntryId >= 0 && changed.TubeIndex == 0)
                     {
                         Queue.Refresh(state.Queue);
                     }
 
+                    break;
+                case TubeAdvanced advanced:
+                    // The next Shooter came out in the same cell (D41); the count reads from QueueState.
+                    Queue.BeginTubeSlide(advanced.EntryId, advanced.RemainingInside);
+                    Queue.Refresh(state.Queue);
                     break;
                 case Shuffled shuffled:
                     Queue.BeginShuffle(shuffled.Moves);

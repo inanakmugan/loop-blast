@@ -196,6 +196,22 @@ namespace LoopBlast.Simulation
     public sealed record ShooterRevealed(int Tick, int Column, int Row, ColorId Color, int Ammo) : SimEvent(Tick);
 
     /// <summary>
+    /// The shown Shooter of a Tube left (launch, Hand pick, or a vanish at 0
+    /// Ammo) and the next one with Ammo came out in the same cell; the column
+    /// did not move (D41, D45). Follows the ShooterLaunched or ShooterRemoved
+    /// of the Shooter that left. Shooters inside at 0 that were passed over
+    /// are not reported; RemainingInside no longer counts them. When it is 0
+    /// the Tube is gone and the entry is an ordinary one. A Tube with only
+    /// Shooters at 0 left inside leaves the Queue with QueueChanged instead.
+    /// </summary>
+    /// <param name="Tick">Tick of the change.</param>
+    /// <param name="EntryId">The Tube's Queue entry; it keeps its id.</param>
+    /// <param name="ShownColor">Color of the Shooter now shown.</param>
+    /// <param name="ShownAmmo">Its Ammo.</param>
+    /// <param name="RemainingInside">Shooters still inside behind it.</param>
+    public sealed record TubeAdvanced(int Tick, int EntryId, ColorId ShownColor, int ShownAmmo, int RemainingInside) : SimEvent(Tick);
+
+    /// <summary>
     /// Entries left a Queue column (launch, Hand pick, or an entry at 0 Ammo
     /// vanishing at the front) and the column closed up. Emitted once per
     /// affected column per change, after the ShooterRemoved of the entries that
@@ -274,13 +290,15 @@ namespace LoopBlast.Simulation
     /// <summary>
     /// Super Shooter took Ammo from a Shooter (D40). Exactly one id is set, as in
     /// <see cref="ShooterRemoved"/>. A hidden or Locked Queue entry keeps hiding
-    /// its Ammo in the view.
+    /// its Ammo in the view. In a Tube, TubeIndex names the Shooter: 0 the
+    /// shown one, k the k-th still inside (D45); the view shows only index 0.
     /// </summary>
     /// <param name="Tick">Tick of the use.</param>
     /// <param name="ShooterId">The launched Shooter (Pending, OnConveyor or Parked), or -1.</param>
     /// <param name="EntryId">The Queue entry, or -1.</param>
     /// <param name="Ammo">Its Ammo after the deduction; 0 or more.</param>
-    public sealed record ShooterAmmoChanged(int Tick, int ShooterId, int EntryId, int Ammo) : SimEvent(Tick);
+    /// <param name="TubeIndex">0 for the shown Shooter of a Tube and for every other Shooter; k for the k-th inside a Tube.</param>
+    public sealed record ShooterAmmoChanged(int Tick, int ShooterId, int EntryId, int Ammo, int TubeIndex = 0) : SimEvent(Tick);
 
     /// <summary>
     /// A Shooter left at 0 Ammo by Super Shooter left without a hit (D40); the

@@ -40,6 +40,24 @@ namespace LoopBlast.Tests
             }
         }
 
+        // D45: Queue Generate does not keep Tubes; it builds ordinary Shooters only, like it drops Locks.
+        [Test]
+        public void Generate_DraftWithTube_NoTubeInResult()
+        {
+            var draft = LevelDraft.FromLevel(DevTube());
+
+            var result = QueueGenerator.Generate(draft, 3, QueueProfile.Mixed, Seed, 50, 2);
+
+            Assert.IsTrue(result.Succeeded, result.Error);
+            foreach (var column in result.Columns)
+            {
+                foreach (var shooter in column)
+                {
+                    Assert.IsFalse(shooter.IsTube);
+                }
+            }
+        }
+
         [Test]
         public void Generate_SameSeed_SameQueue()
         {

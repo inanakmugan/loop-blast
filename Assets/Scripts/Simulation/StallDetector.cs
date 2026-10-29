@@ -22,6 +22,9 @@ namespace LoopBlast.Simulation
     /// unlinked one when it reaches the front unlocked, an all-0 link group
     /// when it becomes launchable. A linked 0 member never opens its column on
     /// its own; it launches with its group and holds a Tray like any member.
+    /// A Shooter Tube (D41) is searched as its Shooters on consecutive rows of
+    /// its column: one launch per Shooter, the cells behind it waiting for the
+    /// last, Tube Shooters at 0 skipped like unlinked entries at 0 (D45).
     /// </summary>
     public static class StallDetector
     {
@@ -187,21 +190,15 @@ namespace LoopBlast.Simulation
                     waitingX[i] = state.WaitingKeys[i].Cell.X;
                 }
 
-                var zeroCells = new List<(int, int)>();
-                foreach (var entry in state.Queue.Entries)
-                {
-                    if (entry.Ammo == 0)
-                    {
-                        zeroCells.Add((entry.Column, entry.Row));
-                    }
-                }
-
                 // The Queue as it is now (after any Hand pick, Shuffle or vanish),
-                // with every front at row 0.
+                // with every front at row 0 and each Tube written out as one row
+                // per Shooter (D41); the 0-Ammo cells are in those same rows.
+                var zeroCells = new List<(int, int)>();
+                var layout = state.Queue.ToLayout(opening, zeroCells);
                 return new Snapshot(
                     state.TrayCount,
                     state.SlotCount,
-                    state.Queue.ToLayout(opening),
+                    layout,
                     new int[state.Queue.ColumnCount],
                     groups,
                     ExposureMap.Compute(state.BoardView).ExposedColors,

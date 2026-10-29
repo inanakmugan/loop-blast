@@ -103,6 +103,17 @@ namespace LoopBlast.Core
                         $"Level '{id}' queue cell (column {cell.Column}, row {cell.Row}) uses {cell.Shooter.Color}, which is not in the {palette.Count}-entry palette.",
                         nameof(queue));
                 }
+
+                var tube = cell.TubeContents;
+                for (var k = 1; k < tube.Count; k++)
+                {
+                    if (tube[k].Color.Value >= palette.Count)
+                    {
+                        throw new ArgumentException(
+                            $"Level '{id}' Tube at queue cell (column {cell.Column}, row {cell.Row}) member {k} uses {tube[k].Color}, which is not in the {palette.Count}-entry palette.",
+                            nameof(queue));
+                    }
+                }
             }
 
             if (elements == null)

@@ -341,6 +341,16 @@ namespace LoopBlast.EditorTools.LevelEditing
                     {
                         ammo[shooter.ColorIndex] += shooter.Ammo;
                     }
+
+                    // Every Shooter of a Tube counts for I1 (D45); member 0 is the cell's own.
+                    for (var k = 1; k < shooter.TubeMembers.Count; k++)
+                    {
+                        var member = shooter.TubeMembers[k];
+                        if (member.ColorIndex >= 0 && member.ColorIndex < paletteCount)
+                        {
+                            ammo[member.ColorIndex] += member.Ammo;
+                        }
+                    }
                 }
             }
 

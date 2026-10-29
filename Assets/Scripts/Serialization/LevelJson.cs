@@ -18,7 +18,10 @@ namespace LoopBlast.Serialization
         /// mirror classes: a level without elements has no "elements" key, a
         /// level without Locks has no "locked" key on any queue cell, and a level
         /// without Doors or Snakes has no "housingAtStart" key on any element,
-        /// and a level without Snakes has no "path" key on any element. Files
+        /// and a level without Snakes has no "path" key on any element, and a
+        /// level without Tubes has no "tube" key on any queue cell. A level with
+        /// a Tube writes the full shape instead: "locked" and "tube" on every
+        /// cell, every element key, and "elements" even when empty. Files
         /// written before those fields existed stay byte-identical. The last
         /// key, "surprise", is written only when the list is not empty: the
         /// body of a one-field wrapper written by JsonUtility is spliced in
@@ -48,6 +51,24 @@ namespace LoopBlast.Serialization
 
         private static string WriteWithoutSurprise(LevelDto dto)
         {
+            if (HasTubes(dto.queue))
+            {
+                // Module 18: the full shape, so no further mirror classes are needed.
+                var withTube = new LevelWithTubeDto
+                {
+                    formatVersion = dto.formatVersion,
+                    id = dto.id,
+                    name = dto.name,
+                    palette = dto.palette,
+                    board = dto.board,
+                    queue = dto.queue,
+                    trayCount = dto.trayCount,
+                    slotCount = dto.slotCount,
+                    elements = dto.elements ?? Array.Empty<ElementDto>()
+                };
+                return JsonUtility.ToJson(withTube, true);
+            }
+
             var hasElements = dto.elements != null && dto.elements.Length > 0;
             var hasLocks = HasLocks(dto.queue);
             var hasSnakes = hasElements && HasType(dto.elements, LevelMapper.SnakeTypeName);
@@ -64,7 +85,7 @@ namespace LoopBlast.Serialization
                         name = dto.name,
                         palette = dto.palette,
                         board = dto.board,
-                        queue = dto.queue,
+                        queue = WithoutTube(dto.queue),
                         trayCount = dto.trayCount,
                         slotCount = dto.slotCount,
                         elements = elementsWithoutPath
@@ -99,7 +120,7 @@ namespace LoopBlast.Serialization
                         name = dto.name,
                         palette = dto.palette,
                         board = dto.board,
-                        queue = dto.queue,
+                        queue = WithoutTube(dto.queue),
                         trayCount = dto.trayCount,
                         slotCount = dto.slotCount,
                         elements = elements
@@ -131,7 +152,7 @@ namespace LoopBlast.Serialization
                     name = dto.name,
                     palette = dto.palette,
                     board = dto.board,
-                    queue = dto.queue,
+                    queue = WithoutTube(dto.queue),
                     trayCount = dto.trayCount,
                     slotCount = dto.slotCount,
                     elements = dto.elements
@@ -148,7 +169,7 @@ namespace LoopBlast.Serialization
                     name = dto.name,
                     palette = dto.palette,
                     board = dto.board,
-                    queue = dto.queue,
+                    queue = WithoutTube(dto.queue),
                     trayCount = dto.trayCount,
                     slotCount = dto.slotCount
                 };
@@ -238,6 +259,56 @@ namespace LoopBlast.Serialization
             }
 
             return false;
+        }
+
+        private static bool HasTubes(QueueDto queue)
+        {
+            if (queue?.cells == null)
+            {
+                return false;
+            }
+
+            foreach (var cell in queue.cells)
+            {
+                if (cell?.tube != null && cell.tube.Length > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static QueueWithoutTubeDto WithoutTube(QueueDto queue)
+        {
+            if (queue == null)
+            {
+                return null;
+            }
+
+            QueueCellWithoutTubeDto[] cells = null;
+            if (queue.cells != null)
+            {
+                cells = new QueueCellWithoutTubeDto[queue.cells.Length];
+                for (var i = 0; i < cells.Length; i++)
+                {
+                    var cell = queue.cells[i];
+                    cells[i] = cell == null
+                        ? null
+                        : new QueueCellWithoutTubeDto
+                        {
+                            column = cell.column,
+                            row = cell.row,
+                            color = cell.color,
+                            ammo = cell.ammo,
+                            hidden = cell.hidden,
+                            linkId = cell.linkId,
+                            locked = cell.locked
+                        };
+                }
+            }
+
+            return new QueueWithoutTubeDto { columnCount = queue.columnCount, cells = cells };
         }
 
         private static bool HasType(ElementDto[] elements, string typeName)
@@ -343,7 +414,7 @@ namespace LoopBlast.Serialization
             public string name;
             public PaletteEntryDto[] palette;
             public BoardDto board;
-            public QueueDto queue;
+            public QueueWithoutTubeDto queue;
             public int trayCount;
             public int slotCount;
         }
@@ -360,7 +431,7 @@ namespace LoopBlast.Serialization
             public string name;
             public PaletteEntryDto[] palette;
             public BoardDto board;
-            public QueueDto queue;
+            public QueueWithoutTubeDto queue;
             public int trayCount;
             public int slotCount;
             public ElementDto[] elements;
@@ -411,7 +482,7 @@ namespace LoopBlast.Serialization
             public string name;
             public PaletteEntryDto[] palette;
             public BoardDto board;
-            public QueueDto queue;
+            public QueueWithoutTubeDto queue;
             public int trayCount;
             public int slotCount;
             public ElementWithoutHousingDto[] elements;
@@ -441,7 +512,7 @@ namespace LoopBlast.Serialization
             public string name;
             public PaletteEntryDto[] palette;
             public BoardDto board;
-            public QueueDto queue;
+            public QueueWithoutTubeDto queue;
             public int trayCount;
             public int slotCount;
             public ElementWithoutPathDto[] elements;
@@ -487,6 +558,45 @@ namespace LoopBlast.Serialization
             public int width;
             public int height;
             public int hitCount;
+        }
+
+        /// <summary>
+        /// <see cref="LevelDto"/> without its surprise field and with the full
+        /// queue and element shapes; written for every level with a Tube.
+        /// </summary>
+        [Serializable]
+        internal sealed class LevelWithTubeDto
+        {
+            public int formatVersion;
+            public string id;
+            public string name;
+            public PaletteEntryDto[] palette;
+            public BoardDto board;
+            public QueueDto queue;
+            public int trayCount;
+            public int slotCount;
+            public ElementDto[] elements;
+        }
+
+        /// <summary><see cref="QueueDto"/> with cells that have no tube field.</summary>
+        [Serializable]
+        internal sealed class QueueWithoutTubeDto
+        {
+            public int columnCount;
+            public QueueCellWithoutTubeDto[] cells;
+        }
+
+        /// <summary><see cref="QueueCellDto"/> without its tube field.</summary>
+        [Serializable]
+        internal sealed class QueueCellWithoutTubeDto
+        {
+            public int column;
+            public int row;
+            public int color;
+            public int ammo;
+            public bool hidden;
+            public int linkId;
+            public bool locked;
         }
 
         /// <summary><see cref="QueueDto"/> with cells that have no locked field.</summary>

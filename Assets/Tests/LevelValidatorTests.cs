@@ -384,6 +384,115 @@ namespace LoopBlast.Tests
             Assert.AreEqual(4, error.LinkId);
         }
 
+        // Module 18: column 0 becomes one Tube of A10 then B10, so the Ammo per Color is unchanged.
+        private static LevelBuilder WithBalancedTube() =>
+            new LevelBuilder().WithTube(0, 0, (LevelBuilder.A, 10), (LevelBuilder.B, 10)).WithoutShooter(0, 1);
+
+        [Test]
+        public void Validate_TubeOfTwoBalanced_NoErrors()
+        {
+            CollectionAssert.IsEmpty(LevelValidator.Validate(WithBalancedTube().Build()));
+        }
+
+        // D45: a Tube holds at least 2 Shooters.
+        [Test]
+        public void Validate_TubeOfOne_ReportsTubeTooShortAtThatCell()
+        {
+            var level = new LevelBuilder().WithTube(2, 1, (LevelBuilder.B, 10)).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.TubeTooShort);
+
+            Assert.AreEqual(2, error.Column);
+            Assert.AreEqual(1, error.Row);
+        }
+
+        // D41, D45: a Tube is never linked, Locked or hidden.
+        [Test]
+        public void Validate_TubeLinked_ReportsTubeLinkedWithLink()
+        {
+            var level = WithBalancedTube().WithLink(2, (0, 0), (1, 0)).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.TubeLinked);
+
+            Assert.AreEqual(0, error.Column);
+            Assert.AreEqual(0, error.Row);
+            Assert.AreEqual(2, error.LinkId);
+        }
+
+        [Test]
+        public void Validate_TubeLocked_ReportsTubeLocked()
+        {
+            var level = WithBalancedTube().WithLocked(0, 0).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.TubeLocked);
+
+            Assert.AreEqual(0, error.Column);
+            Assert.AreEqual(0, error.Row);
+        }
+
+        [Test]
+        public void Validate_TubeHidden_ReportsTubeHidden()
+        {
+            var level = WithBalancedTube().WithHidden(0, 0).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.TubeHidden);
+
+            Assert.AreEqual(0, error.Column);
+            Assert.AreEqual(0, error.Row);
+        }
+
+        [Test]
+        public void Validate_TubeHiddenMemberInside_ReportsTubeHiddenNamingMember()
+        {
+            var a = LevelBuilder.A;
+            var level = WithBalancedTube().Build();
+            var cells = new List<QueueCell>();
+            foreach (var cell in level.Queue.Cells)
+            {
+                cells.Add(cell.IsTube
+                    ? new QueueCell(cell.Column, cell.Row, new[] { cell.TubeContents[0], new ShooterDef(a, 10, true) }, null)
+                    : cell);
+            }
+
+            var withHidden = new LevelData(level.Id, level.Name, level.Palette, level.Board, new QueueLayout(level.Queue.ColumnCount, cells),
+                level.TrayCount, level.SlotCount, level.Elements);
+
+            StringAssert.Contains("member 1", Single(LevelValidator.Validate(withHidden), LevelValidator.TubeHidden).Message);
+        }
+
+        // D45, I1: every Shooter of a Tube counts; one B10 too many inside shows as B's delta.
+        [Test]
+        public void Validate_TubeMemberUnbalanced_AmmoMismatchForItsColor()
+        {
+            var level = new LevelBuilder().WithTube(0, 0, (LevelBuilder.A, 10), (LevelBuilder.B, 10)).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.AmmoMismatch);
+
+            Assert.AreEqual(LevelBuilder.B, error.Color);
+            StringAssert.Contains("delta +10", error.Message);
+        }
+
+        // I1a applies to each Tube Shooter.
+        [Test]
+        public void Validate_TubeMemberNotMultipleOf10_ReportsItWithMemberIndex()
+        {
+            var level = new LevelBuilder().WithTube(0, 0, (LevelBuilder.A, 5), (LevelBuilder.B, 15)).WithoutShooter(0, 1).WithAmmo(2, 0, 15).Build();
+
+            var errors = LevelValidator.Validate(level);
+
+            var count = 0;
+            foreach (var error in errors)
+            {
+                if (error.Code == LevelValidator.AmmoNotMultipleOf10 && error.Column == 0)
+                {
+                    count++;
+                    StringAssert.Contains("Tube member", error.Message);
+                }
+            }
+
+            Assert.AreEqual(2, count);
+        }
+
         // D35: a Key is 1x1.
         [Test]
         public void Validate_KeyTwoWide_ReportsKeySize()

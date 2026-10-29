@@ -183,5 +183,38 @@ namespace LoopBlast.Tests
 
             StringAssert.Contains("element 0", exception.Message);
         }
+
+        // Module 18: a Tube maps to the "tube" list in order, the cell's color and ammo copied from its first member;
+        // ordinary cells get no list.
+        [Test]
+        public void ToDtoThenToModel_Tube_MembersInOrderOrdinaryCellsWithoutList()
+        {
+            var level = new LevelBuilder().WithTube(1, 1, (LevelBuilder.B, 20), (LevelBuilder.A, 10), (LevelBuilder.B, 30)).Build();
+
+            var dto = LevelMapper.ToDto(level);
+            var back = LevelMapper.ToModel(dto);
+
+            var tubeDto = dto.queue.cells[3];
+            Assert.AreEqual((1, 1), (tubeDto.column, tubeDto.row));
+            Assert.AreEqual((1, 20), (tubeDto.color, tubeDto.ammo));
+            Assert.AreEqual(3, tubeDto.tube.Length);
+            Assert.AreEqual((0, 10), (tubeDto.tube[1].color, tubeDto.tube[1].ammo));
+            Assert.IsNull(dto.queue.cells[0].tube);
+            var cell = back.Queue.Get(1, 1).Value;
+            Assert.AreEqual(3, cell.TubeContents.Count);
+            Assert.AreEqual(30, cell.TubeContents[2].Ammo);
+            Assert.IsFalse(back.Queue.Get(0, 0).Value.IsTube);
+        }
+
+        [Test]
+        public void ToModel_TubeWithNullMember_NamesCell()
+        {
+            var dto = new LevelBuilder().WithTube(0, 0, (LevelBuilder.A, 10), (LevelBuilder.B, 10)).BuildDto();
+            dto.queue.cells[0].tube[1] = null;
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("(column 0, row 0)", exception.Message);
+        }
     }
 }

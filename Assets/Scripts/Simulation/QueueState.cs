@@ -31,14 +31,27 @@ namespace LoopBlast.Simulation
         /// <summary>Number of columns.</summary>
         public int ColumnCount => columns.Length;
 
-        /// <summary>Shooters still in the Queue, entries at 0 Ammo included.</summary>
-        public int Remaining => entries.Count;
+        /// <summary>Shooters still in the Queue, entries at 0 Ammo and every Shooter inside a Tube included.</summary>
+        public int Remaining
+        {
+            get
+            {
+                var count = entries.Count;
+                for (var i = 0; i < entries.Count; i++)
+                {
+                    count += entries[i].InsideCount;
+                }
+
+                return count;
+            }
+        }
 
         /// <summary>
-        /// Entries that will still ride (D40): those with Ammo, and those at 0
+        /// Shooters that will still ride (D40): entries with Ammo, those at 0
         /// in a link group that has Ammo left, which launch with it on a Tray of
-        /// their own. The Finale rule counts these; the other entries at 0 only
-        /// wait to vanish.
+        /// their own, and every Shooter inside a Tube with Ammo (D45). The
+        /// Finale rule counts these; the other entries at 0 only wait to vanish,
+        /// and Tube Shooters at 0 are skipped.
         /// </summary>
         public int RemainingToRide
         {
@@ -51,6 +64,14 @@ namespace LoopBlast.Simulation
                     if (entry.Ammo > 0 || (entry.LinkId.HasValue && !IsAllZero(links[entry.LinkId.Value])))
                     {
                         count++;
+                    }
+
+                    for (var k = 0; k < entry.InsideCount; k++)
+                    {
+                        if (entry.InsideAmmo(k) > 0)
+                        {
+                            count++;
+                        }
                     }
                 }
 
@@ -212,7 +233,7 @@ namespace LoopBlast.Simulation
             return front != null && !front.IsLocked && QueueRules.IsGroupLaunchable(FrontGroup(column), frontRows);
         }
 
-        /// <summary>Entries Shuffle may move: every entry that is neither linked nor Locked (D17, D36).</summary>
+        /// <summary>Entries Shuffle may move: every entry that is neither linked, Locked nor a Tube (D17, D36, D41).</summary>
         public int MovableCount
         {
             get
@@ -249,16 +270,20 @@ namespace LoopBlast.Simulation
         }
 
         // Takes the given entries out of the Queue and closes up their columns,
-        // then settles (see Settle). Links left with one member dissolve. Adds
-        // each affected column once, in ascending order, to changedColumns; each
-        // entry that vanished while settling to vanished, in removal order; and
-        // each entry that is now the unrevealed front of its column to revealed,
-        // in column order.
-        internal void Remove(IReadOnlyList<QueueEntry> removed, List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished)
+        // then settles (see Settle). Links left with one member dissolve. A Tube
+        // with a Shooter with Ammo still inside stays in its cell and shows that
+        // Shooter instead (D41, D45). Adds each affected column once, in
+        // ascending order, to changedColumns; each entry that vanished while
+        // settling to vanished, in removal order; each Tube that showed its next
+        // Shooter to advanced (when given), in order; and each entry that is now
+        // the unrevealed front of its column to revealed, in column order.
+        internal void Remove(
+            IReadOnlyList<QueueEntry> removed, List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished,
+            List<QueueEntry> advanced = null)
         {
             var isChanged = new bool[columns.Length];
-            TakeOut(removed, isChanged);
-            SettleFronts(isChanged, vanished);
+            TakeOut(removed, isChanged, advanced);
+            SettleFronts(isChanged, vanished, advanced);
             Finish(isChanged, changedColumns, revealed);
         }
 
@@ -267,12 +292,13 @@ namespace LoopBlast.Simulation
         // its link: its group vanishes whole only when every member is at 0 and
         // the group is launchable (D20), and a group with Ammo left waits for a
         // launch, which drops its 0 members. Columns close up and the check
-        // repeats. Hidden entries that vanish are never revealed. Reports like
-        // Remove; adds nothing when no front can vanish.
-        internal void Settle(List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished)
+        // repeats. Hidden entries that vanish are never revealed. A Tube whose
+        // shown Shooter vanishes shows its next one (D45). Reports like Remove;
+        // adds nothing when no front can vanish.
+        internal void Settle(List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished, List<QueueEntry> advanced = null)
         {
             var isChanged = new bool[columns.Length];
-            SettleFronts(isChanged, vanished);
+            SettleFronts(isChanged, vanished, advanced);
             Finish(isChanged, changedColumns, revealed);
         }
 
@@ -283,7 +309,14 @@ namespace LoopBlast.Simulation
             Invalidate();
         }
 
-        private void SettleFronts(bool[] isChanged, List<QueueEntry> vanished)
+        // Super Shooter's deduction from a Shooter inside a Tube (D45); the caller settles afterwards.
+        internal void SetInsideAmmo(QueueEntry entry, int index, int ammo)
+        {
+            entry.SetInsideAmmo(index, ammo);
+            Invalidate();
+        }
+
+        private void SettleFronts(bool[] isChanged, List<QueueEntry> vanished, List<QueueEntry> advanced)
         {
             var group = new List<QueueEntry>();
             var isFound = true;
@@ -315,7 +348,7 @@ namespace LoopBlast.Simulation
                     }
 
                     vanished.AddRange(group);
-                    TakeOut(group, isChanged);
+                    TakeOut(group, isChanged, advanced);
                     isFound = true;
                 }
             }
@@ -335,13 +368,20 @@ namespace LoopBlast.Simulation
         }
 
         // Removes entries, dissolves links left with one member and renumbers
-        // the changed columns.
-        private void TakeOut(IReadOnlyList<QueueEntry> removed, bool[] isChanged)
+        // the changed columns. A Tube that still holds a Shooter with Ammo shows
+        // it in the same cell instead and its column does not change (D41).
+        private void TakeOut(IReadOnlyList<QueueEntry> removed, bool[] isChanged, List<QueueEntry> advanced)
         {
             var isTaken = new bool[columns.Length];
             for (var i = 0; i < removed.Count; i++)
             {
                 var entry = removed[i];
+                if (entry.TryAdvanceTube())
+                {
+                    advanced?.Add(entry);
+                    continue;
+                }
+
                 if (!columns[entry.Column].Remove(entry))
                 {
                     throw new InvalidOperationException($"Queue entry {entry.Id} is not in column {entry.Column}.");
@@ -420,9 +460,12 @@ namespace LoopBlast.Simulation
         // Fisher-Yates pass on rng, both taken in (column, row) order. An identity
         // result is replaced by a rotation by one, so an accepted Shuffle always
         // moves something. Column lengths, linked entries and Locked entries
-        // never change (D36). Entries at 0 Ammo take part; one that lands in the
-        // front row vanishes as the Queue settles (D40), reported like Remove.
-        internal void Shuffle(Random rng, List<ShuffleMove> moves, List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished)
+        // never change (D36); neither do Tubes and their contents (D41). Entries
+        // at 0 Ammo take part; one that lands in the front row vanishes as the
+        // Queue settles (D40), reported like Remove.
+        internal void Shuffle(
+            Random rng, List<ShuffleMove> moves, List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished,
+            List<QueueEntry> advanced = null)
         {
             var movable = new List<QueueEntry>();
             for (var column = 0; column < columns.Length; column++)
@@ -487,31 +530,61 @@ namespace LoopBlast.Simulation
             }
 
             Invalidate();
-            Settle(changedColumns, revealed, vanished);
+            Settle(changedColumns, revealed, vanished, advanced);
         }
 
         // The current Queue as a layout with every front at row 0, for the stall
         // search (which works on an immutable layout and front indices). Entries
         // whose id is in openingEntryIds (a Key is flying to them) are written
-        // unlocked: their Lock is as good as open (D36).
-        internal QueueLayout ToLayout(ICollection<int> openingEntryIds = null)
+        // unlocked: their Lock is as good as open (D36). A Tube is written as
+        // one ordinary cell per Shooter, the shown one first, on consecutive
+        // rows of its column, and the rows behind it move back: its Shooters
+        // come out one launch at a time while the cells behind wait, which is
+        // exactly how a column of ordinary cells advances (D41). When given,
+        // zeroCells receives the (column, row) of every written cell at 0 Ammo,
+        // in these expanded rows, so Tube Shooters at 0 are skipped like
+        // unlinked entries at 0 (D45).
+        internal QueueLayout ToLayout(ICollection<int> openingEntryIds = null, List<(int Column, int Row)> zeroCells = null)
         {
-            var cells = new QueueCell[entries.Count];
-            for (var i = 0; i < cells.Length; i++)
+            var cells = new List<QueueCell>(entries.Count);
+            for (var column = 0; column < columns.Length; column++)
             {
-                var cell = entries[i].ToCell();
-                if (cell.Shooter.IsLocked && openingEntryIds != null && openingEntryIds.Contains(entries[i].Id))
+                var row = 0;
+                foreach (var entry in columns[column])
                 {
-                    cell = new QueueCell(cell.Column, cell.Row, cell.Shooter.WithLocked(false), cell.LinkId);
-                }
+                    var cell = entry.ToCell();
+                    var shooter = cell.Shooter;
+                    if (shooter.IsLocked && openingEntryIds != null && openingEntryIds.Contains(entry.Id))
+                    {
+                        shooter = shooter.WithLocked(false);
+                    }
 
-                cells[i] = cell;
+                    cells.Add(new QueueCell(column, row, shooter, cell.LinkId));
+                    if (entry.Ammo == 0)
+                    {
+                        zeroCells?.Add((column, row));
+                    }
+
+                    row++;
+                    for (var k = 0; k < entry.InsideCount; k++)
+                    {
+                        cells.Add(new QueueCell(column, row, entry.InsideShooter(k), null));
+                        if (entry.InsideAmmo(k) == 0)
+                        {
+                            zeroCells?.Add((column, row));
+                        }
+
+                        row++;
+                    }
+                }
             }
 
             return new QueueLayout(columns.Length, cells);
         }
 
-        private static bool IsMovable(QueueEntry entry) => !entry.LinkId.HasValue && !entry.IsLocked;
+        // A Tube stays in its cell with its contents in order (D41); once its
+        // last Shooter is out it is an ordinary entry and moves again.
+        private static bool IsMovable(QueueEntry entry) => !entry.LinkId.HasValue && !entry.IsLocked && !entry.IsTube;
 
         private void Renumber(int column)
         {

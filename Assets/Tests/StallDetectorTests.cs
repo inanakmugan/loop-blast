@@ -37,6 +37,46 @@ namespace LoopBlast.Tests
             Assert.IsTrue(StallDetector.IsStalled(sim.State));
         }
 
+        // Module 18: RingLevel's Queue with its two B Shooters in a Tube. B10 parks in the only Slot, B20 comes
+        // out of the Tube and takes the only Tray; the A10s behind the Tube cannot be reached.
+        [Test]
+        public void IsStalled_RingWithBShootersInTubeTrayAndSlotFull_True()
+        {
+            var sim = new Sim(Level(RingRows, new[] { "B10+B20 A10 A10 A10" }, 1), NoAutoCheck);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            StepIdle(sim, LapEndTick);
+            Assert.AreEqual(ShooterLocation.Parked, sim.State.Shooters[0].Location);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            Assert.AreEqual(ShooterLocation.OnConveyor, sim.State.Shooters[1].Location);
+
+            Assert.IsTrue(StallDetector.IsStalled(sim.State));
+        }
+
+        // Module 18: the A10s are inside the Tube behind B10. Once B10 parks, the next one out is an A10 at
+        // the front, so the search must see the Shooters inside the Tube, not only the shown one.
+        [Test]
+        public void IsStalled_RingWithAShootersInsideTubeFresh_False()
+        {
+            var sim = new Sim(Level(RingRows, new[] { "B10+A10+A10+A10 B20" }, 1), NoAutoCheck);
+
+            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+        }
+
+        // Module 18: the same Queue, but the A10s are in the cell behind a Tube of B Shooters: with one Tray and
+        // one Slot both B Shooters must ride before an A10 can, which never happens.
+        [Test]
+        public void IsStalled_RingWithAShootersBehindTubeOfTwoBAfterFirstParked_True()
+        {
+            var sim = new Sim(Level(RingRows, new[] { "B10+B20 A10+A10+A10" }, 1), NoAutoCheck);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            StepIdle(sim, LapEndTick);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+
+            Assert.IsTrue(StallDetector.IsStalled(sim.State));
+        }
+
+        private static readonly string[] RingRows = { "AAAAAAAAAAAA", "ABBBBBBBBBBA", "ABBBBBBBBBBA", "ABBBBBBBBBBA", "AAAAAAAAAAAA" };
+
         // Module 10: RingLevel with its A ring made of four Hard Pixels (30 hits), so the only exposed
         // Color comes from elements. The detector reads the exposed set and needs no change.
         private static LevelData HardPixelRing(int trays)

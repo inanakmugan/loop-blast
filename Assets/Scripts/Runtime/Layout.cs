@@ -322,6 +322,48 @@ namespace LoopBlast.Runtime
         /// <summary>A Queue Bot whose Lock just opened, during its flash.</summary>
         public static readonly Color LockOpenFlashColor = new Color32(0xFF, 0xE8, 0x80, 0xFF);
 
+        /// <summary>
+        /// The sleeve (pocket) a Shooter Tube's Shooters come out of, drawn in front of the shown Bot
+        /// (Module 18); clearly lighter than <see cref="BackgroundColor"/>.
+        /// </summary>
+        public static readonly Color TubeSleeveColor = new Color32(0x5C, 0x66, 0x96, 0xFF);
+
+        /// <summary>The thin lighter line along the sleeve's top edge, the pocket mouth.</summary>
+        public static readonly Color TubeSleeveRimColor = new Color32(0xAE, 0xB8, 0xE8, 0xFF);
+
+        /// <summary>
+        /// Sleeve height as a fraction of <see cref="QueueBotSize"/>, from the Bot's bottom edge up. At 0.4 its
+        /// bottom is the Bot's, so it stays inside the cell and clear of the next row (gap 0.27 units).
+        /// </summary>
+        public const float TubeSleeveHeightFraction = 0.4f;
+
+        /// <summary>Sleeve width as a fraction of <see cref="QueueBotSize"/>; a little wider than the Bot on both sides.</summary>
+        public const float TubeSleeveWidthFraction = 1.12f;
+
+        /// <summary>Height of the rim line at the sleeve's top edge, as a fraction of <see cref="QueueBotSize"/>.</summary>
+        public const float TubeSleeveRimFraction = 0.035f;
+
+        /// <summary>Height of the next-colour strip under the rim, as a fraction of <see cref="QueueBotSize"/>.</summary>
+        public const float TubeStripFraction = 0.08f;
+
+        /// <summary>Font size of the "x{n}" count on the sleeve, as a fraction of a Bot's Ammo font at the full cell size.</summary>
+        public const float TubeCountFontFraction = 0.45f;
+
+        /// <summary>
+        /// Upward offset of a Tube Shooter's Ammo label from the Bot centre, as a fraction of
+        /// <see cref="QueueBotSize"/>, so the digits sit in the part above the sleeve.
+        /// </summary>
+        public const float TubeShownLabelOffsetFraction = 0.2f;
+
+        /// <summary>Seconds the next Shooter of a Tube takes to slide up out of the sleeve (TubeAdvanced).</summary>
+        public const float TubeSlideSeconds = 0.2f;
+
+        /// <summary>How far below its place the sliding Shooter starts, as a fraction of <see cref="QueueBotSize"/>.</summary>
+        public const float TubeSlideStartFraction = 0.5f;
+
+        /// <summary>Seconds the sleeve, count and strip take to fade out once the last Shooter is out.</summary>
+        public const float TubeFadeSeconds = 0.15f;
+
         /// <summary>Seconds of the flash when a Lock opens.</summary>
         public const float LockOpenFlashSeconds = 0.25f;
 
@@ -470,11 +512,17 @@ namespace LoopBlast.Runtime
             /// <summary>Bot numbers, above the Bot body.</summary>
             public const int BotText = 21;
 
-            /// <summary>Keys on the Board and in flight, above Bots so a landing Key shows over its Lock.</summary>
-            public const int Keys = 22;
+            /// <summary>Shooter Tube sleeves, in front of the shown Bot and its number (Module 18).</summary>
+            public const int TubeSleeve = 22;
+
+            /// <summary>A sleeve's rim line, next-colour strip and count, on the sleeve.</summary>
+            public const int TubeSleeveDetail = 23;
+
+            /// <summary>Keys on the Board and in flight, above Bots and Tube sleeves so a landing Key shows over its Lock.</summary>
+            public const int Keys = 24;
 
             /// <summary>The Key label.</summary>
-            public const int KeyText = 23;
+            public const int KeyText = 25;
 
             /// <summary>HUD text.</summary>
             public const int Hud = 30;
@@ -497,11 +545,17 @@ namespace LoopBlast.Runtime
             /// <summary>Queue Bot numbers in Hand mode.</summary>
             public const int HandBotText = 43;
 
-            /// <summary>Mode banners and their close buttons.</summary>
-            public const int Banner = 44;
+            /// <summary>Shooter Tube sleeves in Hand mode, in front of the shown Bot, its outline and its number.</summary>
+            public const int HandTubeSleeve = 44;
+
+            /// <summary>A sleeve's rim line, next-colour strip and count in Hand mode.</summary>
+            public const int HandTubeSleeveDetail = 45;
+
+            /// <summary>Mode banners and their close buttons, above the Hand-mode Queue that scrolls under them.</summary>
+            public const int Banner = 46;
 
             /// <summary>Banner and close-button text.</summary>
-            public const int BannerText = 45;
+            public const int BannerText = 47;
 
             /// <summary>Overlay dim.</summary>
             public const int Overlay = 100;
