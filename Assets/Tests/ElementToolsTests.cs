@@ -381,5 +381,86 @@ namespace LoopBlast.Tests
             Assert.Throws<InvalidOperationException>(() => ElementTools.SetColor(draft, 0, A));
             Assert.Throws<InvalidOperationException>(() => ElementTools.SetHitCount(draft, 0, 3));
         }
+
+        // Module 17: a Snake clears the Cubes on its path only, never the rest of its bounding rectangle.
+        [Test]
+        public void CreateSnake_BentPath_CubesOnPathClearedInsideRectangleKept()
+        {
+            var draft = Draft("AAA", "AAA", "AAA");
+
+            var index = ElementTools.CreateSnake(draft, B, new[] { (2, 0), (2, 1), (2, 2), (1, 2), (0, 2) });
+
+            Assert.AreEqual(0, index);
+            Assert.IsTrue(draft.Elements[0].ContentEquals(DraftElement.Snake(B, new[] { (2, 0), (2, 1), (2, 2), (1, 2), (0, 2) })));
+            CollectionAssert.AreEqual(new[] { "AA.", "AA.", "..." }, Rows(draft));
+            Assert.AreEqual(0, draft.ElementAt(1, 2));
+            Assert.AreEqual(-1, draft.ElementAt(0, 0), "inside the rectangle, off the path");
+        }
+
+        // A click alone, a diagonal or jumping step, a repeated Cell, a Cell off the board or on an element is refused.
+        [Test]
+        public void CreateSnake_InvalidPaths_ThrowAndChangeNothing()
+        {
+            var draft = Draft("....", "....");
+            ElementTools.CreateKey(draft, 3, 1);
+
+            Assert.Throws<ArgumentException>(() => ElementTools.CreateSnake(draft, A, new[] { (0, 0) }));
+            Assert.Throws<ArgumentException>(() => ElementTools.CreateSnake(draft, A, new[] { (0, 0), (1, 1) }));
+            Assert.Throws<ArgumentException>(() => ElementTools.CreateSnake(draft, A, new[] { (0, 0), (2, 0) }));
+            Assert.Throws<ArgumentException>(() => ElementTools.CreateSnake(draft, A, new[] { (0, 0), (1, 0), (0, 0) }));
+            Assert.Throws<ArgumentException>(() => ElementTools.CreateSnake(draft, A, new[] { (0, 1), (0, 2) }));
+            Assert.Throws<InvalidOperationException>(() => ElementTools.CreateSnake(draft, A, new[] { (2, 1), (3, 1) }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ElementTools.CreateSnake(draft, 9, new[] { (0, 0), (1, 0) }));
+            Assert.AreEqual(1, draft.Elements.Count, "only the Key");
+        }
+
+        // An element may sit inside a Snake's bounding rectangle off its path, and the other way round.
+        [Test]
+        public void CreateSnakeAndElement_InsideEachOthersRectangleOffCells_Allowed()
+        {
+            var draft = Draft("...", "...", "...");
+            ElementTools.CreateSnake(draft, A, new[] { (0, 0), (1, 0), (2, 0), (2, 1), (2, 2) });
+
+            ElementTools.CreateKey(draft, 0, 2);
+            ElementTools.CreateSnake(draft, B, new[] { (0, 1), (1, 1), (1, 2) });
+
+            Assert.AreEqual(3, draft.Elements.Count);
+            Assert.Throws<InvalidOperationException>(() => ElementTools.Create(draft, ElementType.HardPixel, C, 1, 1, 1, 1, 6));
+        }
+
+        // D44 editor: Reverse is one undo step, and only a Snake has one.
+        [Test]
+        public void Reverse_Snake_HeadAndNestSwappedOneUndoStep()
+        {
+            var editor = new DraftEditor(Draft("...", "..."));
+            editor.Apply("Create Snake", d => ElementTools.CreateSnake(d, A, new[] { (0, 0), (1, 0), (1, 1) }));
+            var created = editor.Current;
+
+            editor.Apply("Reverse Snake", d => ElementTools.Reverse(d, 0));
+
+            CollectionAssert.AreEqual(new[] { (1, 1), (1, 0), (0, 0) }, editor.Current.Elements[0].Path);
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(created));
+            editor.Undo();
+            CollectionAssert.IsEmpty(editor.Current.Elements);
+            var draft = Draft("..");
+            ElementTools.CreateKey(draft, 0, 0);
+            Assert.Throws<InvalidOperationException>(() => ElementTools.Reverse(draft, 0));
+        }
+
+        // A Snake has a Color to edit but no hit count; Move carries its path.
+        [Test]
+        public void SetColorHitCountAndMove_Snake_ColorAndMoveOnly()
+        {
+            var draft = Draft("....", "....");
+            ElementTools.CreateSnake(draft, A, new[] { (0, 0), (1, 0), (1, 1) });
+
+            ElementTools.SetColor(draft, 0, C);
+            ElementTools.Move(draft, 0, 2, 0);
+
+            Assert.Throws<InvalidOperationException>(() => ElementTools.SetHitCount(draft, 0, 3));
+            Assert.AreEqual(C, draft.Elements[0].ColorIndex);
+            CollectionAssert.AreEqual(new[] { (2, 0), (3, 0), (3, 1) }, draft.Elements[0].Path);
+        }
     }
 }

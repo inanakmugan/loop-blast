@@ -6,14 +6,19 @@ namespace LoopBlast.EditorTools.LevelEditing
     /// <summary>
     /// What is selected on the board: a rectangle of Cells (Cubes or empty
     /// Cells), possibly none, plus a set of elements. Elements are remembered by
-    /// their rectangle rather than their index: elements never overlap, so a
-    /// rectangle names exactly one element, and it survives index shifts and
-    /// colour or hit count edits. <see cref="SelectionTools"/> reads it; the
-    /// window keeps one and calls <see cref="Clamp"/> whenever the draft changes.
+    /// their rectangle and <see cref="DraftElement.Anchor"/> rather than their
+    /// index: elements never share a Cell, so the pair names exactly one element
+    /// (two Snakes may share a bounding rectangle, never a Cell), and it survives
+    /// index shifts, colour or hit count edits and a Snake's Reverse. Each
+    /// selected element's Cells are kept too, so a Cell inside a selected
+    /// Snake's rectangle but off its path is not selected. <see cref="SelectionTools"/>
+    /// reads it; the window keeps one and calls <see cref="Clamp"/> whenever the draft changes.
     /// </summary>
     public sealed class BoardSelection
     {
         private readonly List<(int X, int Y, int Width, int Height)> elementRects = new List<(int X, int Y, int Width, int Height)>();
+        private readonly List<(int X, int Y)> elementAnchors = new List<(int X, int Y)>();
+        private readonly List<(int X, int Y)[]> elementCells = new List<(int X, int Y)[]>();
         private (int X, int Y, int Width, int Height)? cells;
         private int boardWidth;
         private int boardHeight;
@@ -21,7 +26,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>The selected Cell rectangle, or null when no Cells are selected.</summary>
         public (int X, int Y, int Width, int Height)? Cells => cells;
 
-        /// <summary>Rectangles of the selected elements.</summary>
+        /// <summary>Rectangles of the selected elements; a Snake's is its bounding rectangle.</summary>
         public IReadOnlyList<(int X, int Y, int Width, int Height)> ElementRects => elementRects;
 
         /// <summary>True when neither Cells nor elements are selected.</summary>
@@ -78,7 +83,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             Start(draft);
-            elementRects.Add(RectOf(draft.Elements[index]));
+            AddElement(draft.Elements[index]);
         }
 
         /// <summary>
@@ -103,10 +108,9 @@ namespace LoopBlast.EditorTools.LevelEditing
             cells = rect;
             foreach (var element in draft.Elements)
             {
-                var elementRect = RectOf(element);
-                if (IsInside(elementRect, rect))
+                if (IsInside(RectOf(element), rect))
                 {
-                    elementRects.Add(elementRect);
+                    AddElement(element);
                 }
             }
         }
@@ -129,7 +133,7 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             foreach (var element in clipboard.Elements)
             {
-                elementRects.Add((element.X + x, element.Y + y, element.Width, element.Height));
+                AddElement(element.WithPosition(element.X + x, element.Y + y));
             }
         }
 
@@ -146,6 +150,12 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 var rect = elementRects[i];
                 elementRects[i] = (rect.X + dx, rect.Y + dy, rect.Width, rect.Height);
+                elementAnchors[i] = (elementAnchors[i].X + dx, elementAnchors[i].Y + dy);
+                var shifted = elementCells[i];
+                for (var c = 0; c < shifted.Length; c++)
+                {
+                    shifted[c] = (shifted[c].X + dx, shifted[c].Y + dy);
+                }
             }
         }
 
@@ -154,6 +164,8 @@ namespace LoopBlast.EditorTools.LevelEditing
         {
             cells = null;
             elementRects.Clear();
+            elementAnchors.Clear();
+            elementCells.Clear();
         }
 
         /// <summary>
@@ -183,16 +195,24 @@ namespace LoopBlast.EditorTools.LevelEditing
         public void DropMissingElements(LevelDraft draft)
         {
             RequireDraft(draft);
-            elementRects.RemoveAll(rect => IndexOf(draft, rect) < 0);
+            for (var i = elementRects.Count - 1; i >= 0; i--)
+            {
+                if (IndexOf(draft, i) < 0)
+                {
+                    elementRects.RemoveAt(i);
+                    elementAnchors.RemoveAt(i);
+                    elementCells.RemoveAt(i);
+                }
+            }
         }
 
         /// <summary>True when every selected element is still at its rectangle in <paramref name="draft"/>.</summary>
         public bool MatchesDraft(LevelDraft draft)
         {
             RequireDraft(draft);
-            foreach (var rect in elementRects)
+            for (var i = 0; i < elementRects.Count; i++)
             {
-                if (IndexOf(draft, rect) < 0)
+                if (IndexOf(draft, i) < 0)
                 {
                     return false;
                 }
@@ -209,11 +229,19 @@ namespace LoopBlast.EditorTools.LevelEditing
                 return true;
             }
 
-            foreach (var rect in elementRects)
+            for (var i = 0; i < elementRects.Count; i++)
             {
-                if (ContainsCell(rect, x, y))
+                if (!ContainsCell(elementRects[i], x, y))
                 {
-                    return true;
+                    continue;
+                }
+
+                foreach (var cell in elementCells[i])
+                {
+                    if (cell.X == x && cell.Y == y)
+                    {
+                        return true;
+                    }
                 }
             }
 
@@ -225,9 +253,9 @@ namespace LoopBlast.EditorTools.LevelEditing
         {
             RequireDraft(draft);
             var result = new List<int>();
-            foreach (var rect in elementRects)
+            for (var i = 0; i < elementRects.Count; i++)
             {
-                var index = IndexOf(draft, rect);
+                var index = IndexOf(draft, i);
                 if (index >= 0)
                 {
                     result.Add(index);
@@ -242,7 +270,21 @@ namespace LoopBlast.EditorTools.LevelEditing
         public bool IsElementSelected(LevelDraft draft, int index)
         {
             RequireDraft(draft);
-            return index >= 0 && index < draft.Elements.Count && elementRects.Contains(RectOf(draft.Elements[index]));
+            if (index < 0 || index >= draft.Elements.Count)
+            {
+                return false;
+            }
+
+            var element = draft.Elements[index];
+            for (var i = 0; i < elementRects.Count; i++)
+            {
+                if (elementRects[i] == RectOf(element) && elementAnchors[i] == element.Anchor)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         internal static (int X, int Y, int Width, int Height) RectOf(DraftElement element) => (element.X, element.Y, element.Width, element.Height);
@@ -256,17 +298,27 @@ namespace LoopBlast.EditorTools.LevelEditing
         private static bool ContainsCell((int X, int Y, int Width, int Height) rect, int x, int y) =>
             x >= rect.X && x < rect.X + rect.Width && y >= rect.Y && y < rect.Y + rect.Height;
 
-        private static int IndexOf(LevelDraft draft, (int X, int Y, int Width, int Height) rect)
+        // The draft index of selected element entry, or -1 when no element has its rectangle and anchor.
+        private int IndexOf(LevelDraft draft, int entry)
         {
             for (var i = 0; i < draft.Elements.Count; i++)
             {
-                if (RectOf(draft.Elements[i]) == rect)
+                var element = draft.Elements[i];
+                if (RectOf(element) == elementRects[entry] && element.Anchor == elementAnchors[entry])
                 {
                     return i;
                 }
             }
 
             return -1;
+        }
+
+        private void AddElement(DraftElement element)
+        {
+            elementRects.Add(RectOf(element));
+            elementAnchors.Add(element.Anchor);
+            var copy = new List<(int X, int Y)>(element.Cells).ToArray();
+            elementCells.Add(copy);
         }
 
         private static void Grow((int X, int Y, int Width, int Height) rect, ref int left, ref int top, ref int right, ref int bottom)

@@ -24,6 +24,7 @@ namespace LoopBlast.Core
                 case ElementType.Door:
                 case ElementType.Pipe:
                 case ElementType.Wall:
+                case ElementType.Snake:
                     return true;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
@@ -42,6 +43,7 @@ namespace LoopBlast.Core
             {
                 case ElementType.HardPixel:
                 case ElementType.Door:
+                case ElementType.Snake:
                     return element.Color == color;
                 case ElementType.Key:
                 case ElementType.Pipe:
@@ -68,6 +70,9 @@ namespace LoopBlast.Core
                 case ElementType.Door:
                 case ElementType.Pipe:
                     return element.HitCount;
+                case ElementType.Snake:
+                    // D44: one hit per Cell, nest included.
+                    return element.Cells.Count;
                 case ElementType.Key:
                 case ElementType.Wall:
                     return 0;
@@ -77,11 +82,33 @@ namespace LoopBlast.Core
         }
 
         /// <summary>
-        /// True when the type carries a Color and a hit count that the editor
-        /// and the file format store (Hard Pixel, Door, Pipe with its capacity);
-        /// false for a Key and a Wall.
+        /// True when the type carries a palette Color that the editor and the
+        /// file format store (Hard Pixel, Door, Pipe, Snake); false for a Key and
+        /// a Wall.
         /// </summary>
-        public static bool HasColorAndHitCount(ElementType type)
+        public static bool HasColor(ElementType type)
+        {
+            switch (type)
+            {
+                case ElementType.HardPixel:
+                case ElementType.Door:
+                case ElementType.Pipe:
+                case ElementType.Snake:
+                    return true;
+                case ElementType.Key:
+                case ElementType.Wall:
+                    return false;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
+            }
+        }
+
+        /// <summary>
+        /// True when the type has a hit count that the editor and the file format
+        /// store (Hard Pixel, Door, Pipe with its capacity); false for a Key, a
+        /// Wall and a Snake, whose hits are its path length (D44).
+        /// </summary>
+        public static bool HasStoredHitCount(ElementType type)
         {
             switch (type)
             {
@@ -91,10 +118,38 @@ namespace LoopBlast.Core
                     return true;
                 case ElementType.Key:
                 case ElementType.Wall:
+                case ElementType.Snake:
                     return false;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
             }
+        }
+
+        /// <summary>
+        /// The index into a Snake's <see cref="BoardElement.Cells"/> of its
+        /// current head when <paramref name="length"/> Cells are left (D44): the
+        /// Snake retracts from the head end, so the Cells before this index are
+        /// gone. Equals Cells.Count at length 0. Throws for an element that is not
+        /// a Snake or a length outside 0..Cells.Count.
+        /// </summary>
+        public static int SnakeHeadIndex(BoardElement snake, int length)
+        {
+            if (snake == null)
+            {
+                throw new ArgumentNullException(nameof(snake));
+            }
+
+            if (snake.Type != ElementType.Snake)
+            {
+                throw new ArgumentException($"Element {snake.Id} ({snake.Type}) is not a Snake.", nameof(snake));
+            }
+
+            if (length < 0 || length > snake.Cells.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(length), length, $"Snake {snake.Id} length must be 0..{snake.Cells.Count}.");
+            }
+
+            return snake.Cells.Count - length;
         }
 
         /// <summary>

@@ -246,5 +246,23 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, metrics.Colors[b].LayerDepth);
             Assert.AreEqual(0, metrics.Colors[b].MaxLayerDepth);
         }
+
+        // Module 17: Snake Cells count as Cells of its Color at full length, so a ring of A Snake around a B Cube
+        // puts B one layer deep, exactly as a ring of A Cubes would.
+        [Test]
+        public void LayerDepthPerColor_SnakeRingAroundCube_SnakeCellsCountAsItsColor()
+        {
+            var cubes = Level(new[] { "...", ".B.", "..." }, new[] { "A10 B10" });
+            var a = ColorOf(cubes, 'A');
+            var snake = Snake(0, a, (0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1));
+            var ring = Level(new[] { "AAA", "ABA", "AAA" }, new[] { "A10 B10" });
+
+            var withSnake = StaticMetrics.LayerDepthPerColor(cubes.Board, new[] { snake }, 2);
+            var withCubes = StaticMetrics.LayerDepthPerColor(ring.Board, new LoopBlast.Core.BoardElement[0], 2);
+
+            CollectionAssert.AreEqual(withCubes, withSnake);
+            Assert.AreEqual(0, withSnake[a.Value]);
+            Assert.AreEqual(1, withSnake[ColorOf(cubes, 'B').Value]);
+        }
     }
 }

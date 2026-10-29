@@ -37,6 +37,14 @@ namespace LoopBlast.Core
         /// hit and never removed (MECHANICS 3.1, Level 120, D39). Blocks every
         /// ray, accepts none, Hit Demand 0.
         /// </summary>
-        Wall = 4
+        Wall = 4,
+
+        /// <summary>
+        /// A bending path of orthogonally adjacent Cells of one Color, from a head
+        /// (Cells[0]) to a nest (the last Cell), that retracts into its nest one
+        /// Cell per hit (MECHANICS 3.1, Level 100, D31, D44). Blocks every ray,
+        /// accepts its own Color, Hit Demand = path length, nest included.
+        /// </summary>
+        Snake = 5
     }
 }

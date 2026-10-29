@@ -10,10 +10,10 @@ namespace LoopBlast.Runtime
     /// Draws the Board: one pooled <see cref="CubeView"/> per Cube, one pooled
     /// <see cref="ElementView"/> per Board Element, and a one-frame flash where a
     /// Cube is destroyed or an element is hit. Keys, Doors and Pipes have their
-    /// own pooled views; Walls are plain dark blocks. A hidden Surprise Cube is
-    /// grey with a pooled "?" until SurpriseRevealed. It never decides what is
-    /// hit; it only shows what CubeDestroyed, CubeRefilled, ElementHit,
-    /// DoorRetracted and SurpriseRevealed name.
+    /// own pooled views, and so do Snakes; Walls are plain dark blocks. A hidden
+    /// Surprise Cube is grey with a pooled "?" until SurpriseRevealed. It never
+    /// decides what is hit; it only shows what CubeDestroyed, CubeRefilled,
+    /// ElementHit, DoorRetracted, SnakeRetracted and SurpriseRevealed name.
     /// </summary>
     public sealed class BoardRenderer
     {
@@ -28,6 +28,9 @@ namespace LoopBlast.Runtime
         private DoorView[] doorAt = new DoorView[0];
         private readonly List<PipeView> pipePool = new List<PipeView>();
         private PipeView[] pipeAt = new PipeView[0];
+        private readonly List<SnakeView> snakePool = new List<SnakeView>();
+        private SnakeView[] snakeAt = new SnakeView[0];
+        private readonly List<Vector2> snakePath = new List<Vector2>();
         private readonly RefillFlights flights = new RefillFlights(Layout.PipeRefillFlightSeconds);
         private readonly List<Coord> landedFlights = new List<Coord>();
         private readonly List<SpriteRenderer> flightSprites = new List<SpriteRenderer>();
@@ -183,6 +186,30 @@ namespace LoopBlast.Runtime
                 pipePool[i].Hide();
             }
 
+            // Snakes get a joined band with a nest block and a head marker (Module 17).
+            snakeAt = new SnakeView[elements.Count];
+            var snakes = 0;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                if (elements[i].Type != ElementType.Snake)
+                {
+                    continue;
+                }
+
+                if (snakes == snakePool.Count)
+                {
+                    snakePool.Add(new SnakeView(root));
+                }
+
+                snakeAt[i] = snakePool[snakes];
+                snakes++;
+            }
+
+            for (var i = 0; i < snakePool.Count; i++)
+            {
+                snakePool[i].Hide();
+            }
+
             flightFrom = new Vector2[board.Width, board.Height];
             flightColor = new Color[board.Width, board.Height];
             ClearFlights();
@@ -273,6 +300,27 @@ namespace LoopBlast.Runtime
                     else
                     {
                         ShowDoor(i, board);
+                    }
+
+                    continue;
+                }
+
+                if (snakeAt[i] != null)
+                {
+                    elementPool[i].Hide();
+                    if (board.IsElementRemoved(i) || !element.Color.HasValue)
+                    {
+                        snakeAt[i].Hide();
+                    }
+                    else
+                    {
+                        snakePath.Clear();
+                        foreach (var cell in element.Cells)
+                        {
+                            snakePath.Add(CellToWorld(cell.X, cell.Y));
+                        }
+
+                        snakeAt[i].Show(snakePath, board.SnakeLength(i), cellSize, SpriteLibrary.ParseHex(palette[element.Color.Value].Hex));
                     }
 
                     continue;
@@ -526,8 +574,9 @@ namespace LoopBlast.Runtime
                 {
                     door.SetHits(hitsLeft);
                 }
-                else
+                else if (snakeAt[elementId] == null)
                 {
+                    // A Snake shows no number; SnakeRetracted shortens it.
                     elementPool[elementId].SetHits(hitsLeft);
                 }
             }
@@ -551,12 +600,28 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>Hides Snake <paramref name="elementId"/>'s freed head Cell and moves its head marker on (SnakeRetracted).</summary>
+        public void RetractSnake(int elementId, int newLength) => snakeAt[elementId]?.Retract(newLength);
+
+        /// <summary>Advances every Snake's head marker lerp by <paramref name="deltaSeconds"/>.</summary>
+        public void AnimateSnakes(float deltaSeconds)
+        {
+            for (var i = 0; i < snakePool.Count; i++)
+            {
+                snakePool[i].Animate(deltaSeconds);
+            }
+        }
+
         /// <summary>Hides element <paramref name="elementId"/> (its last hit or refill).</summary>
         public void HideElement(int elementId)
         {
             if (doorAt[elementId] != null)
             {
                 doorAt[elementId].Hide();
+            }
+            else if (snakeAt[elementId] != null)
+            {
+                snakeAt[elementId].Hide();
             }
             else if (pipeAt[elementId] != null)
             {

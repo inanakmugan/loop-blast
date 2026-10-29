@@ -184,5 +184,60 @@ namespace LoopBlast.Tests
             Assert.AreEqual((2, 1, 2, 1), selection.Cells);
             Assert.AreEqual((3, 1, 1, 1), selection.ElementRects[0]);
         }
+
+        // Module 17: an element inside a Snake's bounding rectangle is a different element; selecting either selects
+        // only that one, and a rectangle selection takes the Snake when its whole path lies inside.
+        [Test]
+        public void SelectElementAndRectangle_KeyInsideSnakeRectangle_SelectedApart()
+        {
+            var draft = Draft("....", "....", "....");
+            ElementTools.CreateSnake(draft, A, new[] { (0, 0), (1, 0), (2, 0), (2, 1), (2, 2) });
+            ElementTools.CreateKey(draft, 0, 2);
+            var selection = new BoardSelection();
+
+            selection.SelectElement(draft, 1);
+            CollectionAssert.AreEqual(new[] { 1 }, selection.ElementIndices(draft));
+            Assert.IsFalse(selection.IsElementSelected(draft, 0));
+            Assert.IsFalse(selection.Contains(2, 2));
+
+            selection.SelectRectangle(draft, 0, 0, 2, 2);
+            CollectionAssert.AreEqual(new[] { 0, 1 }, selection.ElementIndices(draft));
+            selection.SelectRectangle(draft, 1, 0, 3, 2);
+            CollectionAssert.IsEmpty(selection.ElementIndices(draft), "the Snake's head (0, 0) is outside");
+        }
+
+        // A selected Snake contains its path Cells only; a Reverse keeps it selected.
+        [Test]
+        public void Contains_SelectedSnake_PathOnlyAndReverseKeepsSelection()
+        {
+            var draft = Draft("...", "...");
+            ElementTools.CreateSnake(draft, A, new[] { (0, 0), (1, 0), (1, 1) });
+            var selection = new BoardSelection();
+            selection.SelectElement(draft, 0);
+
+            ElementTools.Reverse(draft, 0);
+            selection.Clamp(draft);
+
+            Assert.IsTrue(selection.Contains(1, 1));
+            Assert.IsFalse(selection.Contains(0, 1), "inside the rectangle, off the path");
+            CollectionAssert.AreEqual(new[] { 0 }, selection.ElementIndices(draft));
+        }
+
+        // Moving the selection shifts the remembered path, so the moved Snake stays selected.
+        [Test]
+        public void Offset_AfterSnakeMove_SnakeStillSelected()
+        {
+            var draft = Draft("....", "....");
+            ElementTools.CreateSnake(draft, A, new[] { (0, 0), (0, 1), (1, 1) });
+            var selection = new BoardSelection();
+            selection.SelectElement(draft, 0);
+
+            SelectionTools.Move(draft, selection, 2, 0);
+            selection.Offset(2, 0);
+
+            Assert.IsTrue(selection.MatchesDraft(draft));
+            Assert.IsTrue(selection.Contains(3, 1));
+            Assert.IsFalse(selection.Contains(0, 0));
+        }
     }
 }

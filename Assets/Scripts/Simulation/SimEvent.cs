@@ -87,6 +87,18 @@ namespace LoopBlast.Simulation
     public sealed record DoorRetracted(int Tick, int ElementId, int NewLength) : SimEvent(Tick);
 
     /// <summary>
+    /// A Snake pulled back one Cell after a hit (D44): the Cell at its head end
+    /// is empty from now on, wherever the hit landed, and the next Cell of its
+    /// path is the new head. Follows the ElementHit in the same tick; the last
+    /// hit removes the nest with ElementRemoved instead, never a length of 0.
+    /// </summary>
+    /// <param name="Tick">Tick of the hit.</param>
+    /// <param name="ElementId">The Snake.</param>
+    /// <param name="FreedCell">The former head Cell, now empty.</param>
+    /// <param name="NewLength">Cells it occupies from now on, at least 1 (the nest).</param>
+    public sealed record SnakeRetracted(int Tick, int ElementId, Coord FreedCell, int NewLength) : SimEvent(Tick);
+
+    /// <summary>
     /// A Key left the Board: after this tick's removals its row or column is
     /// clear to an edge (D30, D35). Its Cell is free from now on; no
     /// ElementRemoved is emitted for it. KeyFlying or KeyWaiting follows in the

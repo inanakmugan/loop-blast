@@ -167,6 +167,29 @@ namespace LoopBlast.Tests
             return this;
         }
 
+        /// <summary>
+        /// Adds a Snake along <paramref name="path"/>, head first (D44); ids follow
+        /// the order of the element calls. The board under the path is cleared, so
+        /// its Cubes leave the Color's Hit Demand. The path is not checked, and
+        /// Cells off the board are kept for the validator to report.
+        /// </summary>
+        public LevelBuilder WithSnake(ColorId color, params (int X, int Y)[] path)
+        {
+            var cells = new Coord[path.Length];
+            for (var i = 0; i < path.Length; i++)
+            {
+                if (path[i].Y >= 0 && path[i].Y < rows.Length && path[i].X >= 0 && path[i].X < rows[path[i].Y].Length)
+                {
+                    rows[path[i].Y][path[i].X] = Board.EmptySymbol;
+                }
+
+                cells[i] = new Coord(path[i].X, path[i].Y);
+            }
+
+            elements.Add(BoardElement.Snake(elements.Count, color, cells));
+            return this;
+        }
+
         /// <summary>Marks board cell (x, y) Surprise (D39); the Cell is not checked for a Cube.</summary>
         public LevelBuilder WithSurprise(int x, int y)
         {
@@ -286,6 +309,13 @@ namespace LoopBlast.Tests
                 Assert.AreEqual(e.height, a.height, $"elements[{i}].height");
                 Assert.AreEqual(e.hitCount, a.hitCount, $"elements[{i}].hitCount");
                 Assert.AreEqual(e.housingAtStart, a.housingAtStart, $"elements[{i}].housingAtStart");
+                var expectedPath = e.path ?? new PathCellDto[0];
+                var actualPath = a.path ?? new PathCellDto[0];
+                Assert.AreEqual(expectedPath.Length, actualPath.Length, $"elements[{i}].path length");
+                for (var p = 0; p < expectedPath.Length; p++)
+                {
+                    Assert.AreEqual((expectedPath[p].x, expectedPath[p].y), (actualPath[p].x, actualPath[p].y), $"elements[{i}].path[{p}]");
+                }
             }
 
             var expectedSurprise = expected.surprise ?? new SurpriseCellDto[0];

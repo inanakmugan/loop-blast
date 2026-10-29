@@ -37,6 +37,33 @@ namespace LoopBlast.Tests
             Assert.AreEqual(2, restored.Elements.Count);
         }
 
+        // Module 17: a Snake's path survives a domain reload in order, head first.
+        [Test]
+        public void ToDtoThenFromDto_Snake_PathKeptInOrder()
+        {
+            var draft = Draft("....", "....");
+            ElementTools.CreateSnake(draft, B, new[] { (3, 0), (3, 1), (2, 1), (1, 1) });
+            ElementTools.CreateKey(draft, 0, 0);
+
+            var dto = DraftSnapshot.ToDto(draft);
+            var restored = DraftSnapshot.FromDto(dto);
+
+            Assert.IsTrue(restored.ContentEquals(draft));
+            CollectionAssert.AreEqual(new[] { 3, 0, 3, 1, 2, 1, 1, 1 }, dto.elements[0].path);
+            CollectionAssert.IsEmpty(dto.elements[1].path);
+        }
+
+        [Test]
+        public void FromDto_SnakeWithOddPath_ThrowsFormatException()
+        {
+            var draft = Draft("..");
+            ElementTools.CreateSnake(draft, A, new[] { (0, 0), (1, 0) });
+            var dto = DraftSnapshot.ToDto(draft);
+            dto.elements[0].path = new[] { 0, 0, 1 };
+
+            Assert.Throws<FormatException>(() => DraftSnapshot.FromDto(dto));
+        }
+
         // Module 12: Keys and Locked flags survive a domain reload.
         [Test]
         public void ToDtoThenFromDto_KeyAndLocked_ContentEqual()

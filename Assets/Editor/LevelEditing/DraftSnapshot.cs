@@ -79,6 +79,13 @@ namespace LoopBlast.EditorTools.LevelEditing
             for (var i = 0; i < draft.Elements.Count; i++)
             {
                 var element = draft.Elements[i];
+                var path = new int[element.Path.Count * 2];
+                for (var p = 0; p < element.Path.Count; p++)
+                {
+                    path[2 * p] = element.Path[p].X;
+                    path[2 * p + 1] = element.Path[p].Y;
+                }
+
                 dto.elements[i] = new DraftElementDto
                 {
                     type = (int)element.Type,
@@ -88,7 +95,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                     width = element.Width,
                     height = element.Height,
                     hitCount = element.HitCount,
-                    housingAtStart = element.HousingAtStart
+                    housingAtStart = element.HousingAtStart,
+                    path = path
                 };
             }
 
@@ -175,6 +183,24 @@ namespace LoopBlast.EditorTools.LevelEditing
                     throw new FormatException("Draft snapshot has an empty element entry.");
                 }
 
+                if ((ElementType)element.type == ElementType.Snake)
+                {
+                    var flat = element.path ?? Array.Empty<int>();
+                    if (flat.Length == 0 || flat.Length % 2 != 0)
+                    {
+                        throw new FormatException($"Draft snapshot has a Snake whose path holds {flat.Length} numbers; it needs x, y pairs.");
+                    }
+
+                    var path = new (int X, int Y)[flat.Length / 2];
+                    for (var p = 0; p < path.Length; p++)
+                    {
+                        path[p] = (flat[2 * p], flat[2 * p + 1]);
+                    }
+
+                    draft.ElementList.Add(DraftElement.Snake(element.color, path));
+                    continue;
+                }
+
                 draft.ElementList.Add(new DraftElement(
                     (ElementType)element.type, element.color, element.x, element.y, element.width, element.height, element.hitCount,
                     element.housingAtStart));
@@ -251,6 +277,9 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>A Door's housing end; absent (false) in snapshots written before Doors existed.</summary>
         public bool housingAtStart;
+
+        /// <summary>A Snake's path as x, y pairs, head first; empty for other types and absent in snapshots written before Snakes existed.</summary>
+        public int[] path;
     }
 
     /// <summary>One palette entry of a <see cref="DraftDto"/>.</summary>

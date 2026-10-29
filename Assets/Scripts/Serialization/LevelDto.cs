@@ -93,6 +93,26 @@ namespace LoopBlast.Serialization
         /// writes it on every element, false for the other types.
         /// </summary>
         public bool housingAtStart;
+
+        /// <summary>
+        /// A Snake's path from head to nest (D44); the source of truth for a
+        /// Snake, whose x, y, width, height and hitCount are written from it and
+        /// ignored on read. Read only for Snakes. A level without Snakes is
+        /// written without this key on any element (LevelJson.Write); a level
+        /// with a Snake writes it on every element, empty for the other types.
+        /// </summary>
+        public PathCellDto[] path;
+    }
+
+    /// <summary>JSON shape of one Cell of a Snake's path.</summary>
+    [Serializable]
+    public sealed class PathCellDto
+    {
+        /// <summary>Board column, 0 is leftmost.</summary>
+        public int x;
+
+        /// <summary>Board row, 0 is the top row.</summary>
+        public int y;
     }
 
     /// <summary>JSON shape of one palette entry.</summary>

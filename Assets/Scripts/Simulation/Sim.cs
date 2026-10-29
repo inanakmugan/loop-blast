@@ -1223,6 +1223,13 @@ namespace LoopBlast.Simulation
                 {
                     RetractDoor(elementId, hitsLeft, tick);
                 }
+                else if (board.Elements[elementId].Type == ElementType.Snake)
+                {
+                    // D44: wherever the ray met the body, the head end pulls back one Cell; the freed Cell is
+                    // empty for rays, exposure and Key release later in the tick.
+                    var freed = board.RetractSnake(elementId);
+                    events.Add(new SnakeRetracted(tick, elementId, freed, hitsLeft));
+                }
             }
 
             hitThisTick = true;

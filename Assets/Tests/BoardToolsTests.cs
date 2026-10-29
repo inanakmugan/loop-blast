@@ -80,6 +80,40 @@ namespace LoopBlast.Tests
             Assert.AreEqual(2, draft.Elements[0].Y);
         }
 
+        // Module 17: mirroring moves every Snake Cell with the picture and keeps the head first; Cubes stay off its path.
+        [Test]
+        public void Mirror_Snake_PathMirroredHeadKept()
+        {
+            var draft = Draft("....", "...A", "....");
+            ElementTools.CreateSnake(draft, B, new[] { (0, 0), (1, 0), (1, 1), (1, 2) });
+
+            BoardTools.MirrorHorizontal(draft);
+
+            CollectionAssert.AreEqual(new[] { (3, 0), (2, 0), (2, 1), (2, 2) }, draft.Elements[0].Path);
+            CollectionAssert.AreEqual(new[] { "....", "A...", "...." }, Rows(draft));
+
+            BoardTools.MirrorVertical(draft);
+
+            CollectionAssert.AreEqual(new[] { (3, 2), (2, 2), (2, 1), (2, 0) }, draft.Elements[0].Path);
+        }
+
+        // Resize shifts a Snake's path with the anchor and drops it when any Cell is cut.
+        [Test]
+        public void Resize_Snake_PathShiftedOrDropped()
+        {
+            var draft = Draft("....", "....");
+            ElementTools.CreateSnake(draft, A, new[] { (2, 0), (3, 0), (3, 1) });
+
+            BoardTools.Resize(draft, 6, 3, ResizeAnchor.BottomRight);
+            CollectionAssert.AreEqual(new[] { (4, 1), (5, 1), (5, 2) }, draft.Elements[0].Path);
+
+            BoardTools.Resize(draft, 5, 3, ResizeAnchor.Right);
+            CollectionAssert.AreEqual(new[] { (3, 1), (4, 1), (4, 2) }, draft.Elements[0].Path);
+
+            BoardTools.Resize(draft, 4, 3, ResizeAnchor.Left);
+            CollectionAssert.IsEmpty(draft.Elements, "column 4 is cut");
+        }
+
         // Module 13: Mirror H flips the housing of horizontal Doors, Mirror V of vertical ones; the other axis keeps it.
         [Test]
         public void Mirror_Doors_HousingFlipsAlongTheMirroredAxisOnly()

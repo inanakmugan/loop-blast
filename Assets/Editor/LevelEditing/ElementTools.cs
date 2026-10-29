@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using LoopBlast.Core;
 
 namespace LoopBlast.EditorTools.LevelEditing
@@ -158,6 +159,63 @@ namespace LoopBlast.EditorTools.LevelEditing
         }
 
         /// <summary>
+        /// Adds a Snake along <paramref name="pathHeadFirst"/> (D44) and returns
+        /// its index. Cubes under the path are cleared in the same step. Throws
+        /// when the path has fewer than 2 Cells, steps diagonally or by more than
+        /// one Cell, passes a Cell twice, leaves the board or crosses another
+        /// element, or the color is not a palette index.
+        /// </summary>
+        public static int CreateSnake(LevelDraft draft, int color, IReadOnlyList<(int X, int Y)> pathHeadFirst)
+        {
+            RequireColor(draft, color);
+            if (pathHeadFirst == null)
+            {
+                throw new ArgumentNullException(nameof(pathHeadFirst));
+            }
+
+            if (pathHeadFirst.Count < 2)
+            {
+                throw new ArgumentException($"A Snake needs a head and a nest, at least 2 cells; got {pathHeadFirst.Count}.", nameof(pathHeadFirst));
+            }
+
+            var seen = new HashSet<(int X, int Y)>();
+            for (var i = 0; i < pathHeadFirst.Count; i++)
+            {
+                var cell = pathHeadFirst[i];
+                if (!seen.Add(cell))
+                {
+                    throw new ArgumentException($"The Snake passes ({cell.X}, {cell.Y}) twice.", nameof(pathHeadFirst));
+                }
+
+                if (i > 0 && Math.Abs(cell.X - pathHeadFirst[i - 1].X) + Math.Abs(cell.Y - pathHeadFirst[i - 1].Y) != 1)
+                {
+                    throw new ArgumentException(
+                        $"The Snake steps from ({pathHeadFirst[i - 1].X}, {pathHeadFirst[i - 1].Y}) to ({cell.X}, {cell.Y}); each cell must be next to the one before.",
+                        nameof(pathHeadFirst));
+                }
+            }
+
+            var element = DraftElement.Snake(color, pathHeadFirst);
+            RequirePlaceable(draft, element, -1);
+            draft.ElementList.Add(element);
+            ClearCubesUnder(draft, element);
+            return draft.Elements.Count - 1;
+        }
+
+        /// <summary>Swaps Snake <paramref name="index"/>'s head and nest (D44). Throws for an element that is not a Snake.</summary>
+        public static void Reverse(LevelDraft draft, int index)
+        {
+            RequireIndex(draft, index);
+            var element = draft.Elements[index];
+            if (!element.IsSnake)
+            {
+                throw new InvalidOperationException($"Element {index} ({element.Type}) is not a Snake.");
+            }
+
+            draft.ElementList[index] = element.Reversed();
+        }
+
+        /// <summary>
         /// Moves element <paramref name="index"/> by (dx, dy). Throws when it
         /// would leave the board or overlap another element.
         /// </summary>
@@ -195,26 +253,49 @@ namespace LoopBlast.EditorTools.LevelEditing
         public static void SetHitCount(LevelDraft draft, int index, int hitCount)
         {
             RequireIndex(draft, index);
-            RequireHasColor(draft, index);
+            if (!draft.Elements[index].HasHitCount)
+            {
+                throw new InvalidOperationException($"Element {index} ({draft.Elements[index].Type}) has no hit count.");
+            }
+
             draft.ElementList[index] = draft.Elements[index].WithHitCount(hitCount);
         }
 
         /// <summary>True when (x, y) is covered by an element: Cube painting skips it.</summary>
         public static bool IsElementCell(LevelDraft draft, int x, int y) => draft.ElementAt(x, y) >= 0;
 
-        // Empties the Cube grid under every Cell of element.
+        // Empties the Cube grid under every Cell of element; for a Snake only its path, not its bounding rectangle.
         internal static void ClearCubesUnder(LevelDraft draft, DraftElement element)
         {
-            for (var y = element.Y; y < element.Y + element.Height; y++)
+            foreach (var cell in element.Cells)
             {
-                for (var x = element.X; x < element.X + element.Width; x++)
+                if (draft.IsInside(cell.X, cell.Y))
                 {
-                    if (draft.IsInside(x, y))
-                    {
-                        draft.SetCell(x, y, LevelDraft.EmptyCell);
-                    }
+                    draft.SetCell(cell.X, cell.Y, LevelDraft.EmptyCell);
                 }
             }
+        }
+
+        // True when the two elements share a Cell: rectangles by their rectangles, Snakes by their path Cells.
+        internal static bool Overlaps(DraftElement a, DraftElement b)
+        {
+            var isRectOverlap = a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
+            if (!isRectOverlap || (!a.IsSnake && !b.IsSnake))
+            {
+                return isRectOverlap;
+            }
+
+            var snake = a.IsSnake ? a : b;
+            var other = a.IsSnake ? b : a;
+            foreach (var cell in snake.Path)
+            {
+                if (other.Contains(cell.X, cell.Y))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // True when element lies wholly on a board of the given size.
@@ -232,10 +313,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             for (var i = 0; i < draft.Elements.Count; i++)
             {
                 var other = draft.Elements[i];
-                var isOverlapping = i != ignoredIndex &&
-                                    element.X < other.X + other.Width && other.X < element.X + element.Width &&
-                                    element.Y < other.Y + other.Height && other.Y < element.Y + element.Height;
-                if (isOverlapping)
+                if (i != ignoredIndex && Overlaps(element, other))
                 {
                     throw new InvalidOperationException(
                         $"Element at ({element.X}, {element.Y}) would overlap element {i} at ({other.X}, {other.Y}).");
@@ -243,12 +321,12 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        // Keys and Walls have neither a Color nor a hit count to edit.
+        // Keys and Walls have no Color to edit.
         private static void RequireHasColor(LevelDraft draft, int index)
         {
             if (!draft.Elements[index].HasColor)
             {
-                throw new InvalidOperationException($"Element {index} ({draft.Elements[index].Type}) has no color or hit count.");
+                throw new InvalidOperationException($"Element {index} ({draft.Elements[index].Type}) has no color.");
             }
         }
 

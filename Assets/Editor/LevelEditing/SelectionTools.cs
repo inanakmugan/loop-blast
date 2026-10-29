@@ -8,7 +8,8 @@ namespace LoopBlast.EditorTools.LevelEditing
     /// Paste overwrite whatever the target holds that is not being placed: the
     /// placed rectangle replaces the Cubes it covers (its empty Cells included),
     /// and an element touched by even one target Cell is removed whole, because
-    /// elements are rectangles and are never cut. Only targets off the board are
+    /// elements are never cut; a Snake counts only its path Cells, as target and
+    /// as touched element. Only targets off the board are
     /// rejected; a rejection throws, so the step rolls back.
     /// </summary>
     public static class SelectionTools
@@ -98,18 +99,20 @@ namespace LoopBlast.EditorTools.LevelEditing
         public static IReadOnlyList<int> TouchedElements(LevelDraft draft, BoardSelection selection, int dx, int dy)
         {
             var selected = RequireMatching(draft, selection);
-            var targets = new List<(int X, int Y, int Width, int Height)>();
+            (int X, int Y, int Width, int Height)? cellTarget = null;
             if (selection.Cells.HasValue)
             {
-                targets.Add(Shift(selection.Cells.Value, dx, dy));
+                cellTarget = Shift(selection.Cells.Value, dx, dy);
             }
 
+            var elementTargets = new List<DraftElement>();
             foreach (var index in selected)
             {
-                targets.Add(Shift(BoardSelection.RectOf(draft.Elements[index]), dx, dy));
+                var element = draft.Elements[index];
+                elementTargets.Add(element.WithPosition(element.X + dx, element.Y + dy));
             }
 
-            return Touching(draft, targets, selected);
+            return Touching(draft, cellTarget, elementTargets, selected);
         }
 
         /// <summary>The selection as a clipboard. Throws when nothing is selected.</summary>
@@ -172,9 +175,14 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
-            foreach (var target in Targets(clipboard, x, y))
+            if (clipboard.Cells.HasValue)
             {
-                RequireOnBoard(draft, target);
+                RequireOnBoard(draft, Shift(clipboard.Cells.Value, x, y));
+            }
+
+            foreach (var element in PlacedElements(clipboard, x, y))
+            {
+                RequireOnBoard(draft, BoardSelection.RectOf(element));
             }
 
             var touched = PasteTouched(draft, clipboard, x, y);
@@ -214,27 +222,30 @@ namespace LoopBlast.EditorTools.LevelEditing
         public static IReadOnlyList<int> PasteTouched(LevelDraft draft, SelectionClipboard clipboard, int x, int y)
         {
             RequireClipboard(draft, clipboard);
-            return Touching(draft, Targets(clipboard, x, y), Array.Empty<int>());
-        }
-
-        private static List<(int X, int Y, int Width, int Height)> Targets(SelectionClipboard clipboard, int x, int y)
-        {
-            var targets = new List<(int X, int Y, int Width, int Height)>();
+            (int X, int Y, int Width, int Height)? cellTarget = null;
             if (clipboard.Cells.HasValue)
             {
-                targets.Add(Shift(clipboard.Cells.Value, x, y));
+                cellTarget = Shift(clipboard.Cells.Value, x, y);
             }
 
-            foreach (var element in clipboard.Elements)
-            {
-                targets.Add((element.X + x, element.Y + y, element.Width, element.Height));
-            }
-
-            return targets;
+            return Touching(draft, cellTarget, PlacedElements(clipboard, x, y), Array.Empty<int>());
         }
 
+        private static List<DraftElement> PlacedElements(SelectionClipboard clipboard, int x, int y)
+        {
+            var placed = new List<DraftElement>();
+            foreach (var element in clipboard.Elements)
+            {
+                placed.Add(element.WithPosition(element.X + x, element.Y + y));
+            }
+
+            return placed;
+        }
+
+        // Elements outside excluded that share a Cell with the Cell rectangle or with a placed element; a Snake
+        // is touched only on its path, never by its bounding rectangle alone (Module 17).
         private static IReadOnlyList<int> Touching(
-            LevelDraft draft, IReadOnlyList<(int X, int Y, int Width, int Height)> targets, IReadOnlyList<int> excluded)
+            LevelDraft draft, (int X, int Y, int Width, int Height)? cellTarget, IReadOnlyList<DraftElement> elementTargets, IReadOnlyList<int> excluded)
         {
             var result = new List<int>();
             for (var i = 0; i < draft.Elements.Count; i++)
@@ -244,18 +255,43 @@ namespace LoopBlast.EditorTools.LevelEditing
                     continue;
                 }
 
-                var rect = BoardSelection.RectOf(draft.Elements[i]);
-                foreach (var target in targets)
+                var element = draft.Elements[i];
+                var isTouched = cellTarget.HasValue && TouchesRect(element, cellTarget.Value);
+                for (var t = 0; !isTouched && t < elementTargets.Count; t++)
                 {
-                    if (BoardSelection.Intersects(rect, target))
-                    {
-                        result.Add(i);
-                        break;
-                    }
+                    isTouched = ElementTools.Overlaps(element, elementTargets[t]);
+                }
+
+                if (isTouched)
+                {
+                    result.Add(i);
                 }
             }
 
             return result.AsReadOnly();
+        }
+
+        private static bool TouchesRect(DraftElement element, (int X, int Y, int Width, int Height) rect)
+        {
+            if (!BoardSelection.Intersects(BoardSelection.RectOf(element), rect))
+            {
+                return false;
+            }
+
+            if (!element.IsSnake)
+            {
+                return true;
+            }
+
+            foreach (var cell in element.Path)
+            {
+                if (cell.X >= rect.X && cell.X < rect.X + rect.Width && cell.Y >= rect.Y && cell.Y < rect.Y + rect.Height)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool Contains(IReadOnlyList<int> list, int value)

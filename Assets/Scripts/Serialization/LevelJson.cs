@@ -17,7 +17,8 @@ namespace LoopBlast.Serialization
         /// always writes every field, so optional keys are left out through
         /// mirror classes: a level without elements has no "elements" key, a
         /// level without Locks has no "locked" key on any queue cell, and a level
-        /// without Doors has no "housingAtStart" key on any element. Files
+        /// without Doors or Snakes has no "housingAtStart" key on any element,
+        /// and a level without Snakes has no "path" key on any element. Files
         /// written before those fields existed stay byte-identical. The last
         /// key, "surprise", is written only when the list is not empty: the
         /// body of a one-field wrapper written by JsonUtility is spliced in
@@ -49,7 +50,44 @@ namespace LoopBlast.Serialization
         {
             var hasElements = dto.elements != null && dto.elements.Length > 0;
             var hasLocks = HasLocks(dto.queue);
-            if (hasElements && !HasDoors(dto.elements))
+            var hasSnakes = hasElements && HasType(dto.elements, LevelMapper.SnakeTypeName);
+            if (hasElements && !hasSnakes && HasType(dto.elements, LevelMapper.DoorTypeName))
+            {
+                // Doors without Snakes: housingAtStart on every element, no path key (Module 17).
+                var elementsWithoutPath = WithoutPath(dto.elements);
+                if (hasLocks)
+                {
+                    var withoutPath = new LevelWithoutPathDto
+                    {
+                        formatVersion = dto.formatVersion,
+                        id = dto.id,
+                        name = dto.name,
+                        palette = dto.palette,
+                        board = dto.board,
+                        queue = dto.queue,
+                        trayCount = dto.trayCount,
+                        slotCount = dto.slotCount,
+                        elements = elementsWithoutPath
+                    };
+                    return JsonUtility.ToJson(withoutPath, true);
+                }
+
+                var withoutLockedOrPath = new LevelWithoutLockedOrPathDto
+                {
+                    formatVersion = dto.formatVersion,
+                    id = dto.id,
+                    name = dto.name,
+                    palette = dto.palette,
+                    board = dto.board,
+                    queue = WithoutLocked(dto.queue),
+                    trayCount = dto.trayCount,
+                    slotCount = dto.slotCount,
+                    elements = elementsWithoutPath
+                };
+                return JsonUtility.ToJson(withoutLockedOrPath, true);
+            }
+
+            if (hasElements && !hasSnakes)
             {
                 var elements = WithoutHousing(dto.elements);
                 if (hasLocks)
@@ -202,17 +240,41 @@ namespace LoopBlast.Serialization
             return false;
         }
 
-        private static bool HasDoors(ElementDto[] elements)
+        private static bool HasType(ElementDto[] elements, string typeName)
         {
             foreach (var element in elements)
             {
-                if (element != null && element.type == LevelMapper.DoorTypeName)
+                if (element != null && element.type == typeName)
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        private static ElementWithoutPathDto[] WithoutPath(ElementDto[] elements)
+        {
+            var result = new ElementWithoutPathDto[elements.Length];
+            for (var i = 0; i < result.Length; i++)
+            {
+                var element = elements[i];
+                result[i] = element == null
+                    ? null
+                    : new ElementWithoutPathDto
+                    {
+                        type = element.type,
+                        color = element.color,
+                        x = element.x,
+                        y = element.y,
+                        width = element.width,
+                        height = element.height,
+                        hitCount = element.hitCount,
+                        housingAtStart = element.housingAtStart
+                    };
+            }
+
+            return result;
         }
 
         private static ElementWithoutHousingDto[] WithoutHousing(ElementDto[] elements)
@@ -370,7 +432,51 @@ namespace LoopBlast.Serialization
             public ElementWithoutHousingDto[] elements;
         }
 
-        /// <summary><see cref="ElementDto"/> without its housingAtStart field.</summary>
+        /// <summary><see cref="LevelDto"/> whose elements have no path field; used only for writing.</summary>
+        [Serializable]
+        internal sealed class LevelWithoutPathDto
+        {
+            public int formatVersion;
+            public string id;
+            public string name;
+            public PaletteEntryDto[] palette;
+            public BoardDto board;
+            public QueueDto queue;
+            public int trayCount;
+            public int slotCount;
+            public ElementWithoutPathDto[] elements;
+        }
+
+        /// <summary><see cref="LevelDto"/> without locked fields and without path fields; used only for writing.</summary>
+        [Serializable]
+        internal sealed class LevelWithoutLockedOrPathDto
+        {
+            public int formatVersion;
+            public string id;
+            public string name;
+            public PaletteEntryDto[] palette;
+            public BoardDto board;
+            public QueueWithoutLockedDto queue;
+            public int trayCount;
+            public int slotCount;
+            public ElementWithoutPathDto[] elements;
+        }
+
+        /// <summary><see cref="ElementDto"/> without its path field.</summary>
+        [Serializable]
+        internal sealed class ElementWithoutPathDto
+        {
+            public string type;
+            public int color;
+            public int x;
+            public int y;
+            public int width;
+            public int height;
+            public int hitCount;
+            public bool housingAtStart;
+        }
+
+        /// <summary><see cref="ElementDto"/> without its housingAtStart and path fields.</summary>
         [Serializable]
         internal sealed class ElementWithoutHousingDto
         {

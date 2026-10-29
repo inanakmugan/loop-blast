@@ -260,6 +260,18 @@ namespace LoopBlast.EditorTools.LevelEditing
             var draftElements = new List<DraftElement>();
             foreach (var element in level.Elements)
             {
+                if (element.Type == ElementType.Snake)
+                {
+                    var path = new (int X, int Y)[element.Cells.Count];
+                    for (var i = 0; i < path.Length; i++)
+                    {
+                        path[i] = (element.Cells[i].X, element.Cells[i].Y);
+                    }
+
+                    draftElements.Add(DraftElement.Snake(element.Color.HasValue ? element.Color.Value.Value : DraftElement.NoColor, path));
+                    continue;
+                }
+
                 draftElements.Add(new DraftElement(
                     element.Type,
                     element.Color.HasValue ? element.Color.Value.Value : DraftElement.NoColor,
@@ -441,7 +453,19 @@ namespace LoopBlast.EditorTools.LevelEditing
                 try
                 {
                     // Types without a Color (Keys) are built with none, whatever the index says.
-                    var color = ElementRules.HasColorAndHitCount(element.Type) ? new ColorId(element.ColorIndex) : (ColorId?)null;
+                    var color = ElementRules.HasColor(element.Type) ? new ColorId(element.ColorIndex) : (ColorId?)null;
+                    if (element.IsSnake)
+                    {
+                        var path = new Coord[element.Path.Count];
+                        for (var p = 0; p < path.Length; p++)
+                        {
+                            path[p] = new Coord(element.Path[p].X, element.Path[p].Y);
+                        }
+
+                        result[i] = BoardElement.Snake(i, color, path);
+                        continue;
+                    }
+
                     result[i] = new BoardElement(
                         i, element.Type, color, element.X, element.Y, element.Width, element.Height, element.HitCount, element.HousingAtStart);
                 }

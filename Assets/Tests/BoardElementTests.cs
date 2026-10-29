@@ -75,5 +75,60 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(1, level.Elements.Count);
         }
+
+        // D44: a Snake's Cells are its path in order, head first; its rectangle and hit count are derived from it.
+        [Test]
+        public void Snake_BentPath_CellsInPathOrderBoundingRectangleHitCountIsLength()
+        {
+            var path = new[] { new Coord(3, 1), new Coord(3, 2), new Coord(2, 2), new Coord(1, 2), new Coord(1, 3) };
+
+            var snake = BoardElement.Snake(4, new ColorId(1), path);
+
+            Assert.AreEqual(ElementType.Snake, snake.Type);
+            Assert.AreEqual(new ColorId(1), snake.Color);
+            CollectionAssert.AreEqual(path, snake.Cells);
+            Assert.AreEqual((1, 1, 3, 3), (snake.X, snake.Y, snake.Width, snake.Height));
+            Assert.AreEqual(5, snake.HitCount);
+            Assert.IsFalse(snake.HousingAtStart);
+        }
+
+        // A Snake covers its path only, not the rest of its bounding rectangle.
+        [Test]
+        public void Covers_Snake_PathCellsOnly()
+        {
+            var snake = BoardElement.Snake(0, new ColorId(0), new[] { new Coord(0, 0), new Coord(1, 0), new Coord(1, 1) });
+
+            Assert.IsTrue(snake.Covers(new Coord(1, 1)));
+            Assert.IsFalse(snake.Covers(new Coord(0, 1)), "inside the rectangle, off the path");
+        }
+
+        // A broken or 1-Cell path constructs, for the validator to report; an empty path cannot give a rectangle.
+        [Test]
+        public void Snake_BrokenOrShortPath_ConstructsEmptyOrNullThrows()
+        {
+            Assert.DoesNotThrow(() => BoardElement.Snake(0, new ColorId(0), new[] { new Coord(0, 0), new Coord(2, 2) }));
+            Assert.DoesNotThrow(() => BoardElement.Snake(0, new ColorId(0), new[] { new Coord(0, 0) }));
+            Assert.Throws<ArgumentException>(() => BoardElement.Snake(0, new ColorId(0), new Coord[0]));
+            Assert.Throws<ArgumentNullException>(() => BoardElement.Snake(0, new ColorId(0), null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => BoardElement.Snake(-1, new ColorId(0), new[] { new Coord(0, 0) }));
+        }
+
+        [Test]
+        public void Constructor_RectangleSnake_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => new BoardElement(0, ElementType.Snake, new ColorId(0), 0, 0, 2, 1, 2));
+        }
+
+        // The path is copied: changing the caller's array leaves the Snake unchanged.
+        [Test]
+        public void Snake_CallerChangesPathAfterward_SnakeUnchanged()
+        {
+            var path = new[] { new Coord(0, 0), new Coord(1, 0) };
+            var snake = BoardElement.Snake(0, new ColorId(0), path);
+
+            path[0] = new Coord(5, 5);
+
+            Assert.AreEqual(new Coord(0, 0), snake.Cells[0]);
+        }
     }
 }

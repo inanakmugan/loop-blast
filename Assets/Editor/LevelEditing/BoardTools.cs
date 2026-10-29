@@ -60,7 +60,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// An erase stroke that also removes elements (the right mouse button):
         /// every Cube on <paramref name="cells"/> is emptied, and every element
         /// touched by even one of them is removed whole, since elements are
-        /// rectangles and are never cut. Returns the removed element count. Cells
+        /// never cut (a Snake is touched only on its path). Returns the removed element count. Cells
         /// outside the board are ignored.
         /// </summary>
         public static int EraseWithElements(LevelDraft draft, IReadOnlyList<(int X, int Y)> cells)
@@ -221,7 +221,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        /// <summary>Flips the board left-right, elements included; a horizontal Door's housing changes ends.</summary>
+        /// <summary>Flips the board left-right, elements included; a horizontal Door's housing changes ends and a Snake's path is mirrored.</summary>
         public static void MirrorHorizontal(LevelDraft draft)
         {
             RequireDraft(draft);
@@ -240,15 +240,11 @@ namespace LoopBlast.EditorTools.LevelEditing
             var elements = draft.ElementList;
             for (var i = 0; i < elements.Count; i++)
             {
-                elements[i] = elements[i].WithPosition(draft.Width - elements[i].X - elements[i].Width, elements[i].Y);
-                if (elements[i].Type == ElementType.Door && elements[i].Width > 1)
-                {
-                    elements[i] = elements[i].WithHousingFlipped();
-                }
+                elements[i] = elements[i].MirroredHorizontal(draft.Width);
             }
         }
 
-        /// <summary>Flips the board top-bottom, elements included; a vertical Door's housing changes ends.</summary>
+        /// <summary>Flips the board top-bottom, elements included; a vertical Door's housing changes ends and a Snake's path is mirrored.</summary>
         public static void MirrorVertical(LevelDraft draft)
         {
             RequireDraft(draft);
@@ -267,11 +263,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             var elements = draft.ElementList;
             for (var i = 0; i < elements.Count; i++)
             {
-                elements[i] = elements[i].WithPosition(elements[i].X, draft.Height - elements[i].Y - elements[i].Height);
-                if (elements[i].Type == ElementType.Door && elements[i].Height > 1)
-                {
-                    elements[i] = elements[i].WithHousingFlipped();
-                }
+                elements[i] = elements[i].MirroredVertical(draft.Height);
             }
         }
 

@@ -41,6 +41,15 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const string SurpriseLabel = "?";
         private static readonly Color SurprisePreviewColor = new Color(0.85f, 0.85f, 0.9f);
 
+        // A Snake (D44): a band of this share of a cell, a darker nest square, a head mark of this share of a cell.
+        private const float SnakeBandFraction = 0.7f;
+        private const float SnakeNestDarken = 0.45f;
+        private const float SnakeHeadMarkFraction = 0.4f;
+        private static readonly Color SnakeHeadMarkColor = new Color(0.1f, 0.1f, 0.12f);
+
+        // The path of a Snake being drawn with the Element tool; fed alongside the stroke.
+        private readonly SnakePathBuilder snakePath = new SnakePathBuilder();
+
         private (int X, int Y)? hoverCell;
 
         // True while the board selection is dragged (any tool); the drag runs from moveStart to moveCurrent. A drag
@@ -122,6 +131,11 @@ namespace LoopBlast.EditorTools.LevelEditing
                             isRightStroke = e.button == RightButton;
                             var strokeTool = isRightStroke ? BoardTool.Eraser : tool;
                             stroke.Begin(strokeTool, symmetry, draft.Width, draft.Height, (x, y));
+                            if (IsSnakeStroke)
+                            {
+                                // The press Cell is the nest (D44).
+                                snakePath.Begin(draft, (x, y));
+                            }
                             GUIUtility.hotControl = controlId;
                             break;
 
@@ -146,6 +160,10 @@ namespace LoopBlast.EditorTools.LevelEditing
                     else
                     {
                         stroke.Add(layout.CellCoordinates(e.mousePosition));
+                        if (IsSnakeStroke)
+                        {
+                            snakePath.Add(layout.CellCoordinates(e.mousePosition));
+                        }
                     }
 
                     UpdateHover(layout, e.mousePosition);
@@ -187,6 +205,9 @@ namespace LoopBlast.EditorTools.LevelEditing
                     break;
             }
         }
+
+        // True while the stroke in progress draws a Snake's path rather than a rectangle.
+        private bool IsSnakeStroke => stroke.IsActive && stroke.Tool == BoardTool.Element && !isRightStroke && elementType == ElementType.Snake;
 
         private void UpdateHover(BoardCanvasLayout layout, Vector2 point)
         {
@@ -372,6 +393,20 @@ namespace LoopBlast.EditorTools.LevelEditing
                 return;
             }
 
+            if (stroke.Tool == BoardTool.Element && elementType == ElementType.Snake)
+            {
+                // Drawn from the nest (press Cell) to the head (release Cell); a click alone makes nothing (D44).
+                var path = snakePath.PathHeadFirst();
+                var createdSnake = -1;
+                if (path.Count >= 2 &&
+                    session.Apply("Create Snake", d => createdSnake = ElementTools.CreateSnake(d, color, path)).IsSuccess)
+                {
+                    boardSelection.SelectElement(session.Current, createdSnake);
+                }
+
+                return;
+            }
+
             if (stroke.Tool == BoardTool.Element)
             {
                 var start = stroke.Start;
@@ -453,6 +488,18 @@ namespace LoopBlast.EditorTools.LevelEditing
         // One rect in the element's color with a darker border and the hit count centred; selected ones get the outline.
         private void DrawElement(BoardCanvasLayout layout, DraftElement element, Color[] colors, bool isSelected)
         {
+            if (element.IsSnake)
+            {
+                var snakeColor = element.ColorIndex >= 0 && element.ColorIndex < colors.Length ? colors[element.ColorIndex] : EmptyCellColor;
+                DrawSnakePath(layout, element.Path, snakeColor);
+                if (isSelected)
+                {
+                    DrawCellOutlines(layout, element.Path, 0, 0, SelectionColor);
+                }
+
+                return;
+            }
+
             var rect = ElementRect(layout, element.X, element.Y, element.Width, element.Height);
             var fill = element.Type == ElementType.Wall ? WallFillColor
                 : !element.HasColor ? KeyFillColor
@@ -490,6 +537,59 @@ namespace LoopBlast.EditorTools.LevelEditing
                 DrawOutline(rect, SelectionColor);
             }
         }
+
+        // A Snake (D44) as a connected band: an inset square per Cell and a bar between consecutive Cells, a darker
+        // square on the nest (last Cell) and a small mark on the head (first Cell). No number.
+        private static void DrawSnakePath(BoardCanvasLayout layout, IReadOnlyList<(int X, int Y)> path, Color color)
+        {
+            if (path.Count == 0)
+            {
+                return;
+            }
+
+            var inset = layout.CellSize * (1f - SnakeBandFraction) * 0.5f;
+            for (var i = 0; i < path.Count; i++)
+            {
+                var cell = layout.RectOf(path[i].X, path[i].Y);
+                EditorGUI.DrawRect(Shrink(cell, inset), color);
+                if (i + 1 < path.Count)
+                {
+                    var next = layout.RectOf(path[i + 1].X, path[i + 1].Y);
+                    EditorGUI.DrawRect(Shrink(Rect.MinMaxRect(
+                        Math.Min(cell.center.x, next.center.x) - cell.width * 0.5f, Math.Min(cell.center.y, next.center.y) - cell.height * 0.5f,
+                        Math.Max(cell.center.x, next.center.x) + cell.width * 0.5f, Math.Max(cell.center.y, next.center.y) + cell.height * 0.5f), inset), color);
+                }
+            }
+
+            var nest = layout.RectOf(path[path.Count - 1].X, path[path.Count - 1].Y);
+            EditorGUI.DrawRect(Shrink(nest, inset), new Color(color.r * SnakeNestDarken, color.g * SnakeNestDarken, color.b * SnakeNestDarken, color.a));
+            var head = layout.RectOf(path[0].X, path[0].Y);
+            EditorGUI.DrawRect(Shrink(head, layout.CellSize * (1f - SnakeHeadMarkFraction) * 0.5f), SnakeHeadMarkColor);
+        }
+
+        // One outline per Cell, shifted by (dx, dy): how a Snake is outlined when selected, moved or about to be removed.
+        private static void DrawCellOutlines(BoardCanvasLayout layout, IReadOnlyList<(int X, int Y)> cells, int dx, int dy, Color color)
+        {
+            foreach (var cell in cells)
+            {
+                DrawOutline(layout.RectOf(cell.X + dx, cell.Y + dy), color);
+            }
+        }
+
+        // An element's outline: its rectangle, or one per Cell for a Snake, whose rectangle is not its shape.
+        private static void DrawElementOutline(BoardCanvasLayout layout, DraftElement element, int dx, int dy, Color color)
+        {
+            if (element.IsSnake)
+            {
+                DrawCellOutlines(layout, element.Path, dx, dy, color);
+            }
+            else
+            {
+                DrawOutline(ElementRect(layout, element.X + dx, element.Y + dy, element.Width, element.Height), color);
+            }
+        }
+
+        private static Rect Shrink(Rect rect, float by) => new Rect(rect.x + by, rect.y + by, rect.width - 2f * by, rect.height - 2f * by);
 
         private void EnsureElementLabelStyle()
         {
@@ -545,7 +645,12 @@ namespace LoopBlast.EditorTools.LevelEditing
                     : stroke.Tool == BoardTool.Element && elementType == ElementType.Wall ? WallFillColor
                     : stroke.IsErase || currentColor >= colors.Length ? EmptyCellColor : colors[currentColor];
                 previewColor.a = PreviewAlpha;
-                if (stroke.Tool == BoardTool.Element && elementType == ElementType.Door)
+                if (stroke.Tool == BoardTool.Element && !isRightStroke && elementType == ElementType.Snake)
+                {
+                    // The path the release will create, nest at the press Cell.
+                    DrawSnakePath(layout, snakePath.PathHeadFirst(), previewColor);
+                }
+                else if (stroke.Tool == BoardTool.Element && elementType == ElementType.Door)
                 {
                     // The 1-thick line the release will create.
                     var line = ElementTools.DoorLine(stroke.Start.X, stroke.Start.Y, stroke.Current.X, stroke.Current.Y);
@@ -586,8 +691,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 // The same set EraseWithElements removes on release.
                 foreach (var index in BoardTools.ElementsOnCells(draft, stroke.Cells))
                 {
-                    var touched = draft.Elements[index];
-                    DrawOutline(ElementRect(layout, touched.X, touched.Y, touched.Width, touched.Height), RemovalOutlineColor);
+                    DrawElementOutline(layout, draft.Elements[index], 0, 0, RemovalOutlineColor);
                 }
             }
 
@@ -627,8 +731,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         {
             foreach (var index in SelectionTools.TouchedElements(draft, boardSelection, dx, dy))
             {
-                var touched = draft.Elements[index];
-                DrawOutline(ElementRect(layout, touched.X, touched.Y, touched.Width, touched.Height), RemovalOutlineColor);
+                DrawElementOutline(layout, draft.Elements[index], 0, 0, RemovalOutlineColor);
             }
 
             if (boardSelection.Cells.HasValue)
@@ -655,8 +758,7 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             foreach (var index in boardSelection.ElementIndices(draft))
             {
-                var element = draft.Elements[index];
-                DrawOutline(ElementRect(layout, element.X + dx, element.Y + dy, element.Width, element.Height), SelectionColor);
+                DrawElementOutline(layout, draft.Elements[index], dx, dy, SelectionColor);
             }
         }
 

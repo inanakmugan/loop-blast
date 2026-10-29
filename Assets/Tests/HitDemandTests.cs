@@ -134,5 +134,18 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(0, HitDemand.PerColor(level)[2]);
         }
+
+        // D21, D44: a Snake adds its path length, nest included, to its Color; the Cubes it replaced leave.
+        [Test]
+        public void PerColor_BentSnake_AddsPathLengthNestIncluded()
+        {
+            var level = new LevelBuilder().WithSnake(LevelBuilder.B, (0, 0), (0, 1), (1, 1), (2, 1), (2, 2), (2, 3)).Build();
+
+            var demand = HitDemand.PerColor(level);
+
+            Assert.AreEqual(30 - 6, demand[LevelBuilder.A.Value], "the six A Cubes under the path are gone");
+            Assert.AreEqual(30 + 6, demand[LevelBuilder.B.Value], "the B Snake adds its six Cells");
+            Assert.AreEqual(60, HitDemand.Total(level));
+        }
     }
 }
