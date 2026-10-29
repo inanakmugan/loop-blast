@@ -158,7 +158,7 @@ namespace LoopBlast.Tests
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(QueueCellDto).GetFields(PublicInstance))
             {
-                if (field.Name != nameof(QueueCellDto.locked))
+                if (field.Name != nameof(QueueCellDto.locked) && field.Name != nameof(QueueCellDto.tube))
                 {
                     expected.Add(field.Name + ":" + field.FieldType.Name);
                 }
@@ -273,7 +273,7 @@ namespace LoopBlast.Tests
         }
 
         // The no-housing mirrors keep the field names and types of the classes they mirror.
-        [TestCase("LevelWithoutHousingDto", "QueueDto")]
+        [TestCase("LevelWithoutHousingDto", "QueueWithoutTubeDto")]
         [TestCase("LevelWithoutLockedOrHousingDto", "QueueWithoutLockedDto")]
         public void WithoutHousingLevelMirrors_FieldsMatchLevelDto(string mirrorName, string queueTypeName)
         {
@@ -344,7 +344,7 @@ namespace LoopBlast.Tests
             {
                 if (field.Name != nameof(LevelDto.elements) && field.Name != nameof(LevelDto.surprise))
                 {
-                    expected.Add(field.Name + ":" + field.FieldType.Name);
+                    expected.Add(field.Name + ":" + (field.Name == nameof(LevelDto.queue) ? "QueueWithoutTubeDto" : field.FieldType.Name));
                 }
             }
 
@@ -357,20 +357,22 @@ namespace LoopBlast.Tests
             CollectionAssert.AreEqual(expected, actual);
         }
 
-        // Module 15: the full-shape mirror is LevelDto minus surprise, which is the last field.
-        [Test]
-        public void WithoutSurpriseMirror_FieldsMatchLevelDtoMinusSurprise()
+        // Module 15: the Snake-and-Lock mirror is LevelDto minus surprise, which is the last field.
+        // Module 18: its queue cells have no tube field.
+        [TestCase("LevelWithoutSurpriseDto", "QueueWithoutTubeDto")]
+        [TestCase("LevelWithTubeDto", "QueueDto")]
+        public void FullElementMirrors_FieldsMatchLevelDtoMinusSurprise(string mirrorName, string queueTypeName)
         {
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(LevelDto).GetFields(PublicInstance))
             {
-                expected.Add(field.Name + ":" + field.FieldType.Name);
+                expected.Add(field.Name + ":" + (field.Name == nameof(LevelDto.queue) ? queueTypeName : field.FieldType.Name));
             }
 
             Assert.AreEqual(nameof(LevelDto.surprise) + ":SurpriseCellDto[]", expected[expected.Count - 1], "surprise must stay the last field for the splice");
             expected.RemoveAt(expected.Count - 1);
             var actual = new System.Collections.Generic.List<string>();
-            foreach (var field in Mirror("LevelWithoutSurpriseDto").GetFields(PublicInstance))
+            foreach (var field in Mirror(mirrorName).GetFields(PublicInstance))
             {
                 actual.Add(field.Name + ":" + field.FieldType.Name);
             }
@@ -378,22 +380,104 @@ namespace LoopBlast.Tests
             CollectionAssert.AreEqual(expected, actual);
         }
 
-        // Module 15: the spliced "surprise" key gives exactly what JsonUtility writes for a full LevelDto.
-        // Module 17: the full shape (housingAtStart and path on every element) is written only with a Snake.
+        // Module 18: the no-tube queue mirrors are QueueDto and QueueCellDto minus tube.
         [Test]
-        public void Write_SurpriseWithElementsLocksDoorsAndSnake_ByteIdenticalToJsonUtilityOfLevelDto()
+        public void WithoutTubeCellMirror_FieldsMatchQueueCellDtoMinusTube()
+        {
+            var expected = new System.Collections.Generic.List<string>();
+            foreach (var field in typeof(QueueCellDto).GetFields(PublicInstance))
+            {
+                if (field.Name != nameof(QueueCellDto.tube))
+                {
+                    expected.Add(field.Name + ":" + field.FieldType.Name);
+                }
+            }
+
+            var actual = new System.Collections.Generic.List<string>();
+            foreach (var field in Mirror("QueueCellWithoutTubeDto").GetFields(PublicInstance))
+            {
+                actual.Add(field.Name + ":" + field.FieldType.Name);
+            }
+
+            CollectionAssert.AreEqual(expected, actual);
+            CollectionAssert.AreEqual(FieldNames(typeof(QueueDto)), FieldNames(Mirror("QueueWithoutTubeDto")));
+        }
+
+        // Module 15: the spliced "surprise" key gives exactly what JsonUtility writes for a full LevelDto.
+        // Module 18: the full shape (locked and tube on every cell, every element key) is written only with a Tube.
+        [Test]
+        public void Write_SurpriseWithElementsLocksDoorsSnakeAndTube_ByteIdenticalToJsonUtilityOfLevelDto()
         {
             var dto = new LevelBuilder()
                 .WithCell(0, 0, '.').WithCell(1, 0, '.').WithCell(5, 9, '.')
                 .WithSnake(LevelBuilder.B, (5, 0), (5, 1), (4, 1))
                 .WithDoor(LevelBuilder.A, 0, 0, 2, 1, 4, true)
                 .WithKey(5, 9).WithLocked(0, 1)
+                .WithTube(2, 1, (LevelBuilder.B, 10), (LevelBuilder.A, 20))
                 .WithSurprise(2, 3).WithSurprise(4, 7)
                 .BuildDto();
 
             var json = LevelJson.Write(dto);
 
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(dto, true), json);
+        }
+
+        // Module 18: a Tube round trips in order; the full shape writes "elements" even when empty.
+        [Test]
+        public void WriteThenRead_TubeNoElements_RoundTripsFullShape()
+        {
+            var dto = new LevelBuilder().WithTube(1, 1, (LevelBuilder.A, 10), (LevelBuilder.B, 20), (LevelBuilder.A, 30)).BuildDto();
+
+            var json = LevelJson.Write(dto);
+            var roundTripped = LevelJson.Read(json);
+
+            Assert.AreEqual(6, CountOf(json, "\"tube\""), "every cell writes the key");
+            Assert.AreEqual(6, CountOf(json, "\"locked\""), "every cell writes the key");
+            StringAssert.Contains("\"elements\": []", json);
+            LevelDtoAssert.AreEqual(dto, roundTripped);
+            var cell = LevelMapper.ToModel(roundTripped).Queue.Get(1, 1).Value;
+            Assert.IsTrue(cell.IsTube);
+            Assert.AreEqual(3, cell.TubeContents.Count);
+            Assert.AreEqual((LevelBuilder.B, 20), (cell.TubeContents[1].Color, cell.TubeContents[1].Ammo));
+            Assert.AreEqual((LevelBuilder.A, 10), (cell.Shooter.Color, cell.Shooter.Ammo), "the first member is shown");
+        }
+
+        // Module 18: files without a Tube have no "tube" key, whatever else they hold, so they stay byte-identical.
+        [TestCase(false, false, TestName = "Write_NoTubePlain_NoTubeKey")]
+        [TestCase(true, false, TestName = "Write_NoTubeWithLock_NoTubeKey")]
+        [TestCase(true, true, TestName = "Write_NoTubeWithLockAndSnake_NoTubeKey")]
+        public void Write_NoTube_NoTubeKey(bool withLock, bool withSnake)
+        {
+            var builder = new LevelBuilder();
+            if (withLock)
+            {
+                builder.WithCell(5, 9, '.').WithKey(5, 9).WithLocked(0, 1);
+            }
+
+            if (withSnake)
+            {
+                builder.WithSnake(LevelBuilder.A, (0, 0), (1, 0));
+            }
+
+            var json = LevelJson.Write(builder.BuildDto());
+
+            StringAssert.DoesNotContain("tube", json);
+            Assert.AreEqual(withLock, json.Contains("\"locked\""));
+        }
+
+        // Module 18: the tube list is the source of truth; the cell's own color and ammo are ignored, its flags go to the shown member.
+        [Test]
+        public void ToModel_TubeWithStaleCellValues_FirstMemberShownWithCellFlags()
+        {
+            var dto = new LevelBuilder().WithTube(0, 0, (LevelBuilder.A, 10), (LevelBuilder.B, 20)).BuildDto();
+            dto.queue.cells[0].color = 1;
+            dto.queue.cells[0].ammo = 50;
+            dto.queue.cells[0].hidden = true;
+
+            var cell = LevelMapper.ToModel(dto).Queue.Get(0, 0).Value;
+
+            Assert.AreEqual((LevelBuilder.A, 10, true), (cell.Shooter.Color, cell.Shooter.Ammo, cell.Shooter.Hidden));
+            Assert.IsFalse(cell.TubeContents[1].Hidden);
         }
 
         [Test]
@@ -548,7 +632,7 @@ namespace LoopBlast.Tests
         }
 
         // The no-path mirrors keep the field names and types of the classes they mirror.
-        [TestCase("LevelWithoutPathDto", "QueueDto")]
+        [TestCase("LevelWithoutPathDto", "QueueWithoutTubeDto")]
         [TestCase("LevelWithoutLockedOrPathDto", "QueueWithoutLockedDto")]
         public void WithoutPathLevelMirrors_FieldsMatchLevelDto(string mirrorName, string queueTypeName)
         {

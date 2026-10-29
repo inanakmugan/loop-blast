@@ -69,9 +69,13 @@ namespace LoopBlast.Tests
                 keyFlightSeconds ?? d.KeyFlightSeconds);
         }
 
+        /// <summary>Joins the Shooters of a Tube token in a queue column string, e.g. "A10+B20" (Module 18).</summary>
+        public const char TubeSeparator = '+';
+
         /// <summary>
         /// Builds a level from text. Each link is a list of (column, row) cells;
         /// link ids are the list positions. Core constructors validate structure.
+        /// A token such as "A10+B20+A10" is a Tube, its first member shown.
         /// Slots default to the Tray count, so a fixture with few Trays stays
         /// valid under SlotsExceedTrays (D19); every fixture below does the same.
         /// </summary>
@@ -95,12 +99,27 @@ namespace LoopBlast.Tests
             }
 
             var parsed = new List<(int Column, int Row, char Symbol, int Ammo, bool Hidden, bool Locked)>();
+            var tubes = new Dictionary<(int, int), List<(char Symbol, int Ammo)>>();
             for (var column = 0; column < queueColumns.Length; column++)
             {
                 var tokens = queueColumns[column].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                 for (var row = 0; row < tokens.Length; row++)
                 {
                     var token = tokens[row];
+                    var members = token.Split(TubeSeparator);
+                    if (members.Length > 1)
+                    {
+                        // A Tube (D41): "A10+B20", the first member shown; never hidden or Locked.
+                        var tube = new List<(char, int)>();
+                        foreach (var member in members)
+                        {
+                            symbols.Add(member[0]);
+                            tube.Add((member[0], int.Parse(member.Substring(1))));
+                        }
+
+                        tubes.Add((column, row), tube);
+                        token = members[0];
+                    }
                     var isHidden = token[0] == '?';
                     var isLocked = token[0] == '!';
                     if (isHidden || isLocked)
@@ -136,6 +155,19 @@ namespace LoopBlast.Tests
             {
                 palette.TryGetBySymbol(p.Symbol, out var entry);
                 int? linkId = linkOf.TryGetValue((p.Column, p.Row), out var found) ? found : (int?)null;
+                if (tubes.TryGetValue((p.Column, p.Row), out var tube))
+                {
+                    var defs = new List<ShooterDef>();
+                    foreach (var member in tube)
+                    {
+                        palette.TryGetBySymbol(member.Symbol, out var memberEntry);
+                        defs.Add(new ShooterDef(memberEntry.Id, member.Ammo, false));
+                    }
+
+                    cells.Add(new QueueCell(p.Column, p.Row, defs, linkId));
+                    continue;
+                }
+
                 cells.Add(new QueueCell(p.Column, p.Row, new ShooterDef(entry.Id, p.Ammo, p.Hidden, p.Locked), linkId));
             }
 
@@ -178,6 +210,9 @@ namespace LoopBlast.Tests
 
         /// <summary>The Module 17 Snake test level, Resources/Levels/dev_snake.json.</summary>
         public static LevelData DevSnake() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_snake")));
+
+        /// <summary>The Module 18 Shooter Tube test level, Resources/Levels/dev_tube.json.</summary>
+        public static LevelData DevTube() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_tube")));
 
         /// <summary>A Snake along <paramref name="path"/>, head first, nest last (D44).</summary>
         public static BoardElement Snake(int id, ColorId color, params (int X, int Y)[] path)

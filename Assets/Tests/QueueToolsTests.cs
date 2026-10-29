@@ -351,6 +351,192 @@ namespace LoopBlast.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => QueueTools.DeleteColumn(draft, 2));
         }
 
+        // D45: Make Tube turns the cell into a Tube with that Shooter as its only member; the draft keeps it,
+        // and the validator line shows TubeTooShort until a second is added.
+        [Test]
+        public void MakeTube_OrdinaryShooter_OneMemberTubeValidatorShowsTubeTooShort()
+        {
+            var draft = Draft("AA").WithQueue("A10 A10");
+
+            var note = QueueTools.MakeTube(draft, 0, 0);
+
+            Assert.IsNull(note);
+            Assert.AreEqual("A10+ A10", ColumnText(draft, 0));
+            var build = draft.TryBuild();
+            Assert.IsTrue(build.Succeeded, string.Join("; ", build.Problems));
+            CollectionAssert.Contains(Codes(build.Level), LevelValidator.TubeTooShort);
+        }
+
+        // D45: a Tube is never hidden, Locked or linked; Make Tube clears them with a note, like Locked does.
+        [Test]
+        public void MakeTube_HiddenLinkedShooter_ClearsBothWithNoteLinkPartnerUnlinked()
+        {
+            var draft = Draft("AB").WithQueue("?A10", "B10");
+            QueueTools.Link(draft, new[] { (0, 0), (1, 0) });
+
+            var note = QueueTools.MakeTube(draft, 0, 0);
+
+            Assert.AreEqual("Make Tube: Hidden and link cleared (a Tube cannot be hidden, locked or linked).", note);
+            Assert.AreEqual("A10+", ColumnText(draft, 0));
+            Assert.AreEqual("B10", ColumnText(draft, 1), "a pair left with one member dissolves");
+        }
+
+        [Test]
+        public void MakeTube_LockedShooter_ClearsLockedWithNote()
+        {
+            var draft = Draft("A").WithQueue("!A10");
+
+            var note = QueueTools.MakeTube(draft, 0, 0);
+
+            StringAssert.StartsWith("Make Tube: Locked cleared", note);
+            Assert.IsFalse(draft.Column(0)[0].IsLocked);
+        }
+
+        [Test]
+        public void MakeTube_AlreadyATube_Throws()
+        {
+            var draft = Draft("AB").WithQueue("A10+B10");
+
+            Assert.Throws<InvalidOperationException>(() => QueueTools.MakeTube(draft, 0, 0));
+        }
+
+        [Test]
+        public void AddTubeMember_CopiesLastMember()
+        {
+            var draft = Draft("AB").WithQueue("A10+B20");
+
+            QueueTools.AddTubeMember(draft, 0, 0);
+
+            Assert.AreEqual("A10+B20+B20", ColumnText(draft, 0));
+        }
+
+        // D45: a Tube left with one member turns back into an ordinary cell.
+        [Test]
+        public void RemoveTubeMember_DownToOne_OrdinaryCellWithTheRemainingShooter()
+        {
+            var draft = Draft("AB").WithQueue("A10+B20+A30 B10");
+
+            QueueTools.RemoveTubeMember(draft, 0, 0, 1);
+            Assert.AreEqual("A10+A30 B10", ColumnText(draft, 0));
+
+            QueueTools.RemoveTubeMember(draft, 0, 0, 0);
+
+            Assert.AreEqual("A30 B10", ColumnText(draft, 0));
+            Assert.IsFalse(draft.Column(0)[0].IsTube);
+        }
+
+        [Test]
+        public void RemoveTubeMember_OnlyMemberOfFreshTube_OrdinaryCell()
+        {
+            var draft = Draft("A").WithQueue("A10");
+            QueueTools.MakeTube(draft, 0, 0);
+
+            QueueTools.RemoveTubeMember(draft, 0, 0, 0);
+
+            Assert.AreEqual("A10", ColumnText(draft, 0));
+        }
+
+        [Test]
+        public void MoveTubeMember_UpAndDown_ReordersShownMemberChanges()
+        {
+            var draft = Draft("ABC").WithQueue("A10+B20+C30");
+
+            QueueTools.MoveTubeMember(draft, 0, 0, 1, -1);
+            Assert.AreEqual("B20+A10+C30", ColumnText(draft, 0));
+            Assert.AreEqual((B, 20), (draft.Column(0)[0].ColorIndex, draft.Column(0)[0].Ammo), "the first member is the shown one");
+
+            QueueTools.MoveTubeMember(draft, 0, 0, 1, 1);
+
+            Assert.AreEqual("B20+C30+A10", ColumnText(draft, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => QueueTools.MoveTubeMember(draft, 0, 0, 2, 1));
+        }
+
+        [Test]
+        public void SetTubeMemberColorAndAmmo_ChangeThatMemberOnly()
+        {
+            var draft = Draft("ABC").WithQueue("A10+B20");
+
+            QueueTools.SetTubeMemberColor(draft, 0, 0, 1, C);
+            QueueTools.SetTubeMemberAmmo(draft, 0, 0, 1, 40);
+
+            Assert.AreEqual("A10+C40", ColumnText(draft, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => QueueTools.SetTubeMemberAmmo(draft, 0, 0, 1, 0));
+        }
+
+        // The cell popup and the selected-Shooter fields edit the shown member of a Tube.
+        [Test]
+        public void SetColorAndAmmo_Tube_EditShownMember()
+        {
+            var draft = Draft("ABC").WithQueue("A10+B20");
+
+            QueueTools.SetColor(draft, 0, 0, C);
+            QueueTools.SetAmmo(draft, 0, 0, 30);
+
+            Assert.AreEqual("C30+B20", ColumnText(draft, 0));
+        }
+
+        // Module 18 plan answer: Hidden, Locked and Link are refused on a Tube with a message.
+        [Test]
+        public void SetHiddenSetLockedLink_Tube_RefusedNothingChanged()
+        {
+            var editor = new DraftEditor(Draft("AB").WithQueue("A10+B10", "A10"));
+
+            var hidden = editor.Apply("Set Hidden", d => QueueTools.SetHidden(d, 0, 0, true));
+            var locked = editor.Apply("Set Locked", d => QueueTools.SetLocked(d, 0, 0, true));
+            var link = editor.Apply("Link", d => QueueTools.Link(d, new[] { (0, 0), (1, 0) }));
+
+            Assert.IsFalse(hidden.IsSuccess);
+            Assert.IsFalse(locked.IsSuccess);
+            Assert.IsFalse(link.IsSuccess);
+            StringAssert.Contains("is a Tube", link.Error);
+            Assert.AreEqual("A10+B10", ColumnText(editor.Current, 0));
+            Assert.AreEqual("A10", ColumnText(editor.Current, 1));
+            Assert.AreEqual(0, editor.History.UndoCount);
+        }
+
+        // D45: each Tube change is one undo step.
+        [Test]
+        public void TubeEdits_EachOneUndoStep_UndoRestoresInOrder()
+        {
+            var editor = new DraftEditor(Draft("AB").WithQueue("A10"));
+
+            editor.Apply("Make Tube", d => QueueTools.MakeTube(d, 0, 0));
+            editor.Apply("Add Tube Shooter", d => QueueTools.AddTubeMember(d, 0, 0));
+            editor.Apply("Set Tube Shooter color", d => QueueTools.SetTubeMemberColor(d, 0, 0, 1, B));
+
+            Assert.AreEqual(3, editor.History.UndoCount);
+            Assert.AreEqual("A10+B10", ColumnText(editor.Current, 0));
+            editor.Undo();
+            Assert.AreEqual("A10+A10", ColumnText(editor.Current, 0));
+            editor.Undo();
+            Assert.AreEqual("A10+", ColumnText(editor.Current, 0));
+            editor.Undo();
+            Assert.AreEqual("A10", ColumnText(editor.Current, 0));
+        }
+
+        // Moving or dealing a Tube cell keeps its members (the cell moves whole).
+        [Test]
+        public void Move_TubeCell_KeepsMembers()
+        {
+            var draft = Draft("AB").WithQueue("A10+B10", "B20");
+
+            QueueTools.Move(draft, 0, 0, 1, 1);
+
+            Assert.AreEqual("B20 A10+B10", ColumnText(draft, 1));
+        }
+
+        private static string[] Codes(LevelData level)
+        {
+            var errors = LevelValidator.Validate(level);
+            var codes = new string[errors.Count];
+            for (var i = 0; i < codes.Length; i++)
+            {
+                codes[i] = errors[i].Code;
+            }
+
+            return codes;
+        }
+
         // ValidationError has reference equality; compare what the live panel shows.
         private static string[] ErrorTexts(LevelData level)
         {

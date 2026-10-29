@@ -28,6 +28,7 @@ namespace LoopBlast.Tests
         private readonly Dictionary<(int Column, int Row), (ColorId Color, int Ammo, bool Hidden, int? LinkId)> shooters;
         private readonly List<BoardElement> elements = new List<BoardElement>();
         private readonly HashSet<(int Column, int Row)> locked = new HashSet<(int, int)>();
+        private readonly Dictionary<(int Column, int Row), List<(ColorId Color, int Ammo)>> tubes = new Dictionary<(int, int), List<(ColorId, int)>>();
         private readonly List<Coord> surprise = new List<Coord>();
         private int columnCount = 3;
         private int trayCount = 5;
@@ -204,6 +205,60 @@ namespace LoopBlast.Tests
             return this;
         }
 
+        /// <summary>
+        /// Adds or replaces the unlinked shooter at (column, row). The caller
+        /// keeps rows contiguous and I1 balanced.
+        /// </summary>
+        public LevelBuilder WithShooter(int column, int row, ColorId color, int ammo)
+        {
+            shooters[(column, row)] = (color, ammo, false, null);
+            tubes.Remove((column, row));
+            return this;
+        }
+
+        /// <summary>Removes the shooter at (column, row); the caller keeps rows contiguous.</summary>
+        public LevelBuilder WithoutShooter(int column, int row)
+        {
+            shooters.Remove((column, row));
+            tubes.Remove((column, row));
+            return this;
+        }
+
+        /// <summary>
+        /// Turns the cell at (column, row) into a Shooter Tube (D41, D45): the
+        /// first member becomes the shown Shooter (taking the place of the one
+        /// there, keeping its hidden, lock and link flags so a test can break
+        /// them), the rest stay inside in order. One member gives a Tube that is
+        /// too short. The caller keeps I1 balanced.
+        /// </summary>
+        public LevelBuilder WithTube(int column, int row, params (ColorId Color, int Ammo)[] members)
+        {
+            var hidden = false;
+            int? linkId = null;
+            if (shooters.TryGetValue((column, row), out var existing))
+            {
+                hidden = existing.Hidden;
+                linkId = existing.LinkId;
+            }
+
+            shooters[(column, row)] = (members[0].Color, members[0].Ammo, hidden, linkId);
+            var inside = new List<(ColorId, int)>();
+            for (var k = 1; k < members.Length; k++)
+            {
+                inside.Add(members[k]);
+            }
+
+            tubes[(column, row)] = inside;
+            return this;
+        }
+
+        /// <summary>Sets the number of queue columns (default 3).</summary>
+        public LevelBuilder WithColumnCount(int count)
+        {
+            columnCount = count;
+            return this;
+        }
+
         /// <summary>Makes the existing shooter at (column, row) a Surprise Shooter.</summary>
         public LevelBuilder WithHidden(int column, int row)
         {
@@ -237,7 +292,20 @@ namespace LoopBlast.Tests
             foreach (var pair in shooters)
             {
                 var shooter = new ShooterDef(pair.Value.Color, pair.Value.Ammo, pair.Value.Hidden, locked.Contains(pair.Key));
-                cells.Add(new QueueCell(pair.Key.Column, pair.Key.Row, shooter, pair.Value.LinkId));
+                if (tubes.TryGetValue(pair.Key, out var inside))
+                {
+                    var members = new List<ShooterDef> { shooter };
+                    foreach (var member in inside)
+                    {
+                        members.Add(new ShooterDef(member.Color, member.Ammo, false));
+                    }
+
+                    cells.Add(new QueueCell(pair.Key.Column, pair.Key.Row, members, pair.Value.LinkId));
+                }
+                else
+                {
+                    cells.Add(new QueueCell(pair.Key.Column, pair.Key.Row, shooter, pair.Value.LinkId));
+                }
             }
 
             return new LevelData(
@@ -292,6 +360,13 @@ namespace LoopBlast.Tests
                 Assert.AreEqual(e.hidden, a.hidden, $"cells[{i}].hidden");
                 Assert.AreEqual(e.linkId, a.linkId, $"cells[{i}].linkId");
                 Assert.AreEqual(e.locked, a.locked, $"cells[{i}].locked");
+                var expectedTube = e.tube ?? new TubeMemberDto[0];
+                var actualTube = a.tube ?? new TubeMemberDto[0];
+                Assert.AreEqual(expectedTube.Length, actualTube.Length, $"cells[{i}].tube length");
+                for (var k = 0; k < expectedTube.Length; k++)
+                {
+                    Assert.AreEqual((expectedTube[k].color, expectedTube[k].ammo), (actualTube[k].color, actualTube[k].ammo), $"cells[{i}].tube[{k}]");
+                }
             }
 
             var expectedElements = expected.elements ?? new ElementDto[0];

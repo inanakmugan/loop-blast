@@ -23,6 +23,35 @@ namespace LoopBlast.Tests
             Assert.IsFalse(restored.TryBuild().Succeeded);
         }
 
+        // Module 18: a Tube's members survive a domain reload in order, a fresh one-member Tube included.
+        [Test]
+        public void ToDtoThenFromDto_WithTubes_ContentEqualMembersInOrder()
+        {
+            var draft = Draft("AB").WithQueue("A10+B20+A30 B10", "A10");
+            QueueTools.MakeTube(draft, 1, 0);
+
+            var restored = DraftSnapshot.FromDto(DraftSnapshot.ToDto(draft));
+
+            Assert.IsTrue(restored.ContentEquals(draft));
+            Assert.AreEqual("A10+B20+A30 B10", ColumnText(restored, 0));
+            Assert.AreEqual("A10+", ColumnText(restored, 1));
+        }
+
+        // Snapshots written before Tubes existed have no tube field: every cell is ordinary.
+        [Test]
+        public void FromDto_NoTubeField_OrdinaryCells()
+        {
+            var dto = DraftSnapshot.ToDto(Draft("AB").WithQueue("A10 B10"));
+            foreach (var shooter in dto.columns[0].shooters)
+            {
+                shooter.tube = null;
+            }
+
+            var restored = DraftSnapshot.FromDto(dto);
+
+            Assert.AreEqual("A10 B10", ColumnText(restored, 0));
+        }
+
         // Module 10: elements survive a domain reload, including a broken one (zero hits, overlap).
         [Test]
         public void ToDtoThenFromDto_WithElements_ContentEqual()

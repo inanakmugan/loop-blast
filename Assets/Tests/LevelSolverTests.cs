@@ -307,6 +307,48 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, keyReleased);
         }
 
+        // Module 18: the Tube test level validates: two Tubes of 5 and 4 Shooters, and a column with an
+        // ordinary Shooter in front of a Tube of 4 and another behind it.
+        [Test]
+        public void Validate_DevTube_NoErrorsWithThreeTubes()
+        {
+            var level = DevTube();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            var tubeSizes = new List<int>();
+            foreach (var cell in level.Queue.Cells)
+            {
+                if (cell.IsTube)
+                {
+                    tubeSizes.Add(cell.TubeContents.Count);
+                }
+            }
+
+            CollectionAssert.AreEqual(new[] { 5, 4, 4 }, tubeSizes);
+            Assert.IsFalse(level.Queue.Get(2, 0).Value.IsTube);
+            Assert.IsTrue(level.Queue.Get(2, 1).Value.IsTube);
+            Assert.IsFalse(level.Queue.Get(2, 2).Value.IsTube);
+        }
+
+        // D41: every Tube Shooter rides, so a win spends exactly the Hit Demand, and every Tube empties.
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevTube_WonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(DevTube(), Config, PolicyNamed(policyName));
+
+            TestContext.WriteLine($"{result.PolicyName}: {result.Outcome} at tick {result.WonTick}, hits {result.Hits}, parks {result.Parks}");
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(DevTube()), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+            var emptied = 0;
+            foreach (var simEvent in result.Events)
+            {
+                emptied += simEvent is LoopBlast.Simulation.TubeAdvanced advanced && advanced.RemainingInside == 0 ? 1 : 0;
+            }
+
+            Assert.AreEqual(3, emptied, "each of the three Tubes shows its last Shooter once");
+        }
+
         [Test]
         public void Pressure_DefaultPolicies_OneRunPerPolicyInOrder()
         {

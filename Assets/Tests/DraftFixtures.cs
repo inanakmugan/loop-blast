@@ -36,6 +36,20 @@ namespace LoopBlast.Tests
                 var shooters = new List<DraftShooter>();
                 foreach (var token in column.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
                 {
+                    var members = token.Split(SimTestHelpers.TubeSeparator);
+                    if (members.Length > 1)
+                    {
+                        // A Tube, "A10+B20": its members in order, the first shown.
+                        var tube = new List<DraftTubeMember>();
+                        foreach (var member in members)
+                        {
+                            tube.Add(new DraftTubeMember(member[0] - 'A', int.Parse(member.Substring(1))));
+                        }
+
+                        shooters.Add(new DraftShooter(0, 0, tubeMembers: tube));
+                        continue;
+                    }
+
                     var hidden = token[0] == '?';
                     var isLocked = token[0] == '!';
                     var symbolIndex = hidden || isLocked ? 1 : 0;
@@ -52,13 +66,26 @@ namespace LoopBlast.Tests
         /// <summary>The board as text rows, for assertions.</summary>
         public static string[] Rows(LevelDraft draft) => TextGrid.Export(draft).Split('\n');
 
-        /// <summary>A queue column as "A10 ?B20" tokens, with "#n" appended for a link id.</summary>
+        /// <summary>A queue column as "A10 ?B20" tokens, with "#n" appended for a link id; a Tube is "A10+B20".</summary>
         public static string ColumnText(LevelDraft draft, int column)
         {
             var tokens = new List<string>();
             foreach (var shooter in draft.Column(column))
             {
                 var token = (shooter.Hidden ? "?" : string.Empty) + (shooter.IsLocked ? "!" : string.Empty) + (char)('A' + shooter.ColorIndex) + shooter.Ammo;
+                if (shooter.IsTube)
+                {
+                    var members = new List<string>();
+                    foreach (var member in shooter.TubeMembers)
+                    {
+                        members.Add((char)('A' + member.ColorIndex) + member.Ammo.ToString());
+                    }
+
+                    // A one-member Tube (right after Make Tube) still reads as a Tube: "A10+".
+                    token = (shooter.Hidden ? "?" : string.Empty) + (shooter.IsLocked ? "!" : string.Empty) +
+                            string.Join(SimTestHelpers.TubeSeparator.ToString(), members) + (members.Count == 1 ? SimTestHelpers.TubeSeparator.ToString() : string.Empty);
+                }
+
                 if (shooter.LinkId.HasValue)
                 {
                     token += "#" + shooter.LinkId.Value;

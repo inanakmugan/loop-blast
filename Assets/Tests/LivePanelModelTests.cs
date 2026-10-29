@@ -51,6 +51,19 @@ namespace LoopBlast.Tests
             Assert.AreEqual(("color3", (int?)1, 10), Values(model.Demand[C]));
         }
 
+        // Module 18, D45: every Shooter of a Tube counts in the queue Ammo column (I1).
+        [Test]
+        public void Observe_Tube_QueueAmmoIncludesEveryMember()
+        {
+            var model = new LivePanelModel();
+
+            model.Observe(1, Draft("AAB", "C..").WithQueue("A10+B20+A30", "C10"), 0);
+
+            Assert.AreEqual(40, model.Demand[A].QueueAmmo);
+            Assert.AreEqual(20, model.Demand[B].QueueAmmo);
+            Assert.AreEqual(10, model.Demand[C].QueueAmmo);
+        }
+
         // Module 10: the demand readout includes element Hit Demand, and element codes reach the validator lines.
         [Test]
         public void Observe_HardPixel_DemandIncludesItAndValidatorLinesShowElementCodes()

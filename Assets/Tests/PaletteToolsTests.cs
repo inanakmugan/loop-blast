@@ -78,6 +78,27 @@ namespace LoopBlast.Tests
             Assert.AreEqual(3, draft.Palette.Count);
         }
 
+        // Module 18: a Color used only inside a Tube is in use, and renumbering reaches every Tube member.
+        [Test]
+        public void Remove_ColorUsedOnlyInsideTube_RefusedWithCounts()
+        {
+            var draft = Draft("A").WithQueue("A10+C10");
+
+            var exception = Assert.Throws<InvalidOperationException>(() => PaletteTools.Remove(draft, C));
+
+            StringAssert.Contains("1 Shooters", exception.Message);
+        }
+
+        [Test]
+        public void Move_TubeMembers_Renumbered()
+        {
+            var draft = Draft("A").WithQueue("A10+C10+B10");
+
+            PaletteTools.Move(draft, C, A);
+
+            Assert.AreEqual("B10+A10+C10", ColumnText(draft, 0));
+        }
+
         // Module 10: an element's Color is in use.
         [Test]
         public void Remove_ColorUsedOnlyByElement_RefusedWithCounts()

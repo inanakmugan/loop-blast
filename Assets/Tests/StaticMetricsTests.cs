@@ -192,6 +192,24 @@ namespace LoopBlast.Tests
             Assert.AreEqual(50, metrics.Colors[1].AmmoTotal);
         }
 
+        // Module 18 plan answer: Tube Shooters count in Ammo total and Shooter count; only the shown one can be
+        // front-most. B's only front-row Shooter is inside the Tube, so B's front-most is the B30 in row 1.
+        [Test]
+        public void Compute_Tube_MembersCountOnlyShownCanBeFront()
+        {
+            var level = Level(
+                new[] { "AAAAAAAAAA", "BBBBBBBBBB" },
+                new[] { "A10+B20", "A10 B30" });
+
+            var metrics = StaticMetrics.Compute(level);
+
+            Assert.AreEqual(10, metrics.Colors[0].FrontAmmo);
+            Assert.AreEqual(2, metrics.Colors[0].ShooterCount);
+            Assert.AreEqual(30, metrics.Colors[1].FrontAmmo);
+            Assert.AreEqual(2, metrics.Colors[1].ShooterCount);
+            Assert.AreEqual(50, metrics.Colors[1].AmmoTotal);
+        }
+
         [Test]
         public void Compute_TrappedRemainder_NeverNegative()
         {
