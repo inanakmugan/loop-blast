@@ -79,6 +79,15 @@ namespace LoopBlast.EditorTools.LevelEditing
                     {
                         shootersUsing++;
                     }
+
+                    // Member 0 of a Tube is the cell's own Shooter, counted above.
+                    for (var k = 1; k < shooter.TubeMembers.Count; k++)
+                    {
+                        if (shooter.TubeMembers[k].ColorIndex == index)
+                        {
+                            shootersUsing++;
+                        }
+                    }
                 }
             }
 
@@ -186,10 +195,24 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 for (var r = 0; r < column.Count; r++)
                 {
-                    var color = column[r].ColorIndex;
+                    var shooter = column[r];
+                    if (shooter.IsTube)
+                    {
+                        var members = new DraftTubeMember[shooter.TubeMembers.Count];
+                        for (var k = 0; k < members.Length; k++)
+                        {
+                            var member = shooter.TubeMembers[k];
+                            members[k] = member.ColorIndex >= 0 && member.ColorIndex < map.Length ? member.WithColor(map[member.ColorIndex]) : member;
+                        }
+
+                        column[r] = shooter.WithTube(members);
+                        continue;
+                    }
+
+                    var color = shooter.ColorIndex;
                     if (color >= 0 && color < map.Length)
                     {
-                        column[r] = column[r].WithColor(map[color]);
+                        column[r] = shooter.WithColor(map[color]);
                     }
                 }
             }

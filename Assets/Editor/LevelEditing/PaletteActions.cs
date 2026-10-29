@@ -89,6 +89,10 @@ namespace LoopBlast.EditorTools.LevelEditing
                 foreach (var shooter in draft.Column(c))
                 {
                     Mark(used, shooter.ColorIndex);
+                    foreach (var member in shooter.TubeMembers)
+                    {
+                        Mark(used, member.ColorIndex);
+                    }
                 }
             }
 

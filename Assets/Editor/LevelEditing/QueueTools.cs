@@ -159,6 +159,11 @@ namespace LoopBlast.EditorTools.LevelEditing
         public static string SetHidden(LevelDraft draft, int column, int row, bool hidden)
         {
             RequireCell(draft, column, row);
+            if (hidden)
+            {
+                RequireNotTube(draft, column, row, "Hidden");
+            }
+
             var shooter = draft.ColumnList[column][row];
             string note = null;
             if (hidden && shooter.IsLocked)
@@ -181,6 +186,11 @@ namespace LoopBlast.EditorTools.LevelEditing
         public static string SetLocked(LevelDraft draft, int column, int row, bool isLocked)
         {
             RequireCell(draft, column, row);
+            if (isLocked)
+            {
+                RequireNotTube(draft, column, row, "Locked");
+            }
+
             var shooter = draft.ColumnList[column][row];
             string note = null;
             if (isLocked)
@@ -226,6 +236,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             foreach (var cell in cells)
             {
                 RequireCell(draft, cell.Column, cell.Row);
+                RequireNotTube(draft, cell.Column, cell.Row, "Link");
                 distinct.Add((cell.Column, cell.Row));
             }
 
@@ -292,6 +303,124 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             NormalizeLinks(draft);
+        }
+
+        /// <summary>
+        /// Turns the ordinary Shooter at (column, row) into a Tube with that
+        /// Shooter as its only member (D45); the validator line shows
+        /// TubeTooShort until a second is added. A Tube is never hidden, Locked
+        /// or linked, so those are cleared in the same step (a pair left with one
+        /// member dissolves). Returns a note naming what was cleared, or null.
+        /// Throws when the cell already is a Tube.
+        /// </summary>
+        public static string MakeTube(LevelDraft draft, int column, int row)
+        {
+            RequireCell(draft, column, row);
+            var shooter = draft.ColumnList[column][row];
+            if (shooter.IsTube)
+            {
+                throw new InvalidOperationException($"Column {column}, row {row} is already a Tube.");
+            }
+
+            var cleared = new List<string>();
+            if (shooter.Hidden)
+            {
+                cleared.Add("Hidden");
+            }
+
+            if (shooter.IsLocked)
+            {
+                cleared.Add("Locked");
+            }
+
+            if (shooter.LinkId.HasValue)
+            {
+                cleared.Add("link");
+            }
+
+            draft.ColumnList[column][row] = shooter.WithHidden(false).WithLocked(false).WithLinkId(null)
+                .WithTube(new[] { new DraftTubeMember(shooter.ColorIndex, shooter.Ammo) });
+            NormalizeLinks(draft);
+            return cleared.Count == 0
+                ? null
+                : $"Make Tube: {string.Join(" and ", cleared)} cleared (a Tube cannot be hidden, locked or linked).";
+        }
+
+        /// <summary>Appends a copy of the last member to the Tube at (column, row).</summary>
+        public static void AddTubeMember(LevelDraft draft, int column, int row)
+        {
+            var members = TubeMembersAt(draft, column, row);
+            members.Add(members[members.Count - 1]);
+            SetTube(draft, column, row, members);
+        }
+
+        /// <summary>
+        /// Removes member <paramref name="index"/> of the Tube at (column, row). A
+        /// Tube left with one member turns back into an ordinary cell holding it
+        /// (D45); removing the only member of a fresh Tube turns it back too.
+        /// </summary>
+        public static void RemoveTubeMember(LevelDraft draft, int column, int row, int index)
+        {
+            var members = TubeMembersAt(draft, column, row);
+            RequireMember(members, index);
+            if (members.Count == 1)
+            {
+                draft.ColumnList[column][row] = draft.ColumnList[column][row].WithTube(null);
+                return;
+            }
+
+            members.RemoveAt(index);
+            if (members.Count == 1)
+            {
+                draft.ColumnList[column][row] = new DraftShooter(members[0].ColorIndex, members[0].Ammo);
+                return;
+            }
+
+            SetTube(draft, column, row, members);
+        }
+
+        /// <summary>
+        /// Moves member <paramref name="index"/> of the Tube at (column, row) by
+        /// <paramref name="delta"/> places (-1 up toward the shown slot, +1 down).
+        /// Throws when it would leave the list.
+        /// </summary>
+        public static void MoveTubeMember(LevelDraft draft, int column, int row, int index, int delta)
+        {
+            var members = TubeMembersAt(draft, column, row);
+            RequireMember(members, index);
+            var target = index + delta;
+            if (target < 0 || target >= members.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(delta), delta, $"Tube member {index} cannot move to {target}; the Tube has {members.Count}.");
+            }
+
+            var member = members[index];
+            members.RemoveAt(index);
+            members.Insert(target, member);
+            SetTube(draft, column, row, members);
+        }
+
+        /// <summary>Changes the Color of member <paramref name="index"/> of the Tube at (column, row).</summary>
+        public static void SetTubeMemberColor(LevelDraft draft, int column, int row, int index, int color)
+        {
+            var members = TubeMembersAt(draft, column, row);
+            RequireMember(members, index);
+            RequireColor(draft, color);
+            members[index] = members[index].WithColor(color);
+            SetTube(draft, column, row, members);
+        }
+
+        /// <summary>
+        /// Changes the Ammo of member <paramref name="index"/> of the Tube at
+        /// (column, row). Ammo must be above 0; other values are left to the validator.
+        /// </summary>
+        public static void SetTubeMemberAmmo(LevelDraft draft, int column, int row, int index, int ammo)
+        {
+            var members = TubeMembersAt(draft, column, row);
+            RequireMember(members, index);
+            RequireAmmo(ammo);
+            members[index] = members[index].WithAmmo(ammo);
+            SetTube(draft, column, row, members);
         }
 
         /// <summary>Removes every Shooter; the column count stays.</summary>
@@ -386,6 +515,39 @@ namespace LoopBlast.EditorTools.LevelEditing
 
                     shooters[r] = shooters[r].WithLinkId(id);
                 }
+            }
+        }
+
+        private static List<DraftTubeMember> TubeMembersAt(LevelDraft draft, int column, int row)
+        {
+            RequireCell(draft, column, row);
+            var shooter = draft.ColumnList[column][row];
+            if (!shooter.IsTube)
+            {
+                throw new InvalidOperationException($"Column {column}, row {row} is not a Tube.");
+            }
+
+            return new List<DraftTubeMember>(shooter.TubeMembers);
+        }
+
+        private static void SetTube(LevelDraft draft, int column, int row, IReadOnlyList<DraftTubeMember> members) =>
+            draft.ColumnList[column][row] = draft.ColumnList[column][row].WithTube(members);
+
+        private static void RequireMember(List<DraftTubeMember> members, int index)
+        {
+            if (index < 0 || index >= members.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), index, $"The Tube has members 0..{members.Count - 1}.");
+            }
+        }
+
+        // D45: a Tube is never hidden, Locked or linked; the window disables those
+        // actions on a Tube, and the tools refuse them so the draft never gets there.
+        private static void RequireNotTube(LevelDraft draft, int column, int row, string action)
+        {
+            if (draft.ColumnList[column][row].IsTube)
+            {
+                throw new InvalidOperationException($"{action}: column {column}, row {row} is a Tube; a Tube cannot be hidden, locked or linked.");
             }
         }
 

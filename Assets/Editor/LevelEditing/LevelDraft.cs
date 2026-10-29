@@ -174,7 +174,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             return columns[column];
         }
 
-        /// <summary>Number of Queue Shooters in every column together.</summary>
+        /// <summary>Number of Queue Shooters in every column together, each Shooter of a Tube counted.</summary>
         public int ShooterCount
         {
             get
@@ -182,7 +182,10 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var count = 0;
                 foreach (var column in columns)
                 {
-                    count += column.Count;
+                    foreach (var shooter in column)
+                    {
+                        count += shooter.IsTube ? shooter.TubeMembers.Count : 1;
+                    }
                 }
 
                 return count;
@@ -251,7 +254,13 @@ namespace LoopBlast.EditorTools.LevelEditing
                 for (var r = 0; r < level.Queue.RowCount(c); r++)
                 {
                     var cell = level.Queue.Get(c, r).Value;
-                    column.Add(new DraftShooter(cell.Shooter.Color.Value, cell.Shooter.Ammo, cell.Shooter.Hidden, cell.LinkId, cell.Shooter.IsLocked));
+                    var tube = new DraftTubeMember[cell.TubeContents.Count];
+                    for (var k = 0; k < tube.Length; k++)
+                    {
+                        tube[k] = new DraftTubeMember(cell.TubeContents[k].Color.Value, cell.TubeContents[k].Ammo);
+                    }
+
+                    column.Add(new DraftShooter(cell.Shooter.Color.Value, cell.Shooter.Ammo, cell.Shooter.Hidden, cell.LinkId, cell.Shooter.IsLocked, tube));
                 }
 
                 queue.Add(column);
@@ -413,7 +422,14 @@ namespace LoopBlast.EditorTools.LevelEditing
                     try
                     {
                         var def = new ShooterDef(new ColorId(shooter.ColorIndex), shooter.Ammo, shooter.Hidden, shooter.IsLocked);
-                        queueCells.Add(new QueueCell(c, r, def, shooter.LinkId));
+                        if (shooter.IsTube)
+                        {
+                            queueCells.Add(new QueueCell(c, r, TubeDefs(shooter, def), shooter.LinkId));
+                        }
+                        else
+                        {
+                            queueCells.Add(new QueueCell(c, r, def, shooter.LinkId));
+                        }
                     }
                     catch (ArgumentException exception)
                     {
@@ -434,6 +450,27 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             var level = TryCreate(() => new LevelData(Id, Name, corePalette, board, queue, TrayCount, SlotCount, coreElements), problems);
             return level != null ? BuildResult.Success(level) : BuildResult.Failure(problems);
+        }
+
+        // A Tube cell's Shooters for the Core model: the shown one (with the
+        // cell's flags, so the validator reports TubeHidden and TubeLocked), then
+        // the members inside. Throws ArgumentException naming a bad member.
+        private ShooterDef[] TubeDefs(DraftShooter shooter, ShooterDef shown)
+        {
+            var defs = new ShooterDef[shooter.TubeMembers.Count];
+            defs[0] = shown;
+            for (var k = 1; k < defs.Length; k++)
+            {
+                var member = shooter.TubeMembers[k];
+                if (member.ColorIndex < 0 || member.ColorIndex >= palette.Count)
+                {
+                    throw new ArgumentException($"Tube member {k} uses color index {member.ColorIndex}, which is not in the {palette.Count}-entry palette.");
+                }
+
+                defs[k] = new ShooterDef(new ColorId(member.ColorIndex), member.Ammo, false);
+            }
+
+            return defs;
         }
 
         /// <summary>

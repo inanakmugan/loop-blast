@@ -34,6 +34,11 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const string LockedMark = "L";
         private const string PlaceholderMark = "+";
 
+        // Placeholder mark on a Tube cell (Module 18); the number inside is drawn below the Ammo.
+        private const string TubeMark = "T";
+        private const float TubeMemberButtonWidth = 24f;
+        private const float TubeMemberAmmoWidth = 48f;
+
         [SerializeField] private int lastShooterAmmo = NewShooterAmmo;
 
         private (int Column, int Row)? queuePress;
@@ -292,16 +297,18 @@ namespace LoopBlast.EditorTools.LevelEditing
         private void OpenEditPopup(LevelDraft draft, int column, int row, Rect cellRect)
         {
             var shooter = draft.Column(column)[row];
-            var model = new ShooterPopupModel(draft.Palette.Count, shooter.ColorIndex, shooter.Ammo, shooter.IsLocked);
+            // A Tube cannot be Locked (D45): its popup edits the shown Shooter without the toggle.
+            var model = new ShooterPopupModel(draft.Palette.Count, shooter.ColorIndex, shooter.Ammo, shooter.IsTube ? (bool?)null : shooter.IsLocked);
             PopupWindow.Show(cellRect, new ShooterPopup($"Edit column {column}, row {row}", PaletteColors(draft), PaletteTooltips(draft), model, (color, ammo) =>
             {
                 lastShooterAmmo = ammo;
+                var hasLockToggle = model.HasLockToggle;
                 var isLocked = model.IsLocked;
                 ApplyWithNote("Edit Shooter", d =>
                 {
                     QueueTools.SetColor(d, column, row, color);
                     QueueTools.SetAmmo(d, column, row, ammo);
-                    return isLocked != d.Column(column)[row].IsLocked ? QueueTools.SetLocked(d, column, row, isLocked) : null;
+                    return hasLockToggle && isLocked != d.Column(column)[row].IsLocked ? QueueTools.SetLocked(d, column, row, isLocked) : null;
                 });
                 Repaint();
             }));
@@ -323,10 +330,26 @@ namespace LoopBlast.EditorTools.LevelEditing
             var shooter = draft.Column(column)[row];
             var menu = new GenericMenu();
             menu.AddItem(new GUIContent("Delete"), false, () => DeleteShooters(selection.Shooters(session.Current)));
-            menu.AddItem(new GUIContent("Hidden"), shooter.Hidden, () =>
-                ApplyWithNote("Set Hidden", d => QueueTools.SetHidden(d, column, row, !shooter.Hidden)));
-            menu.AddItem(new GUIContent("Locked"), shooter.IsLocked, () =>
-                ApplyWithNote("Set Locked", d => QueueTools.SetLocked(d, column, row, !shooter.IsLocked)));
+            // D45: a Tube is never hidden, Locked or linked.
+            if (shooter.IsTube)
+            {
+                menu.AddDisabledItem(new GUIContent("Hidden"));
+                menu.AddDisabledItem(new GUIContent("Locked"));
+                menu.AddDisabledItem(new GUIContent("Make Tube"));
+            }
+            else
+            {
+                menu.AddItem(new GUIContent("Hidden"), shooter.Hidden, () =>
+                    ApplyWithNote("Set Hidden", d => QueueTools.SetHidden(d, column, row, !shooter.Hidden)));
+                menu.AddItem(new GUIContent("Locked"), shooter.IsLocked, () =>
+                    ApplyWithNote("Set Locked", d => QueueTools.SetLocked(d, column, row, !shooter.IsLocked)));
+                menu.AddItem(new GUIContent("Make Tube"), false, () =>
+                {
+                    ApplyWithNote("Make Tube", d => QueueTools.MakeTube(d, column, row));
+                    selection.Select((column, row));
+                });
+            }
+
             if (shooter.LinkId.HasValue)
             {
                 menu.AddItem(new GUIContent("Unlink"), false, () => session.Apply("Unlink", d => QueueTools.Unlink(d, column, row)));
@@ -487,6 +510,13 @@ namespace LoopBlast.EditorTools.LevelEditing
                 GUI.Label(new Rect(rect.x, rect.y, HiddenMarkSize, HiddenMarkSize), LockedMark, CenteredLabel);
             }
 
+            // A Tube shows its first Shooter with the number still inside below it (D41).
+            if (shooter.IsTube)
+            {
+                GUI.Label(new Rect(rect.x, rect.y, HiddenMarkSize, HiddenMarkSize), TubeMark, CenteredLabel);
+                GUI.Label(new Rect(rect.x, rect.yMax - HiddenMarkSize, rect.width, HiddenMarkSize), (shooter.TubeMembers.Count - 1).ToString(), CenteredLabel);
+            }
+
             GUI.contentColor = previous;
         }
 
@@ -553,16 +583,83 @@ namespace LoopBlast.EditorTools.LevelEditing
                 session.Apply("Set Ammo", d => QueueTools.SetAmmo(d, column, row, ammo));
             }
 
-            var hidden = EditorGUILayout.Toggle("Hidden", shooter.Hidden);
-            if (hidden != shooter.Hidden)
+            using (new EditorGUI.DisabledScope(shooter.IsTube))
             {
-                ApplyWithNote("Set Hidden", d => QueueTools.SetHidden(d, column, row, hidden));
+                var hidden = EditorGUILayout.Toggle("Hidden", shooter.Hidden);
+                if (hidden != shooter.Hidden)
+                {
+                    ApplyWithNote("Set Hidden", d => QueueTools.SetHidden(d, column, row, hidden));
+                }
+
+                var isLocked = EditorGUILayout.Toggle("Locked", shooter.IsLocked);
+                if (isLocked != shooter.IsLocked)
+                {
+                    ApplyWithNote("Set Locked", d => QueueTools.SetLocked(d, column, row, isLocked));
+                }
             }
 
-            var isLocked = EditorGUILayout.Toggle("Locked", shooter.IsLocked);
-            if (isLocked != shooter.IsLocked)
+            if (shooter.IsTube)
             {
-                ApplyWithNote("Set Locked", d => QueueTools.SetLocked(d, column, row, isLocked));
+                DrawTubePanel(shooter, column, row, names);
+            }
+        }
+
+        // The selected Tube's members in the order they come out, the shown one
+        // first: Color and Ammo per member, Up, Down and Remove per row, and Add
+        // (a copy of the last). Each change is one undo step; removing down to
+        // one member turns the cell back into an ordinary Shooter (D45).
+        private void DrawTubePanel(DraftShooter shooter, int column, int row, string[] names)
+        {
+            var members = shooter.TubeMembers;
+            EditorGUILayout.LabelField($"Tube: {members.Count} Shooters, first one shown", EditorStyles.boldLabel);
+            for (var i = 0; i < members.Count; i++)
+            {
+                var index = i;
+                var member = members[i];
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.LabelField(index.ToString(), GUILayout.Width(TubeMemberButtonWidth));
+                    if (names.Length > 0)
+                    {
+                        var color = EditorGUILayout.Popup(member.ColorIndex, names);
+                        if (color != member.ColorIndex)
+                        {
+                            session.Apply("Set Tube Shooter color", d => QueueTools.SetTubeMemberColor(d, column, row, index, color));
+                        }
+                    }
+
+                    var ammo = EditorGUILayout.DelayedIntField(member.Ammo, GUILayout.Width(TubeMemberAmmoWidth));
+                    if (ammo != member.Ammo)
+                    {
+                        session.Apply("Set Tube Shooter Ammo", d => QueueTools.SetTubeMemberAmmo(d, column, row, index, ammo));
+                    }
+
+                    using (new EditorGUI.DisabledScope(index == 0))
+                    {
+                        if (GUILayout.Button("Up", GUILayout.Width(2f * TubeMemberButtonWidth)))
+                        {
+                            session.Apply("Move Tube Shooter up", d => QueueTools.MoveTubeMember(d, column, row, index, -1));
+                        }
+                    }
+
+                    using (new EditorGUI.DisabledScope(index == members.Count - 1))
+                    {
+                        if (GUILayout.Button("Down", GUILayout.Width(2f * TubeMemberButtonWidth)))
+                        {
+                            session.Apply("Move Tube Shooter down", d => QueueTools.MoveTubeMember(d, column, row, index, 1));
+                        }
+                    }
+
+                    if (GUILayout.Button("X", GUILayout.Width(TubeMemberButtonWidth)))
+                    {
+                        session.Apply("Remove Tube Shooter", d => QueueTools.RemoveTubeMember(d, column, row, index));
+                    }
+                }
+            }
+
+            if (GUILayout.Button("Add (copy of the last)"))
+            {
+                session.Apply("Add Tube Shooter", d => QueueTools.AddTubeMember(d, column, row));
             }
         }
 

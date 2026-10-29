@@ -61,6 +61,12 @@ namespace LoopBlast.EditorTools.LevelEditing
                 for (var r = 0; r < column.Count; r++)
                 {
                     var shooter = column[r];
+                    var tube = new DraftTubeMemberDto[shooter.TubeMembers.Count];
+                    for (var k = 0; k < tube.Length; k++)
+                    {
+                        tube[k] = new DraftTubeMemberDto { color = shooter.TubeMembers[k].ColorIndex, ammo = shooter.TubeMembers[k].Ammo };
+                    }
+
                     shooters[r] = new DraftShooterDto
                     {
                         color = shooter.ColorIndex,
@@ -68,7 +74,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                         hidden = shooter.Hidden,
                         hasLink = shooter.LinkId.HasValue,
                         link = shooter.LinkId ?? 0,
-                        locked = shooter.IsLocked
+                        locked = shooter.IsLocked,
+                        tube = tube
                     };
                 }
 
@@ -169,7 +176,20 @@ namespace LoopBlast.EditorTools.LevelEditing
                         throw new FormatException("Draft snapshot has an empty queue entry.");
                     }
 
-                    shooters.Add(new DraftShooter(shooter.color, shooter.ammo, shooter.hidden, shooter.hasLink ? shooter.link : (int?)null, shooter.locked));
+                    // Absent in snapshots written before Tubes existed.
+                    var tube = new List<DraftTubeMember>();
+                    foreach (var member in shooter.tube ?? Array.Empty<DraftTubeMemberDto>())
+                    {
+                        if (member == null)
+                        {
+                            throw new FormatException("Draft snapshot has an empty Tube member.");
+                        }
+
+                        tube.Add(new DraftTubeMember(member.color, member.ammo));
+                    }
+
+                    shooters.Add(new DraftShooter(
+                        shooter.color, shooter.ammo, shooter.hidden, shooter.hasLink ? shooter.link : (int?)null, shooter.locked, tube));
                 }
 
                 draft.ColumnList.Add(shooters);
@@ -325,5 +345,19 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>Locked Shooter; absent (false) in snapshots written before Locks existed.</summary>
         public bool locked;
+
+        /// <summary>A Tube's members, the shown one first; empty for an ordinary cell and absent in older snapshots.</summary>
+        public DraftTubeMemberDto[] tube;
+    }
+
+    /// <summary>One Shooter inside a Tube of a <see cref="DraftShooterDto"/>.</summary>
+    [Serializable]
+    public sealed class DraftTubeMemberDto
+    {
+        /// <summary>Palette index.</summary>
+        public int color;
+
+        /// <summary>Ammo.</summary>
+        public int ammo;
     }
 }
