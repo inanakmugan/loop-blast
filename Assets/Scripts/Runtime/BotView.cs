@@ -27,6 +27,12 @@ namespace LoopBlast.Runtime
         private float shownSize = -1f;
         private bool isHandLayer;
 
+        // Set by ShowTubeCell: the body is cut to a strip and the label may be moved or hidden.
+        // Show puts body and label back before any other kind of drawing.
+        private bool isTubeShape;
+        private float bodyHeight;
+        private float bodyOffsetY;
+
         /// <summary>Creates an inactive Bot under <paramref name="parent"/>.</summary>
         public BotView(Transform parent, string name)
         {
@@ -76,7 +82,17 @@ namespace LoopBlast.Runtime
             color.a = alpha;
             outline.color = color;
             var size = shownSize * Layout.HandOutlineScale;
+            if (isTubeShape)
+            {
+                // Follow the cut body: the same margin around it, nothing below the sleeve.
+                var margin = size - shownSize;
+                outline.transform.localScale = new Vector3(size, bodyHeight + margin, 1f);
+                outline.transform.localPosition = new Vector3(0f, bodyOffsetY, 0f);
+                return;
+            }
+
             outline.transform.localScale = new Vector3(size, size, 1f);
+            outline.transform.localPosition = Vector3.zero;
         }
 
         /// <summary>Shows the Bot where it was last drawn, filled with <paramref name="color"/> (removal flash).</summary>
@@ -152,6 +168,36 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>
+        /// Shows the shown Shooter of a Shooter Tube (Module 18), which sits in a
+        /// sleeve drawn in front of it. Same size as an ordinary Queue Bot; the
+        /// Ammo label is raised by <paramref name="labelOffset"/> into the part above
+        /// the sleeve. While it slides up out of the sleeve, the body is cut off
+        /// below <paramref name="clipBelowY"/> (the sleeve's bottom edge) and the
+        /// label is hidden while its centre is below <paramref name="hideLabelBelowY"/>
+        /// (the sleeve's top edge), so nothing shows below the sleeve and no digits
+        /// show through it; both are in the parent's space. A Tube is never hidden or Locked.
+        /// </summary>
+        public void ShowTubeCell(
+            Vector2 position, Color color, int ammo, float alpha, float size, float labelOffset, float clipBelowY, float hideLabelBelowY)
+        {
+            Show(position, color, ammo, alpha, size);
+            var top = position.y + size / 2f;
+            var visibleBottom = Mathf.Max(position.y - size / 2f, clipBelowY);
+            bodyHeight = Mathf.Max(0f, top - visibleBottom);
+            bodyOffsetY = (top + visibleBottom) / 2f - position.y;
+            body.transform.localScale = new Vector3(size, bodyHeight, 1f);
+            body.transform.localPosition = new Vector3(0f, bodyOffsetY, 0f);
+            label.transform.localPosition = new Vector3(0f, labelOffset, 0f);
+            var isLabelShown = position.y + labelOffset >= hideLabelBelowY;
+            if (label.gameObject.activeSelf != isLabelShown)
+            {
+                label.gameObject.SetActive(isLabelShown);
+            }
+
+            isTubeShape = true;
+        }
+
         /// <summary>Shows a Locked Queue cell: the padlock placeholder, no Color and no Ammo (MECHANICS 5.3).</summary>
         public void ShowLockedCell(Vector2 position, float alpha, float size) =>
             Show(position, Layout.LockedBotColor, LockedAmmo, alpha, size);
@@ -173,11 +219,22 @@ namespace LoopBlast.Runtime
             body.color = color;
             label.alpha = alpha;
 
-            if (!Mathf.Approximately(size, shownSize))
+            if (!Mathf.Approximately(size, shownSize) || isTubeShape)
             {
                 shownSize = size;
                 body.transform.localScale = new Vector3(size, size, 1f);
                 label.fontSize = Layout.BotFontSizePerUnit * size;
+            }
+
+            if (isTubeShape)
+            {
+                isTubeShape = false;
+                body.transform.localPosition = Vector3.zero;
+                label.transform.localPosition = Vector3.zero;
+                if (!label.gameObject.activeSelf)
+                {
+                    label.gameObject.SetActive(true);
+                }
             }
 
             if (ammo != shownAmmo)

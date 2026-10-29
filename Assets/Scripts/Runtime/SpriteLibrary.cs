@@ -6,17 +6,31 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// The shared drawing resources of the code-built view: one 1x1 white
-    /// <see cref="Square"/> sprite, the one sprite material, and one shared text
+    /// <see cref="Square"/> sprite, a sliced <see cref="SleeveSquare"/> for
+    /// Shooter Tube sleeves, the one sprite material, and one shared text
     /// outline material. Every square in the game uses the same sprite and
     /// material and differs only in SpriteRenderer.color, so the board batches.
     /// </summary>
     public static class SpriteLibrary
     {
+        // The sleeve texture: side in pixels and bottom corner radius in pixels;
+        // the corners are the 9-slice border, so they keep their size when the sleeve stretches.
+        private const int SleeveTextureSize = 16;
+        private const int SleeveCornerPixels = 5;
+
         private static Texture2D texture;
+        private static Texture2D sleeveTexture;
         private static Material outlineMaterial;
 
         /// <summary>A 1 x 1 world-unit white square, pivot at its centre.</summary>
         public static Sprite Square { get; private set; }
+
+        /// <summary>
+        /// A white square with rounded bottom corners and a straight top edge (a
+        /// Shooter Tube's sleeve, its top the pocket mouth), for sliced
+        /// SpriteRenderers; 1 world unit at scale 1, pivot at its centre.
+        /// </summary>
+        public static Sprite SleeveSquare { get; private set; }
 
         /// <summary>The sprite material (Sprite-Unlit-Default) assigned on GameBootstrap.</summary>
         public static Material SpriteMaterial { get; private set; }
@@ -55,6 +69,14 @@ namespace LoopBlast.Runtime
             Square = Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 1f);
             Square.name = "LoopBlastSquare";
 
+            sleeveTexture = MakeSleeveTexture();
+            // Border order is left, bottom, right, top; the straight top needs no border.
+            var border = new Vector4(SleeveCornerPixels, SleeveCornerPixels, SleeveCornerPixels, 0f);
+            SleeveSquare = Sprite.Create(
+                sleeveTexture, new Rect(0f, 0f, SleeveTextureSize, SleeveTextureSize), new Vector2(0.5f, 0.5f), SleeveTextureSize,
+                0, SpriteMeshType.FullRect, border);
+            SleeveSquare.name = "LoopBlastSleeveSquare";
+
             outlineMaterial = new Material(font.material) { name = "LoopBlastTextOutline" };
             outlineMaterial.EnableKeyword(ShaderUtilities.Keyword_Outline);
             outlineMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, Layout.TextOutlineWidth);
@@ -74,6 +96,16 @@ namespace LoopBlast.Runtime
                 UnityEngine.Object.Destroy(texture);
             }
 
+            if (SleeveSquare != null)
+            {
+                UnityEngine.Object.Destroy(SleeveSquare);
+            }
+
+            if (sleeveTexture != null)
+            {
+                UnityEngine.Object.Destroy(sleeveTexture);
+            }
+
             if (outlineMaterial != null)
             {
                 UnityEngine.Object.Destroy(outlineMaterial);
@@ -81,6 +113,8 @@ namespace LoopBlast.Runtime
 
             Square = null;
             texture = null;
+            SleeveSquare = null;
+            sleeveTexture = null;
             outlineMaterial = null;
             SpriteMaterial = null;
         }
@@ -101,6 +135,54 @@ namespace LoopBlast.Runtime
             renderer.color = color;
             renderer.sortingOrder = sortingOrder;
             return renderer;
+        }
+
+        /// <summary>
+        /// Creates a Tube sleeve of <paramref name="size"/> world units under
+        /// <paramref name="parent"/>: a sliced <see cref="SleeveSquare"/>, so the
+        /// bottom corners keep their radius at any size. Change the size through
+        /// SpriteRenderer.size, not the scale.
+        /// </summary>
+        public static SpriteRenderer MakeSleeve(Transform parent, string name, Color color, Vector2 size, int sortingOrder)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = SleeveSquare;
+            renderer.sharedMaterial = SpriteMaterial;
+            renderer.drawMode = SpriteDrawMode.Sliced;
+            renderer.size = size;
+            renderer.color = color;
+            renderer.sortingOrder = sortingOrder;
+            return renderer;
+        }
+
+        // White inside a square whose two bottom corners are rounded (texture row 0
+        // is the bottom), transparent outside the corner arcs; the top edge is straight.
+        private static Texture2D MakeSleeveTexture()
+        {
+            var sleeve = new Texture2D(SleeveTextureSize, SleeveTextureSize, TextureFormat.RGBA32, false)
+            {
+                name = "LoopBlastSleeveSquare",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            var clear = new Color(1f, 1f, 1f, 0f);
+            for (var y = 0; y < SleeveTextureSize; y++)
+            {
+                for (var x = 0; x < SleeveTextureSize; x++)
+                {
+                    // Distance from the pixel centre to the nearest bottom corner circle centre, inside the corner squares only.
+                    var dx = Mathf.Max(0f, Mathf.Max(SleeveCornerPixels - (x + 0.5f), x + 0.5f - (SleeveTextureSize - SleeveCornerPixels)));
+                    var dy = Mathf.Max(0f, SleeveCornerPixels - (y + 0.5f));
+                    var isInside = dx * dx + dy * dy <= SleeveCornerPixels * SleeveCornerPixels;
+                    sleeve.SetPixel(x, y, isInside ? Color.white : clear);
+                }
+            }
+
+            sleeve.Apply(false, true);
+            return sleeve;
         }
 
         /// <summary>

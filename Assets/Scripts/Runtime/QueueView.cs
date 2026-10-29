@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using LoopBlast.Core;
 using LoopBlast.Simulation;
+using TMPro;
 using UnityEngine;
 
 namespace LoopBlast.Runtime
@@ -15,13 +16,21 @@ namespace LoopBlast.Runtime
     /// entry at 0 Ammo flashes when it vanishes (D40; it shows "0", or "?" while
     /// hidden, until then). Locked entries show a padlock placeholder
     /// without Color or Ammo, never pulse, and flash once when their Lock opens.
-    /// Launchability is the simulation's call.
+    /// A Shooter Tube is its shown Bot, full size, standing in a sleeve (a pocket
+    /// in front of its lower part) that carries "x{n}" for the Shooters still
+    /// inside and, under its rim, a strip in the colour of the next one; on
+    /// TubeAdvanced the next Shooter slides up out of the sleeve, and once the
+    /// last is out the sleeve fades (D41). Only the shown Bot of a Tube pulses in
+    /// Hand mode. Launchability is the simulation's call.
     /// </summary>
     public sealed class QueueView
     {
         private readonly Transform root;
         private readonly List<BotView> botPool = new List<BotView>();
         private readonly List<SpriteRenderer> barPool = new List<SpriteRenderer>();
+
+        // Per entry id, created the first time that entry is drawn as a Tube.
+        private readonly List<SleeveView> sleeves = new List<SleeveView>();
         private readonly List<(int From, int To)> bars = new List<(int, int)>();
         private Palette palette;
         private int columnCount;
@@ -42,6 +51,8 @@ namespace LoopBlast.Runtime
         private float[] lerpElapsed = new float[0];
         private float[] flashLeft = new float[0];
         private float[] openFlashLeft = new float[0];
+        private float[] slideLeft = new float[0];
+        private float[] fadeLeft = new float[0];
 
         /// <summary>True while the grown Hand-mode layout is showing.</summary>
         public bool IsHandMode => isHandMode;
@@ -83,6 +94,12 @@ namespace LoopBlast.Runtime
             lerpElapsed = new float[count];
             flashLeft = new float[count];
             openFlashLeft = new float[count];
+            slideLeft = new float[count];
+            fadeLeft = new float[count];
+            for (var i = 0; i < sleeves.Count; i++)
+            {
+                HideSleeve(i);
+            }
         }
 
         /// <summary>Shows <paramref name="state"/> from scratch: normal layout, no animation in progress.</summary>
@@ -96,6 +113,8 @@ namespace LoopBlast.Runtime
                 isLerping[i] = false;
                 flashLeft[i] = 0f;
                 openFlashLeft[i] = 0f;
+                slideLeft[i] = 0f;
+                fadeLeft[i] = 0f;
             }
 
             Refresh(state);
@@ -206,6 +225,20 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>
+        /// TubeAdvanced: the Tube's newly shown Shooter slides up out of its sleeve
+        /// over <see cref="Layout.TubeSlideSeconds"/>. When <paramref name="remainingInside"/>
+        /// is 0 the sleeve, count and strip then fade out over <see cref="Layout.TubeFadeSeconds"/>.
+        /// </summary>
+        public void BeginTubeSlide(int entryId, int remainingInside)
+        {
+            if (entryId >= 0 && entryId < slideLeft.Length)
+            {
+                slideLeft[entryId] = Layout.TubeSlideSeconds;
+                fadeLeft[entryId] = remainingInside == 0 ? Layout.TubeFadeSeconds : 0f;
+            }
+        }
+
         /// <summary>Where the front cell of <paramref name="column"/> is drawn now (a Key's landing point).</summary>
         public Vector2 FrontCellCenter(int column) => CellCenter(column, 0);
 
@@ -234,6 +267,16 @@ namespace LoopBlast.Runtime
                 if (openFlashLeft[i] > 0f)
                 {
                     openFlashLeft[i] -= deltaSeconds;
+                }
+
+                // The emptied sleeve fades only after the last Shooter has slid out of it.
+                if (slideLeft[i] > 0f)
+                {
+                    slideLeft[i] -= deltaSeconds;
+                }
+                else if (fadeLeft[i] > 0f)
+                {
+                    fadeLeft[i] -= deltaSeconds;
                 }
             }
 
@@ -368,6 +411,7 @@ namespace LoopBlast.Runtime
                 if (!isVisible)
                 {
                     bot.Hide();
+                    HideSleeve(id);
                     continue;
                 }
 
@@ -375,20 +419,46 @@ namespace LoopBlast.Runtime
                 shownPosition[id] = position;
                 shownAlpha[id] = alpha;
                 var shooter = entry.Shooter;
+                var size = Layout.QueueBotSize;
                 bot.SetHandLayer(isHandMode);
-                if (entry.IsLocked)
+
+                // A Tube, or a Tube whose last Shooter is still sliding out or whose sleeve is fading (Module 18).
+                if (entry.IsTube || slideLeft[id] > 0f || fadeLeft[id] > 0f)
                 {
-                    bot.ShowLockedCell(position, alpha, Layout.QueueBotSize);
+                    // 1 while the Tube still holds Shooters or the last one slides out, then down to 0 over the fade.
+                    var sleeveLevel = entry.IsTube || slideLeft[id] > 0f ? 1f : Mathf.Clamp01(fadeLeft[id] / Layout.TubeFadeSeconds);
+                    var sleeveBottom = position.y - size / 2f;
+                    var sleeveTop = sleeveBottom + size * Layout.TubeSleeveHeightFraction;
+                    ShowSleeve(id, position, sleeveBottom, sleeveTop, alpha * sleeveLevel, entry.IsTube ? entry.InsideCount : -1, NextColor(entry));
+
+                    var botPosition = position;
+                    if (slideLeft[id] > 0f)
+                    {
+                        var t = Mathf.SmoothStep(0f, 1f, 1f - slideLeft[id] / Layout.TubeSlideSeconds);
+                        botPosition.y -= size * Layout.TubeSlideStartFraction * (1f - t);
+                    }
+
+                    // While the emptied sleeve fades, the label moves back to the centre of an ordinary Shooter.
+                    var labelOffset = size * Layout.TubeShownLabelOffsetFraction * sleeveLevel;
+                    bot.ShowTubeCell(botPosition, SpriteLibrary.ParseHex(palette[shooter.Color].Hex), entry.Ammo, alpha, size, labelOffset, sleeveBottom, sleeveTop);
                 }
                 else
                 {
-                    bot.ShowQueueCell(
-                        position,
-                        SpriteLibrary.ParseHex(palette[shooter.Color].Hex),
-                        entry.Ammo,
-                        !entry.IsRevealed,
-                        alpha,
-                        Layout.QueueBotSize);
+                    HideSleeve(id);
+                    if (entry.IsLocked)
+                    {
+                        bot.ShowLockedCell(position, alpha, size);
+                    }
+                    else
+                    {
+                        bot.ShowQueueCell(
+                            position,
+                            SpriteLibrary.ParseHex(palette[shooter.Color].Hex),
+                            entry.Ammo,
+                            !entry.IsRevealed,
+                            alpha,
+                            size);
+                    }
                 }
 
                 if (openFlashLeft[id] > 0f)
@@ -407,6 +477,8 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
+                HideSleeve(id);
+
                 // isShown keeps its last value for an entry that left: the
                 // simulation reports a vanish (ShooterRemoved) after the launch or
                 // Shuffle event that already re-laid the Queue out without it, and
@@ -423,6 +495,131 @@ namespace LoopBlast.Runtime
             }
 
             LayOutBars();
+        }
+
+        // The colour of the Shooter that comes out next: the first one inside with
+        // Ammo, since those at 0 are skipped without being shown (D45); null when none.
+        private Color? NextColor(QueueEntry entry)
+        {
+            for (var k = 0; k < entry.InsideCount; k++)
+            {
+                if (entry.InsideAmmo(k) > 0)
+                {
+                    return SpriteLibrary.ParseHex(palette[entry.InsideShooter(k).Color].Hex);
+                }
+            }
+
+            return null;
+        }
+
+        // The sleeve over the lower part of the cell (bottom at the Bot's bottom
+        // edge, so it never reaches the next row), its rim along the top, the
+        // next-colour strip under the rim and "x{n}" on the front. Created for
+        // this entry on first use. insideCount -1 keeps the last count (an emptied
+        // sleeve fading out); the text is rewritten only when the number changes.
+        private void ShowSleeve(int id, Vector2 position, float bottom, float top, float alpha, int insideCount, Color? nextColor)
+        {
+            while (sleeves.Count <= id)
+            {
+                sleeves.Add(new SleeveView(root, sleeves.Count));
+            }
+
+            var view = sleeves[id];
+            var size = Layout.QueueBotSize;
+            var width = size * Layout.TubeSleeveWidthFraction;
+            var rimHeight = size * Layout.TubeSleeveRimFraction;
+            var stripHeight = size * Layout.TubeStripFraction;
+            var sleeveOrder = isHandMode ? Layout.Sorting.HandTubeSleeve : Layout.Sorting.TubeSleeve;
+            var detailOrder = isHandMode ? Layout.Sorting.HandTubeSleeveDetail : Layout.Sorting.TubeSleeveDetail;
+
+            view.Body.size = new Vector2(width, top - bottom);
+            view.Body.transform.localPosition = new Vector2(position.x, (bottom + top) / 2f);
+            Paint(view.Body, Layout.TubeSleeveColor, alpha, sleeveOrder);
+
+            view.Rim.transform.localScale = new Vector3(width, rimHeight, 1f);
+            view.Rim.transform.localPosition = new Vector2(position.x, top - rimHeight / 2f);
+            Paint(view.Rim, Layout.TubeSleeveRimColor, alpha, detailOrder);
+
+            var stripTop = top - rimHeight;
+            if (nextColor.HasValue)
+            {
+                view.Strip.transform.localScale = new Vector3(width, stripHeight, 1f);
+                view.Strip.transform.localPosition = new Vector2(position.x, stripTop - stripHeight / 2f);
+                Paint(view.Strip, nextColor.Value, alpha, detailOrder);
+            }
+            else if (view.Strip.gameObject.activeSelf)
+            {
+                view.Strip.gameObject.SetActive(false);
+            }
+
+            if (insideCount >= 0 && view.ShownCount != insideCount)
+            {
+                view.ShownCount = insideCount;
+                view.Count.SetText("x{0}", insideCount);
+            }
+
+            view.Count.alpha = alpha;
+            view.Count.sortingOrder = detailOrder;
+            view.Count.transform.localPosition = new Vector2(position.x, (bottom + stripTop - stripHeight) / 2f);
+            if (!view.Count.gameObject.activeSelf)
+            {
+                view.Count.gameObject.SetActive(true);
+            }
+        }
+
+        private static void Paint(SpriteRenderer renderer, Color color, float alpha, int sortingOrder)
+        {
+            color.a = alpha;
+            renderer.color = color;
+            renderer.sortingOrder = sortingOrder;
+            if (!renderer.gameObject.activeSelf)
+            {
+                renderer.gameObject.SetActive(true);
+            }
+        }
+
+        private void HideSleeve(int id)
+        {
+            if (id < sleeves.Count)
+            {
+                sleeves[id].Hide();
+            }
+        }
+
+        // One Tube's sleeve: the pocket, its rim, the next-colour strip and the count.
+        private sealed class SleeveView
+        {
+            public readonly SpriteRenderer Body;
+            public readonly SpriteRenderer Rim;
+            public readonly SpriteRenderer Strip;
+            public readonly TextMeshPro Count;
+            public int ShownCount = -1;
+
+            public SleeveView(Transform parent, int index)
+            {
+                Body = SpriteLibrary.MakeSleeve(parent, "TubeSleeve" + index, Layout.TubeSleeveColor, Vector2.one, Layout.Sorting.TubeSleeve);
+                Rim = SpriteLibrary.MakeSquare(parent, "TubeRim" + index, Layout.TubeSleeveRimColor, Vector2.one, Layout.Sorting.TubeSleeveDetail);
+                Strip = SpriteLibrary.MakeSquare(parent, "TubeStrip" + index, Color.white, Vector2.one, Layout.Sorting.TubeSleeveDetail);
+                Count = SpriteLibrary.MakeText(
+                    parent, "TubeCount" + index, Layout.BotFontSizePerUnit * Layout.QueueBotSize * Layout.TubeCountFontFraction, Layout.Sorting.TubeSleeveDetail);
+                Hide();
+            }
+
+            public void Hide()
+            {
+                SetActive(Body.gameObject, false);
+                SetActive(Rim.gameObject, false);
+                SetActive(Strip.gameObject, false);
+                SetActive(Count.gameObject, false);
+            }
+
+            private static void SetActive(GameObject go, bool isActive)
+            {
+                if (go.activeSelf != isActive)
+                {
+                    go.SetActive(isActive);
+                }
+            }
         }
 
         private void LayOutBars()
