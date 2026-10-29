@@ -672,3 +672,21 @@ leaves Snakes in place (D40).
 one Cell per hit wherever the ray meets the body; the owner confirmed
 that the nest takes a hit and that the Snake blocks like a Door, the
 only difference being that it bends.
+
+## D45: Shooter Tube details
+
+**Decision.** A Queue cell is either one Shooter or a Tube holding an
+ordered list of at least 2 Shooters (TubeTooShort otherwise). Neither
+the Tube cell nor its Shooters can be linked, Locked or hidden. All
+Tube Shooters count for I1 and for the Finale count. Super Shooter's
+Queue deduction reaches a Tube in its normal front-to-back order and
+then takes from the shown Shooter first and the hidden ones in their
+order; a shown Shooter at 0 in the front row vanishes and the next one
+comes out, and hidden Shooters at 0 are skipped when their turn comes
+(ASSUMED). Queue Generate does not keep Tubes. In the editor a Queue
+cell becomes a Tube from its right-click menu, and a Tube left with one
+Shooter turns back into an ordinary cell.
+
+**Rationale.** Completes D41 for the cases the reference did not show,
+keeping the D40 deduction rule (front first) and the D43 rule that 0
+Ammo entries vanish only when they reach the front.
