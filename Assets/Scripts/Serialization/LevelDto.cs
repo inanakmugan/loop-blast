@@ -68,7 +68,7 @@ namespace LoopBlast.Serialization
         /// <summary>Element type name, e.g. "hardPixel" (LevelMapper.HardPixelTypeName) or "key".</summary>
         public string type;
 
-        /// <summary>Palette index of the element's Color; LevelMapper.NoColor (-1) for a Key or Wall, ignored on read.</summary>
+        /// <summary>Palette index of the element's Color; LevelMapper.NoColor (-1) for a Key, Wall or Ice, ignored on read.</summary>
         public int color;
 
         /// <summary>Left column of the rectangle.</summary>
@@ -83,7 +83,7 @@ namespace LoopBlast.Serialization
         /// <summary>Rows covered.</summary>
         public int height;
 
-        /// <summary>Hits needed before the element is gone; a Pipe's capacity; 0 for a Key, ignored on read.</summary>
+        /// <summary>Hits needed before the element is gone; a Pipe's capacity; an Ice Block's count; 0 for a Key, ignored on read.</summary>
         public int hitCount;
 
         /// <summary>

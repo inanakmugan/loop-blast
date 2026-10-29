@@ -85,7 +85,7 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         internal List<DraftElement> ElementList => elements;
 
-        /// <summary>Board Elements in id order. Their Cells hold <see cref="EmptyCell"/> in the Cube grid.</summary>
+        /// <summary>Board Elements in id order. Their Cells hold <see cref="EmptyCell"/> in the Cube grid, except under Ice, which lies over Cubes (D46).</summary>
         public IReadOnlyList<DraftElement> Elements => elements;
 
         private LevelDraft(

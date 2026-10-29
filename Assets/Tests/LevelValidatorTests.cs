@@ -850,5 +850,124 @@ namespace LoopBlast.Tests
         {
             CollectionAssert.DoesNotContain(Codes(WithValidSnake().Build()), LevelValidator.ElementHitCountInvalid);
         }
+
+        // D46: Ice lies over Cubes, which keep their place and Hit Demand; no Color is needed.
+        [Test]
+        public void Validate_IceOverCubes_NoErrors()
+        {
+            var level = new LevelBuilder().WithIce(0, 0, 2, 2, 20).Build();
+
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
+        }
+
+        // D46: Surprise Cubes may lie under Ice.
+        [Test]
+        public void Validate_IceOverSurpriseCube_NoErrors()
+        {
+            var level = new LevelBuilder().WithSurprise(0, 0).WithIce(0, 0, 2, 2, 5).Build();
+
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
+        }
+
+        // D46: no element under or across Ice; reported as IceOverElement, not ElementOverlap.
+        [Test]
+        public void Validate_IceAcrossHardPixel_IceOverElementOnly()
+        {
+            var level = new LevelBuilder().WithCell(1, 1, '.').WithHardPixel(LevelBuilder.A, 1, 1, 1, 1, 1).WithIce(0, 0, 3, 3, 5).Build();
+
+            var errors = LevelValidator.Validate(level);
+
+            CollectionAssert.AreEqual(new[] { LevelValidator.IceOverElement }, Codes(level));
+            Assert.AreEqual(new Coord(1, 1), errors[0].Cell);
+        }
+
+        // Module 19: of two overlapping Ice Blocks the later one is reported, once.
+        [Test]
+        public void Validate_OverlappingIce_IceOverElementOnTheLaterOne()
+        {
+            var level = new LevelBuilder().WithIce(0, 0, 2, 2, 5).WithIce(1, 1, 2, 2, 5).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.IceOverElement);
+
+            StringAssert.StartsWith("Element 1 (Ice)", error.Message);
+            Assert.AreEqual(new Coord(1, 1), error.Cell);
+        }
+
+        // D46: the Cubes outside all Ice (6 in the bottom row) must reach the count.
+        [TestCase(6, false)]
+        [TestCase(7, true)]
+        public void Validate_IceCountAgainstCubesOutside_IceUnbreakableAboveThem(int count, bool isUnbreakable)
+        {
+            var level = new LevelBuilder().WithIce(0, 0, 6, 9, count).Build();
+
+            Assert.AreEqual(isUnbreakable, Codes(level).Contains(LevelValidator.IceUnbreakable));
+        }
+
+        // D46: a small Ice (6 Cubes under it, count 6) breaks first on the 6 Cubes outside and frees its Cubes for a
+        // larger one, which then needs at most 12.
+        [TestCase(12, false)]
+        [TestCase(13, true)]
+        public void Validate_SmallIceBreaksFirst_LargerReachableThroughItsCubes(int largeCount, bool isUnbreakable)
+        {
+            var level = new LevelBuilder().WithIce(0, 1, 6, 8, largeCount).WithIce(0, 0, 6, 1, 6).Build();
+
+            var errors = LevelValidator.Validate(level);
+
+            if (isUnbreakable)
+            {
+                StringAssert.StartsWith("Element 0 (Ice)", Single(errors, LevelValidator.IceUnbreakable).Message);
+            }
+            else
+            {
+                CollectionAssert.IsEmpty(errors);
+            }
+        }
+
+        // D46: every refill of a Pipe is one more destruction, so its capacity counts toward the Ice.
+        [TestCase(10, false)]
+        [TestCase(11, true)]
+        public void Validate_PipeCapacity_CountsTowardTheIce(int count, bool isUnbreakable)
+        {
+            var cubes = SimTestHelpers.Level(
+                new[] { "AAAAAAAAAA", "BBBBB.....", "..........", "..........", ".........." }, new[] { "A10", "B10" });
+            var level = SimTestHelpers.WithElements(
+                cubes, SimTestHelpers.Ice(0, 0, 0, 10, 1, count), SimTestHelpers.Pipe(1, SimTestHelpers.ColorOf(cubes, 'B'), 5, 2, 5));
+
+            var codes = Codes(level);
+
+            Assert.AreEqual(isUnbreakable, codes.Contains(LevelValidator.IceUnbreakable));
+            Assert.AreEqual(isUnbreakable ? 1 : 0, codes.Count);
+        }
+
+        // Module 19: a count below 1 uses the shared hit count code.
+        [Test]
+        public void Validate_IceCountZero_ElementHitCountInvalid()
+        {
+            var level = new LevelBuilder().WithIce(0, 0, 2, 2, 0).Build();
+
+            CollectionAssert.AreEqual(new[] { LevelValidator.ElementHitCountInvalid }, Codes(level));
+        }
+
+        // Module 19: an Ice over empty Cells only would stay after the win.
+        [Test]
+        public void Validate_IceOverEmptyCellsOnly_IceWithoutCubes()
+        {
+            var cubes = SimTestHelpers.Level(new[] { "..........", "AAAAAAAAAA" }, new[] { "A10" });
+            var level = SimTestHelpers.WithElements(cubes, SimTestHelpers.Ice(0, 0, 0, 2, 1, 1));
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.IceWithoutCubes);
+
+            Assert.AreEqual(new Coord(0, 0), error.Cell);
+            Assert.AreEqual(1, Codes(level).Count);
+        }
+
+        // D21: the Cubes under Ice keep their own Hit Demand; Ice adds none.
+        [Test]
+        public void HitDemand_CubesUnderIce_StillCounted()
+        {
+            var level = new LevelBuilder().WithIce(0, 0, 6, 2, 5).Build();
+
+            CollectionAssert.AreEqual(new[] { 30, 30 }, HitDemand.PerColor(level));
+        }
     }
 }

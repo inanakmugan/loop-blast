@@ -81,8 +81,8 @@ namespace LoopBlast.Solver
 
             var board = level.Board;
             var colorCount = level.Palette.Count;
-            var grid = Occupancy(board, level.Elements, colorCount);
-            var depth = CubeDepths(grid, colorCount, out var isExposed);
+            var grid = Occupancy(board, level.Elements, colorCount, out var isCovered);
+            var depth = CubeDepths(grid, isCovered, colorCount, out var isExposed);
 
             var colors = new ColorMetrics[colorCount];
             for (var c = 0; c < colorCount; c++)
@@ -208,8 +208,8 @@ namespace LoopBlast.Solver
                 }
             }
 
-            var grid = Occupancy(board, elements, colorCount);
-            var depth = CubeDepths(grid, colorCount, out _);
+            var grid = Occupancy(board, elements, colorCount, out var isCovered);
+            var depth = CubeDepths(grid, isCovered, colorCount, out _);
             var layerDepth = new int[colorCount];
             var hasCell = new bool[colorCount];
             for (var y = 0; y < board.Height; y++)
@@ -233,10 +233,12 @@ namespace LoopBlast.Solver
         // The Board as one grid of Color indices: Cubes, then every on-board
         // element Cell as the element's Color, or BlockingCell when that Color
         // is outside colorCount or the element accepts no Color of its own;
-        // WallCell for a Wall.
-        private static int[,] Occupancy(Board board, IReadOnlyList<BoardElement> elements, int colorCount)
+        // WallCell for a Wall. Ice (D42) keeps the Cube Colors in the grid and
+        // marks its Cells in isCovered instead.
+        private static int[,] Occupancy(Board board, IReadOnlyList<BoardElement> elements, int colorCount, out bool[,] isCovered)
         {
             var grid = new int[board.Width, board.Height];
+            isCovered = new bool[board.Width, board.Height];
             for (var y = 0; y < board.Height; y++)
             {
                 for (var x = 0; x < board.Width; x++)
@@ -248,6 +250,19 @@ namespace LoopBlast.Solver
 
             foreach (var element in elements)
             {
+                if (ElementRules.SharesCellsWithCubes(element.Type))
+                {
+                    foreach (var cell in element.Cells)
+                    {
+                        if (board.IsInside(cell))
+                        {
+                            isCovered[cell.X, cell.Y] = true;
+                        }
+                    }
+
+                    continue;
+                }
+
                 var elementColor = element.Color;
                 var c = element.Type == ElementType.Wall ? WallCell
                     : elementColor.HasValue && elementColor.Value.Value < colorCount && ElementRules.Accepts(element, elementColor.Value)
@@ -271,8 +286,10 @@ namespace LoopBlast.Solver
         // included) between the edge and it. A ray ends at a Wall Cell. A Cell
         // walled in from all four edges (UnreachableBehindWalls) gets depth 0, so
         // an invalid draft still reads sensibly. Also marks the Cells that are
-        // first on some ray.
-        private static int[,] CubeDepths(int[,] grid, int colorCount, out bool[,] isExposed)
+        // first on some ray. A Cell under Ice blocks like an element Cell for the
+        // Cells behind it; a Cube under Ice is never exposed and reads its own
+        // Ice as one more Cell in front of it (Module 19).
+        private static int[,] CubeDepths(int[,] grid, bool[,] isCovered, int colorCount, out bool[,] isExposed)
         {
             var width = grid.GetLength(0);
             var height = grid.GetLength(1);
@@ -297,6 +314,17 @@ namespace LoopBlast.Solver
                     foreach (var cell in RayGeometry.Cells(edge, index, width, height))
                     {
                         var c = grid[cell.X, cell.Y];
+                        if (isCovered[cell.X, cell.Y])
+                        {
+                            if (c >= 0)
+                            {
+                                depth[cell.X, cell.Y] = Math.Min(depth[cell.X, cell.Y], cellsInFront + 1 - sameColorInFront[c]);
+                            }
+
+                            cellsInFront++;
+                            continue;
+                        }
+
                         if (c == EmptyCell)
                         {
                             continue;

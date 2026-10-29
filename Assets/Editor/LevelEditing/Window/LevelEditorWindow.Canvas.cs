@@ -37,6 +37,12 @@ namespace LoopBlast.EditorTools.LevelEditing
         // A Wall (no Color, no number) is a dark grey block (placeholder, Module 15).
         private static readonly Color WallFillColor = new Color(0.23f, 0.23f, 0.25f);
 
+        // Ice (D42) is a translucent light blue sheet over the Cubes, a thin border, the count in dark text (Module 19).
+        private static readonly Color IceFillColor = new Color(0.75f, 0.9f, 0.96f, 0.45f);
+        private static readonly Color IceBorderColor = new Color(0.45f, 0.7f, 0.85f);
+        private static readonly Color IceLabelColor = new Color(0.08f, 0.2f, 0.3f);
+        private const float IceBorderWidth = 1f;
+
         // A Surprise Cube keeps its Color with this mark on top; a Surprise stroke previews in this color.
         private const string SurpriseLabel = "?";
         private static readonly Color SurprisePreviewColor = new Color(0.85f, 0.85f, 0.9f);
@@ -422,7 +428,10 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var isPipe = type == ElementType.Pipe;
                 // A Wall is any rectangle without a Color, a click is 1x1 (D39).
                 var isWall = type == ElementType.Wall;
-                var label = isKey ? "Create Key" : isDoor ? "Create Door" : isPipe ? "Create Pipe" : isWall ? "Create Wall" : "Create element";
+                // Ice is any rectangle without a Color over the Cubes, which stay, a click is 1x1 (D46).
+                var isIce = type == ElementType.Ice;
+                var iceCount = newIceCount;
+                var label = isKey ? "Create Key" : isDoor ? "Create Door" : isPipe ? "Create Pipe" : isWall ? "Create Wall" : isIce ? "Create Ice" : "Create element";
                 if (session.Apply(label, d => created = isKey
                         ? ElementTools.CreateKey(d, start.X, start.Y)
                         : isDoor
@@ -431,7 +440,9 @@ namespace LoopBlast.EditorTools.LevelEditing
                                 ? ElementTools.CreatePipe(d, color, start.X, start.Y)
                                 : isWall
                                     ? ElementTools.CreateWall(d, start.X, start.Y, end.X, end.Y)
-                                    : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
+                                    : isIce
+                                        ? ElementTools.CreateIce(d, start.X, start.Y, end.X, end.Y, iceCount)
+                                        : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
                 {
                     boardSelection.SelectElement(session.Current, created);
                 }
@@ -501,6 +512,12 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             var rect = ElementRect(layout, element.X, element.Y, element.Width, element.Height);
+            if (element.Type == ElementType.Ice)
+            {
+                DrawIce(layout, rect, element, isSelected);
+                return;
+            }
+
             var fill = element.Type == ElementType.Wall ? WallFillColor
                 : !element.HasColor ? KeyFillColor
                 : element.ColorIndex >= 0 && element.ColorIndex < colors.Length ? colors[element.ColorIndex] : EmptyCellColor;
@@ -530,6 +547,28 @@ namespace LoopBlast.EditorTools.LevelEditing
                 elementLabelStyle.normal.textColor = TextColorOn(labelBackground);
                 var label = element.HasColor ? element.HitCount.ToString(System.Globalization.CultureInfo.InvariantCulture) : KeyLabel;
                 GUI.Label(labelRect, label, elementLabelStyle);
+            }
+
+            if (isSelected)
+            {
+                DrawOutline(rect, SelectionColor);
+            }
+        }
+
+        // Ice (D42) as a translucent light blue sheet over the Cubes, so the picture stays visible, with a thin
+        // border and its count centred.
+        private void DrawIce(BoardCanvasLayout layout, Rect rect, DraftElement element, bool isSelected)
+        {
+            EditorGUI.DrawRect(rect, IceFillColor);
+            EditorGUI.DrawRect(new Rect(rect.x, rect.y, rect.width, IceBorderWidth), IceBorderColor);
+            EditorGUI.DrawRect(new Rect(rect.x, rect.yMax - IceBorderWidth, rect.width, IceBorderWidth), IceBorderColor);
+            EditorGUI.DrawRect(new Rect(rect.x, rect.y, IceBorderWidth, rect.height), IceBorderColor);
+            EditorGUI.DrawRect(new Rect(rect.xMax - IceBorderWidth, rect.y, IceBorderWidth, rect.height), IceBorderColor);
+            if (layout.CellSize >= ElementLabelMinCellPixels)
+            {
+                EnsureElementLabelStyle();
+                elementLabelStyle.normal.textColor = IceLabelColor;
+                GUI.Label(rect, element.HitCount.ToString(System.Globalization.CultureInfo.InvariantCulture), elementLabelStyle);
             }
 
             if (isSelected)
@@ -643,6 +682,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 var previewColor = stroke.Tool == BoardTool.Surprise ? SurprisePreviewColor
                     : stroke.Tool == BoardTool.Element && elementType == ElementType.Wall ? WallFillColor
+                    : stroke.Tool == BoardTool.Element && elementType == ElementType.Ice ? IceBorderColor
                     : stroke.IsErase || currentColor >= colors.Length ? EmptyCellColor : colors[currentColor];
                 previewColor.a = PreviewAlpha;
                 if (stroke.Tool == BoardTool.Element && !isRightStroke && elementType == ElementType.Snake)

@@ -25,10 +25,10 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>Palette index of the element's Color; <see cref="NoColor"/> for a Key.</summary>
         public int ColorIndex { get; }
 
-        /// <summary>True when the type has a Color to edit (not a Key or Wall).</summary>
+        /// <summary>True when the type has a Color to edit (not a Key, Wall or Ice).</summary>
         public bool HasColor => ElementRules.HasColor(Type);
 
-        /// <summary>True when the type has a hit count to edit (not a Key, Wall or Snake).</summary>
+        /// <summary>True when the type has a hit count to edit (not a Key, Wall or Snake); Ice's is its count.</summary>
         public bool HasHitCount => ElementRules.HasStoredHitCount(Type);
 
         /// <summary>Left column; for a Snake, of its path's bounding rectangle.</summary>

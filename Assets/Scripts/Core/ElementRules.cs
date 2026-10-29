@@ -25,7 +25,32 @@ namespace LoopBlast.Core
                 case ElementType.Pipe:
                 case ElementType.Wall:
                 case ElementType.Snake:
+                case ElementType.Ice:
                     return true;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
+            }
+        }
+
+        /// <summary>
+        /// True when the type lies over the Cube grid instead of taking its Cells
+        /// (Ice, D42, D46): the Cubes under it stay, keep their Hit Demand and
+        /// cannot be hit while it is there. False for every other type, whose
+        /// Cells hold no Cube.
+        /// </summary>
+        public static bool SharesCellsWithCubes(ElementType type)
+        {
+            switch (type)
+            {
+                case ElementType.Ice:
+                    return true;
+                case ElementType.HardPixel:
+                case ElementType.Key:
+                case ElementType.Door:
+                case ElementType.Pipe:
+                case ElementType.Wall:
+                case ElementType.Snake:
+                    return false;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
             }
@@ -48,8 +73,10 @@ namespace LoopBlast.Core
                 case ElementType.Key:
                 case ElementType.Pipe:
                 case ElementType.Wall:
+                case ElementType.Ice:
                     // A Pipe is never a hit target; its Color drains through refilled Cubes (D38).
                     // A Wall is never hit and never removed (D39).
+                    // Ice breaks only through Cube destructions, never through hits (D42).
                     return false;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(element), element.Type, $"Element {element.Id} has an unknown type.");
@@ -75,6 +102,8 @@ namespace LoopBlast.Core
                     return element.Cells.Count;
                 case ElementType.Key:
                 case ElementType.Wall:
+                case ElementType.Ice:
+                    // The Cubes under Ice keep their own demand (D42).
                     return 0;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(element), element.Type, $"Element {element.Id} has an unknown type.");
@@ -83,8 +112,8 @@ namespace LoopBlast.Core
 
         /// <summary>
         /// True when the type carries a palette Color that the editor and the
-        /// file format store (Hard Pixel, Door, Pipe, Snake); false for a Key and
-        /// a Wall.
+        /// file format store (Hard Pixel, Door, Pipe, Snake); false for a Key, a
+        /// Wall and Ice.
         /// </summary>
         public static bool HasColor(ElementType type)
         {
@@ -97,6 +126,7 @@ namespace LoopBlast.Core
                     return true;
                 case ElementType.Key:
                 case ElementType.Wall:
+                case ElementType.Ice:
                     return false;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown element type.");
@@ -105,8 +135,8 @@ namespace LoopBlast.Core
 
         /// <summary>
         /// True when the type has a hit count that the editor and the file format
-        /// store (Hard Pixel, Door, Pipe with its capacity); false for a Key, a
-        /// Wall and a Snake, whose hits are its path length (D44).
+        /// store (Hard Pixel, Door, Pipe with its capacity, Ice with its count);
+        /// false for a Key, a Wall and a Snake, whose hits are its path length (D44).
         /// </summary>
         public static bool HasStoredHitCount(ElementType type)
         {
@@ -115,6 +145,7 @@ namespace LoopBlast.Core
                 case ElementType.HardPixel:
                 case ElementType.Door:
                 case ElementType.Pipe:
+                case ElementType.Ice:
                     return true;
                 case ElementType.Key:
                 case ElementType.Wall:

@@ -265,6 +265,43 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, metrics.Colors[b].MaxLayerDepth);
         }
 
+        // Module 19: a Cube under Ice counts as its Color one layer behind the Ice; it is never exposed or free.
+        // B at the centre has one A in front from every side, plus its own Ice: depth 2.
+        [Test]
+        public void Compute_CubeUnderIce_ItsColorBehindTheIce()
+        {
+            var cubes = Level(new[] { "AAA", "ABA", "AAA" }, new[] { "A10 B10" });
+            var level = WithElements(cubes, Ice(0, 1, 1, 1, 1, 5));
+            var b = ColorOf(level, 'B').Value;
+
+            var metrics = StaticMetrics.Compute(level);
+
+            Assert.AreEqual(9, metrics.TotalCubes);
+            Assert.AreEqual(1, metrics.Colors[b].CubeCount);
+            Assert.AreEqual(2, metrics.Colors[b].LayerDepth);
+            Assert.AreEqual(0, metrics.Colors[b].ExposedAtStart);
+            Assert.AreEqual(0, metrics.Colors[b].FreeCubes);
+            CollectionAssert.AreEqual(new[] { 0, 2 }, StaticMetrics.LayerDepthPerColor(level.Board, level.Elements, level.Palette.Count));
+        }
+
+        // Module 19: a covered Cell blocks like an element Cell for the Cells behind it, even a Cube of the same
+        // Color, which cannot be peeled while the Ice is there. The A at (1, 2) sees the covered A at (1, 1) and the
+        // B at (1, 0) above it: depth 2 from the top, and 1 from the left, right and bottom through B Cubes.
+        [Test]
+        public void Compute_SameColorUnderIceInFront_CountsAsBlocking()
+        {
+            var cubes = Level(new[] { "BBB", "BAB", "BAB", "BBB" }, new[] { "A10 B10" });
+            var level = WithElements(cubes, Ice(0, 1, 1, 1, 1, 5));
+            var a = ColorOf(level, 'A').Value;
+
+            var metrics = StaticMetrics.Compute(level);
+
+            // (1, 1): own Ice + one B from the top = 2, from the left and right = 2; (1, 2): one B from the left,
+            // right or bottom = 1.
+            Assert.AreEqual(1, metrics.Colors[a].LayerDepth);
+            Assert.AreEqual(2, metrics.Colors[a].MaxLayerDepth);
+        }
+
         // Module 17: Snake Cells count as Cells of its Color at full length, so a ring of A Snake around a B Cube
         // puts B one layer deep, exactly as a ring of A Cubes would.
         [Test]

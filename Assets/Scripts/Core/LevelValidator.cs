@@ -31,7 +31,7 @@ namespace LoopBlast.Core
         /// <summary>A Board Element covers a Cell outside the board.</summary>
         public const string ElementOutOfBounds = "ElementOutOfBounds";
 
-        /// <summary>A Board Element covers a Cell that holds a Cube or belongs to an earlier element.</summary>
+        /// <summary>A Board Element covers a Cell that holds a Cube or belongs to an earlier element; Ice is checked by <see cref="IceOverElement"/> instead.</summary>
         public const string ElementOverlap = "ElementOverlap";
 
         /// <summary>A Board Element's Color is not in the palette.</summary>
@@ -87,6 +87,23 @@ namespace LoopBlast.Core
 
         /// <summary>A Snake's path holds the same Cell twice (D44).</summary>
         public const string SnakeSelfOverlap = "SnakeSelfOverlap";
+
+        /// <summary>
+        /// A Board Element lies under or across an Ice Block (D46); for two
+        /// overlapping Ice Blocks it is reported on the later one. Cubes, Surprise
+        /// Cubes included, may lie under Ice.
+        /// </summary>
+        public const string IceOverElement = "IceOverElement";
+
+        /// <summary>
+        /// An Ice Block can never reach a count of 0 (D46): with the Ice Blocks
+        /// sorted by count, the Cubes outside all Ice plus every Pipe's capacity,
+        /// plus the Cubes of each Block broken before it, are fewer than its count.
+        /// </summary>
+        public const string IceUnbreakable = "IceUnbreakable";
+
+        /// <summary>An Ice Block covers no Cube (Module 19): it would stay on the Board after the win.</summary>
+        public const string IceWithoutCubes = "IceWithoutCubes";
 
         /// <summary>A Cell carries the Surprise flag but holds no Cube (D39).</summary>
         public const string SurpriseOnEmpty = "SurpriseOnEmpty";
@@ -280,7 +297,142 @@ namespace LoopBlast.Core
             AddSnakeErrors(level, errors);
             AddSurpriseErrors(level, errors);
             AddWallErrors(level, errors);
+            AddIceErrors(level, errors);
             return errors.AsReadOnly();
+        }
+
+        // D46: Ice covers Cubes and empty Cells only, covers at least one Cube,
+        // and can break: Blocks sorted by count (ties by id), the running total
+        // starts at the Cubes outside all Ice plus every Pipe's capacity, and
+        // each Block that reaches its count adds the Cubes under it. A Block that
+        // cannot is reported and adds nothing. Cells off the board are left to
+        // ElementOutOfBounds.
+        private static void AddIceErrors(LevelData level, List<ValidationError> errors)
+        {
+            var board = level.Board;
+            var elements = level.Elements;
+            var ice = new List<BoardElement>();
+            foreach (var element in elements)
+            {
+                if (element.Type == ElementType.Ice)
+                {
+                    ice.Add(element);
+                }
+            }
+
+            if (ice.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var block in ice)
+            {
+                BoardElement under = null;
+                Coord underCell = default;
+                foreach (var other in elements)
+                {
+                    // Of two overlapping Ice Blocks only the later one is reported.
+                    if (other.Id == block.Id || (other.Type == ElementType.Ice && other.Id > block.Id))
+                    {
+                        continue;
+                    }
+
+                    foreach (var cell in other.Cells)
+                    {
+                        if (block.Covers(cell))
+                        {
+                            under = other;
+                            underCell = cell;
+                            break;
+                        }
+                    }
+
+                    if (under != null)
+                    {
+                        break;
+                    }
+                }
+
+                if (under != null)
+                {
+                    errors.Add(new ValidationError(IceOverElement,
+                        Invariant($"Element {block.Id} (Ice) covers {underCell} of element {under.Id} ({under.Type}); Ice may cover only cubes and empty cells."),
+                        cell: underCell));
+                }
+            }
+
+            var isCovered = new bool[board.Width, board.Height];
+            var cubesUnder = new int[elements.Count];
+            foreach (var block in ice)
+            {
+                foreach (var cell in block.Cells)
+                {
+                    if (!board.IsInside(cell) || isCovered[cell.X, cell.Y])
+                    {
+                        continue;
+                    }
+
+                    isCovered[cell.X, cell.Y] = true;
+                    if (board[cell].HasValue)
+                    {
+                        cubesUnder[block.Id]++;
+                    }
+                }
+            }
+
+            foreach (var block in ice)
+            {
+                var hasCube = false;
+                foreach (var cell in block.Cells)
+                {
+                    if (board.IsInside(cell) && board[cell].HasValue)
+                    {
+                        hasCube = true;
+                        break;
+                    }
+                }
+
+                if (!hasCube)
+                {
+                    errors.Add(new ValidationError(IceWithoutCubes,
+                        Invariant($"Element {block.Id} (Ice) covers no cube; an Ice Block must cover at least one cube."),
+                        cell: block.Cells[0]));
+                }
+            }
+
+            var total = 0;
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    if (board[x, y].HasValue && !isCovered[x, y])
+                    {
+                        total++;
+                    }
+                }
+            }
+
+            foreach (var element in elements)
+            {
+                if (element.Type == ElementType.Pipe && element.HitCount > 0)
+                {
+                    total += element.HitCount;
+                }
+            }
+
+            ice.Sort((a, b) => a.HitCount != b.HitCount ? a.HitCount.CompareTo(b.HitCount) : a.Id.CompareTo(b.Id));
+            foreach (var block in ice)
+            {
+                if (total < block.HitCount)
+                {
+                    errors.Add(new ValidationError(IceUnbreakable,
+                        Invariant($"Element {block.Id} (Ice) has count {block.HitCount}, but at most {total} cubes can be destroyed before it; it can never break."),
+                        cell: block.Cells[0]));
+                    continue;
+                }
+
+                total += cubesUnder[block.Id];
+            }
         }
 
         // D44: a Snake is a head and a nest at least, each Cell orthogonally next to
@@ -441,7 +593,8 @@ namespace LoopBlast.Core
 
             foreach (var element in level.Elements)
             {
-                if (element.Type == ElementType.Wall || element.Type == ElementType.Pipe)
+                // Ice is never hit; the Cubes under it are checked one by one above.
+                if (element.Type == ElementType.Wall || element.Type == ElementType.Pipe || element.Type == ElementType.Ice)
                 {
                     continue;
                 }
@@ -708,6 +861,12 @@ namespace LoopBlast.Core
 
             foreach (var element in elements)
             {
+                // Ice lies over the Cube grid and takes no Cell; elements under it are IceOverElement (D46).
+                if (ElementRules.SharesCellsWithCubes(element.Type))
+                {
+                    continue;
+                }
+
                 string overlap = null;
                 Coord overlapCell = default;
                 foreach (var cell in element.Cells)

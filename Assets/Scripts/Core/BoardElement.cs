@@ -38,7 +38,8 @@ namespace LoopBlast.Core
         /// <summary>
         /// Hits the element takes before it is gone (a Hard Pixel's number); for
         /// a Pipe, its capacity (D38); for a Snake, its path length, derived and
-        /// never stored in a file (D44). Valid levels have at least 1.
+        /// never stored in a file (D44); for Ice, its count (D42). Valid levels
+        /// have at least 1.
         /// </summary>
         public int HitCount { get; }
 

@@ -349,6 +349,70 @@ namespace LoopBlast.Tests
             Assert.AreEqual(C, draft.Elements[1].ColorIndex);
         }
 
+        // Module 19: a rectangle selection holding an Ice and its Cubes moves both together.
+        [Test]
+        public void Move_IceWithItsCubes_BothMove()
+        {
+            var draft = Draft("AB...", ".....");
+            ElementTools.CreateIce(draft, 0, 0, 1, 0, 5);
+
+            SelectionTools.Move(draft, Rectangle(draft, 0, 0, 1, 0), 3, 1);
+
+            CollectionAssert.AreEqual(new[] { ".....", "...AB" }, Rows(draft));
+            Assert.AreEqual((3, 1), (draft.Elements[0].X, draft.Elements[0].Y));
+        }
+
+        // Module 19: an Ice selected alone moves without its Cubes, and lands over the target's Cubes, which stay.
+        [Test]
+        public void Move_IceAlone_CubesStayTargetCubesKept()
+        {
+            var draft = Draft("AB.CC");
+            ElementTools.CreateIce(draft, 0, 0, 1, 0, 5);
+            var selection = new BoardSelection();
+            selection.SelectElement(draft, 0);
+
+            var removed = SelectionTools.Move(draft, selection, 3, 0);
+
+            Assert.AreEqual(0, removed);
+            CollectionAssert.AreEqual(new[] { "AB.CC" }, Rows(draft));
+            Assert.AreEqual(3, draft.Elements[0].X);
+        }
+
+        // Module 19: Cubes moved or pasted under an Ice do not remove it; Cubes may lie under Ice (D46).
+        [Test]
+        public void MoveAndPaste_CubesUnderIce_IceKept()
+        {
+            var draft = Draft("AB...", ".....");
+            ElementTools.CreateIce(draft, 3, 0, 4, 1, 5);
+            var cubes = Rectangle(draft, 0, 0, 1, 0);
+
+            CollectionAssert.IsEmpty(SelectionTools.TouchedElements(draft, cubes, 3, 0));
+            var clipboard = SelectionTools.Copy(draft, cubes);
+            var removed = SelectionTools.Paste(draft, clipboard, 3, 1);
+
+            Assert.AreEqual(0, removed);
+            Assert.AreEqual(1, draft.Elements.Count);
+            CollectionAssert.AreEqual(new[] { "AB...", "...AB" }, Rows(draft));
+        }
+
+        // Module 19: an element moved onto an Ice removes it whole, as any element a move lands on; the Cubes stay.
+        [Test]
+        public void Move_ElementOntoIce_IceRemovedCubesStay()
+        {
+            var draft = Draft("..AA");
+            ElementTools.Create(draft, ElementType.HardPixel, B, 0, 0, 0, 0, 6);
+            ElementTools.CreateIce(draft, 2, 0, 3, 0, 5);
+            var selection = new BoardSelection();
+            selection.SelectElement(draft, 0);
+
+            var removed = SelectionTools.Move(draft, selection, 3, 0);
+
+            Assert.AreEqual(1, removed);
+            Assert.AreEqual(1, draft.Elements.Count);
+            Assert.AreEqual(ElementType.HardPixel, draft.Elements[0].Type);
+            CollectionAssert.AreEqual(new[] { "..A." }, Rows(draft), "the Hard Pixel clears the Cube it lands on");
+        }
+
         private static BoardSelection Rectangle(LevelDraft draft, int x0, int y0, int x1, int y1)
         {
             var selection = new BoardSelection();

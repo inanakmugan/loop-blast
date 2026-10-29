@@ -307,6 +307,51 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, keyReleased);
         }
 
+        // Module 19: the Ice test level validates: two Ice Blocks of the same count over the picture's centre,
+        // a Surprise Cube under the first, a mixed ring outside.
+        [Test]
+        public void Validate_DevIce_NoErrorsTwoIceSameCountSurpriseUnderOne()
+        {
+            var level = DevIce();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            var ice = new List<BoardElement>();
+            foreach (var element in level.Elements)
+            {
+                if (element.Type == ElementType.Ice)
+                {
+                    ice.Add(element);
+                }
+            }
+
+            Assert.AreEqual(2, ice.Count);
+            Assert.AreEqual(ice[0].HitCount, ice[1].HitCount);
+            Assert.AreEqual(1, level.Board.SurpriseCount);
+            Assert.IsTrue(ice[0].Covers(new Coord(3, 4)) && level.Board.IsSurprise(3, 4));
+        }
+
+        // D42, D46: Ice takes no hits, so the hits equal the Hit Demand; both Ice Blocks break, together.
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevIce_WonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(DevIce(), Config, PolicyNamed(policyName));
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(DevIce()), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+            var broken = new List<LoopBlast.Simulation.IceBroken>();
+            foreach (var simEvent in result.Events)
+            {
+                if (simEvent is LoopBlast.Simulation.IceBroken iceBroken)
+                {
+                    broken.Add(iceBroken);
+                }
+            }
+
+            Assert.AreEqual(2, broken.Count);
+            Assert.AreEqual(broken[0].Tick, broken[1].Tick);
+        }
+
         // Module 18: the Tube test level validates: two Tubes of 5 and 4 Shooters, and a column with an
         // ordinary Shooter in front of a Tube of 4 and another behind it.
         [Test]

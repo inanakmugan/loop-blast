@@ -9,7 +9,9 @@ namespace LoopBlast.EditorTools.LevelEditing
     /// always lies wholly on the board and never shares a Cell with another
     /// element; a change that would break that throws, so the step rolls back.
     /// Cubes under an element's new Cells are cleared in the same step, so the
-    /// tools never produce an ElementOverlap with a Cube.
+    /// tools never produce an ElementOverlap with a Cube. Ice is the exception:
+    /// it lies over the Cubes, which stay (D46), and it still never shares a
+    /// Cell with another element.
     /// </summary>
     public static class ElementTools
     {
@@ -21,6 +23,9 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>Capacity of a new Pipe (Module 14), stored as its hit count.</summary>
         public const int DefaultPipeCapacity = 10;
+
+        /// <summary>Count of a new Ice Block (Module 19), stored as its hit count.</summary>
+        public const int DefaultIceCount = 20;
 
         /// <summary>
         /// The 3x3 rectangle a Pipe placed at the press Cell covers (D38): the
@@ -159,6 +164,27 @@ namespace LoopBlast.EditorTools.LevelEditing
         }
 
         /// <summary>
+        /// Adds an Ice Block covering the rectangle with corners (x0, y0) and
+        /// (x1, y1), inclusive, in either order (a click is 1x1), with
+        /// <paramref name="count"/>, and returns its index (D42, D46). It has no
+        /// Color, and the Cubes under it stay. Throws when the rectangle leaves
+        /// the board or touches any element, other Ice included.
+        /// </summary>
+        public static int CreateIce(LevelDraft draft, int x0, int y0, int x1, int y1, int count)
+        {
+            if (draft == null)
+            {
+                throw new ArgumentNullException(nameof(draft));
+            }
+
+            var element = new DraftElement(
+                ElementType.Ice, DraftElement.NoColor, Math.Min(x0, x1), Math.Min(y0, y1), Math.Abs(x1 - x0) + 1, Math.Abs(y1 - y0) + 1, count);
+            RequirePlaceable(draft, element, -1);
+            draft.ElementList.Add(element);
+            return draft.Elements.Count - 1;
+        }
+
+        /// <summary>
         /// Adds a Snake along <paramref name="pathHeadFirst"/> (D44) and returns
         /// its index. Cubes under the path are cleared in the same step. Throws
         /// when the path has fewer than 2 Cells, steps diagonally or by more than
@@ -265,8 +291,14 @@ namespace LoopBlast.EditorTools.LevelEditing
         public static bool IsElementCell(LevelDraft draft, int x, int y) => draft.ElementAt(x, y) >= 0;
 
         // Empties the Cube grid under every Cell of element; for a Snake only its path, not its bounding rectangle.
+        // Ice lies over the Cubes, so they stay under it (D46): create, move, paste and imports keep them.
         internal static void ClearCubesUnder(LevelDraft draft, DraftElement element)
         {
+            if (ElementRules.SharesCellsWithCubes(element.Type))
+            {
+                return;
+            }
+
             foreach (var cell in element.Cells)
             {
                 if (draft.IsInside(cell.X, cell.Y))
@@ -315,6 +347,12 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var other = draft.Elements[i];
                 if (i != ignoredIndex && Overlaps(element, other))
                 {
+                    if (element.Type == ElementType.Ice || other.Type == ElementType.Ice)
+                    {
+                        throw new InvalidOperationException(
+                            $"Ice cannot cover or cross an element (D46): element {i} ({other.Type}) at ({other.X}, {other.Y}) is in the way.");
+                    }
+
                     throw new InvalidOperationException(
                         $"Element at ({element.X}, {element.Y}) would overlap element {i} at ({other.X}, {other.Y}).");
                 }

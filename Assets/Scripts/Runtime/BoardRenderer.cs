@@ -10,10 +10,12 @@ namespace LoopBlast.Runtime
     /// Draws the Board: one pooled <see cref="CubeView"/> per Cube, one pooled
     /// <see cref="ElementView"/> per Board Element, and a one-frame flash where a
     /// Cube is destroyed or an element is hit. Keys, Doors and Pipes have their
-    /// own pooled views, and so do Snakes; Walls are plain dark blocks. A hidden
-    /// Surprise Cube is grey with a pooled "?" until SurpriseRevealed. It never
-    /// decides what is hit; it only shows what CubeDestroyed, CubeRefilled,
-    /// ElementHit, DoorRetracted, SnakeRetracted and SurpriseRevealed name.
+    /// own pooled views, and so do Snakes; Walls are plain dark blocks. Ice is an
+    /// opaque light blue block that hides the Cubes under it until IceBroken. A
+    /// hidden Surprise Cube is grey with a pooled "?" until SurpriseRevealed. It
+    /// never decides what is hit; it only shows what CubeDestroyed, CubeRefilled,
+    /// ElementHit, DoorRetracted, SnakeRetracted, SurpriseRevealed,
+    /// IceCountChanged and IceBroken name.
     /// </summary>
     public sealed class BoardRenderer
     {
@@ -37,6 +39,9 @@ namespace LoopBlast.Runtime
         private Vector2[,] flightFrom;
         private Color[,] flightColor;
         private IReadOnlyList<BoardElement> elements;
+
+        // Seconds left of each broken Ice Block's fade, by element id; 0 when not fading.
+        private float[] iceShatterLeft = new float[0];
         private readonly Stack<SpriteRenderer> freeFlashes = new Stack<SpriteRenderer>();
         private readonly List<SpriteRenderer> activeFlashes = new List<SpriteRenderer>();
         private CubeView[,] cubeAt;
@@ -104,6 +109,7 @@ namespace LoopBlast.Runtime
             }
 
             elements = level.Elements;
+            iceShatterLeft = new float[elements.Count];
             while (elementPool.Count < elements.Count)
             {
                 elementPool.Add(new ElementView(root));
@@ -326,6 +332,22 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
+                if (element.Type == ElementType.Ice)
+                {
+                    // Opaque over its Cells while unbroken (D42); a restart also ends a running fade.
+                    iceShatterLeft[i] = 0f;
+                    if (board.IsElementRemoved(i))
+                    {
+                        elementPool[i].Hide();
+                    }
+                    else
+                    {
+                        elementPool[i].ShowIce(ElementCenter(element), element.Width, element.Height, cellSize, board.ElementHitsLeft(i));
+                    }
+
+                    continue;
+                }
+
                 if (element.Type == ElementType.Wall)
                 {
                     // Never hit and never removed (D39).
@@ -347,27 +369,92 @@ namespace LoopBlast.Runtime
             {
                 for (var x = 0; x < board.Width; x++)
                 {
-                    var view = cubeAt[x, y];
-                    if (view == null)
+                    // Cubes under unbroken Ice are not visible (D42); IceBroken shows them.
+                    if (board.IsCovered(x, y))
                     {
-                        continue;
-                    }
-
-                    var color = board[x, y];
-                    if (color.HasValue && board.IsHidden(x, y))
-                    {
-                        view.Show(CellToWorld(x, y), cellSize * Layout.CubeCellFraction, Layout.SurpriseHiddenColor);
-                        ShowMark(x, y);
-                    }
-                    else if (color.HasValue)
-                    {
-                        view.Show(CellToWorld(x, y), cellSize * Layout.CubeCellFraction, SpriteLibrary.ParseHex(palette[color.Value].Hex));
+                        cubeAt[x, y]?.Hide();
                     }
                     else
                     {
-                        view.Hide();
+                        ShowCube(x, y, board);
                     }
                 }
+            }
+        }
+
+        // Shows the Cube the simulation holds at (x, y): grey with a "?" while hidden (D39), else in its Color; hides an empty Cell.
+        private void ShowCube(int x, int y, BoardView board)
+        {
+            var view = cubeAt[x, y];
+            if (view == null)
+            {
+                return;
+            }
+
+            var color = board[x, y];
+            if (color.HasValue && board.IsHidden(x, y))
+            {
+                view.Show(CellToWorld(x, y), cellSize * Layout.CubeCellFraction, Layout.SurpriseHiddenColor);
+                ShowMark(x, y);
+            }
+            else if (color.HasValue)
+            {
+                view.Show(CellToWorld(x, y), cellSize * Layout.CubeCellFraction, SpriteLibrary.ParseHex(palette[color.Value].Hex));
+            }
+            else
+            {
+                view.Hide();
+            }
+        }
+
+        /// <summary>Shows Ice Block <paramref name="elementId"/>'s new count (IceCountChanged).</summary>
+        public void SetIceCount(int elementId, int countLeft)
+        {
+            if (iceShatterLeft[elementId] <= 0f)
+            {
+                elementPool[elementId].SetHits(countLeft);
+            }
+        }
+
+        /// <summary>
+        /// Ice Block <paramref name="elementId"/> broke (IceBroken, D42): the Cubes
+        /// under it show at once as <paramref name="board"/> holds them, and the
+        /// block flashes white and fades out over <see cref="Layout.IceShatterSeconds"/>.
+        /// </summary>
+        public void BreakIce(int elementId, BoardView board)
+        {
+            foreach (var cell in elements[elementId].Cells)
+            {
+                ShowCube(cell.X, cell.Y, board);
+            }
+
+            var view = elementPool[elementId];
+            view.ClearHits();
+            view.SetBodyColor(Layout.IceShatterColor);
+            iceShatterLeft[elementId] = Layout.IceShatterSeconds;
+        }
+
+        /// <summary>Advances every breaking Ice Block's fade by <paramref name="deltaSeconds"/>; a finished one hides.</summary>
+        public void AnimateIce(float deltaSeconds)
+        {
+            for (var i = 0; i < iceShatterLeft.Length; i++)
+            {
+                if (iceShatterLeft[i] <= 0f)
+                {
+                    continue;
+                }
+
+                iceShatterLeft[i] -= deltaSeconds;
+                if (iceShatterLeft[i] <= 0f)
+                {
+                    iceShatterLeft[i] = 0f;
+                    elementPool[i].Hide();
+                    continue;
+                }
+
+                var color = Layout.IceShatterColor;
+                color.a = iceShatterLeft[i] / Layout.IceShatterSeconds;
+                elementPool[i].SetBodyColor(color);
             }
         }
 

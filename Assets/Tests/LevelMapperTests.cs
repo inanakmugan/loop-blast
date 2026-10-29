@@ -117,6 +117,36 @@ namespace LoopBlast.Tests
             Assert.AreEqual(LoopBlast.Core.ElementType.Wall, type);
         }
 
+        // Module 19: Ice is written as type "ice".
+        [Test]
+        public void TypeName_Ice_RoundTripsThroughTryParseType()
+        {
+            Assert.AreEqual("ice", LevelMapper.TypeName(LoopBlast.Core.ElementType.Ice));
+            Assert.IsTrue(LevelMapper.TryParseType(LevelMapper.IceTypeName, out var type));
+            Assert.AreEqual(LoopBlast.Core.ElementType.Ice, type);
+        }
+
+        // Module 19: Ice keeps its count in hitCount; its color is written as -1 and ignored on read; the Cubes
+        // under it stay on the board.
+        [Test]
+        public void ToDtoThenToModel_Ice_CountKeptNoColorCubesKept()
+        {
+            var level = new LevelBuilder().WithIce(1, 2, 3, 2, 25).Build();
+
+            var dto = LevelMapper.ToDto(level);
+            dto.elements[0].color = 1;
+            var model = LevelMapper.ToModel(dto);
+
+            Assert.AreEqual(LevelMapper.IceTypeName, dto.elements[0].type);
+            Assert.AreEqual(25, dto.elements[0].hitCount);
+            var ice = model.Elements[0];
+            Assert.AreEqual(LoopBlast.Core.ElementType.Ice, ice.Type);
+            Assert.IsNull(ice.Color);
+            Assert.AreEqual(25, ice.HitCount);
+            Assert.AreEqual((1, 2, 3, 2), (ice.X, ice.Y, ice.Width, ice.Height));
+            Assert.AreEqual(level.Board.TotalCubeCount, model.Board.TotalCubeCount);
+        }
+
         // Module 15: Surprise Cells are written row by row from the top, left to right; none means an empty list.
         [Test]
         public void ToDto_Surprise_RowMajorOrder()

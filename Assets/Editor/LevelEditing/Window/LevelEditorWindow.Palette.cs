@@ -153,6 +153,14 @@ namespace LoopBlast.EditorTools.LevelEditing
                             "Drag from the nest to the head through the cells the path should take; drag back to undo the last cell. The path cannot cross itself or an element; Cubes under it are cleared. A click alone makes nothing.",
                             EditorStyles.wordWrappedMiniLabel);
                     }
+                    else if (elementType == ElementType.Ice)
+                    {
+                        // Ice has no Color; its count drops by 1 for every Cube destroyed anywhere (D42, D46).
+                        newIceCount = EditorGUILayout.IntField("New count", newIceCount);
+                        EditorGUILayout.LabelField(
+                            "Drag a rectangle over Cubes and empty cells; a click makes a 1x1 Ice. The Cubes under it stay. Ice cannot cover or cross an element.",
+                            EditorStyles.wordWrappedMiniLabel);
+                    }
                     else if (ElementRules.HasStoredHitCount(elementType))
                     {
                         newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
@@ -452,8 +460,8 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             if (element.HasHitCount)
             {
-                // A Pipe's hit count is its capacity (D38).
-                var hitCountLabel = element.Type == ElementType.Pipe ? "Capacity" : "Hit count";
+                // A Pipe's hit count is its capacity (D38), an Ice Block's its count (D42).
+                var hitCountLabel = element.Type == ElementType.Pipe ? "Capacity" : element.Type == ElementType.Ice ? "Count" : "Hit count";
                 var hitCount = EditorGUILayout.DelayedIntField(hitCountLabel, element.HitCount);
                 if (hitCount != element.HitCount)
                 {
