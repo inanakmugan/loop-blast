@@ -690,3 +690,21 @@ Shooter turns back into an ordinary cell.
 **Rationale.** Completes D41 for the cases the reference did not show,
 keeping the D40 deduction rule (front first) and the D43 rule that 0
 Ammo entries vanish only when they reach the front.
+
+## D46: Ice Block details (amends D42)
+
+**Decision.** An Ice Block covers Cubes and empty Cells only; no
+element may lie under or across it. Surprise Cubes may lie under Ice
+and follow their own reveal rule once the Ice breaks. Every Cube
+destruction counts, including a Cube refilled by a Pipe and destroyed
+again, and Cubes freed by a broken Ice count for the others. While
+unbroken, Ice blocks rays, Key release and Surprise reveal; when it
+breaks its Cells are opened in the same tick, before Key release and
+Surprise reveal. The validator check of D42 is replaced by
+IceUnbreakable: sort the Ice Blocks by count; start from the Cubes
+outside all Ice plus all Pipe capacities; for each Block in order the
+running total must reach its count, then its Cubes are added.
+
+**Rationale.** The D42 check ignored that breaking a small Ice releases
+Cubes toward a larger one, and that Pipes add destructions. Keeping
+elements off Ice avoids hidden elements nobody can see.
