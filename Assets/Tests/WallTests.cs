@@ -21,13 +21,25 @@ namespace LoopBlast.Tests
             Wall(firstId + 4, 0, 1)
         };
 
+        // Ring with an F Cube to the right, at (2, 1), instead of the F Hard Pixel; the rest of F's Hit Demand is an
+        // F Hard Pixel of 9 in the top-right corner. Super Shooter on F removes only the Cube (D40), which clears
+        // the right line of (1, 1). The board rows must hold the F at (2, 1).
+        private static BoardElement[] RingOpenRight(LevelData cubes, int firstId) => new[]
+        {
+            HardPixel(firstId, ColorOf(cubes, 'A'), 0, 0, 1, 1, 10),
+            HardPixel(firstId + 1, ColorOf(cubes, 'C'), 1, 0, 1, 1, 10),
+            HardPixel(firstId + 2, ColorOf(cubes, 'D'), 1, 2, 1, 1, 10),
+            HardPixel(firstId + 3, ColorOf(cubes, 'F'), 2, 0, 1, 1, 9),
+            Wall(firstId + 4, 0, 1)
+        };
+
         // D39: a Wall blocks the Surprise reveal on its own side only; the reveal comes when another side clears.
         [Test]
         public void Step_WallOnOneSide_BlocksRevealThereOnly()
         {
-            var cubes = Level(new[] { "...", ".B.", "..." }, new[] { "A10", "C10", "D10", "F10", "B10" });
+            var cubes = Level(new[] { "...", ".BF", "..." }, new[] { "A10", "C10", "D10", "F10", "B10" });
             var hardB = HardPixel(5, ColorOf(cubes, 'B'), 2, 2, 1, 1, 9);
-            var elements = new System.Collections.Generic.List<BoardElement>(Ring(cubes, 0)) { hardB };
+            var elements = new System.Collections.Generic.List<BoardElement>(RingOpenRight(cubes, 0)) { hardB };
             var level = WithSurprise(WithElements(cubes, elements.ToArray()), new Coord(1, 1));
             var sim = new Sim(level, Config);
 
@@ -42,8 +54,8 @@ namespace LoopBlast.Tests
         [Test]
         public void Step_WallOnOneSide_BlocksKeyReleaseThereOnly()
         {
-            var cubes = Level(new[] { "...", "...", "..." }, new[] { "!A10", "C10", "D10", "F10" });
-            var elements = new System.Collections.Generic.List<BoardElement>(Ring(cubes, 0)) { Key(5, 1, 1) };
+            var cubes = Level(new[] { "...", "..F", "..." }, new[] { "!A10", "C10", "D10", "F10" });
+            var elements = new System.Collections.Generic.List<BoardElement>(RingOpenRight(cubes, 0)) { Key(5, 1, 1) };
             var level = WithElements(cubes, elements.ToArray());
             var sim = new Sim(level, Config);
 

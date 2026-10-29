@@ -40,7 +40,13 @@ namespace LoopBlast.Simulation
         /// <summary>Shuffle: fewer than <see cref="BoosterRules.MinShuffleMovable"/> entries can move.</summary>
         NotEnoughMovable,
 
-        /// <summary>Super Shooter: the Color has no Cubes on the Board (or is not a palette Color).</summary>
-        ColorNotOnBoard
+        /// <summary>
+        /// Super Shooter: the Color has no Cubes on the Board (or is not a palette
+        /// Color). Elements of the Color alone do not qualify (D40).
+        /// </summary>
+        ColorNotOnBoard,
+
+        /// <summary>Hand: the picked entry has 0 Ammo left after a Super Shooter (D40). Nothing is spent.</summary>
+        EntryHasNoAmmo
     }
 }

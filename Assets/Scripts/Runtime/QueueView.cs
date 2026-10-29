@@ -11,8 +11,9 @@ namespace LoopBlast.Runtime
     /// behind it dimmed and deeper rows hidden behind the booster bar; in Hand
     /// mode the area grows, every row is bright, entries pulse and the Queue
     /// scrolls. Hidden entries are grey "?" until revealed, link bars join
-    /// linked members, Shuffle moves lerp, a refused Hand pick shakes and a
-    /// Super Shooter removal flashes. Locked entries show a padlock placeholder
+    /// linked members, Shuffle moves lerp, a refused Hand pick shakes and an
+    /// entry at 0 Ammo flashes when it vanishes (D40; it shows "0", or "?" while
+    /// hidden, until then). Locked entries show a padlock placeholder
     /// without Color or Ammo, never pulse, and flash once when their Lock opens.
     /// Launchability is the simulation's call.
     /// </summary>
@@ -183,7 +184,11 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>Flashes a Queue entry Super Shooter removed, where it was drawn, before it disappears.</summary>
+        /// <summary>
+        /// Flashes a Queue entry that vanished at 0 Ammo (ShooterRemoved), where
+        /// it was last drawn, before it disappears; nothing for an entry that was
+        /// off screen.
+        /// </summary>
         public void FlashRemoved(int entryId)
         {
             if (entryId >= 0 && entryId < flashLeft.Length && isShown[entryId])
@@ -380,7 +385,7 @@ namespace LoopBlast.Runtime
                     bot.ShowQueueCell(
                         position,
                         SpriteLibrary.ParseHex(palette[shooter.Color].Hex),
-                        shooter.Ammo,
+                        entry.Ammo,
                         !entry.IsRevealed,
                         alpha,
                         Layout.QueueBotSize);
@@ -402,7 +407,10 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
-                isShown[id] = false;
+                // isShown keeps its last value for an entry that left: the
+                // simulation reports a vanish (ShooterRemoved) after the launch or
+                // Shuffle event that already re-laid the Queue out without it, and
+                // FlashRemoved needs to know it was on screen.
                 if (flashLeft[id] > 0f)
                 {
                     botPool[id].SetOutline(0f);

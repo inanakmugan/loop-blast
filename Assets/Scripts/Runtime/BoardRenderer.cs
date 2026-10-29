@@ -13,7 +13,7 @@ namespace LoopBlast.Runtime
     /// own pooled views; Walls are plain dark blocks. A hidden Surprise Cube is
     /// grey with a pooled "?" until SurpriseRevealed. It never decides what is
     /// hit; it only shows what CubeDestroyed, CubeRefilled, ElementHit,
-    /// DoorRetracted, ElementRemoved and SurpriseRevealed name.
+    /// DoorRetracted and SurpriseRevealed name.
     /// </summary>
     public sealed class BoardRenderer
     {
@@ -551,13 +551,7 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>True while element <paramref name="elementId"/> is on screen.</summary>
-        public bool IsElementShown(int elementId) =>
-            doorAt[elementId] != null ? doorAt[elementId].IsShown
-            : pipeAt[elementId] != null ? pipeAt[elementId].IsShown
-            : elementPool[elementId].IsShown;
-
-        /// <summary>Hides element <paramref name="elementId"/> (its last hit or refill, or the Super Shooter sweep).</summary>
+        /// <summary>Hides element <paramref name="elementId"/> (its last hit or refill).</summary>
         public void HideElement(int elementId)
         {
             if (doorAt[elementId] != null)

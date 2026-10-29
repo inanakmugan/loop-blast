@@ -80,6 +80,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(3, OfType<Shuffled>(recorded.Events).Count);
             Assert.AreEqual(1, OfType<HandUsed>(recorded.Events).Count);
             Assert.AreEqual(1, OfType<SuperShooterUsed>(recorded.Events).Count);
+            CollectionAssert.IsNotEmpty(OfType<ShooterAmmoChanged>(recorded.Events), "D40: the sweep took Ammo");
             CollectionAssert.AreEqual(recorded.Events, replayed.Events);
         }
     }

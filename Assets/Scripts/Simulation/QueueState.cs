@@ -6,13 +6,16 @@ namespace LoopBlast.Simulation
 {
     /// <summary>
     /// The Queue during play: per column an ordered list of
-    /// <see cref="QueueEntry"/>, front at index 0. Launching, Hand picks and Super
-    /// Shooter removal take entries out and the column closes up; Shuffle
-    /// reorders them. Links refer to entries, so a link keeps its members
-    /// wherever they are. Whether a front group can launch is
-    /// <see cref="QueueRules.IsGroupLaunchable"/> on the entries' current
-    /// positions (D20, MECHANICS 5.2). An entry is revealed once it has been the
-    /// front of its column (5.1).
+    /// <see cref="QueueEntry"/>, front at index 0. Launching and Hand picks take
+    /// entries out and the column closes up; Shuffle reorders them. Links refer
+    /// to entries, so a link keeps its members wherever they are. Whether a
+    /// front group can launch is <see cref="QueueRules.IsGroupLaunchable"/> on
+    /// the entries' current positions (D20, MECHANICS 5.2). An entry is revealed
+    /// once it has been the front of its column (5.1). After every change the
+    /// Queue settles (D40): an unlinked, unlocked front entry with 0 Ammo
+    /// vanishes, and a link group whose members are all at 0 vanishes whole
+    /// once it is launchable. A linked entry at 0 never leaves its link on its
+    /// own; a launch of its group drops it.
     /// </summary>
     public sealed class QueueState
     {
@@ -28,8 +31,32 @@ namespace LoopBlast.Simulation
         /// <summary>Number of columns.</summary>
         public int ColumnCount => columns.Length;
 
-        /// <summary>Shooters still in the Queue.</summary>
+        /// <summary>Shooters still in the Queue, entries at 0 Ammo included.</summary>
         public int Remaining => entries.Count;
+
+        /// <summary>
+        /// Entries that will still ride (D40): those with Ammo, and those at 0
+        /// in a link group that has Ammo left, which launch with it on a Tray of
+        /// their own. The Finale rule counts these; the other entries at 0 only
+        /// wait to vanish.
+        /// </summary>
+        public int RemainingToRide
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < entries.Count; i++)
+                {
+                    var entry = entries[i];
+                    if (entry.Ammo > 0 || (entry.LinkId.HasValue && !IsAllZero(links[entry.LinkId.Value])))
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
 
         /// <summary>Every entry still in the Queue, in Id order.</summary>
         public IReadOnlyList<QueueEntry> Entries { get; }
@@ -221,13 +248,97 @@ namespace LoopBlast.Simulation
             }
         }
 
-        // Takes the given entries out of the Queue and closes up their columns.
-        // Links left with one member dissolve. Adds each affected column once, in
-        // ascending order, to changedColumns, and each entry that is now the
-        // unrevealed front of its column to revealed, in column order.
-        internal void Remove(IReadOnlyList<QueueEntry> removed, List<int> changedColumns, List<QueueEntry> revealed)
+        // Takes the given entries out of the Queue and closes up their columns,
+        // then settles (see Settle). Links left with one member dissolve. Adds
+        // each affected column once, in ascending order, to changedColumns; each
+        // entry that vanished while settling to vanished, in removal order; and
+        // each entry that is now the unrevealed front of its column to revealed,
+        // in column order.
+        internal void Remove(IReadOnlyList<QueueEntry> removed, List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished)
         {
             var isChanged = new bool[columns.Length];
+            TakeOut(removed, isChanged);
+            SettleFronts(isChanged, vanished);
+            Finish(isChanged, changedColumns, revealed);
+        }
+
+        // D40: while some column's front entry has 0 Ammo and no Lock, it
+        // vanishes when it is unlinked. A linked entry at 0 keeps its cell and
+        // its link: its group vanishes whole only when every member is at 0 and
+        // the group is launchable (D20), and a group with Ammo left waits for a
+        // launch, which drops its 0 members. Columns close up and the check
+        // repeats. Hidden entries that vanish are never revealed. Reports like
+        // Remove; adds nothing when no front can vanish.
+        internal void Settle(List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished)
+        {
+            var isChanged = new bool[columns.Length];
+            SettleFronts(isChanged, vanished);
+            Finish(isChanged, changedColumns, revealed);
+        }
+
+        // Super Shooter's deduction (D40); the caller settles afterwards.
+        internal void SetAmmo(QueueEntry entry, int ammo)
+        {
+            entry.Ammo = ammo;
+            Invalidate();
+        }
+
+        private void SettleFronts(bool[] isChanged, List<QueueEntry> vanished)
+        {
+            var group = new List<QueueEntry>();
+            var isFound = true;
+            while (isFound)
+            {
+                isFound = false;
+                for (var column = 0; column < columns.Length; column++)
+                {
+                    var front = columns[column].Count > 0 ? columns[column][0] : null;
+                    if (front == null || front.Ammo > 0 || front.IsLocked)
+                    {
+                        continue;
+                    }
+
+                    group.Clear();
+                    if (front.LinkId.HasValue)
+                    {
+                        var members = links[front.LinkId.Value];
+                        if (!IsAllZero(members) || !QueueRules.IsGroupLaunchable(FrontGroup(column), frontRows))
+                        {
+                            continue;
+                        }
+
+                        group.AddRange(members);
+                    }
+                    else
+                    {
+                        group.Add(front);
+                    }
+
+                    vanished.AddRange(group);
+                    TakeOut(group, isChanged);
+                    isFound = true;
+                }
+            }
+        }
+
+        private static bool IsAllZero(List<QueueEntry> members)
+        {
+            for (var k = 0; k < members.Count; k++)
+            {
+                if (members[k].Ammo > 0)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Removes entries, dissolves links left with one member and renumbers
+        // the changed columns.
+        private void TakeOut(IReadOnlyList<QueueEntry> removed, bool[] isChanged)
+        {
+            var isTaken = new bool[columns.Length];
             for (var i = 0; i < removed.Count; i++)
             {
                 var entry = removed[i];
@@ -238,6 +349,7 @@ namespace LoopBlast.Simulation
 
                 entries.Remove(entry);
                 isChanged[entry.Column] = true;
+                isTaken[entry.Column] = true;
                 if (entry.LinkId.HasValue)
                 {
                     var members = links[entry.LinkId.Value];
@@ -270,13 +382,23 @@ namespace LoopBlast.Simulation
 
             for (var column = 0; column < columns.Length; column++)
             {
-                if (!isChanged[column])
+                if (isTaken[column])
                 {
-                    continue;
+                    Renumber(column);
                 }
+            }
 
-                Renumber(column);
-                changedColumns.Add(column);
+            Invalidate();
+        }
+
+        private void Finish(bool[] isChanged, List<int> changedColumns, List<QueueEntry> revealed)
+        {
+            for (var column = 0; column < columns.Length; column++)
+            {
+                if (isChanged[column])
+                {
+                    changedColumns.Add(column);
+                }
             }
 
             RevealFronts(revealed);
@@ -286,7 +408,8 @@ namespace LoopBlast.Simulation
         // Shows a hidden entry's Color and Ammo (Hand pick).
         internal void Reveal(QueueEntry entry) => entry.IsRevealed = true;
 
-        // A Key arrived: the entry is no longer Locked (D35).
+        // A Key arrived: the entry is no longer Locked (D35). The caller settles,
+        // since an opened entry at 0 Ammo vanishes (D40).
         internal void Unlock(QueueEntry entry)
         {
             entry.IsLocked = false;
@@ -297,8 +420,9 @@ namespace LoopBlast.Simulation
         // Fisher-Yates pass on rng, both taken in (column, row) order. An identity
         // result is replaced by a rotation by one, so an accepted Shuffle always
         // moves something. Column lengths, linked entries and Locked entries
-        // never change (D36).
-        internal void Shuffle(Random rng, List<ShuffleMove> moves, List<QueueEntry> revealed)
+        // never change (D36). Entries at 0 Ammo take part; one that lands in the
+        // front row vanishes as the Queue settles (D40), reported like Remove.
+        internal void Shuffle(Random rng, List<ShuffleMove> moves, List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished)
         {
             var movable = new List<QueueEntry>();
             for (var column = 0; column < columns.Length; column++)
@@ -362,8 +486,8 @@ namespace LoopBlast.Simulation
                 moves.Add(new ShuffleMove(entry.Id, fromColumn[k], fromRow[k], toColumn, toRow));
             }
 
-            RevealFronts(revealed);
             Invalidate();
+            Settle(changedColumns, revealed, vanished);
         }
 
         // The current Queue as a layout with every front at row 0, for the stall

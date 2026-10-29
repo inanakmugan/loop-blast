@@ -119,43 +119,45 @@ namespace LoopBlast.Tests
             Assert.AreEqual(10, OfType<ElementHit>(result.Events).Count, "D21: the hits equal the Hit Demand");
         }
 
-        // D32: Super Shooter removes every element of the Color, after the Cubes, without ElementHit.
+        // D40: Super Shooter removes only the Cubes; the Hard Pixel of the Color
+        // stays untouched and is then cleared by the Ammo left.
         [Test]
-        public void SuperShooter_ColorWithCubesAndHardPixel_RemovesBothCubesFirst()
+        public void SuperShooter_ColorWithCubesAndHardPixel_HardPixelStaysLevelStillWon()
         {
             var cubes = Level(new[] { "AAAAA", "....." }, new[] { "A10" });
             var a = ColorOf(cubes, 'A');
-            var sim = new Sim(WithElements(cubes, HardPixel(0, a, 0, 1, 5, 1, 5)), Config);
+            var level = WithElements(cubes, HardPixel(0, a, 0, 1, 5, 1, 5));
+            var sim = new Sim(level, Config);
 
             var events = StepWith(sim, SimInput.UseSuperShooter(a));
 
-            var lastCube = events.FindLastIndex(e => e is CubeDestroyed);
-            var removal = events.FindIndex(e => e is ElementRemoved);
             Assert.AreEqual(5, OfType<CubeDestroyed>(events).Count);
-            Assert.Greater(removal, lastCube);
-            Assert.AreEqual(new ElementRemoved(0, 0), events[removal]);
+            CollectionAssert.IsEmpty(OfType<ElementRemoved>(events));
             CollectionAssert.IsEmpty(OfType<ElementHit>(events));
-            Assert.IsTrue(sim.State.BoardView.IsElementRemoved(0));
-            Assert.AreEqual(SimPhase.Won, sim.State.Phase);
+            Assert.IsFalse(sim.State.BoardView.IsElementRemoved(0));
+            Assert.AreEqual(5, sim.State.BoardView.ElementHitsLeft(0));
+            Assert.AreEqual(5, sim.State.Queue.Front(0).Ammo);
+            SuperShooterTests.AssertAmmoMatchesHitDemand(level, sim.State);
+
+            var result = Run(sim, GreedyFront, MaxTicks);
+
+            Assert.AreEqual(1, OfType<Won>(result.Events).Count);
         }
 
-        // D32: a Color present only as a Hard Pixel is on the Board; once removed, it is not.
+        // D40: a Color present only as a Hard Pixel has no Cube on the Board.
         [Test]
-        public void SuperShooter_ColorOnlyAsHardPixel_AcceptedThenColorNotOnBoard()
+        public void SuperShooter_ColorOnlyAsHardPixel_RejectedColorNotOnBoard()
         {
             var level = BehindOtherColor();
             var b = ColorOf(level, 'B');
             var sim = new Sim(level, Config);
 
-            var first = StepWith(sim, SimInput.UseSuperShooter(b));
-            var second = StepWith(sim, SimInput.UseSuperShooter(b));
+            var events = StepWith(sim, SimInput.UseSuperShooter(b));
 
-            CollectionAssert.Contains(first, new ElementRemoved(0, 0));
-            CollectionAssert.IsEmpty(OfType<InputRejected>(first));
-            Assert.IsFalse(sim.State.BoardView.HasColor(b));
-            var rejected = OfType<InputRejected>(second);
+            var rejected = OfType<InputRejected>(events);
             Assert.AreEqual(1, rejected.Count);
             Assert.AreEqual(InputRejectReason.ColorNotOnBoard, rejected[0].Reason);
+            Assert.AreEqual(10, sim.State.BoardView.ElementHitsLeft(0));
         }
 
         // I4 on the element layer: the same inputs give the same events.

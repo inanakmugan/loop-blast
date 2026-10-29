@@ -15,7 +15,7 @@ namespace LoopBlast.Tests
             links: new[] { (0, 0), (1, 1) }).Queue);
 
         private static void Remove(QueueState queue, params QueueEntry[] removed) =>
-            queue.Remove(removed, new List<int>(), new List<QueueEntry>());
+            queue.Remove(removed, new List<int>(), new List<QueueEntry>(), new List<QueueEntry>());
 
         [Test]
         public void Constructor_EntriesAtLayoutPositions()
@@ -39,7 +39,7 @@ namespace LoopBlast.Tests
             var second = queue.EntryAt(0, 1);
             var changed = new List<int>();
 
-            queue.Remove(new[] { queue.Front(0) }, changed, new List<QueueEntry>());
+            queue.Remove(new[] { queue.Front(0) }, changed, new List<QueueEntry>(), new List<QueueEntry>());
 
             Assert.AreSame(second, queue.Front(0));
             Assert.AreEqual(0, second.Row);
@@ -117,7 +117,7 @@ namespace LoopBlast.Tests
             Assert.IsFalse(hidden.IsRevealed);
             var revealed = new List<QueueEntry>();
 
-            queue.Remove(new[] { queue.Front(0) }, new List<int>(), revealed);
+            queue.Remove(new[] { queue.Front(0) }, new List<int>(), revealed, new List<QueueEntry>());
 
             Assert.IsTrue(hidden.IsRevealed);
             CollectionAssert.AreEqual(new[] { hidden }, revealed);
@@ -163,12 +163,130 @@ namespace LoopBlast.Tests
             var moves = new List<ShuffleMove>();
 
             // A generator that always returns its upper bound minus one draws the identity.
-            queue.Shuffle(new IdentityRandom(), moves, new List<QueueEntry>());
+            queue.Shuffle(new IdentityRandom(), moves, new List<int>(), new List<QueueEntry>(), new List<QueueEntry>());
 
             CollectionAssert.AreEqual(
                 new[] { new ShuffleMove(0, 0, 0, 1, 0), new ShuffleMove(1, 1, 0, 0, 0) },
                 moves);
             Assert.AreEqual(1, queue.Front(0).Id);
+        }
+
+        // D40, Q4 of the plan review: an unlinked entry at 0 takes part in Shuffle;
+        // landing in the front row it vanishes in the same call.
+        [Test]
+        public void Shuffle_ZeroEntryLandsInFrontRow_Vanishes()
+        {
+            var queue = new QueueState(Level(
+                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB" },
+                new[] { "A10 B10", "A10" }).Queue);
+            var zero = queue.EntryAt(0, 1);
+            queue.SetAmmo(zero, 0);
+            var changed = new List<int>();
+            var vanished = new List<QueueEntry>();
+
+            // Rotation by one over (0,0), (0,1), (1,0): the entry at (0,1) moves to (1,0).
+            queue.Shuffle(new IdentityRandom(), new List<ShuffleMove>(), changed, new List<QueueEntry>(), vanished);
+
+            CollectionAssert.AreEqual(new[] { zero }, vanished);
+            CollectionAssert.AreEqual(new[] { 1 }, changed);
+            Assert.AreEqual(0, queue.RowCount(1));
+            Assert.AreEqual(2, queue.Remaining);
+        }
+
+        // D40: an unlocked front entry at 0 vanishes when the Queue settles; one
+        // behind the front keeps its cell.
+        [Test]
+        public void Settle_ZeroAtFront_VanishesZeroBehindStays()
+        {
+            var queue = new QueueState(Level(
+                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB" },
+                new[] { "A10 A10", "B10" }).Queue);
+            var front = queue.EntryAt(0, 0);
+            var back = queue.EntryAt(0, 1);
+            queue.SetAmmo(front, 0);
+            queue.SetAmmo(back, 0);
+            var changed = new List<int>();
+            var vanished = new List<QueueEntry>();
+
+            queue.Settle(changed, new List<QueueEntry>(), vanished);
+
+            CollectionAssert.AreEqual(new[] { front, back }, vanished, "the one behind reached the front in turn");
+            CollectionAssert.AreEqual(new[] { 0 }, changed);
+            Assert.AreEqual(1, queue.RemainingToRide);
+        }
+
+        [Test]
+        public void Settle_ZeroOnlyBehindFront_NothingChanges()
+        {
+            var queue = new QueueState(TwoColorLevel().Queue);
+            queue.SetAmmo(queue.EntryAt(1, 1), 0);
+            var changed = new List<int>();
+            var vanished = new List<QueueEntry>();
+
+            queue.Settle(changed, new List<QueueEntry>(), vanished);
+
+            CollectionAssert.IsEmpty(vanished);
+            CollectionAssert.IsEmpty(changed);
+            Assert.AreEqual(4, queue.Remaining);
+            Assert.AreEqual(3, queue.RemainingToRide);
+        }
+
+        // D40: a linked entry at 0 at the front keeps its cell and its link while a member has Ammo.
+        [Test]
+        public void Settle_LinkedZeroAtFrontOfMixedGroup_KeepsCellAndLink()
+        {
+            var queue = new QueueState(PairLevel(linked: true).Queue);
+            var zero = queue.EntryAt(0, 0);
+            queue.SetAmmo(zero, 0);
+            var changed = new List<int>();
+            var vanished = new List<QueueEntry>();
+
+            queue.Settle(changed, new List<QueueEntry>(), vanished);
+
+            CollectionAssert.IsEmpty(vanished);
+            CollectionAssert.IsEmpty(changed);
+            Assert.AreSame(zero, queue.Front(0));
+            Assert.IsNotNull(zero.LinkId);
+            Assert.AreEqual(2, queue.GroupOf(zero).Count);
+            Assert.IsTrue(queue.IsFrontGroupLaunchable(0));
+        }
+
+        // D40: an all-0 diagonal group waits until it is launchable (D20), then vanishes whole.
+        [Test]
+        public void Settle_AllZeroDiagonalGroup_VanishesOnlyOnceLaunchable()
+        {
+            var queue = DiagonalQueue();
+            var first = queue.EntryAt(0, 0);
+            var second = queue.EntryAt(1, 1);
+            queue.SetAmmo(first, 0);
+            queue.SetAmmo(second, 0);
+            var vanished = new List<QueueEntry>();
+
+            queue.Settle(new List<int>(), new List<QueueEntry>(), vanished);
+            Assert.IsEmpty(vanished, "diagonal: not launchable yet");
+
+            var changed = new List<int>();
+            queue.Remove(new[] { queue.Front(1) }, changed, new List<QueueEntry>(), vanished);
+
+            CollectionAssert.AreEqual(new[] { first, second }, vanished);
+            CollectionAssert.AreEqual(new[] { 0, 1 }, changed);
+            Assert.AreEqual(1, queue.Remaining);
+            Assert.AreEqual(1, queue.RemainingToRide);
+        }
+
+        // D40: a linked entry at 0 rides with its group, so it counts while a member has Ammo.
+        [Test]
+        public void RemainingToRide_LinkedZeroCountsOnlyWhileItsGroupHasAmmo()
+        {
+            var queue = new QueueState(PairLevel(linked: true).Queue);
+
+            // The linked pair is the front row; one unlinked entry sits behind each.
+            queue.SetAmmo(queue.EntryAt(0, 0), 0);
+            Assert.AreEqual(4, queue.RemainingToRide);
+
+            queue.SetAmmo(queue.EntryAt(1, 0), 0);
+            Assert.AreEqual(2, queue.RemainingToRide);
+            Assert.AreEqual(4, queue.Remaining);
         }
 
         [Test]

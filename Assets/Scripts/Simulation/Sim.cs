@@ -145,8 +145,9 @@ namespace LoopBlast.Simulation
             OpenArrivedLocks(tick);
             ApplyInputs(inputs, tick);
 
-            // Super Shooter can end the level from the input step (a group it
-            // completes at lap end may not fit the Slots); nothing moves then.
+            // Nothing moves once the input step has ended the level. Since D40
+            // Super Shooter no longer removes group members, so it cannot
+            // complete a group at lap end here; the guard stays as a safety net.
             if (!IsOver)
             {
                 PromotePending(tick);
@@ -246,18 +247,34 @@ namespace LoopBlast.Simulation
             return null;
         }
 
+        private static int CountWithAmmo(IReadOnlyList<QueueEntry> members)
+        {
+            var count = 0;
+            for (var k = 0; k < members.Count; k++)
+            {
+                if (members[k].Ammo > 0)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         // Launches members (a whole link group, sorted by column then row) from
-        // wherever they are in the Queue: one Shooter and one Tray per member, the
-        // first member boarding first. The columns close up once and every column
-        // whose new front is a hidden entry reveals it (D20, MECHANICS 5.1).
+        // wherever they are in the Queue: one Shooter and one Tray per member,
+        // the first boarding first. A member at 0 Ammo (D40) rides with its
+        // group like a member that has spent its Ammo; the caller has checked at
+        // least one has Ammo. The columns close up once and every column whose
+        // new front is a hidden entry reveals it (D20, MECHANICS 5.1).
         private void LaunchEntries(IReadOnlyList<QueueEntry> members, int tick)
         {
             var groupId = state.Groups.Count;
             var memberIds = new int[members.Count];
             for (var k = 0; k < members.Count; k++)
             {
-                var def = members[k].Shooter;
-                var shooter = new ShooterInstance(state.Shooters.Count, def.Color, def.Ammo, groupId)
+                var entry = members[k];
+                var shooter = new ShooterInstance(state.Shooters.Count, entry.Shooter.Color, entry.Ammo, groupId)
                 {
                     Location = ShooterLocation.Pending,
                     AheadId = k == 0 ? -1 : memberIds[k - 1]
@@ -268,18 +285,36 @@ namespace LoopBlast.Simulation
             }
 
             state.AddGroup(new ShooterGroup(groupId, memberIds, members[0].LinkId));
-            state.TraysInUse += members.Count;
-            state.AliveCount += members.Count;
-            RemoveFromQueue(members, tick);
+            state.TraysInUse += memberIds.Length;
+            state.AliveCount += memberIds.Length;
+
+            var changedColumns = new List<int>();
+            var revealed = new List<QueueEntry>();
+            var vanished = new List<QueueEntry>();
+            state.Queue.Remove(members, changedColumns, revealed, vanished);
+            ReportQueueChange(changedColumns, revealed, vanished, tick);
         }
 
-        // Takes entries out of the Queue, then reports each changed column and
-        // each hidden entry that is now the front of its column.
-        private void RemoveFromQueue(IReadOnlyList<QueueEntry> removed, int tick)
+        // D40: front entries at 0 Ammo vanish (after a sweep or an opened Lock).
+        private void SettleQueue(int tick)
         {
             var changedColumns = new List<int>();
             var revealed = new List<QueueEntry>();
-            state.Queue.Remove(removed, changedColumns, revealed);
+            var vanished = new List<QueueEntry>();
+            state.Queue.Settle(changedColumns, revealed, vanished);
+            ReportQueueChange(changedColumns, revealed, vanished, tick);
+        }
+
+        // Reports a Queue change: each entry that vanished at 0 Ammo
+        // (ShooterRemoved, before the column re-lays out so the view can flash
+        // it), each changed column, and each hidden entry now at the front.
+        private void ReportQueueChange(List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished, int tick)
+        {
+            for (var i = 0; i < vanished.Count; i++)
+            {
+                events.Add(new ShooterRemoved(tick, -1, vanished[i].Id));
+            }
+
             for (var i = 0; i < changedColumns.Count; i++)
             {
                 events.Add(new QueueChanged(tick, changedColumns[i]));
@@ -293,7 +328,7 @@ namespace LoopBlast.Simulation
             for (var i = 0; i < revealed.Count; i++)
             {
                 var entry = revealed[i];
-                events.Add(new ShooterRevealed(tick, entry.Column, entry.Row, entry.Shooter.Color, entry.Shooter.Ammo));
+                events.Add(new ShooterRevealed(tick, entry.Column, entry.Row, entry.Shooter.Color, entry.Ammo));
             }
         }
 
@@ -314,7 +349,9 @@ namespace LoopBlast.Simulation
         // D29: any entry at any depth launches as if it were at the front; a
         // linked entry takes its whole group whatever the shape. Hidden members
         // reveal first. A Locked entry, also one a Key flies to, is refused and
-        // nothing is spent (D36).
+        // nothing is spent (D36); so is an entry whose group has no Ammo left
+        // (D40). Members of the group at 0 launch with it, also when the
+        // picked member is one of them.
         private InputRejectReason? TryUseHand(int column, int row, int tick)
         {
             var queue = state.Queue;
@@ -333,6 +370,11 @@ namespace LoopBlast.Simulation
                 }
             }
 
+            if (CountWithAmmo(members) == 0)
+            {
+                return InputRejectReason.EntryHasNoAmmo;
+            }
+
             if (members.Count > state.FreeTrays)
             {
                 return InputRejectReason.NotEnoughTrays;
@@ -345,7 +387,7 @@ namespace LoopBlast.Simulation
                 if (!member.IsRevealed)
                 {
                     queue.Reveal(member);
-                    events.Add(new ShooterRevealed(tick, member.Column, member.Row, member.Shooter.Color, member.Shooter.Ammo));
+                    events.Add(new ShooterRevealed(tick, member.Column, member.Row, member.Shooter.Color, member.Ammo));
                 }
             }
 
@@ -366,40 +408,32 @@ namespace LoopBlast.Simulation
 
             var rng = new Random(BoosterRules.ShuffleSeed(tick, state.ShufflesUsed));
             var moves = new List<ShuffleMove>();
+            var changedColumns = new List<int>();
             var revealed = new List<QueueEntry>();
-            queue.Shuffle(rng, moves, revealed);
+            var vanished = new List<QueueEntry>();
+            queue.Shuffle(rng, moves, changedColumns, revealed, vanished);
             state.ShufflesUsed++;
             events.Add(new Shuffled(tick, moves.AsReadOnly()));
-            AddRevealed(revealed, tick);
+            ReportQueueChange(changedColumns, revealed, vanished, tick);
             return null;
         }
 
-        // D16: every Cube of the Color and every Shooter of the Color, in the
-        // Queue (hidden included), Slots and on the Conveyor, is removed; Trays
-        // return. A link left with one member is no longer linked; a group whose
-        // remaining members have no Ammo is spent and vanishes; a group whose
-        // remaining members all wait at lap end parks now. D32: every live Board
-        // Element of the Color goes too, after the Cubes, by id; D38: the Pipe
-        // of the Color goes first, so the swept Cubes are not refilled.
+        // D40: every Cube of the Color is removed, and so is the Color's live
+        // Pipe (owner decision in Module 16), which does not refill the swept
+        // Cubes; Hard Pixels and Doors of the Color stay. The Cubes removed plus
+        // the Pipe's capacity left are then taken from the Color's Shooters'
+        // Ammo (DeductAmmo), so the remaining Ammo still equals the remaining
+        // Hit Demand (I1). Rejected when no Cube of the Color is left.
         private InputRejectReason? TryUseSuperShooter(int colorValue, int tick)
         {
             var board = state.BoardView;
-            if (colorValue < 0 || !board.HasColor(new ColorId(colorValue)))
+            if (colorValue < 0 || board.CubeCount(new ColorId(colorValue)) == 0)
             {
                 return InputRejectReason.ColorNotOnBoard;
             }
 
             var color = new ColorId(colorValue);
             events.Add(new SuperShooterUsed(tick, color));
-
-            for (var id = 0; id < board.Elements.Count; id++)
-            {
-                if (!board.IsElementRemoved(id) && board.Elements[id].Type == ElementType.Pipe && board.Elements[id].Color == color)
-                {
-                    board.RemoveElement(id);
-                    events.Add(new ElementRemoved(tick, id));
-                }
-            }
 
             // D39: hidden Cubes of the Color show it before the sweep removes them.
             for (var x = 0; x < board.Width; x++)
@@ -416,6 +450,7 @@ namespace LoopBlast.Simulation
             }
 
             // Left to right, then bottom to top: the order the view sweeps in.
+            var removed = 0;
             for (var x = 0; x < board.Width; x++)
             {
                 for (var y = 0; y < board.Height; y++)
@@ -424,92 +459,131 @@ namespace LoopBlast.Simulation
                     {
                         var cell = new Coord(x, y);
                         board.Destroy(cell);
+                        removed++;
                         events.Add(new CubeDestroyed(tick, -1, cell, color, 0));
                     }
                 }
             }
 
-            for (var id = 0; id < board.Elements.Count; id++)
+            // The validator allows one live Pipe per Color. Its Cells are empty
+            // for Key release and Surprise reveal later in the tick.
+            var pipeId = board.LivePipeOf(color);
+            if (pipeId >= 0)
             {
-                if (!board.IsElementRemoved(id) && board.Elements[id].Color == color)
-                {
-                    board.RemoveElement(id);
-                    events.Add(new ElementRemoved(tick, id));
-                }
+                removed += board.ElementHitsLeft(pipeId);
+                board.RemoveElement(pipeId);
+                events.Add(new ElementRemoved(tick, pipeId));
             }
 
             hitThisTick = true;
-
-            var queue = state.Queue;
-            var removedEntries = new List<QueueEntry>();
-            for (var column = 0; column < queue.ColumnCount; column++)
-            {
-                var entries = queue.Column(column);
-                for (var row = 0; row < entries.Count; row++)
-                {
-                    if (entries[row].Shooter.Color == color)
-                    {
-                        removedEntries.Add(entries[row]);
-                        events.Add(new ShooterRemoved(tick, -1, entries[row].Id));
-                    }
-                }
-            }
-
-            if (removedEntries.Count > 0)
-            {
-                RemoveFromQueue(removedEntries, tick);
-                ReturnKeysOfRemovedLocks(removedEntries);
-            }
-
-            RemoveLaunched(color, tick);
+            DeductAmmo(color, removed, tick);
             return null;
         }
 
-        // D36: a Key flying to a Locked entry that Super Shooter removed waits
-        // again, in its release order; ServeKeys later this tick serves it.
-        private void ReturnKeysOfRemovedLocks(List<QueueEntry> removedEntries)
+        // D40: takes owed Ammo from the Color's Shooters, each losing as much as
+        // is still owed, in this order: on the Conveyor from the one nearest its
+        // lap end (highest Position, a member waiting past lap end first; ties by
+        // lower id), then Pending ones by id; then Slots left to right; then the
+        // Queue row by row from the front, left to right within a row (hidden and
+        // Locked entries included). One ShooterAmmoChanged per changed Shooter.
+        // Launched unlinked Shooters left at 0 are removed and spent groups
+        // vanish (RemoveZeroed); Queue entries at 0 keep their cells until the
+        // Queue settle rules let them vanish.
+        private void DeductAmmo(ColorId color, int owed, int tick)
         {
-            var keys = state.Keys;
-            for (var i = 0; i < keys.Count; i++)
+            var shooters = state.Shooters;
+            var launched = new List<ShooterInstance>();
+            for (var i = 0; i < shooters.Count; i++)
             {
-                var key = keys[i];
-                if (key.Phase != KeyPhase.Flying)
+                if (shooters[i].Location == ShooterLocation.OnConveyor && shooters[i].Color == color && shooters[i].Ammo > 0)
                 {
-                    continue;
+                    launched.Add(shooters[i]);
                 }
+            }
 
-                for (var k = 0; k < removedEntries.Count; k++)
+            launched.Sort(CompareByLapProgress);
+            for (var i = 0; i < shooters.Count; i++)
+            {
+                if (shooters[i].Location == ShooterLocation.Pending && shooters[i].Color == color && shooters[i].Ammo > 0)
                 {
-                    if (removedEntries[k].Id == key.TargetEntryId)
+                    launched.Add(shooters[i]);
+                }
+            }
+
+            for (var slot = 0; slot < state.SlotCount; slot++)
+            {
+                var parked = state.ParkedAt(slot);
+                if (parked != null && parked.Color == color && parked.Ammo > 0)
+                {
+                    launched.Add(parked);
+                }
+            }
+
+            var zeroed = new List<ShooterInstance>();
+            for (var i = 0; i < launched.Count && owed > 0; i++)
+            {
+                var shooter = launched[i];
+                var taken = Math.Min(shooter.Ammo, owed);
+                shooter.Ammo -= taken;
+                owed -= taken;
+                events.Add(new ShooterAmmoChanged(tick, shooter.Id, -1, shooter.Ammo));
+                if (shooter.Ammo == 0)
+                {
+                    zeroed.Add(shooter);
+                }
+            }
+
+            var queue = state.Queue;
+            for (var row = 0; owed > 0; row++)
+            {
+                var hasRow = false;
+                for (var column = 0; column < queue.ColumnCount && owed > 0; column++)
+                {
+                    var entry = queue.EntryAt(column, row);
+                    if (entry == null)
                     {
-                        key.Phase = KeyPhase.Waiting;
-                        key.TargetEntryId = -1;
-                        key.ArrivalTick = -1;
-                        key.IsWaitingAnnounced = false;
-                        InsertWaiting(key);
-                        break;
+                        continue;
                     }
+
+                    hasRow = true;
+                    if (entry.Shooter.Color != color || entry.Ammo == 0)
+                    {
+                        continue;
+                    }
+
+                    var taken = Math.Min(entry.Ammo, owed);
+                    queue.SetAmmo(entry, entry.Ammo - taken);
+                    owed -= taken;
+                    events.Add(new ShooterAmmoChanged(tick, -1, entry.Id, entry.Ammo));
+                }
+
+                if (!hasRow)
+                {
+                    break;
                 }
             }
-        }
 
-        private void InsertWaiting(KeyInstance key)
-        {
-            var waiting = state.WaitingKeyList;
-            var index = 0;
-            while (index < waiting.Count && waiting[index].ReleaseOrder < key.ReleaseOrder)
+            if (owed > 0)
             {
-                index++;
+                throw new InvalidOperationException($"Super Shooter removed Cubes of {color} that its Shooters' Ammo does not cover ({owed} left): I1 was violated upstream.");
             }
 
-            waiting.Insert(index, key);
+            RemoveZeroed(zeroed, tick);
+            if (!IsOver)
+            {
+                SettleQueue(tick);
+            }
         }
+
+        private static int CompareByLapProgress(ShooterInstance a, ShooterInstance b) =>
+            a.Position != b.Position ? b.Position.CompareTo(a.Position) : a.Id.CompareTo(b.Id);
 
         // D35: a Key's Lock opens on its arrival tick; Keys arriving on the same
         // tick open in element id order.
         private void OpenArrivedLocks(int tick)
         {
             var keys = state.Keys;
+            var isOpened = false;
             for (var i = 0; i < keys.Count; i++)
             {
                 var key = keys[i];
@@ -526,7 +600,14 @@ namespace LoopBlast.Simulation
 
                 state.Queue.Unlock(entry);
                 key.Phase = KeyPhase.Used;
-                events.Add(new LockOpened(tick, key.ElementId, entry.Id, entry.Shooter.Color, entry.Shooter.Ammo));
+                isOpened = true;
+                events.Add(new LockOpened(tick, key.ElementId, entry.Id, entry.Shooter.Color, entry.Ammo));
+            }
+
+            // D40: an opened entry at 0 Ammo vanishes at the front.
+            if (isOpened)
+            {
+                SettleQueue(tick);
             }
         }
 
@@ -743,16 +824,27 @@ namespace LoopBlast.Simulation
             return count;
         }
 
-        private void RemoveLaunched(ColorId color, int tick)
+        // D40: launched Shooters that Super Shooter left at 0, in deduction
+        // order. An unlinked one leaves at once and returns its Tray or Slot
+        // (ShooterRemoved). A linked one stays with its group and keeps its Tray
+        // or Slot, as a member that spent its Ammo by hitting does; a group whose
+        // members are all at 0 is spent and vanishes (ShooterVanished), in group
+        // order after the unlinked removals.
+        private void RemoveZeroed(List<ShooterInstance> zeroed, int tick)
         {
-            var shooters = state.Shooters;
-            var touchedGroups = new List<int>();
+            var spentGroups = new List<int>();
             var isSlotFreed = false;
-            for (var i = 0; i < shooters.Count; i++)
+            for (var i = 0; i < zeroed.Count; i++)
             {
-                var shooter = shooters[i];
-                if (shooter.Location == ShooterLocation.Gone || shooter.Color != color)
+                var shooter = zeroed[i];
+                var group = state.Groups[shooter.GroupId];
+                if (group.MemberCount > 1)
                 {
+                    if (!spentGroups.Contains(group.GroupId) && IsSpent(group))
+                    {
+                        spentGroups.Add(group.GroupId);
+                    }
+
                     continue;
                 }
 
@@ -768,57 +860,23 @@ namespace LoopBlast.Simulation
                     state.TraysInUse--;
                 }
 
-                // A follower waiting to enter behind this Shooter now follows
-                // whoever this one followed, so the rest of the group stays rigid.
-                var group = state.Groups[shooter.GroupId];
-                for (var k = 0; k < group.MemberCount; k++)
-                {
-                    var member = shooters[group.MemberIds[k]];
-                    if (member.AheadId == shooter.Id)
-                    {
-                        member.AheadId = shooter.AheadId;
-                    }
-                }
-
-                group.RemoveMember(shooter.Id);
                 shooter.Location = ShooterLocation.Gone;
                 shooter.IsAtLapEnd = false;
                 state.AliveCount--;
                 events.Add(new ShooterRemoved(tick, shooter.Id, -1));
-                if (!touchedGroups.Contains(group.GroupId))
-                {
-                    touchedGroups.Add(group.GroupId);
-                }
             }
 
-            touchedGroups.Sort();
-            for (var i = 0; i < touchedGroups.Count; i++)
+            spentGroups.Sort();
+            for (var i = 0; i < spentGroups.Count; i++)
             {
-                var group = state.Groups[touchedGroups[i]];
-                if (group.MemberCount > 0 && IsSpent(group))
-                {
-                    isSlotFreed |= state.Shooters[group.MemberIds[0]].Location == ShooterLocation.Parked;
-                    Vanish(group, tick);
-                }
+                var group = state.Groups[spentGroups[i]];
+                isSlotFreed |= state.Shooters[group.MemberIds[0]].Location == ShooterLocation.Parked;
+                Vanish(group, tick);
             }
 
             if (isSlotFreed)
             {
                 CompactSlots(tick);
-            }
-
-            if (state.Phase != SimPhase.Normal)
-            {
-                return;
-            }
-
-            for (var i = 0; i < touchedGroups.Count && state.Phase == SimPhase.Normal; i++)
-            {
-                var group = state.Groups[touchedGroups[i]];
-                if (group.MemberCount > 0 && state.Shooters[group.MemberIds[0]].Location == ShooterLocation.OnConveyor)
-                {
-                    ResolveLapEnd(group, tick);
-                }
             }
         }
 
@@ -1075,8 +1133,8 @@ namespace LoopBlast.Simulation
                 }
                 else if (member.Location == ShooterLocation.Parked)
                 {
-                    // Only after Super Shooter removed the members with Ammo; the
-                    // caller compacts the Slots.
+                    // Only when Super Shooter left every member of a parked
+                    // group at 0 (D40); the caller compacts the Slots.
                     state.SetSlot(member.SlotIndex, -1);
                     state.ParkedCount--;
                     member.SlotIndex = -1;
@@ -1243,12 +1301,14 @@ namespace LoopBlast.Simulation
                 return;
             }
 
-            var remaining = state.Queue.Remaining + state.AliveCount;
+            // D40: Queue entries at 0 Ammo that will never ride do not count; a
+            // linked one whose group has Ammo will ride with it, so it does.
+            var remaining = state.Queue.RemainingToRide + state.AliveCount;
             bool isTriggered;
             switch (state.Config.FinaleTrigger)
             {
                 case FinaleTriggerRule.QueueEmpty:
-                    isTriggered = state.Queue.Remaining == 0;
+                    isTriggered = state.Queue.RemainingToRide == 0;
                     break;
                 case FinaleTriggerRule.RemainingAtMostTrays:
                     isTriggered = remaining <= state.TrayCount;

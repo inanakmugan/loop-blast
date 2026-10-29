@@ -5,31 +5,33 @@ using static LoopBlast.Tests.SimTestHelpers;
 
 namespace LoopBlast.Tests
 {
-    /// <summary>The Surprise Pixel in play: MECHANICS 3.1 (Surprise Pixel), D32, D39 (Module 15).</summary>
+    /// <summary>The Surprise Pixel in play: MECHANICS 3.1 (Surprise Pixel), D39 (Module 15), D40.</summary>
     public sealed class SurprisePixelTests
     {
         private const int MaxTicks = 8000;
 
         private static readonly Coord Centre = new Coord(1, 1);
 
-        // 3x3: a hidden A Cube in the centre with a 1x1 Hard Pixel of 10 on each side, one Color per side:
-        // C above, D below, E left, F right. An A Hard Pixel of 9 in the top-left corner makes A's demand 10.
-        // Queue columns A10 C10 D10 E10 F10. Every line from the centre is blocked until a side is removed.
+        // 4x3: a hidden A Cube in the centre (1, 1) with one Cube on each side, one Color per side: C above,
+        // D below, E left, F right; the right line runs on through the empty (3, 1). Each Color's other 9 of
+        // Hit Demand is a 1x1 Hard Pixel off the centre's lines: A at (0, 0), C at (2, 0), D at (3, 0), E at
+        // (0, 2), F at (2, 2). Queue columns A10 C10 D10 E10 F10. Every line from the centre is blocked until a
+        // side Cube goes; Super Shooter on a side Color removes exactly that Cube (D40).
         private static LevelData Plus(bool withBottom = true)
         {
             var cubes = Level(
-                new[] { "...", ".A.", "..." },
+                withBottom ? new[] { ".C..", "EAF.", ".D.." } : new[] { ".C..", "EAF.", "...." },
                 withBottom ? new[] { "A10", "C10", "D10", "E10", "F10" } : new[] { "A10", "C10", "E10", "F10" });
             var elements = new System.Collections.Generic.List<BoardElement>
             {
                 HardPixel(0, ColorOf(cubes, 'A'), 0, 0, 1, 1, 9),
-                HardPixel(1, ColorOf(cubes, 'C'), 1, 0, 1, 1, 10),
-                HardPixel(2, ColorOf(cubes, 'E'), 0, 1, 1, 1, 10),
-                HardPixel(3, ColorOf(cubes, 'F'), 2, 1, 1, 1, 10)
+                HardPixel(1, ColorOf(cubes, 'C'), 2, 0, 1, 1, 9),
+                HardPixel(2, ColorOf(cubes, 'E'), 0, 2, 1, 1, 9),
+                HardPixel(3, ColorOf(cubes, 'F'), 2, 2, 1, 1, 9)
             };
             if (withBottom)
             {
-                elements.Add(HardPixel(4, ColorOf(cubes, 'D'), 1, 2, 1, 1, 10));
+                elements.Add(HardPixel(4, ColorOf(cubes, 'D'), 3, 0, 1, 1, 9));
             }
 
             return WithSurprise(WithElements(cubes, elements.ToArray()), Centre);
@@ -89,9 +91,9 @@ namespace LoopBlast.Tests
         }
 
         // Q2 answer: a hidden Cube hit in the same tick its line cleared is revealed immediately before its
-        // CubeDestroyed. The reference run without the bottom Hard Pixel gives the tick the A Shooter fires
-        // up the centre column; in the real run, Super Shooter removes that Hard Pixel in the input step of
-        // the same tick, before the Shooter fires.
+        // CubeDestroyed. The reference run without the bottom Cube gives the tick the A Shooter fires up the
+        // centre column; in the real run, Super Shooter removes that Cube in the input step of the same tick,
+        // before the Shooter fires.
         [Test]
         public void Step_HiddenCubeHitTheTickItsLineClears_RevealedRightBeforeDestroyed()
         {
@@ -112,7 +114,7 @@ namespace LoopBlast.Tests
             var events = StepWith(sim, SimInput.UseSuperShooter(ColorOf(level, 'D')));
 
             var revealed = OfType<SurpriseRevealed>(events);
-            var destroyed = OfType<CubeDestroyed>(events);
+            var destroyed = OfType<CubeDestroyed>(events).FindAll(d => d.ShooterId >= 0);
             Assert.AreEqual(1, revealed.Count);
             Assert.AreEqual(1, destroyed.Count);
             Assert.AreEqual(Centre, destroyed[0].Cell);
@@ -120,7 +122,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(events.IndexOf(destroyed[0]) - 1, events.IndexOf(revealed[0]), "right before its CubeDestroyed");
         }
 
-        // D32 with the Q3 answer: Super Shooter removes the Surprise Cubes of its Color, hidden or not, and each
+        // D40 with the Module 15 Q3 answer: Super Shooter removes the Surprise Cubes of its Color, hidden or not, and each
         // hidden one is revealed before the first CubeDestroyed of the sweep.
         [Test]
         public void SuperShooter_HiddenCubesOfItsColor_RevealedThenRemoved()

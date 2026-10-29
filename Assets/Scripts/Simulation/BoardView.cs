@@ -206,28 +206,6 @@ namespace LoopBlast.Simulation
         }
 
         /// <summary>
-        /// True when some Cube of <paramref name="color"/> or some live element of
-        /// that Color is still on the Board (Super Shooter's ColorNotOnBoard test).
-        /// </summary>
-        public bool HasColor(ColorId color)
-        {
-            if (CubeCount(color) > 0)
-            {
-                return true;
-            }
-
-            for (var i = 0; i < Elements.Count; i++)
-            {
-                if (!isRemoved[i] && Elements[i].Color == color)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        /// <summary>
         /// The first occupied Cell a ray from <paramref name="edge"/> meets in
         /// column or row <paramref name="index"/> (column for Bottom and Top, row
         /// for Right and Left): a Cube, or an element whose type blocks rays.

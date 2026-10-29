@@ -4,22 +4,32 @@ namespace LoopBlast.Simulation
 {
     /// <summary>
     /// One Shooter waiting in the Queue during play. Entries keep their identity
-    /// while the Queue changes around them (launch, Hand pick, Shuffle, Super
-    /// Shooter removal), so the view keys its Queue Bots by <see cref="Id"/>.
-    /// Read-only outside the simulation; <see cref="QueueState"/> keeps the
-    /// position current.
+    /// while the Queue changes around them (launch, Hand pick, Shuffle, an entry
+    /// at 0 Ammo vanishing at the front), so the view keys its Queue Bots by
+    /// <see cref="Id"/>. Read-only outside the simulation;
+    /// <see cref="QueueState"/> keeps the position current.
     /// </summary>
     public sealed class QueueEntry
     {
         /// <summary>Index of the entry's starting cell in the layout's Cells (sorted by column, then row); stable for the level.</summary>
         public int Id { get; }
 
-        /// <summary>Color, Ammo, the Hidden flag and the starting lock flag from the level; <see cref="IsLocked"/> is the current one.</summary>
+        /// <summary>
+        /// Color, starting Ammo, the Hidden flag and the starting lock flag from
+        /// the level; <see cref="Ammo"/> and <see cref="IsLocked"/> are the current ones.
+        /// </summary>
         public ShooterDef Shooter { get; }
 
         /// <summary>
+        /// Current Ammo: the starting Ammo until Super Shooter takes some (D40).
+        /// An entry at 0 keeps its cell and vanishes, without a Tray, when it
+        /// reaches the front row.
+        /// </summary>
+        public int Ammo { get; internal set; }
+
+        /// <summary>
         /// The link group the entry launches with, or null when unlinked. Becomes
-        /// null when Super Shooter leaves its link with a single member.
+        /// null when its link is left with a single member.
         /// </summary>
         public int? LinkId { get; internal set; }
 
@@ -48,6 +58,7 @@ namespace LoopBlast.Simulation
         {
             Id = id;
             Shooter = cell.Shooter;
+            Ammo = cell.Shooter.Ammo;
             LinkId = cell.LinkId;
             IsRevealed = !cell.Shooter.Hidden;
             IsLocked = cell.Shooter.IsLocked;
@@ -56,9 +67,15 @@ namespace LoopBlast.Simulation
         }
 
         /// <summary>
-        /// The entry as a QueueCell at its current position and with its current
-        /// lock state, for <see cref="QueueRules"/> and the stall search.
+        /// The entry as a QueueCell at its current position, with its current
+        /// lock state and its current Ammo, for <see cref="QueueRules"/> and the
+        /// stall search. A QueueCell cannot hold 0 Ammo, so an entry at 0 keeps
+        /// its starting Ammo in the cell: callers that care read <see cref="Ammo"/>.
         /// </summary>
-        public QueueCell ToCell() => new QueueCell(Column, Row, Shooter.WithLocked(IsLocked), LinkId);
+        public QueueCell ToCell()
+        {
+            var ammo = Ammo > 0 ? Ammo : Shooter.Ammo;
+            return new QueueCell(Column, Row, new ShooterDef(Shooter.Color, ammo, Shooter.Hidden, IsLocked), LinkId);
+        }
     }
 }

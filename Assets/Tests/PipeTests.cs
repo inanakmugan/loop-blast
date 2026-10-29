@@ -1,11 +1,13 @@
+using System.Collections.Generic;
 using LoopBlast.Core;
 using LoopBlast.Simulation;
+using LoopBlast.Solver;
 using NUnit.Framework;
 using static LoopBlast.Tests.SimTestHelpers;
 
 namespace LoopBlast.Tests
 {
-    /// <summary>The Pixel Pipe in play: MECHANICS 3.1 (Pixel Pipe), D22, D32, D38 (Module 14).</summary>
+    /// <summary>The Pixel Pipe in play: MECHANICS 3.1 (Pixel Pipe), D22, D38 (Module 14), D40 (Module 16).</summary>
     public sealed class PipeTests
     {
         private const int MaxTicks = 8000;
@@ -186,10 +188,11 @@ namespace LoopBlast.Tests
             Assert.AreEqual(SimPhase.Won, sim.State.Phase);
         }
 
-        // D32, D38: Super Shooter removes the Pipe first, then sweeps; swept Cubes are not refilled, and the other
-        // elements of the Color follow the Cubes.
+        // D40 with the Module 16 Pipe decision: Super Shooter removes the Cube and the live Pipe of the Color
+        // without a refill, and takes the Cube plus the Pipe's capacity (1 + 9) from the front Shooter; the Hard
+        // Pixel stays, so the level is still won by the other Shooter.
         [Test]
-        public void SuperShooter_PipeColor_PipeRemovedBeforeSweepNoRefill()
+        public void SuperShooter_PipeColor_PipeDrainedAndRemovedNoRefill()
         {
             var level = PipeAndHardPixel();
             var a = ColorOf(level, 'A');
@@ -198,11 +201,87 @@ namespace LoopBlast.Tests
             var events = StepWith(sim, SimInput.UseSuperShooter(a));
 
             Assert.AreEqual(new SuperShooterUsed(0, a), events[0]);
-            Assert.AreEqual(new ElementRemoved(0, 0), events[1], "the Pipe goes first");
-            Assert.AreEqual(new CubeDestroyed(0, -1, new Coord(0, 3), a, 0), events[2]);
-            Assert.AreEqual(new ElementRemoved(0, 1), events[3], "the Hard Pixel after the Cubes");
+            Assert.AreEqual(new CubeDestroyed(0, -1, new Coord(0, 3), a, 0), events[1]);
+            Assert.AreEqual(new ElementRemoved(0, 0), events[2], "after the CubeDestroyed, before the deduction");
+            Assert.AreEqual(new ShooterAmmoChanged(0, -1, 0, 0), events[3]);
             CollectionAssert.IsEmpty(OfType<CubeRefilled>(events));
-            Assert.AreEqual(0, sim.State.BoardView.CubeCount(a));
+            var board = sim.State.BoardView;
+            Assert.AreEqual(0, board.CubeCount(a));
+            Assert.IsTrue(board.IsElementRemoved(0));
+            Assert.AreEqual(-1, board.LivePipeOf(a));
+            Assert.AreEqual(OccupantKind.Empty, board.Occupant(1, 1).Kind, "the Pipe's Cells are free");
+            Assert.AreEqual(10, board.ElementHitsLeft(1));
+            SuperShooterTests.AssertAmmoMatchesHitDemand(level, sim.State);
+
+            var run = Run(sim, GreedyFront, MaxTicks);
+
+            Assert.AreEqual(SimPhase.Won, sim.State.Phase);
+            CollectionAssert.IsEmpty(OfType<CubeRefilled>(run.Events));
+        }
+
+        // D40 with the Module 16 Pipe decision: the Pipe's Cells count for Key release in the sweep tick.
+        [Test]
+        public void SuperShooter_KeyBehindPipe_ReleasedInTheSweepTick()
+        {
+            var cubes = Level(new[] { "A...B", ".....", ".....", "BB.BB", "BBBBB" }, new[] { "A10", "!B10" });
+            var level = WithElements(cubes, Pipe(0, ColorOf(cubes, 'A'), 1, 0, 9), Key(1, 2, 3));
+            var sim = new Sim(level, Config);
+
+            var events = StepWith(sim, SimInput.UseSuperShooter(ColorOf(level, 'A')));
+
+            var removed = OfType<ElementRemoved>(events);
+            var released = OfType<KeyReleased>(events);
+            Assert.AreEqual(new ElementRemoved(0, 0), removed[0]);
+            Assert.AreEqual(1, released.Count);
+            Assert.Less(events.IndexOf(removed[0]), events.IndexOf(released[0]));
+        }
+
+        // Module 16 spec test: on dev_pipes, Super Shooter on each Pipe Color at a fixed tick removes that Pipe
+        // (its ElementRemoved after the sweep's CubeDestroyed and before the first ShooterAmmoChanged), nothing of
+        // the Color is refilled from then on, I1 holds right after the sweep, and the Greedy policy wins.
+        [TestCase('P', 0, TestName = "Run_DevPipesSuperShooterOnPinkPipeColor_GreedyWon")]
+        [TestCase('Y', 1, TestName = "Run_DevPipesSuperShooterOnYellowPipeColor_GreedyWon")]
+        [TestCase('G', 2, TestName = "Run_DevPipesSuperShooterOnGreenPipeColor_GreedyWon")]
+        public void Run_DevPipesSuperShooterOnPipeColor_GreedyWon(char symbol, int pipeId)
+        {
+            var level = DevPipes();
+            var color = ColorOf(level, symbol);
+            const int sweepTick = 60;
+            var greedy = new GreedyExposedPolicy();
+            var isChecked = false;
+            Policy policy = state =>
+            {
+                if (state.Tick == sweepTick + 1 && !isChecked)
+                {
+                    SuperShooterTests.AssertAmmoMatchesHitDemand(level, state);
+                    isChecked = true;
+                }
+
+                return state.Tick == sweepTick ? (IReadOnlyList<SimInput>)new[] { SimInput.UseSuperShooter(color) } : greedy.Decide(state);
+            };
+            var sim = new Sim(level, Config);
+
+            var result = Run(sim, policy, MaxTicks * 4);
+
+            Assert.IsTrue(isChecked);
+            var events = result.Events;
+            var used = OfType<SuperShooterUsed>(events);
+            Assert.AreEqual(1, used.Count);
+            Assert.AreEqual(sweepTick, used[0].Tick);
+            var pipeRemoved = OfType<ElementRemoved>(events).FindAll(e => e.ElementId == pipeId);
+            Assert.AreEqual(1, pipeRemoved.Count);
+            Assert.AreEqual(sweepTick, pipeRemoved[0].Tick);
+            var removedAt = events.IndexOf(pipeRemoved[0]);
+            var sweptCubes = OfType<CubeDestroyed>(events).FindAll(e => e.ShooterId < 0);
+            CollectionAssert.IsNotEmpty(sweptCubes);
+            Assert.Less(events.IndexOf(sweptCubes[sweptCubes.Count - 1]), removedAt);
+            Assert.Less(removedAt, events.IndexOf(OfType<ShooterAmmoChanged>(events)[0]));
+            for (var i = events.IndexOf(used[0]); i < removedAt; i++)
+            {
+                Assert.IsFalse(events[i] is CubeRefilled, "no refill during the sweep");
+            }
+
+            CollectionAssert.IsEmpty(OfType<CubeRefilled>(events).FindAll(e => e.Color == color && e.Tick >= sweepTick));
             Assert.AreEqual(SimPhase.Won, sim.State.Phase);
         }
 
