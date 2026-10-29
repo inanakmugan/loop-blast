@@ -114,9 +114,32 @@ namespace LoopBlast.Serialization
                     throw new ArgumentException($"Level '{dto.id}' queue cell at index {i} is null.", nameof(dto));
                 }
 
-                var shooter = new ShooterDef(new ColorId(cellDto.color), cellDto.ammo, cellDto.hidden, cellDto.locked);
                 int? linkId = cellDto.linkId == NoLinkId ? (int?)null : cellDto.linkId;
-                cells[i] = new QueueCell(cellDto.column, cellDto.row, shooter, linkId);
+                if (cellDto.tube != null && cellDto.tube.Length > 0)
+                {
+                    // The tube list is the source of truth; the cell's own color and ammo are ignored (Module 18).
+                    var members = new ShooterDef[cellDto.tube.Length];
+                    for (var k = 0; k < members.Length; k++)
+                    {
+                        var memberDto = cellDto.tube[k];
+                        if (memberDto == null)
+                        {
+                            throw new ArgumentException(
+                                $"Level '{dto.id}' Tube at queue cell (column {cellDto.column}, row {cellDto.row}) has a null member {k}.", nameof(dto));
+                        }
+
+                        members[k] = k == 0
+                            ? new ShooterDef(new ColorId(memberDto.color), memberDto.ammo, cellDto.hidden, cellDto.locked)
+                            : new ShooterDef(new ColorId(memberDto.color), memberDto.ammo, false);
+                    }
+
+                    cells[i] = new QueueCell(cellDto.column, cellDto.row, members, linkId);
+                }
+                else
+                {
+                    var shooter = new ShooterDef(new ColorId(cellDto.color), cellDto.ammo, cellDto.hidden, cellDto.locked);
+                    cells[i] = new QueueCell(cellDto.column, cellDto.row, shooter, linkId);
+                }
             }
 
             var queue = new QueueLayout(dto.queue.columnCount, cells);
@@ -197,6 +220,23 @@ namespace LoopBlast.Serialization
             }
         }
 
+        // A Tube's members as written, the shown one first; null for an ordinary cell.
+        private static TubeMemberDto[] ToTubeDto(QueueCell cell)
+        {
+            if (!cell.IsTube)
+            {
+                return null;
+            }
+
+            var members = new TubeMemberDto[cell.TubeContents.Count];
+            for (var k = 0; k < members.Length; k++)
+            {
+                members[k] = new TubeMemberDto { color = cell.TubeContents[k].Color.Value, ammo = cell.TubeContents[k].Ammo };
+            }
+
+            return members;
+        }
+
         /// <summary>The element type a file names <paramref name="name"/> (exact, case-sensitive); false when unknown.</summary>
         public static bool TryParseType(string name, out ElementType type)
         {
@@ -274,7 +314,8 @@ namespace LoopBlast.Serialization
                     ammo = cell.Shooter.Ammo,
                     hidden = cell.Shooter.Hidden,
                     linkId = cell.LinkId ?? NoLinkId,
-                    locked = cell.Shooter.IsLocked
+                    locked = cell.Shooter.IsLocked,
+                    tube = ToTubeDto(cell)
                 };
             }
 

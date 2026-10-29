@@ -185,5 +185,27 @@ namespace LoopBlast.Serialization
         /// (LevelJson.Write), a level with Locks writes it on every cell.
         /// </summary>
         public bool locked;
+
+        /// <summary>
+        /// A Shooter Tube's Shooters in the order they come out, the shown one
+        /// first (D41, D45); absent, null or empty for an ordinary cell. When
+        /// present it is the source of truth: color and ammo above are written
+        /// from its first member and ignored on read, and hidden and locked
+        /// apply to that first member. A level without Tubes is written
+        /// without this key on any cell (LevelJson.Write); a level with a Tube
+        /// writes it on every cell, empty for ordinary ones.
+        /// </summary>
+        public TubeMemberDto[] tube;
+    }
+
+    /// <summary>JSON shape of one Shooter inside a Tube.</summary>
+    [Serializable]
+    public sealed class TubeMemberDto
+    {
+        /// <summary>Palette index of the Shooter's Color.</summary>
+        public int color;
+
+        /// <summary>Starting Ammo of the Shooter.</summary>
+        public int ammo;
     }
 }

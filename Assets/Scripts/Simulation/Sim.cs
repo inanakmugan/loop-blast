@@ -291,8 +291,9 @@ namespace LoopBlast.Simulation
             var changedColumns = new List<int>();
             var revealed = new List<QueueEntry>();
             var vanished = new List<QueueEntry>();
-            state.Queue.Remove(members, changedColumns, revealed, vanished);
-            ReportQueueChange(changedColumns, revealed, vanished, tick);
+            var advanced = new List<QueueEntry>();
+            state.Queue.Remove(members, changedColumns, revealed, vanished, advanced);
+            ReportQueueChange(changedColumns, revealed, vanished, advanced, tick);
         }
 
         // D40: front entries at 0 Ammo vanish (after a sweep or an opened Lock).
@@ -301,18 +302,26 @@ namespace LoopBlast.Simulation
             var changedColumns = new List<int>();
             var revealed = new List<QueueEntry>();
             var vanished = new List<QueueEntry>();
-            state.Queue.Settle(changedColumns, revealed, vanished);
-            ReportQueueChange(changedColumns, revealed, vanished, tick);
+            var advanced = new List<QueueEntry>();
+            state.Queue.Settle(changedColumns, revealed, vanished, advanced);
+            ReportQueueChange(changedColumns, revealed, vanished, advanced, tick);
         }
 
         // Reports a Queue change: each entry that vanished at 0 Ammo
         // (ShooterRemoved, before the column re-lays out so the view can flash
-        // it), each changed column, and each hidden entry now at the front.
-        private void ReportQueueChange(List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished, int tick)
+        // it), each Tube that showed its next Shooter (D41), each changed
+        // column, and each hidden entry now at the front.
+        private void ReportQueueChange(List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished, List<QueueEntry> advanced, int tick)
         {
             for (var i = 0; i < vanished.Count; i++)
             {
                 events.Add(new ShooterRemoved(tick, -1, vanished[i].Id));
+            }
+
+            for (var i = 0; i < advanced.Count; i++)
+            {
+                var entry = advanced[i];
+                events.Add(new TubeAdvanced(tick, entry.Id, entry.Shooter.Color, entry.Ammo, entry.InsideCount));
             }
 
             for (var i = 0; i < changedColumns.Count; i++)
@@ -411,10 +420,11 @@ namespace LoopBlast.Simulation
             var changedColumns = new List<int>();
             var revealed = new List<QueueEntry>();
             var vanished = new List<QueueEntry>();
-            queue.Shuffle(rng, moves, changedColumns, revealed, vanished);
+            var advanced = new List<QueueEntry>();
+            queue.Shuffle(rng, moves, changedColumns, revealed, vanished, advanced);
             state.ShufflesUsed++;
             events.Add(new Shuffled(tick, moves.AsReadOnly()));
-            ReportQueueChange(changedColumns, revealed, vanished, tick);
+            ReportQueueChange(changedColumns, revealed, vanished, advanced, tick);
             return null;
         }
 
@@ -485,7 +495,8 @@ namespace LoopBlast.Simulation
         // lap end (highest Position, a member waiting past lap end first; ties by
         // lower id), then Pending ones by id; then Slots left to right; then the
         // Queue row by row from the front, left to right within a row (hidden and
-        // Locked entries included). One ShooterAmmoChanged per changed Shooter.
+        // Locked entries included; a Tube's shown Shooter, then those inside it
+        // in order, D45). One ShooterAmmoChanged per changed Shooter.
         // Launched unlinked Shooters left at 0 are removed and spent groups
         // vanish (RemoveZeroed); Queue entries at 0 keep their cells until the
         // Queue settle rules let them vanish.
@@ -546,15 +557,28 @@ namespace LoopBlast.Simulation
                     }
 
                     hasRow = true;
-                    if (entry.Shooter.Color != color || entry.Ammo == 0)
+                    if (entry.Shooter.Color == color && entry.Ammo > 0)
                     {
-                        continue;
+                        var taken = Math.Min(entry.Ammo, owed);
+                        queue.SetAmmo(entry, entry.Ammo - taken);
+                        owed -= taken;
+                        events.Add(new ShooterAmmoChanged(tick, -1, entry.Id, entry.Ammo));
                     }
 
-                    var taken = Math.Min(entry.Ammo, owed);
-                    queue.SetAmmo(entry, entry.Ammo - taken);
-                    owed -= taken;
-                    events.Add(new ShooterAmmoChanged(tick, -1, entry.Id, entry.Ammo));
+                    // D45: then the Shooters inside a Tube, in the order they come out.
+                    for (var k = 0; k < entry.InsideCount && owed > 0; k++)
+                    {
+                        var inside = entry.InsideAmmo(k);
+                        if (entry.InsideShooter(k).Color != color || inside == 0)
+                        {
+                            continue;
+                        }
+
+                        var taken = Math.Min(inside, owed);
+                        queue.SetInsideAmmo(entry, k, inside - taken);
+                        owed -= taken;
+                        events.Add(new ShooterAmmoChanged(tick, -1, entry.Id, inside - taken, k + 1));
+                    }
                 }
 
                 if (!hasRow)

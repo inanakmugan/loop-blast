@@ -129,6 +129,17 @@ namespace LoopBlast.Solver
                 var frontColumn = int.MaxValue;
                 foreach (var cell in level.Queue.Cells)
                 {
+                    // Shooters inside a Tube count, but only the shown one can be front-most (Module 18).
+                    var tube = cell.TubeContents;
+                    for (var k = 1; k < tube.Count; k++)
+                    {
+                        if (tube[k].Color == color)
+                        {
+                            ammoTotal += tube[k].Ammo;
+                            shooterCount++;
+                        }
+                    }
+
                     if (cell.Shooter.Color != color)
                     {
                         continue;

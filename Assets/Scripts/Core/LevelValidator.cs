@@ -49,6 +49,21 @@ namespace LoopBlast.Core
         /// <summary>A Locked Shooter is a link member (D35).</summary>
         public const string LockedLinked = "LockedLinked";
 
+        /// <summary>A Shooter Tube holds fewer than <see cref="MinTubeSize"/> Shooters (D45).</summary>
+        public const string TubeTooShort = "TubeTooShort";
+
+        /// <summary>A Shooter Tube is a link member (D41, D45).</summary>
+        public const string TubeLinked = "TubeLinked";
+
+        /// <summary>A Shooter in a Tube is Locked (D41, D45).</summary>
+        public const string TubeLocked = "TubeLocked";
+
+        /// <summary>A Shooter in a Tube is a Surprise Shooter (D41, D45).</summary>
+        public const string TubeHidden = "TubeHidden";
+
+        /// <summary>Fewest Shooters a Tube holds (D45); with one it would be an ordinary cell.</summary>
+        public const int MinTubeSize = 2;
+
         /// <summary>A Key is not 1x1 (D35).</summary>
         public const string KeySize = "KeySize";
 
@@ -151,11 +166,16 @@ namespace LoopBlast.Core
 
             var ammoByColor = new int[palette.Count];
             var shootersByColor = new int[palette.Count];
+            // Every Shooter of a Tube counts for I1 (D41, D45).
             for (var i = 0; i < cells.Count; i++)
             {
-                var color = cells[i].Shooter.Color.Value;
-                ammoByColor[color] += cells[i].Shooter.Ammo;
-                shootersByColor[color]++;
+                var shooters = ShootersOf(cells[i]);
+                for (var k = 0; k < shooters.Count; k++)
+                {
+                    var color = shooters[k].Color.Value;
+                    ammoByColor[color] += shooters[k].Ammo;
+                    shootersByColor[color]++;
+                }
             }
 
             for (var c = 0; c < palette.Count; c++)
@@ -184,11 +204,17 @@ namespace LoopBlast.Core
             for (var i = 0; i < cells.Count; i++)
             {
                 var cell = cells[i];
-                if (cell.Shooter.Ammo % AmmoUnit != 0)
+                var shooters = ShootersOf(cell);
+                for (var k = 0; k < shooters.Count; k++)
                 {
-                    errors.Add(new ValidationError(AmmoNotMultipleOf10,
-                        Invariant($"Queue cell (column {cell.Column}, row {cell.Row}) {Describe(palette, cell.Shooter.Color)} has ammo {cell.Shooter.Ammo}, not a multiple of {AmmoUnit}."),
-                        color: cell.Shooter.Color, column: cell.Column, row: cell.Row));
+                    var shooter = shooters[k];
+                    if (shooter.Ammo % AmmoUnit != 0)
+                    {
+                        var member = cell.IsTube ? Invariant($" Tube member {k}") : string.Empty;
+                        errors.Add(new ValidationError(AmmoNotMultipleOf10,
+                            Invariant($"Queue cell (column {cell.Column}, row {cell.Row}){member} {Describe(palette, shooter.Color)} has ammo {shooter.Ammo}, not a multiple of {AmmoUnit}."),
+                            color: shooter.Color, column: cell.Column, row: cell.Row));
+                    }
                 }
             }
 
@@ -248,6 +274,7 @@ namespace LoopBlast.Core
 
             AddElementErrors(level, errors);
             AddKeyAndLockErrors(level, errors);
+            AddTubeErrors(level, errors);
             AddDoorErrors(level, errors);
             AddPipeErrors(level, errors);
             AddSnakeErrors(level, errors);
@@ -542,9 +569,13 @@ namespace LoopBlast.Core
             var lockCount = 0;
             for (var i = 0; i < cells.Count; i++)
             {
-                if (cells[i].Shooter.IsLocked)
+                var shooters = ShootersOf(cells[i]);
+                for (var k = 0; k < shooters.Count; k++)
                 {
-                    lockCount++;
+                    if (shooters[k].IsLocked)
+                    {
+                        lockCount++;
+                    }
                 }
             }
 
@@ -576,6 +607,76 @@ namespace LoopBlast.Core
                 }
             }
         }
+
+        // D45: a Tube holds at least 2 Shooters, and neither the cell nor any of
+        // its Shooters is linked, Locked or hidden. One error per cell and rule,
+        // rules in this order, cells by column then row.
+        private static void AddTubeErrors(LevelData level, List<ValidationError> errors)
+        {
+            var cells = level.Queue.Cells;
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var cell = cells[i];
+                if (cell.IsTube && cell.TubeContents.Count < MinTubeSize)
+                {
+                    errors.Add(new ValidationError(TubeTooShort,
+                        Invariant($"Tube at queue cell (column {cell.Column}, row {cell.Row}) holds {cell.TubeContents.Count} Shooter; a Tube needs at least {MinTubeSize}."),
+                        color: cell.Shooter.Color, column: cell.Column, row: cell.Row));
+                }
+            }
+
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var cell = cells[i];
+                if (cell.IsTube && cell.LinkId.HasValue)
+                {
+                    errors.Add(new ValidationError(TubeLinked,
+                        Invariant($"Tube at queue cell (column {cell.Column}, row {cell.Row}) is in link {cell.LinkId.Value}; a Tube cannot be linked."),
+                        color: cell.Shooter.Color, column: cell.Column, row: cell.Row, linkId: cell.LinkId));
+                }
+            }
+
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var cell = cells[i];
+                var member = IndexOf(cell.TubeContents, isLocked: true);
+                if (member >= 0)
+                {
+                    errors.Add(new ValidationError(TubeLocked,
+                        Invariant($"Tube at queue cell (column {cell.Column}, row {cell.Row}) has a locked Shooter (member {member}); a Tube cannot be locked."),
+                        color: cell.TubeContents[member].Color, column: cell.Column, row: cell.Row));
+                }
+            }
+
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var cell = cells[i];
+                var member = IndexOf(cell.TubeContents, isLocked: false);
+                if (member >= 0)
+                {
+                    errors.Add(new ValidationError(TubeHidden,
+                        Invariant($"Tube at queue cell (column {cell.Column}, row {cell.Row}) has a hidden Shooter (member {member}); a Tube cannot hold surprise shooters."),
+                        color: cell.TubeContents[member].Color, column: cell.Column, row: cell.Row));
+                }
+            }
+        }
+
+        // The first member that is Locked (isLocked) or Hidden (otherwise), or -1.
+        private static int IndexOf(IReadOnlyList<ShooterDef> tube, bool isLocked)
+        {
+            for (var k = 0; k < tube.Count; k++)
+            {
+                if (isLocked ? tube[k].IsLocked : tube[k].Hidden)
+                {
+                    return k;
+                }
+            }
+
+            return -1;
+        }
+
+        // The Shooters of a cell: a Tube's members in order, or the one Shooter.
+        private static IReadOnlyList<ShooterDef> ShootersOf(QueueCell cell) => cell.IsTube ? cell.TubeContents : new[] { cell.Shooter };
 
         // Element rules in code order, each element by id; one error per element and rule.
         private static void AddElementErrors(LevelData level, List<ValidationError> errors)
