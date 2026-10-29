@@ -38,6 +38,24 @@ namespace LoopBlast.Serialization
         /// level without elements is written without this key (LevelJson.Write).
         /// </summary>
         public ElementDto[] elements;
+
+        /// <summary>
+        /// Cells whose Cube is a Surprise Pixel (D39), row by row from the top,
+        /// left to right. Absent, null or empty means none, and a level without
+        /// them is written without this key (LevelJson.Write).
+        /// </summary>
+        public SurpriseCellDto[] surprise;
+    }
+
+    /// <summary>JSON shape of one Surprise Cell.</summary>
+    [Serializable]
+    public sealed class SurpriseCellDto
+    {
+        /// <summary>Board column, 0 is leftmost.</summary>
+        public int x;
+
+        /// <summary>Board row, 0 is the top row.</summary>
+        public int y;
     }
 
     /// <summary>
@@ -50,7 +68,7 @@ namespace LoopBlast.Serialization
         /// <summary>Element type name, e.g. "hardPixel" (LevelMapper.HardPixelTypeName) or "key".</summary>
         public string type;
 
-        /// <summary>Palette index of the element's Color; LevelMapper.NoColor (-1) for a Key, ignored on read.</summary>
+        /// <summary>Palette index of the element's Color; LevelMapper.NoColor (-1) for a Key or Wall, ignored on read.</summary>
         public int color;
 
         /// <summary>Left column of the rectangle.</summary>

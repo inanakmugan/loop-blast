@@ -30,6 +30,13 @@ namespace LoopBlast.Core
         /// (MECHANICS 3.1, Level 70, D22, D38). Blocks every ray, is never hit,
         /// Hit Demand = HitCount.
         /// </summary>
-        Pipe = 3
+        Pipe = 3,
+
+        /// <summary>
+        /// A rectangle of any size without a Color or hit count that is never
+        /// hit and never removed (MECHANICS 3.1, Level 120, D39). Blocks every
+        /// ray, accepts none, Hit Demand 0.
+        /// </summary>
+        Wall = 4
     }
 }

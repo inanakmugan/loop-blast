@@ -39,13 +39,20 @@ namespace LoopBlast.EditorTools.LevelEditing
                 dto.palette[i] = new DraftColorDto { name = color.Name, symbol = color.Symbol.ToString(), hex = color.Hex };
             }
 
+            var surprise = new List<int>();
             for (var y = 0; y < draft.Height; y++)
             {
                 for (var x = 0; x < draft.Width; x++)
                 {
                     dto.cells[y * draft.Width + x] = draft[x, y];
+                    if (draft.IsSurprise(x, y))
+                    {
+                        surprise.Add(y * draft.Width + x);
+                    }
                 }
             }
+
+            dto.surprise = surprise.ToArray();
 
             for (var c = 0; c < draft.ColumnCount; c++)
             {
@@ -130,7 +137,18 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
-            draft.ReplaceCells(grid);
+            var flags = new bool[dto.width, dto.height];
+            foreach (var index in dto.surprise ?? Array.Empty<int>())
+            {
+                if (index < 0 || index >= dto.cells.Length)
+                {
+                    throw new FormatException($"Draft snapshot has Surprise cell index {index} outside the {dto.width}x{dto.height} board.");
+                }
+
+                flags[index % dto.width, index / dto.width] = true;
+            }
+
+            draft.ReplaceCells(grid, flags);
 
             draft.ColumnList.Clear();
             foreach (var column in dto.columns)
@@ -201,6 +219,9 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>Board Elements in id order.</summary>
         public DraftElementDto[] elements;
+
+        /// <summary>Surprise Cells as indices y * width + x; absent (none) in snapshots written before Surprise Pixels existed.</summary>
+        public int[] surprise;
     }
 
     /// <summary>One Board Element of a <see cref="DraftDto"/>.</summary>
@@ -210,7 +231,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>ElementType as its integer value.</summary>
         public int type;
 
-        /// <summary>Palette index; -1 for a Key.</summary>
+        /// <summary>Palette index; -1 for a Key or Wall.</summary>
         public int color;
 
         /// <summary>Left column.</summary>

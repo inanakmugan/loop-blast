@@ -108,6 +108,30 @@ namespace LoopBlast.Tests
             Assert.IsFalse(LevelMapper.TryParseType("Pipe", out _), "type names are case-sensitive");
         }
 
+        // Module 15: a Wall is written as type "wall".
+        [Test]
+        public void TypeName_Wall_RoundTripsThroughTryParseType()
+        {
+            Assert.AreEqual("wall", LevelMapper.TypeName(LoopBlast.Core.ElementType.Wall));
+            Assert.IsTrue(LevelMapper.TryParseType(LevelMapper.WallTypeName, out var type));
+            Assert.AreEqual(LoopBlast.Core.ElementType.Wall, type);
+        }
+
+        // Module 15: Surprise Cells are written row by row from the top, left to right; none means an empty list.
+        [Test]
+        public void ToDto_Surprise_RowMajorOrder()
+        {
+            var level = new LevelBuilder().WithSurprise(4, 2).WithSurprise(1, 2).WithSurprise(3, 0).Build();
+
+            var dto = LevelMapper.ToDto(level);
+
+            Assert.AreEqual(3, dto.surprise.Length);
+            Assert.AreEqual((3, 0), (dto.surprise[0].x, dto.surprise[0].y));
+            Assert.AreEqual((1, 2), (dto.surprise[1].x, dto.surprise[1].y));
+            Assert.AreEqual((4, 2), (dto.surprise[2].x, dto.surprise[2].y));
+            CollectionAssert.IsEmpty(LevelMapper.ToDto(new LevelBuilder().Build()).surprise);
+        }
+
         // A Key's color and hitCount are ignored on read, whatever a file holds.
         [Test]
         public void ToModel_KeyWithColorAndHitCount_Ignored()

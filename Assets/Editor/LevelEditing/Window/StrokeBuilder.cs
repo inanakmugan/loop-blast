@@ -7,7 +7,8 @@ namespace LoopBlast.EditorTools.LevelEditing
     /// Collects one mouse stroke on the board canvas so the window can preview
     /// it while dragging and apply it as a single undo step on release. Pencil
     /// and Eraser strokes gather every cell entered, in order, without
-    /// duplicates and with their mirror cells; a fast drag that skips cells is
+    /// duplicates and with their mirror cells; Surprise strokes do the same
+    /// without mirrors. A fast drag that skips cells is
     /// filled in along a straight line. Rectangle, Element and Select (rectangle
     /// selection) strokes keep the press and current corner, without mirrors.
     /// Cells outside the board are dropped.
@@ -62,7 +63,8 @@ namespace LoopBlast.EditorTools.LevelEditing
             seen.Clear();
             Tool = tool;
             IsErase = tool == BoardTool.Eraser;
-            this.symmetry = symmetry;
+            // Surprise strokes toggle exactly the Cells entered (Module 15 plan answer).
+            this.symmetry = tool == BoardTool.Surprise ? Symmetry.Off : symmetry;
             width = boardWidth;
             height = boardHeight;
             Start = start;

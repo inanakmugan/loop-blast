@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using LoopBlast.Core;
 using LoopBlast.Simulation;
+using TMPro;
 using UnityEngine;
 
 namespace LoopBlast.Runtime
@@ -9,11 +10,15 @@ namespace LoopBlast.Runtime
     /// Draws the Board: one pooled <see cref="CubeView"/> per Cube, one pooled
     /// <see cref="ElementView"/> per Board Element, and a one-frame flash where a
     /// Cube is destroyed or an element is hit. Keys, Doors and Pipes have their
-    /// own pooled views. It never decides what is hit; it only shows what
-    /// CubeDestroyed, CubeRefilled, ElementHit, DoorRetracted and ElementRemoved name.
+    /// own pooled views; Walls are plain dark blocks. A hidden Surprise Cube is
+    /// grey with a pooled "?" until SurpriseRevealed. It never decides what is
+    /// hit; it only shows what CubeDestroyed, CubeRefilled, ElementHit,
+    /// DoorRetracted, ElementRemoved and SurpriseRevealed name.
     /// </summary>
     public sealed class BoardRenderer
     {
+        private const string SurpriseMarkText = "?";
+
         private readonly Transform root;
         private readonly List<CubeView> cubePool = new List<CubeView>();
         private readonly List<ElementView> elementPool = new List<ElementView>();
@@ -32,6 +37,11 @@ namespace LoopBlast.Runtime
         private readonly Stack<SpriteRenderer> freeFlashes = new Stack<SpriteRenderer>();
         private readonly List<SpriteRenderer> activeFlashes = new List<SpriteRenderer>();
         private CubeView[,] cubeAt;
+        private readonly List<TextMeshPro> markPool = new List<TextMeshPro>();
+        private readonly Stack<TextMeshPro> freeMarks = new Stack<TextMeshPro>();
+        private TextMeshPro[,] markAt;
+        private Coord? shakeCell;
+        private float shakeElapsed;
         private Palette palette;
         private Rect extent;
         private float cellSize;
@@ -55,6 +65,15 @@ namespace LoopBlast.Runtime
             cellSize = Layout.CellSize(board.Width, board.Height);
             extent = Layout.BoardExtent(board.Width, board.Height);
             cubeAt = new CubeView[board.Width, board.Height];
+            markAt = new TextMeshPro[board.Width, board.Height];
+            freeMarks.Clear();
+            for (var i = 0; i < markPool.Count; i++)
+            {
+                markPool[i].gameObject.SetActive(false);
+                freeMarks.Push(markPool[i]);
+            }
+
+            shakeCell = null;
 
             var used = 0;
             for (var y = 0; y < board.Height; y++)
@@ -200,6 +219,15 @@ namespace LoopBlast.Runtime
         {
             ReleaseFlashes();
             ClearFlights();
+            StopShake();
+            for (var y = 0; y < markAt.GetLength(1); y++)
+            {
+                for (var x = 0; x < markAt.GetLength(0); x++)
+                {
+                    ReleaseMark(x, y);
+                }
+            }
+
             for (var i = 0; i < elements.Count; i++)
             {
                 var element = elements[i];
@@ -250,6 +278,13 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
+                if (element.Type == ElementType.Wall)
+                {
+                    // Never hit and never removed (D39).
+                    elementPool[i].ShowBlock(ElementCenter(element), element.Width, element.Height, cellSize, Layout.WallColor);
+                    continue;
+                }
+
                 if (board.IsElementRemoved(i) || !element.Color.HasValue)
                 {
                     elementPool[i].Hide();
@@ -271,7 +306,12 @@ namespace LoopBlast.Runtime
                     }
 
                     var color = board[x, y];
-                    if (color.HasValue)
+                    if (color.HasValue && board.IsHidden(x, y))
+                    {
+                        view.Show(CellToWorld(x, y), cellSize * Layout.CubeCellFraction, Layout.SurpriseHiddenColor);
+                        ShowMark(x, y);
+                    }
+                    else if (color.HasValue)
                     {
                         view.Show(CellToWorld(x, y), cellSize * Layout.CubeCellFraction, SpriteLibrary.ParseHex(palette[color.Value].Hex));
                     }
@@ -292,8 +332,128 @@ namespace LoopBlast.Runtime
         public void DestroyCube(Coord cell)
         {
             flights.Cancel(cell);
+            if (shakeCell == cell)
+            {
+                StopShake();
+            }
+
+            ReleaseMark(cell.X, cell.Y);
             cubeAt[cell.X, cell.Y]?.Hide();
             Flash(cell);
+        }
+
+        /// <summary>
+        /// A hidden Surprise Cube at <paramref name="cell"/> shows its Color for
+        /// good (SurpriseRevealed, D39): the Cell flashes, the "?" goes and the
+        /// Cube takes <paramref name="color"/>.
+        /// </summary>
+        public void RevealSurprise(Coord cell, ColorId color)
+        {
+            ReleaseMark(cell.X, cell.Y);
+            cubeAt[cell.X, cell.Y]?.SetColor(SpriteLibrary.ParseHex(palette[color].Hex));
+            Flash(cell);
+        }
+
+        /// <summary>
+        /// Shakes the Cube at <paramref name="cell"/> with the reject shake (a
+        /// colour pick refused on a hidden Surprise Cube); a shake already running
+        /// elsewhere stops first.
+        /// </summary>
+        public void ShakeCube(Coord cell)
+        {
+            StopShake();
+            if (cubeAt[cell.X, cell.Y] == null)
+            {
+                return;
+            }
+
+            shakeCell = cell;
+            shakeElapsed = 0f;
+        }
+
+        /// <summary>Advances the refusal shake by <paramref name="deltaSeconds"/>.</summary>
+        public void AnimateShake(float deltaSeconds)
+        {
+            if (!shakeCell.HasValue)
+            {
+                return;
+            }
+
+            shakeElapsed += deltaSeconds;
+            if (shakeElapsed >= Layout.RejectShakeSeconds)
+            {
+                StopShake();
+                return;
+            }
+
+            var cell = shakeCell.Value;
+            var t = shakeElapsed / Layout.RejectShakeSeconds;
+            var position = CellToWorld(cell.X, cell.Y);
+            position.x += Mathf.Sin(t * Layout.RejectShakeCycles * 2f * Mathf.PI) * Layout.RejectShakeAmplitude * (1f - t);
+            cubeAt[cell.X, cell.Y].Move(position);
+            var mark = markAt[cell.X, cell.Y];
+            if (mark != null)
+            {
+                mark.transform.localPosition = position;
+            }
+        }
+
+        // Puts the shaking Cube and its mark back on their Cell.
+        private void StopShake()
+        {
+            if (!shakeCell.HasValue)
+            {
+                return;
+            }
+
+            var cell = shakeCell.Value;
+            shakeCell = null;
+            var home = CellToWorld(cell.X, cell.Y);
+            cubeAt[cell.X, cell.Y]?.Move(home);
+            var mark = markAt[cell.X, cell.Y];
+            if (mark != null)
+            {
+                mark.transform.localPosition = home;
+            }
+        }
+
+        // Puts a pooled "?" on the hidden Surprise Cube at (x, y).
+        private void ShowMark(int x, int y)
+        {
+            if (markAt[x, y] != null)
+            {
+                return;
+            }
+
+            TextMeshPro mark;
+            if (freeMarks.Count > 0)
+            {
+                mark = freeMarks.Pop();
+            }
+            else
+            {
+                mark = SpriteLibrary.MakeText(root, "SurpriseMark", Layout.SurpriseMarkFontSizePerUnit, Layout.Sorting.SurpriseMark);
+                mark.SetText(SurpriseMarkText);
+                markPool.Add(mark);
+            }
+
+            mark.transform.localPosition = CellToWorld(x, y);
+            mark.transform.localScale = new Vector3(cellSize, cellSize, 1f);
+            mark.gameObject.SetActive(true);
+            markAt[x, y] = mark;
+        }
+
+        private void ReleaseMark(int x, int y)
+        {
+            var mark = markAt[x, y];
+            if (mark == null)
+            {
+                return;
+            }
+
+            mark.gameObject.SetActive(false);
+            freeMarks.Push(mark);
+            markAt[x, y] = null;
         }
 
         /// <summary>

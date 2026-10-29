@@ -106,6 +106,64 @@ namespace LoopBlast.Tests
             Assert.IsFalse(board.IsInside(new Coord(0, -1)));
         }
 
+        // D39: the Surprise flag is per Cell, copied in, and does not change Cube counts.
+        [Test]
+        public void Constructor_SurpriseFlags_CopiedAndCounted()
+        {
+            var cells = new ColorId?[2, 1];
+            cells[0, 0] = Pink;
+            cells[1, 0] = Cyan;
+            var flags = new bool[2, 1];
+            flags[1, 0] = true;
+
+            var board = new Board(cells, flags);
+            flags[0, 0] = true;
+
+            Assert.IsFalse(board.IsSurprise(0, 0), "the array is copied");
+            Assert.IsTrue(board.IsSurprise(1, 0));
+            Assert.AreEqual(1, board.SurpriseCount);
+            Assert.AreEqual(1, board.CubeCount(Cyan));
+            Assert.AreEqual(0, new Board(cells).SurpriseCount);
+        }
+
+        [Test]
+        public void Constructor_SurpriseFlagsOfOtherSize_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => new Board(new ColorId?[2, 2], new bool[2, 1]));
+        }
+
+        [Test]
+        public void IsSurprise_OutsideBoard_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Board(new ColorId?[2, 2]).IsSurprise(2, 0));
+        }
+
+        [Test]
+        public void WithSurprise_Cells_NewBoardWithExactlyThoseFlags()
+        {
+            var board = Board.FromRows(new[] { "PC", "CP" }, TwoColorPalette());
+
+            var marked = board.WithSurprise(new[] { new Coord(1, 0), new Coord(0, 1) });
+
+            Assert.AreEqual(0, board.SurpriseCount, "the original is unchanged");
+            Assert.IsTrue(marked.IsSurprise(1, 0));
+            Assert.IsTrue(marked.IsSurprise(0, 1));
+            Assert.IsFalse(marked.IsSurprise(0, 0));
+            Assert.AreEqual(Cyan, marked[1, 0]);
+        }
+
+        [Test]
+        public void WithSurprise_CellOutsideOrTwice_ThrowsNamingCell()
+        {
+            var board = Board.FromRows(new[] { "PC" }, TwoColorPalette());
+
+            var outside = Assert.Throws<ArgumentException>(() => board.WithSurprise(new[] { new Coord(2, 0) }));
+            var twice = Assert.Throws<ArgumentException>(() => board.WithSurprise(new[] { new Coord(1, 0), new Coord(1, 0) }));
+
+            StringAssert.Contains("(2, 0)", outside.Message);
+            StringAssert.Contains("(1, 0)", twice.Message);
+        }
+
         [Test]
         public void Cells_Enumerated_RowByRowFromTopLeft()
         {

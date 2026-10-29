@@ -97,6 +97,17 @@ namespace LoopBlast.Simulation
     public sealed record KeyReleased(int Tick, int KeyElementId, Coord Cell) : SimEvent(Tick);
 
     /// <summary>
+    /// A Surprise Cube shows its Color for good (D39). Emitted after the tick's
+    /// removals, in the Key release pass, when one of its four lines to an edge
+    /// holds nothing; and immediately before a CubeDestroyed that hits or Super
+    /// Shooter removes a Cube still hidden, so the view never removes a hidden Cube.
+    /// </summary>
+    /// <param name="Tick">Tick of the reveal.</param>
+    /// <param name="Cell">The Surprise Cell.</param>
+    /// <param name="Color">The Cube's Color.</param>
+    public sealed record SurpriseRevealed(int Tick, Coord Cell, ColorId Color) : SimEvent(Tick);
+
+    /// <summary>
     /// A served Key found no free front-row Lock and waits; it is served again
     /// every tick and flies once a Lock reaches the front row. Emitted once each
     /// time a Key starts waiting.

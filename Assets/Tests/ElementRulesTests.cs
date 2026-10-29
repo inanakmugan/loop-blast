@@ -124,6 +124,20 @@ namespace LoopBlast.Tests
             Assert.IsTrue(ElementRules.HasColorAndHitCount(ElementType.Pipe));
         }
 
+        private static readonly BoardElement Wall = new BoardElement(5, ElementType.Wall, null, 0, 0, 4, 2, 0);
+
+        // D39: a Wall blocks every ray, accepts no Color, Hit Demand 0, and stores neither a Color nor a hit count.
+        [Test]
+        public void Rules_Wall_BlocksAcceptsNoneDemandZero()
+        {
+            Assert.AreEqual(ElementType.Wall, (ElementType)4);
+            Assert.IsTrue(ElementRules.BlocksRay(ElementType.Wall));
+            Assert.IsFalse(ElementRules.Accepts(Wall, new ColorId(0)));
+            Assert.IsFalse(ElementRules.Accepts(Wall, new ColorId(1)));
+            Assert.AreEqual(0, ElementRules.HitDemand(Wall));
+            Assert.IsFalse(ElementRules.HasColorAndHitCount(ElementType.Wall));
+        }
+
         [Test]
         public void BlocksRay_UnknownType_Throws()
         {

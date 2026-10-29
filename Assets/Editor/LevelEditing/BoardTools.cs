@@ -189,6 +189,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             var offsetX = Offset(Column(anchor), draft.Width, newWidth);
             var offsetY = Offset(Row(anchor), draft.Height, newHeight);
             var grid = new int[newWidth, newHeight];
+            var flags = new bool[newWidth, newHeight];
             LevelDraft.Fill(grid, LevelDraft.EmptyCell);
             for (var y = 0; y < draft.Height; y++)
             {
@@ -199,11 +200,12 @@ namespace LoopBlast.EditorTools.LevelEditing
                     if (nx >= 0 && nx < newWidth && ny >= 0 && ny < newHeight)
                     {
                         grid[nx, ny] = draft[x, y];
+                        flags[nx, ny] = draft.IsSurprise(x, y);
                     }
                 }
             }
 
-            draft.ReplaceCells(grid);
+            draft.ReplaceCells(grid, flags);
             var elements = draft.ElementList;
             for (var i = elements.Count - 1; i >= 0; i--)
             {
@@ -224,15 +226,17 @@ namespace LoopBlast.EditorTools.LevelEditing
         {
             RequireDraft(draft);
             var grid = new int[draft.Width, draft.Height];
+            var flags = new bool[draft.Width, draft.Height];
             for (var y = 0; y < draft.Height; y++)
             {
                 for (var x = 0; x < draft.Width; x++)
                 {
                     grid[draft.Width - 1 - x, y] = draft[x, y];
+                    flags[draft.Width - 1 - x, y] = draft.IsSurprise(x, y);
                 }
             }
 
-            draft.ReplaceCells(grid);
+            draft.ReplaceCells(grid, flags);
             var elements = draft.ElementList;
             for (var i = 0; i < elements.Count; i++)
             {
@@ -249,15 +253,17 @@ namespace LoopBlast.EditorTools.LevelEditing
         {
             RequireDraft(draft);
             var grid = new int[draft.Width, draft.Height];
+            var flags = new bool[draft.Width, draft.Height];
             for (var y = 0; y < draft.Height; y++)
             {
                 for (var x = 0; x < draft.Width; x++)
                 {
                     grid[x, draft.Height - 1 - y] = draft[x, y];
+                    flags[x, draft.Height - 1 - y] = draft.IsSurprise(x, y);
                 }
             }
 
-            draft.ReplaceCells(grid);
+            draft.ReplaceCells(grid, flags);
             var elements = draft.ElementList;
             for (var i = 0; i < elements.Count; i++)
             {
@@ -331,7 +337,8 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>
         /// Replaces the whole board, size included, with a copy of
         /// <paramref name="grid"/> (indexed [x, y], row 0 at the top): how an
-        /// imported picture lands in the draft. Elements stay: one that no longer
+        /// imported picture lands in the draft. A Surprise flag stays on a Cell
+        /// that still holds a Cube and is dropped elsewhere. Elements stay: one that no longer
         /// fits the new size is dropped, and the Cubes under the others are
         /// dropped. Throws for a size below 1x1 or a value that is neither
         /// <see cref="LevelDraft.EmptyCell"/> nor a palette index.
@@ -362,7 +369,17 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
-            draft.ReplaceCells((int[,])grid.Clone());
+            // A Surprise flag stays where the new picture still has a Cube, like painting (Module 15).
+            var flags = new bool[grid.GetLength(0), grid.GetLength(1)];
+            for (var y = 0; y < Math.Min(draft.Height, flags.GetLength(1)); y++)
+            {
+                for (var x = 0; x < Math.Min(draft.Width, flags.GetLength(0)); x++)
+                {
+                    flags[x, y] = draft.IsSurprise(x, y);
+                }
+            }
+
+            draft.ReplaceCells((int[,])grid.Clone(), flags);
             var elements = draft.ElementList;
             for (var i = elements.Count - 1; i >= 0; i--)
             {
@@ -375,6 +392,45 @@ namespace LoopBlast.EditorTools.LevelEditing
                     elements.RemoveAt(i);
                 }
             }
+        }
+
+        /// <summary>
+        /// A Surprise tool stroke (Module 15): the first Cell of
+        /// <paramref name="cells"/> that holds a Cube decides whether the stroke
+        /// sets or clears the flag, and every Cube of the stroke gets that value.
+        /// Empty Cells, element Cells and Cells off the board are skipped. Returns
+        /// the number of Cubes changed.
+        /// </summary>
+        public static int ToggleSurprise(LevelDraft draft, IReadOnlyList<(int X, int Y)> cells)
+        {
+            RequireDraft(draft);
+            if (cells == null)
+            {
+                throw new ArgumentNullException(nameof(cells));
+            }
+
+            bool? value = null;
+            var changed = 0;
+            foreach (var cell in cells)
+            {
+                if (!draft.IsInside(cell.X, cell.Y) || draft[cell.X, cell.Y] == LevelDraft.EmptyCell || draft.ElementAt(cell.X, cell.Y) >= 0)
+                {
+                    continue;
+                }
+
+                if (!value.HasValue)
+                {
+                    value = !draft.IsSurprise(cell.X, cell.Y);
+                }
+
+                if (draft.IsSurprise(cell.X, cell.Y) != value.Value)
+                {
+                    draft.SetSurprise(cell.X, cell.Y, value.Value);
+                    changed++;
+                }
+            }
+
+            return changed;
         }
 
         // Sets one Cube unless (x, y) is off the board or an element Cell.

@@ -19,6 +19,20 @@ namespace LoopBlast.Tests
             CollectionAssert.AreEqual(new[] { (1, 2) }, stroke.Cells);
         }
 
+        // Module 15 (Q7 answer): a Surprise stroke collects exactly the Cells entered, without mirrors, in order.
+        [Test]
+        public void Surprise_WithSymmetry_NoMirrorCells()
+        {
+            var stroke = new StrokeBuilder();
+
+            stroke.Begin(BoardTool.Surprise, Symmetry.Both, 4, 4, (0, 0));
+            stroke.Add((2, 0));
+
+            Assert.IsFalse(stroke.IsErase);
+            Assert.IsFalse(stroke.IsRectangleShaped);
+            CollectionAssert.AreEqual(new[] { (0, 0), (1, 0), (2, 0) }, stroke.Cells);
+        }
+
         [Test]
         public void Begin_Eraser_IsErase()
         {

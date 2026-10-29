@@ -39,6 +39,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         private readonly List<List<DraftShooter>> columns;
         private readonly List<DraftElement> elements;
         private int[,] cells;
+        private bool[,] surprise;
 
         /// <summary>Level id; becomes the file name on save.</summary>
         public string Id { get; set; }
@@ -91,6 +92,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             string id,
             string name,
             int[,] cells,
+            bool[,] surprise,
             List<DraftColor> palette,
             List<List<DraftShooter>> columns,
             List<DraftElement> elements,
@@ -100,11 +102,48 @@ namespace LoopBlast.EditorTools.LevelEditing
             Id = id;
             Name = name;
             this.cells = cells;
+            this.surprise = surprise;
             this.palette = palette;
             this.columns = columns;
             this.elements = elements;
             TrayCount = trayCount;
             SlotCount = slotCount;
+        }
+
+        /// <summary>
+        /// True when the Cube at (x, y) is a Surprise Pixel (D39). Only Cubes carry
+        /// the flag: emptying a Cell clears it, painting another Color keeps it.
+        /// Throws outside the board.
+        /// </summary>
+        public bool IsSurprise(int x, int y)
+        {
+            if (!IsInside(x, y))
+            {
+                throw new ArgumentOutOfRangeException(nameof(x), $"Cell ({x}, {y}) is outside the {Width}x{Height} board.");
+            }
+
+            return surprise[x, y];
+        }
+
+        /// <summary>Number of Surprise Cubes; the import and export messages mention them.</summary>
+        public int SurpriseCount
+        {
+            get
+            {
+                var count = 0;
+                for (var y = 0; y < Height; y++)
+                {
+                    for (var x = 0; x < Width; x++)
+                    {
+                        if (surprise[x, y])
+                        {
+                            count++;
+                        }
+                    }
+                }
+
+                return count;
+            }
         }
 
         /// <summary>True when (x, y) lies on the board.</summary>
@@ -175,7 +214,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 queue.Add(new List<DraftShooter>());
             }
 
-            return new LevelDraft(id, string.Empty, grid, starter, queue, new List<DraftElement>(), DefaultTrayCount, DefaultSlotCount);
+            return new LevelDraft(id, string.Empty, grid, new bool[width, height], starter, queue, new List<DraftElement>(), DefaultTrayCount, DefaultSlotCount);
         }
 
         /// <summary>An editable copy of <paramref name="level"/>.</summary>
@@ -194,12 +233,14 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             var board = level.Board;
             var grid = new int[board.Width, board.Height];
+            var flags = new bool[board.Width, board.Height];
             for (var y = 0; y < board.Height; y++)
             {
                 for (var x = 0; x < board.Width; x++)
                 {
                     var color = board[x, y];
                     grid[x, y] = color.HasValue ? color.Value.Value : EmptyCell;
+                    flags[x, y] = board.IsSurprise(x, y);
                 }
             }
 
@@ -230,7 +271,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                     element.HousingAtStart));
             }
 
-            return new LevelDraft(level.Id, level.Name, grid, draftPalette, queue, draftElements, level.TrayCount, level.SlotCount);
+            return new LevelDraft(level.Id, level.Name, grid, flags, draftPalette, queue, draftElements, level.TrayCount, level.SlotCount);
         }
 
         /// <summary>A deep copy; palette entries, Shooters and elements are immutable and shared.</summary>
@@ -243,7 +284,15 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             return new LevelDraft(
-                Id, Name, (int[,])cells.Clone(), new List<DraftColor>(palette), queue, new List<DraftElement>(elements), TrayCount, SlotCount);
+                Id,
+                Name,
+                (int[,])cells.Clone(),
+                (bool[,])surprise.Clone(),
+                new List<DraftColor>(palette),
+                queue,
+                new List<DraftElement>(elements),
+                TrayCount,
+                SlotCount);
         }
 
         /// <summary>True when every field, cell, palette entry, Shooter and element is equal.</summary>
@@ -280,7 +329,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 for (var x = 0; x < Width; x++)
                 {
-                    if (cells[x, y] != other.cells[x, y])
+                    if (cells[x, y] != other.cells[x, y] || surprise[x, y] != other.surprise[x, y])
                     {
                         return false;
                     }
@@ -437,15 +486,63 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
-            board = found.Count == 0 ? TryCreate(() => new Board(grid), found) : null;
+            var flags = (bool[,])surprise.Clone();
+            board = found.Count == 0 ? TryCreate(() => new Board(grid, flags), found) : null;
             problems = found.AsReadOnly();
             return board != null;
         }
 
-        internal void SetCell(int x, int y, int value) => cells[x, y] = value;
+        // Emptying a Cell clears its Surprise flag; painting a Color keeps it (Module 15).
+        internal void SetCell(int x, int y, int value)
+        {
+            cells[x, y] = value;
+            if (value == EmptyCell)
+            {
+                surprise[x, y] = false;
+            }
+        }
 
-        /// <summary>Replaces the whole board, size included. The array is taken, not copied.</summary>
-        internal void ReplaceCells(int[,] grid) => cells = grid;
+        // The caller has checked that (x, y) is on the board and holds a Cube when isSurprise is true.
+        internal void SetSurprise(int x, int y, bool isSurprise) => surprise[x, y] = isSurprise;
+
+        /// <summary>Replaces the whole board, size included, without Surprise flags. The array is taken, not copied.</summary>
+        internal void ReplaceCells(int[,] grid) => ReplaceCells(grid, null);
+
+        /// <summary>
+        /// Replaces the whole board, size included, with Surprise flags of the
+        /// same size (null for none); a flag on an empty Cell is dropped. Both
+        /// arrays are taken, not copied.
+        /// </summary>
+        internal void ReplaceCells(int[,] grid, bool[,] flags)
+        {
+            var width = grid.GetLength(0);
+            var height = grid.GetLength(1);
+            if (flags == null)
+            {
+                flags = new bool[width, height];
+            }
+            else if (flags.GetLength(0) != width || flags.GetLength(1) != height)
+            {
+                throw new ArgumentException($"Surprise flags are {flags.GetLength(0)}x{flags.GetLength(1)}; the board is {width}x{height}.", nameof(flags));
+            }
+
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    if (grid[x, y] == EmptyCell)
+                    {
+                        flags[x, y] = false;
+                    }
+                }
+            }
+
+            cells = grid;
+            surprise = flags;
+        }
+
+        // A copy of the Surprise flags, for tools that move them with the picture.
+        internal bool[,] CopySurprise() => (bool[,])surprise.Clone();
 
         internal static void Fill(int[,] grid, int value)
         {

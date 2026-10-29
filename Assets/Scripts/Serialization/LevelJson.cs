@@ -18,7 +18,11 @@ namespace LoopBlast.Serialization
         /// mirror classes: a level without elements has no "elements" key, a
         /// level without Locks has no "locked" key on any queue cell, and a level
         /// without Doors has no "housingAtStart" key on any element. Files
-        /// written before those fields existed stay byte-identical.
+        /// written before those fields existed stay byte-identical. The last
+        /// key, "surprise", is written only when the list is not empty: the
+        /// body of a one-field wrapper written by JsonUtility is spliced in
+        /// before the closing brace, which gives the same text a mirror class
+        /// with that field would (a test compares the two).
         /// </summary>
         public static string Write(LevelDto dto)
         {
@@ -27,6 +31,22 @@ namespace LoopBlast.Serialization
                 throw new ArgumentNullException(nameof(dto));
             }
 
+            var json = WriteWithoutSurprise(dto);
+            if (dto.surprise == null || dto.surprise.Length == 0)
+            {
+                return json;
+            }
+
+            var wrapper = JsonUtility.ToJson(new SurpriseOnlyDto { surprise = dto.surprise }, true);
+            var wrapperOpen = wrapper.IndexOf('{');
+            var wrapperClose = wrapper.LastIndexOf('}');
+            var body = wrapper.Substring(wrapperOpen + 1, wrapperClose - wrapperOpen - 1);
+            var close = json.LastIndexOf('}');
+            return json.Substring(0, close).TrimEnd() + "," + body + json.Substring(close);
+        }
+
+        private static string WriteWithoutSurprise(LevelDto dto)
+        {
             var hasElements = dto.elements != null && dto.elements.Length > 0;
             var hasLocks = HasLocks(dto.queue);
             if (hasElements && !HasDoors(dto.elements))
@@ -66,7 +86,19 @@ namespace LoopBlast.Serialization
 
             if (hasElements && hasLocks)
             {
-                return JsonUtility.ToJson(dto, true);
+                var withoutSurprise = new LevelWithoutSurpriseDto
+                {
+                    formatVersion = dto.formatVersion,
+                    id = dto.id,
+                    name = dto.name,
+                    palette = dto.palette,
+                    board = dto.board,
+                    queue = dto.queue,
+                    trayCount = dto.trayCount,
+                    slotCount = dto.slotCount,
+                    elements = dto.elements
+                };
+                return JsonUtility.ToJson(withoutSurprise, true);
             }
 
             if (hasLocks)
@@ -252,6 +284,31 @@ namespace LoopBlast.Serialization
             public QueueDto queue;
             public int trayCount;
             public int slotCount;
+        }
+
+        /// <summary>
+        /// <see cref="LevelDto"/> without its surprise field, which Write adds by
+        /// splicing; used only for writing.
+        /// </summary>
+        [Serializable]
+        internal sealed class LevelWithoutSurpriseDto
+        {
+            public int formatVersion;
+            public string id;
+            public string name;
+            public PaletteEntryDto[] palette;
+            public BoardDto board;
+            public QueueDto queue;
+            public int trayCount;
+            public int slotCount;
+            public ElementDto[] elements;
+        }
+
+        /// <summary>The surprise field alone; Write splices its body into the level text.</summary>
+        [Serializable]
+        internal sealed class SurpriseOnlyDto
+        {
+            public SurpriseCellDto[] surprise;
         }
 
         /// <summary><see cref="LevelDto"/> whose queue cells have no locked field; used only for writing.</summary>

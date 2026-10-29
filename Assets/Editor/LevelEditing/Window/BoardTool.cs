@@ -19,7 +19,13 @@ namespace LoopBlast.EditorTools.LevelEditing
         Element,
 
         /// <summary>Selects Cells and elements (click or rectangle drag) and moves the selection by dragging it.</summary>
-        Select
+        Select,
+
+        /// <summary>
+        /// Toggles the Surprise flag on Cubes (Module 15): the first Cube a click
+        /// or drag enters decides set or clear; empty Cells are skipped.
+        /// </summary>
+        Surprise
     }
 
     /// <summary>

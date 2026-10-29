@@ -27,6 +27,12 @@ namespace LoopBlast.Runtime
             renderer.gameObject.SetActive(true);
         }
 
+        /// <summary>Moves the shown Cube without changing its size or color (the refusal shake).</summary>
+        public void Move(Vector2 position) => renderer.transform.localPosition = position;
+
+        /// <summary>Recolors the shown Cube (a Surprise Cube's reveal).</summary>
+        public void SetColor(Color color) => renderer.color = color;
+
         /// <summary>Hides the Cube; it stays in the pool.</summary>
         public void Hide() => renderer.gameObject.SetActive(false);
     }

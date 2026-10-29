@@ -525,6 +525,125 @@ namespace LoopBlast.Tests
             StringAssert.Contains("no color", error.Message);
         }
 
+        // D39: the Surprise flag belongs on a Cube.
+        [Test]
+        public void Validate_SurpriseOnEmptyCell_ReportsSurpriseOnEmptyAtThatCell()
+        {
+            var level = new LevelBuilder().WithCell(2, 3, '.').WithSurprise(2, 3).WithSurprise(0, 0).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.SurpriseOnEmpty);
+
+            Assert.AreEqual(new Coord(2, 3), error.Cell);
+        }
+
+        [Test]
+        public void Validate_SurpriseOnCubes_NoErrors()
+        {
+            var level = new LevelBuilder().WithSurprise(0, 0).WithSurprise(5, 9).Build();
+
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
+        }
+
+        // An element Cell holds no Cube, so a flag there is SurpriseOnEmpty too.
+        [Test]
+        public void Validate_SurpriseOnElementCell_ReportsSurpriseOnEmpty()
+        {
+            var level = new LevelBuilder().WithCell(0, 0, '.').WithHardPixel(LevelBuilder.A, 0, 0, 1, 1, 1).WithSurprise(0, 0).Build();
+
+            Single(LevelValidator.Validate(level), LevelValidator.SurpriseOnEmpty);
+        }
+
+        // Four 1x1 Walls around (1, 1) close every line from it to an edge (D39).
+        private static LevelBuilder WalledInAt11() =>
+            new LevelBuilder().WithWall(1, 0).WithWall(0, 1).WithWall(2, 1).WithWall(1, 2);
+
+        [Test]
+        public void Validate_CubeWalledIn_ReportsUnreachableBehindWallsAtThatCell()
+        {
+            var error = Single(LevelValidator.Validate(WalledInAt11().Build()), LevelValidator.UnreachableBehindWalls);
+
+            Assert.AreEqual(new Coord(1, 1), error.Cell);
+            Assert.AreEqual(LevelBuilder.A, error.Color);
+        }
+
+        [Test]
+        public void Validate_HardPixelWalledIn_ReportsUnreachableBehindWalls()
+        {
+            var level = WalledInAt11().WithCell(1, 1, '.').WithHardPixel(LevelBuilder.A, 1, 1, 1, 1, 1).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.UnreachableBehindWalls);
+
+            StringAssert.Contains("HardPixel", error.Message);
+        }
+
+        // Keys included: a walled-in Key could never be released.
+        [Test]
+        public void Validate_KeyWalledIn_ReportsUnreachableBehindWalls()
+        {
+            var level = WalledInAt11().WithCell(1, 1, '.').WithKey(1, 1).WithLocked(0, 1).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.UnreachableBehindWalls);
+
+            StringAssert.Contains("Key", error.Message);
+        }
+
+        [Test]
+        public void Validate_GapInWalls_NoUnreachableBehindWalls()
+        {
+            var level = new LevelBuilder().WithWall(1, 0).WithWall(0, 1).WithWall(2, 1).Build();
+
+            Assert.IsFalse(HasCode(LevelValidator.Validate(level), LevelValidator.UnreachableBehindWalls));
+        }
+
+        // Only Walls count: a Cube surrounded by other Cubes is fine, they can be removed.
+        [Test]
+        public void Validate_CubeBehindCubes_NoUnreachableBehindWalls()
+        {
+            Assert.IsFalse(HasCode(LevelValidator.Validate(new LevelBuilder().WithWall(5, 9).Build()), LevelValidator.UnreachableBehindWalls));
+        }
+
+        // A multi-Cell element is reachable when any of its Cells has an open line.
+        [Test]
+        public void Validate_HardPixelPartlyWalledIn_NoUnreachableBehindWalls()
+        {
+            var level = WalledInAt11().WithCell(1, 1, '.').WithCell(1, 2, '.').Build();
+            var walls = new System.Collections.Generic.List<BoardElement>();
+            foreach (var element in level.Elements)
+            {
+                if (!(element.X == 1 && element.Y == 2))
+                {
+                    walls.Add(new BoardElement(walls.Count, element.Type, element.Color, element.X, element.Y, element.Width, element.Height, element.HitCount));
+                }
+            }
+
+            walls.Add(new BoardElement(walls.Count, ElementType.HardPixel, LevelBuilder.A, 1, 1, 1, 2, 2));
+            var withTallHardPixel = SimTestHelpers.WithElements(level, walls.ToArray());
+
+            Assert.IsFalse(HasCode(LevelValidator.Validate(withTallHardPixel), LevelValidator.UnreachableBehindWalls));
+        }
+
+        // Q8 answer: a Pipe is never hit and empties through refills, so it is not checked.
+        [Test]
+        public void Validate_PipeWalledIn_NoUnreachableBehindWalls()
+        {
+            var level = new LevelBuilder()
+                .WithPipe(LevelBuilder.A, 1, 1, 6)
+                .WithWall(1, 0, 3, 1).WithWall(1, 4, 3, 1).WithWall(0, 1, 1, 3).WithWall(4, 1, 1, 3)
+                .Build();
+
+            Assert.IsFalse(HasCode(LevelValidator.Validate(level), LevelValidator.UnreachableBehindWalls));
+        }
+
+        // D39: a Wall has no Color and no hit count, so neither is checked.
+        [Test]
+        public void Validate_Wall_NoElementColorOrHitCountErrors()
+        {
+            var errors = LevelValidator.Validate(new LevelBuilder().WithWall(0, 0, 2, 3).Build());
+
+            Assert.IsFalse(HasCode(errors, LevelValidator.ElementColorNotInPalette));
+            Assert.IsFalse(HasCode(errors, LevelValidator.ElementHitCountInvalid));
+        }
+
         // D20: the Queue column limit is raised above 4 (5 seen in the reference).
         [Test]
         public void Validate_FiveColumnQueue_NoErrors()

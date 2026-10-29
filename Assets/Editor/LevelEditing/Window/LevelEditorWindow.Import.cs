@@ -109,10 +109,11 @@ namespace LoopBlast.EditorTools.LevelEditing
             // One undo step: master colors near the picture's outliers join the palette, then the board is imported.
             PixelImportResult import = null;
             var added = new List<DraftColor>();
+            var surpriseBefore = session.Current.SurpriseCount;
             if (session.Apply("Import PNG", d => import = MasterImport.ImportPixels(d, png.Width, png.Height, png.Rgba, masterColors, added)).IsSuccess)
             {
                 session.RememberImport(import);
-                ReportImport(import, png.Width, png.Height, 0, MasterImport.AddedMessage(added));
+                ReportImport(import, png.Width, png.Height, 0, MasterImport.AddedMessage(added), SurpriseImportNote(surpriseBefore));
             }
         }
 
@@ -133,6 +134,7 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             var additions = PaletteSuggestions.NewColorsFrom(session.Current.Palette, proposal.Colors);
             PixelImportResult import = null;
+            var surpriseBefore = session.Current.SurpriseCount;
             var result = session.Apply("Palette from PNG", d =>
             {
                 foreach (var color in additions)
@@ -147,7 +149,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             if (result.IsSuccess)
             {
                 session.RememberImport(import);
-                ReportImport(import, png.Width, png.Height, additions.Count);
+                ReportImport(import, png.Width, png.Height, additions.Count, null, SurpriseImportNote(surpriseBefore));
             }
         }
 
@@ -170,7 +172,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             return true;
         }
 
-        private void ReportImport(PixelImportResult import, int width, int height, int addedColors, string addedFromMaster = null)
+        private void ReportImport(PixelImportResult import, int width, int height, int addedColors, string addedFromMaster = null, string surpriseNote = null)
         {
             var text = new StringBuilder(FormattableString.Invariant($"Imported {width}x{height}"));
             if (addedColors > 0)
@@ -181,6 +183,11 @@ namespace LoopBlast.EditorTools.LevelEditing
             if (addedFromMaster != null)
             {
                 text.Append(". ").Append(addedFromMaster);
+            }
+
+            if (surpriseNote != null)
+            {
+                text.Append(". ").Append(surpriseNote);
             }
 
             if (import.Outliers.Count > 0)
@@ -204,13 +211,14 @@ namespace LoopBlast.EditorTools.LevelEditing
         {
             // One undo step: master colors for symbols the palette lacks join it, then the board is imported.
             MasterTextGridResult grid = null;
+            var surpriseBefore = session.Current.SurpriseCount;
             if (!session.Apply("Import text grid", d => grid = MasterImport.ImportTextGrid(d, gridText, masterColors)).IsSuccess)
             {
                 return;
             }
 
             var text = new StringBuilder();
-            foreach (var note in new[] { MasterImport.AddedMessage(grid.Added), grid.MappedMessage() })
+            foreach (var note in new[] { MasterImport.AddedMessage(grid.Added), grid.MappedMessage(), SurpriseImportNote(surpriseBefore) })
             {
                 if (note != null)
                 {
@@ -250,8 +258,27 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             // A focused text area keeps showing its own buffer; drop focus so the new text appears.
             GUIUtility.keyboardControl = 0;
-            var note = session.Current.Elements.Count > 0 ? " (elements not included)" : string.Empty;
+            var hasElements = session.Current.Elements.Count > 0;
+            var hasSurprise = session.Current.SurpriseCount > 0;
+            var note = hasElements && hasSurprise ? " (elements and Surprise flags not included)"
+                : hasElements ? " (elements not included)"
+                : hasSurprise ? " (Surprise flags not included)"
+                : string.Empty;
             session.SetMessage("Board copied to the clipboard as a text grid." + note, false);
+        }
+
+        // Imports keep a Surprise flag where the new picture still has a Cube (Module 15); null when the draft had none.
+        private string SurpriseImportNote(int before)
+        {
+            if (before == 0)
+            {
+                return null;
+            }
+
+            var kept = session.Current.SurpriseCount;
+            return kept == before
+                ? FormattableString.Invariant($"{kept} Surprise flag(s) kept")
+                : FormattableString.Invariant($"{kept} Surprise flag(s) kept, {before - kept} dropped");
         }
 
         private void GenerateQueue()
