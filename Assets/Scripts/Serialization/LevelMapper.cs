@@ -28,6 +28,9 @@ namespace LoopBlast.Serialization
         /// <summary>The "type" string of a Wall element; written with color NoColor and hitCount 0 (D39).</summary>
         public const string WallTypeName = "wall";
 
+        /// <summary>The "type" string of a Snake element; its path is in "path", head first (D44).</summary>
+        public const string SnakeTypeName = "snake";
+
         /// <summary>The color value written for an element without a Color (a Key); never a palette index.</summary>
         public const int NoColor = -1;
 
@@ -134,9 +137,24 @@ namespace LoopBlast.Serialization
 
                 try
                 {
+                    if (type == ElementType.Snake)
+                    {
+                        // The path is the source of truth; x, y, width, height and hitCount are derived from it (D44).
+                        var pathDtos = elementDto.path ?? Array.Empty<PathCellDto>();
+                        var path = new Coord[pathDtos.Length];
+                        for (var p = 0; p < path.Length; p++)
+                        {
+                            var cellDto = pathDtos[p] ?? throw new ArgumentException($"path cell at index {p} is null.");
+                            path[p] = new Coord(cellDto.x, cellDto.y);
+                        }
+
+                        elements[i] = BoardElement.Snake(i, new ColorId(elementDto.color), path);
+                        continue;
+                    }
+
                     // A Key's or Wall's color and hitCount are written as NoColor and 0 and ignored here;
                     // housingAtStart is read only for Doors.
-                    var hasColor = ElementRules.HasColorAndHitCount(type);
+                    var hasColor = ElementRules.HasColor(type);
                     elements[i] = new BoardElement(
                         i,
                         type,
@@ -145,7 +163,7 @@ namespace LoopBlast.Serialization
                         elementDto.y,
                         elementDto.width,
                         elementDto.height,
-                        hasColor ? elementDto.hitCount : 0,
+                        ElementRules.HasStoredHitCount(type) ? elementDto.hitCount : 0,
                         type == ElementType.Door && elementDto.housingAtStart);
                 }
                 catch (ArgumentException exception)
@@ -172,6 +190,8 @@ namespace LoopBlast.Serialization
                     return PipeTypeName;
                 case ElementType.Wall:
                     return WallTypeName;
+                case ElementType.Snake:
+                    return SnakeTypeName;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Element type has no file name.");
             }
@@ -196,6 +216,9 @@ namespace LoopBlast.Serialization
                     return true;
                 case WallTypeName:
                     type = ElementType.Wall;
+                    return true;
+                case SnakeTypeName:
+                    type = ElementType.Snake;
                     return true;
                 default:
                     type = default;
@@ -259,6 +282,13 @@ namespace LoopBlast.Serialization
             for (var i = 0; i < elements.Length; i++)
             {
                 var element = level.Elements[i];
+                var isSnake = element.Type == ElementType.Snake;
+                var path = new PathCellDto[isSnake ? element.Cells.Count : 0];
+                for (var p = 0; p < path.Length; p++)
+                {
+                    path[p] = new PathCellDto { x = element.Cells[p].X, y = element.Cells[p].Y };
+                }
+
                 elements[i] = new ElementDto
                 {
                     type = TypeName(element.Type),
@@ -267,8 +297,10 @@ namespace LoopBlast.Serialization
                     y = element.Y,
                     width = element.Width,
                     height = element.Height,
-                    hitCount = element.HitCount,
-                    housingAtStart = element.Type == ElementType.Door && element.HousingAtStart
+                    // A Snake's hits are its path length and are not stored (D44).
+                    hitCount = isSnake ? 0 : element.HitCount,
+                    housingAtStart = element.Type == ElementType.Door && element.HousingAtStart,
+                    path = path
                 };
             }
 

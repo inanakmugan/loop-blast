@@ -214,5 +214,30 @@ namespace LoopBlast.Tests
             Assert.IsFalse(copy.ContentEquals(draft));
             Assert.AreEqual(6, draft.Elements[0].HitCount, "the original is untouched");
         }
+
+        // Module 17: a Snake goes from level to draft and back with its path in order and no stored hit count.
+        [Test]
+        public void FromLevelThenTryBuild_DevSnake_SnakesRoundTrip()
+        {
+            var level = DevSnake();
+
+            var draft = LevelDraft.FromLevel(level);
+            var build = draft.TryBuild();
+
+            Assert.IsTrue(build.Succeeded, string.Join("\n", build.Problems));
+            Assert.IsTrue(draft.Elements[0].IsSnake);
+            Assert.AreEqual(30, draft.Elements[0].Path.Count);
+            for (var id = 0; id < level.Elements.Count; id++)
+            {
+                var expected = level.Elements[id];
+                var actual = build.Level.Elements[id];
+                Assert.AreEqual(ElementType.Snake, actual.Type);
+                Assert.AreEqual(expected.Color, actual.Color);
+                CollectionAssert.AreEqual(expected.Cells, actual.Cells, "element " + id);
+                Assert.AreEqual(expected.HitCount, actual.HitCount);
+            }
+
+            Assert.AreEqual(LevelJson.Write(LevelMapper.ToDto(level)), LevelJson.Write(LevelMapper.ToDto(build.Level)));
+        }
     }
 }

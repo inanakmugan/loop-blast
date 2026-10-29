@@ -54,10 +54,12 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void HasColorAndHitCount_HardPixelYesKeyNo()
+        public void HasColorAndStoredHitCount_HardPixelYesKeyNo()
         {
-            Assert.IsTrue(ElementRules.HasColorAndHitCount(ElementType.HardPixel));
-            Assert.IsFalse(ElementRules.HasColorAndHitCount(ElementType.Key));
+            Assert.IsTrue(ElementRules.HasColor(ElementType.HardPixel));
+            Assert.IsTrue(ElementRules.HasStoredHitCount(ElementType.HardPixel));
+            Assert.IsFalse(ElementRules.HasColor(ElementType.Key));
+            Assert.IsFalse(ElementRules.HasStoredHitCount(ElementType.Key));
         }
 
         // A horizontal Door of 10 Cells with 20 hits, housed at the left end; and the same at the right end.
@@ -73,7 +75,8 @@ namespace LoopBlast.Tests
             Assert.IsTrue(ElementRules.Accepts(LeftHousedDoor, new ColorId(1)));
             Assert.IsFalse(ElementRules.Accepts(LeftHousedDoor, new ColorId(0)));
             Assert.AreEqual(20, ElementRules.HitDemand(LeftHousedDoor));
-            Assert.IsTrue(ElementRules.HasColorAndHitCount(ElementType.Door));
+            Assert.IsTrue(ElementRules.HasColor(ElementType.Door));
+            Assert.IsTrue(ElementRules.HasStoredHitCount(ElementType.Door));
         }
 
         // D31, D37: length = ceiling(length x hitsLeft / hitCount), at least 1 while hits are left, 0 at the end.
@@ -121,7 +124,8 @@ namespace LoopBlast.Tests
             Assert.IsFalse(ElementRules.Accepts(CyanPipe, new ColorId(1)));
             Assert.IsFalse(ElementRules.Accepts(CyanPipe, new ColorId(0)));
             Assert.AreEqual(15, ElementRules.HitDemand(CyanPipe));
-            Assert.IsTrue(ElementRules.HasColorAndHitCount(ElementType.Pipe));
+            Assert.IsTrue(ElementRules.HasColor(ElementType.Pipe));
+            Assert.IsTrue(ElementRules.HasStoredHitCount(ElementType.Pipe));
         }
 
         private static readonly BoardElement Wall = new BoardElement(5, ElementType.Wall, null, 0, 0, 4, 2, 0);
@@ -135,7 +139,43 @@ namespace LoopBlast.Tests
             Assert.IsFalse(ElementRules.Accepts(Wall, new ColorId(0)));
             Assert.IsFalse(ElementRules.Accepts(Wall, new ColorId(1)));
             Assert.AreEqual(0, ElementRules.HitDemand(Wall));
-            Assert.IsFalse(ElementRules.HasColorAndHitCount(ElementType.Wall));
+            Assert.IsFalse(ElementRules.HasColor(ElementType.Wall));
+            Assert.IsFalse(ElementRules.HasStoredHitCount(ElementType.Wall));
+        }
+
+        // A 5-Cell Snake with one bend: head (2, 0), down to (2, 2), then left to the nest (0, 2).
+        private static readonly BoardElement BentSnake = BoardElement.Snake(
+            6, new ColorId(1), new[] { new Coord(2, 0), new Coord(2, 1), new Coord(2, 2), new Coord(1, 2), new Coord(0, 2) });
+
+        // D44: a Snake blocks every ray and accepts its own Color, exactly like a Door; it has a Color but no stored hit count.
+        [Test]
+        public void Rules_Snake_BlocksAcceptsOwnColorNoStoredHitCount()
+        {
+            Assert.AreEqual(ElementType.Snake, (ElementType)5);
+            Assert.IsTrue(ElementRules.BlocksRay(ElementType.Snake));
+            Assert.IsTrue(ElementRules.Accepts(BentSnake, new ColorId(1)));
+            Assert.IsFalse(ElementRules.Accepts(BentSnake, new ColorId(0)));
+            Assert.IsTrue(ElementRules.HasColor(ElementType.Snake));
+            Assert.IsFalse(ElementRules.HasStoredHitCount(ElementType.Snake));
+        }
+
+        // D44: Hit Demand = path length, nest included.
+        [Test]
+        public void HitDemand_Snake_PathLengthNestIncluded()
+        {
+            Assert.AreEqual(5, ElementRules.HitDemand(BentSnake));
+        }
+
+        // D44: the Snake retracts from the head end, so with n Cells left the head is at index Count - n.
+        [Test]
+        public void SnakeHeadIndex_Lengths_CountsFromTheHeadEnd()
+        {
+            Assert.AreEqual(0, ElementRules.SnakeHeadIndex(BentSnake, 5));
+            Assert.AreEqual(3, ElementRules.SnakeHeadIndex(BentSnake, 2));
+            Assert.AreEqual(4, ElementRules.SnakeHeadIndex(BentSnake, 1), "only the nest is left");
+            Assert.AreEqual(5, ElementRules.SnakeHeadIndex(BentSnake, 0));
+            Assert.Throws<System.ArgumentException>(() => ElementRules.SnakeHeadIndex(LeftHousedDoor, 1));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => ElementRules.SnakeHeadIndex(BentSnake, 6));
         }
 
         [Test]

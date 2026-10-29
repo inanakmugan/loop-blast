@@ -146,7 +146,14 @@ namespace LoopBlast.EditorTools.LevelEditing
                             "Drag a rectangle of any size; a click makes a 1x1 Wall. Cubes under it are cleared. Walls are never hit or removed.",
                             EditorStyles.wordWrappedMiniLabel);
                     }
-                    else if (ElementRules.HasColorAndHitCount(elementType))
+                    else if (elementType == ElementType.Snake)
+                    {
+                        // A Snake's hits are its length, nest included (D44).
+                        EditorGUILayout.LabelField(
+                            "Drag from the nest to the head through the cells the path should take; drag back to undo the last cell. The path cannot cross itself or an element; Cubes under it are cleared. A click alone makes nothing.",
+                            EditorStyles.wordWrappedMiniLabel);
+                    }
+                    else if (ElementRules.HasStoredHitCount(elementType))
                     {
                         newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
                         EditorGUILayout.LabelField("Click or drag on free cells to create; click an element to select it, drag it to move it.", EditorStyles.wordWrappedMiniLabel);
@@ -429,9 +436,11 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             var index = selected[0];
             var element = draft.Elements[index];
-            EditorGUILayout.LabelField(
-                $"Selected: {element.Type} {element.Width}x{element.Height} at ({element.X}, {element.Y})", EditorStyles.boldLabel);
-            // A Key has neither a Color nor a hit count (D35).
+            var selectedLabel = element.IsSnake
+                ? $"Selected: Snake, length {element.Path.Count}, head ({element.Path[0].X}, {element.Path[0].Y})"
+                : $"Selected: {element.Type} {element.Width}x{element.Height} at ({element.X}, {element.Y})";
+            EditorGUILayout.LabelField(selectedLabel, EditorStyles.boldLabel);
+            // A Key has neither a Color nor a hit count (D35); a Snake has a Color and no hit count (D44).
             if (element.HasColor)
             {
                 var color = EditorGUILayout.Popup("Color", element.ColorIndex, PaletteNames(draft));
@@ -439,7 +448,10 @@ namespace LoopBlast.EditorTools.LevelEditing
                 {
                     session.Apply("Element color", d => ElementTools.SetColor(d, index, color));
                 }
+            }
 
+            if (element.HasHitCount)
+            {
                 // A Pipe's hit count is its capacity (D38).
                 var hitCountLabel = element.Type == ElementType.Pipe ? "Capacity" : "Hit count";
                 var hitCount = EditorGUILayout.DelayedIntField(hitCountLabel, element.HitCount);
@@ -458,6 +470,15 @@ namespace LoopBlast.EditorTools.LevelEditing
                     {
                         session.Apply("Flip housing", d => ElementTools.FlipHousing(d, index));
                     }
+                }
+            }
+
+            if (element.IsSnake)
+            {
+                EditorGUILayout.LabelField($"Hit demand {element.Path.Count} (its length, nest included).", EditorStyles.miniLabel);
+                if (GUILayout.Button(new GUIContent("Reverse", "Swap head and nest"), GUILayout.Width(ButtonWidth(rowWidth, 1, GUI.skin.button))))
+                {
+                    session.Apply("Reverse Snake", d => ElementTools.Reverse(d, index));
                 }
             }
 

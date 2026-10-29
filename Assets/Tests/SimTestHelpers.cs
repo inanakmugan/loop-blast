@@ -176,6 +176,21 @@ namespace LoopBlast.Tests
         /// <summary>The Module 15 Wall test level, Resources/Levels/dev_walls.json.</summary>
         public static LevelData DevWalls() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_walls")));
 
+        /// <summary>The Module 17 Snake test level, Resources/Levels/dev_snake.json.</summary>
+        public static LevelData DevSnake() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_snake")));
+
+        /// <summary>A Snake along <paramref name="path"/>, head first, nest last (D44).</summary>
+        public static BoardElement Snake(int id, ColorId color, params (int X, int Y)[] path)
+        {
+            var cells = new Coord[path.Length];
+            for (var i = 0; i < path.Length; i++)
+            {
+                cells[i] = new Coord(path[i].X, path[i].Y);
+            }
+
+            return BoardElement.Snake(id, color, cells);
+        }
+
         /// <summary>A Wall covering (x, y, width, height) (D39).</summary>
         public static BoardElement Wall(int id, int x, int y, int width = 1, int height = 1) =>
             new BoardElement(id, ElementType.Wall, null, x, y, width, height, 0);

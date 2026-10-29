@@ -5,9 +5,11 @@ namespace LoopBlast.Core
 {
     /// <summary>
     /// One Board Element of a level, on the element layer above the Cube grid.
-    /// Immutable. It covers a rectangle of Cells; whether it blocks rays, which
-    /// Color it accepts and its Hit Demand come from <see cref="ElementRules"/>.
-    /// Palette, bounds, overlap and HitCount are not checked here: they are
+    /// Immutable. Most types cover a rectangle of Cells; a Snake covers a path
+    /// (<see cref="Snake"/>) whose bounding rectangle is derived from it. Whether
+    /// it blocks rays, which Color it accepts and its Hit Demand come from
+    /// <see cref="ElementRules"/>. Palette, bounds, overlap, HitCount and a
+    /// Snake's path shape are not checked here: they are
     /// <see cref="LevelValidator"/> codes, so a broken element must be constructible.
     /// </summary>
     public sealed class BoardElement
@@ -21,10 +23,10 @@ namespace LoopBlast.Core
         /// <summary>The element's Color; null for a type without one (a Key, D35).</summary>
         public ColorId? Color { get; }
 
-        /// <summary>Left column of the rectangle.</summary>
+        /// <summary>Left column of the rectangle; for a Snake, of its path's bounding rectangle.</summary>
         public int X { get; }
 
-        /// <summary>Top row of the rectangle.</summary>
+        /// <summary>Top row of the rectangle; for a Snake, of its path's bounding rectangle.</summary>
         public int Y { get; }
 
         /// <summary>Columns covered; at least 1.</summary>
@@ -35,7 +37,8 @@ namespace LoopBlast.Core
 
         /// <summary>
         /// Hits the element takes before it is gone (a Hard Pixel's number); for
-        /// a Pipe, its capacity (D38). Valid levels have at least 1.
+        /// a Pipe, its capacity (D38); for a Snake, its path length, derived and
+        /// never stored in a file (D44). Valid levels have at least 1.
         /// </summary>
         public int HitCount { get; }
 
@@ -46,13 +49,16 @@ namespace LoopBlast.Core
         /// </summary>
         public bool HousingAtStart { get; }
 
-        /// <summary>The covered Cells, row by row from the top, left to right.</summary>
+        /// <summary>
+        /// The covered Cells: row by row from the top, left to right; for a Snake,
+        /// its path in order from the head (index 0) to the nest (last).
+        /// </summary>
         public IReadOnlyList<Coord> Cells { get; }
 
         /// <summary>
         /// Creates an element covering the rectangle (x, y, width, height) with
-        /// <see cref="HousingAtStart"/> false. Throws for a negative id or a width
-        /// or height below 1.
+        /// <see cref="HousingAtStart"/> false. Throws for a negative id, a width
+        /// or height below 1, or a Snake (use <see cref="Snake"/>).
         /// </summary>
         public BoardElement(int id, ElementType type, ColorId? color, int x, int y, int width, int height, int hitCount)
             : this(id, type, color, x, y, width, height, hitCount, false)
@@ -62,13 +68,15 @@ namespace LoopBlast.Core
         /// <summary>
         /// Creates an element covering the rectangle (x, y, width, height); a
         /// Door's housing end comes from <paramref name="housingAtStart"/>.
-        /// Throws for a negative id or a width or height below 1.
+        /// Throws for a negative id, a width or height below 1, or a Snake (use
+        /// <see cref="Snake"/>).
         /// </summary>
         public BoardElement(int id, ElementType type, ColorId? color, int x, int y, int width, int height, int hitCount, bool housingAtStart)
         {
-            if (id < 0)
+            RequireId(id);
+            if (type == ElementType.Snake)
             {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "Element id must not be negative.");
+                throw new ArgumentException($"Element {id} is a Snake; build it from its path with BoardElement.Snake.", nameof(type));
             }
 
             if (width < 1 || height < 1)
@@ -98,7 +106,87 @@ namespace LoopBlast.Core
             Cells = Array.AsReadOnly(cells);
         }
 
+        private BoardElement(int id, ColorId? color, Coord[] path)
+        {
+            Id = id;
+            Type = ElementType.Snake;
+            Color = color;
+            HitCount = path.Length;
+            HousingAtStart = false;
+
+            var left = int.MaxValue;
+            var top = int.MaxValue;
+            var right = int.MinValue;
+            var bottom = int.MinValue;
+            foreach (var cell in path)
+            {
+                left = Math.Min(left, cell.X);
+                top = Math.Min(top, cell.Y);
+                right = Math.Max(right, cell.X);
+                bottom = Math.Max(bottom, cell.Y);
+            }
+
+            X = left;
+            Y = top;
+            Width = right - left + 1;
+            Height = bottom - top + 1;
+            Cells = Array.AsReadOnly(path);
+        }
+
+        /// <summary>
+        /// Creates a Snake (D44) along <paramref name="path"/>, head first, nest
+        /// last; the path is copied. Its rectangle is the path's bounding
+        /// rectangle and its <see cref="HitCount"/> the path length. A broken,
+        /// self-overlapping or 1-Cell path is accepted for the validator to
+        /// report. Throws for a negative id or a null or empty path.
+        /// </summary>
+        public static BoardElement Snake(int id, ColorId? color, IReadOnlyList<Coord> path)
+        {
+            RequireId(id);
+            if (path == null)
+            {
+                throw new ArgumentNullException(nameof(path));
+            }
+
+            if (path.Count == 0)
+            {
+                throw new ArgumentException($"Element {id} (Snake) needs at least one Cell in its path.", nameof(path));
+            }
+
+            var copy = new Coord[path.Count];
+            for (var i = 0; i < copy.Length; i++)
+            {
+                copy[i] = path[i];
+            }
+
+            return new BoardElement(id, color, copy);
+        }
+
         /// <summary>True when <paramref name="cell"/> is one of <see cref="Cells"/>.</summary>
-        public bool Covers(Coord cell) => cell.X >= X && cell.X < X + Width && cell.Y >= Y && cell.Y < Y + Height;
+        public bool Covers(Coord cell)
+        {
+            if (Type != ElementType.Snake)
+            {
+                return cell.X >= X && cell.X < X + Width && cell.Y >= Y && cell.Y < Y + Height;
+            }
+
+            for (var i = 0; i < Cells.Count; i++)
+            {
+                if (Cells[i] == cell)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void RequireId(int id)
+        {
+            if (id < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(id), id, "Element id must not be negative.");
+            }
+        }
     }
 }

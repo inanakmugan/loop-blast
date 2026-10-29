@@ -297,6 +297,58 @@ namespace LoopBlast.Tests
             Assert.IsTrue(draft.Elements[1].ContentEquals(new DraftElement(ElementType.Door, B, 0, 2, 3, 1, 6, false)));
         }
 
+        // Module 17: moving a selected Snake carries its path and clears the Cubes it lands on, only on the path.
+        [Test]
+        public void Move_SelectedSnake_PathMovesCubesOnNewPathCleared()
+        {
+            var draft = Draft("......", "...AAA", "...AAA");
+            ElementTools.CreateSnake(draft, B, new[] { (0, 0), (0, 1), (1, 1) });
+            var selection = new BoardSelection();
+            selection.SelectElement(draft, 0);
+
+            var removed = SelectionTools.Move(draft, selection, 3, 1);
+
+            Assert.AreEqual(0, removed);
+            CollectionAssert.AreEqual(new[] { (3, 1), (3, 2), (4, 2) }, draft.Elements[0].Path);
+            CollectionAssert.AreEqual(new[] { "......", "....AA", ".....A" }, Rows(draft));
+        }
+
+        // A Snake is touched only on its path: moving it so that a Key falls inside its new bounding rectangle but off
+        // the path removes nothing; moving it onto the Key removes the Key.
+        [Test]
+        public void Move_SnakeRectangleOverElementWithoutSharedCell_NothingRemoved()
+        {
+            var draft = Draft("....", "....", "....");
+            ElementTools.CreateSnake(draft, A, new[] { (0, 0), (1, 0), (2, 0), (2, 1), (2, 2) });
+            ElementTools.CreateKey(draft, 1, 2);
+            var selection = new BoardSelection();
+            selection.SelectElement(draft, 0);
+
+            CollectionAssert.IsEmpty(SelectionTools.TouchedElements(draft, selection, 1, 0));
+            CollectionAssert.AreEqual(new[] { 1 }, SelectionTools.TouchedElements(draft, selection, -1, 0));
+            var removed = SelectionTools.Move(draft, selection, 1, 0);
+
+            Assert.AreEqual(0, removed);
+            Assert.AreEqual(2, draft.Elements.Count);
+        }
+
+        // Copy and paste keep a Snake's path, relative to the pasted top-left.
+        [Test]
+        public void CopyThenPaste_Snake_PathKeptAtNewPlace()
+        {
+            var draft = Draft(".....", ".....", ".....");
+            ElementTools.CreateSnake(draft, C, new[] { (1, 0), (0, 0), (0, 1) });
+            var selection = new BoardSelection();
+            selection.SelectElement(draft, 0);
+            var clipboard = SelectionTools.Copy(draft, selection);
+
+            SelectionTools.Paste(draft, clipboard, 3, 1);
+
+            Assert.AreEqual(2, draft.Elements.Count);
+            CollectionAssert.AreEqual(new[] { (4, 1), (3, 1), (3, 2) }, draft.Elements[1].Path);
+            Assert.AreEqual(C, draft.Elements[1].ColorIndex);
+        }
+
         private static BoardSelection Rectangle(LevelDraft draft, int x0, int y0, int x1, int y1)
         {
             var selection = new BoardSelection();

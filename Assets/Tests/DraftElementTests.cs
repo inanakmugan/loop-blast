@@ -45,5 +45,70 @@ namespace LoopBlast.Tests
             Assert.IsFalse(Sample.ContentEquals(new DraftElement(ElementType.HardPixel, 1, 2, 3, 2, 1, 6)));
             Assert.IsFalse(Sample.ContentEquals(null));
         }
+
+        // An L-shaped Snake: head (3, 1), down to (3, 2), left to the nest (1, 2).
+        private static readonly DraftElement LSnake = DraftElement.Snake(2, new[] { (3, 1), (3, 2), (2, 2), (1, 2) });
+
+        // D44: the path is the source of truth; the rectangle is its bounding rectangle and no hit count is stored.
+        [Test]
+        public void Snake_Path_BoundingRectangleNoHitCountCellsInPathOrder()
+        {
+            Assert.AreEqual(ElementType.Snake, LSnake.Type);
+            Assert.AreEqual((1, 1, 3, 2), (LSnake.X, LSnake.Y, LSnake.Width, LSnake.Height));
+            Assert.AreEqual(0, LSnake.HitCount);
+            Assert.IsTrue(LSnake.HasColor);
+            Assert.IsFalse(LSnake.HasHitCount);
+            CollectionAssert.AreEqual(new[] { (3, 1), (3, 2), (2, 2), (1, 2) }, LSnake.Cells);
+            Assert.Throws<System.InvalidOperationException>(() => LSnake.WithHitCount(4));
+            Assert.Throws<System.ArgumentException>(() => new DraftElement(ElementType.Snake, 0, 0, 0, 1, 1, 0));
+        }
+
+        [Test]
+        public void Contains_Snake_PathCellsOnly()
+        {
+            Assert.IsTrue(LSnake.Contains(2, 2));
+            Assert.IsFalse(LSnake.Contains(1, 1), "inside the rectangle, off the path");
+        }
+
+        // Module 11 moves and pastes: the path travels with the position; colour edits keep it.
+        [Test]
+        public void WithPositionAndColor_Snake_PathMovesAndIsKept()
+        {
+            var moved = LSnake.WithPosition(4, 0);
+
+            CollectionAssert.AreEqual(new[] { (6, 0), (6, 1), (5, 1), (4, 1) }, moved.Path);
+            Assert.AreEqual((4, 0), (moved.X, moved.Y));
+            CollectionAssert.AreEqual(LSnake.Path, LSnake.WithColor(0).Path);
+            Assert.AreEqual(0, LSnake.WithColor(0).ColorIndex);
+        }
+
+        // D44 editor: Reverse swaps head and nest; twice gives the same Snake.
+        [Test]
+        public void Reversed_Snake_HeadAndNestSwapped()
+        {
+            var reversed = LSnake.Reversed();
+
+            CollectionAssert.AreEqual(new[] { (1, 2), (2, 2), (3, 2), (3, 1) }, reversed.Path);
+            Assert.IsFalse(reversed.ContentEquals(LSnake), "the path is compared in order");
+            Assert.IsTrue(reversed.Reversed().ContentEquals(LSnake));
+            Assert.Throws<System.InvalidOperationException>(() => Sample.Reversed());
+        }
+
+        // Mirroring moves every Cell; the head stays the head.
+        [Test]
+        public void Mirrored_Snake_EveryCellMirroredHeadStaysFirst()
+        {
+            CollectionAssert.AreEqual(new[] { (1, 1), (1, 2), (2, 2), (3, 2) }, LSnake.MirroredHorizontal(5).Path);
+            CollectionAssert.AreEqual(new[] { (3, 2), (3, 1), (2, 1), (1, 1) }, LSnake.MirroredVertical(4).Path);
+        }
+
+        // The anchor (top-most, then left-most Cell) names a Snake by Cell and survives a Reverse.
+        [Test]
+        public void Anchor_SnakeAndRectangle_TopLeftMostCell()
+        {
+            Assert.AreEqual((3, 1), LSnake.Anchor);
+            Assert.AreEqual((3, 1), LSnake.Reversed().Anchor);
+            Assert.AreEqual((Sample.X, Sample.Y), Sample.Anchor);
+        }
     }
 }

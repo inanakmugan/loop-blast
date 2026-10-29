@@ -177,6 +177,9 @@ namespace LoopBlast.Runtime
                 case DoorRetracted retracted:
                     Board.RetractDoor(retracted.ElementId, retracted.NewLength);
                     break;
+                case SnakeRetracted snakeRetracted:
+                    Board.RetractSnake(snakeRetracted.ElementId, snakeRetracted.NewLength);
+                    break;
                 case ElementRemoved removedElement:
                     // A last hit or refill has already hidden its element; the Pipe that
                     // Super Shooter drains hides when the sweep ends (D40). Hiding twice is harmless.
@@ -297,6 +300,7 @@ namespace LoopBlast.Runtime
 
             Board.AnimateKeys(deltaSeconds);
             Board.AnimateDoors(deltaSeconds);
+            Board.AnimateSnakes(deltaSeconds);
             Board.AnimateRefills(deltaSeconds);
             Board.AnimateShake(deltaSeconds);
             Queue.Animate(deltaSeconds);

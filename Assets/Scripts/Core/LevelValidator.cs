@@ -64,6 +64,15 @@ namespace LoopBlast.Core
         /// <summary>A Pipe's Color has no Cube on the Board, so it could never refill anything (D38).</summary>
         public const string PipeWithoutCubes = "PipeWithoutCubes";
 
+        /// <summary>A Snake has fewer than 2 Cells: it needs a head and a nest (D44).</summary>
+        public const string SnakeTooShort = "SnakeTooShort";
+
+        /// <summary>Two consecutive Cells of a Snake's path are not orthogonally next to each other (D44).</summary>
+        public const string SnakePathBroken = "SnakePathBroken";
+
+        /// <summary>A Snake's path holds the same Cell twice (D44).</summary>
+        public const string SnakeSelfOverlap = "SnakeSelfOverlap";
+
         /// <summary>A Cell carries the Surprise flag but holds no Cube (D39).</summary>
         public const string SurpriseOnEmpty = "SurpriseOnEmpty";
 
@@ -241,9 +250,55 @@ namespace LoopBlast.Core
             AddKeyAndLockErrors(level, errors);
             AddDoorErrors(level, errors);
             AddPipeErrors(level, errors);
+            AddSnakeErrors(level, errors);
             AddSurpriseErrors(level, errors);
             AddWallErrors(level, errors);
             return errors.AsReadOnly();
+        }
+
+        // D44: a Snake is a head and a nest at least, each Cell orthogonally next to
+        // the one before, never crossing itself. One error per Snake and rule, at
+        // the first offending Cell.
+        private static void AddSnakeErrors(LevelData level, List<ValidationError> errors)
+        {
+            foreach (var element in level.Elements)
+            {
+                if (element.Type != ElementType.Snake)
+                {
+                    continue;
+                }
+
+                var path = element.Cells;
+                if (path.Count < 2)
+                {
+                    errors.Add(new ValidationError(SnakeTooShort,
+                        Invariant($"Element {element.Id} (Snake) has {path.Count} cell; a Snake needs a head and a nest, at least 2 cells."),
+                        cell: path[0]));
+                }
+
+                for (var i = 1; i < path.Count; i++)
+                {
+                    if (Math.Abs(path[i].X - path[i - 1].X) + Math.Abs(path[i].Y - path[i - 1].Y) != 1)
+                    {
+                        errors.Add(new ValidationError(SnakePathBroken,
+                            Invariant($"Element {element.Id} (Snake) steps from {path[i - 1]} to {path[i]}; each cell must be next to the one before, not diagonal."),
+                            cell: path[i]));
+                        break;
+                    }
+                }
+
+                var seen = new HashSet<Coord>();
+                for (var i = 0; i < path.Count; i++)
+                {
+                    if (!seen.Add(path[i]))
+                    {
+                        errors.Add(new ValidationError(SnakeSelfOverlap,
+                            Invariant($"Element {element.Id} (Snake) passes {path[i]} twice; a Snake never crosses itself."),
+                            cell: path[i]));
+                        break;
+                    }
+                }
+            }
         }
 
         // D39: the Surprise flag belongs on a Cube; element Cells hold no Cube.
@@ -566,7 +621,8 @@ namespace LoopBlast.Core
                         overlap = "a cube";
                         overlapCell = cell;
                     }
-                    else if (overlap == null && owner[cell.X, cell.Y] >= 0)
+                    // A Snake passing its own Cell again is SnakeSelfOverlap, not an overlap.
+                    else if (overlap == null && owner[cell.X, cell.Y] >= 0 && owner[cell.X, cell.Y] != element.Id)
                     {
                         overlap = Invariant($"element {owner[cell.X, cell.Y]}");
                         overlapCell = cell;
@@ -586,10 +642,10 @@ namespace LoopBlast.Core
                 }
             }
 
-            // Types without a Color and hit count (Keys) are not checked for either.
+            // Types without a Color (Keys, Walls) are not checked for one.
             foreach (var element in elements)
             {
-                if (!ElementRules.HasColorAndHitCount(element.Type))
+                if (!ElementRules.HasColor(element.Type))
                 {
                     continue;
                 }
@@ -610,7 +666,8 @@ namespace LoopBlast.Core
 
             foreach (var element in elements)
             {
-                if (ElementRules.HasColorAndHitCount(element.Type) && element.HitCount < 1)
+                // A Snake's hits are its path length, never stored (D44).
+                if (ElementRules.HasStoredHitCount(element.Type) && element.HitCount < 1)
                 {
                     errors.Add(new ValidationError(ElementHitCountInvalid,
                         Invariant($"Element {element.Id} ({element.Type}) has hit count {element.HitCount}; it must be at least 1."),

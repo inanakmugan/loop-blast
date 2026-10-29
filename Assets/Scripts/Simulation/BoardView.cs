@@ -206,6 +206,22 @@ namespace LoopBlast.Simulation
         }
 
         /// <summary>
+        /// Cells Snake <paramref name="elementId"/> still occupies (D44): its path
+        /// length at the start, 0 once removed. Its current head is
+        /// <see cref="ElementRules.SnakeHeadIndex"/> of this length. Throws for an
+        /// element that is not a Snake.
+        /// </summary>
+        public int SnakeLength(int elementId)
+        {
+            if (Elements[elementId].Type != ElementType.Snake)
+            {
+                throw new ArgumentException($"Element {elementId} ({Elements[elementId].Type}) is not a Snake.", nameof(elementId));
+            }
+
+            return hitsLeft[elementId];
+        }
+
+        /// <summary>
         /// The first occupied Cell a ray from <paramref name="edge"/> meets in
         /// column or row <paramref name="index"/> (column for Bottom and Top, row
         /// for Right and Left): a Cube, or an element whose type blocks rays.
@@ -285,6 +301,17 @@ namespace LoopBlast.Simulation
 
             doorLength[elementId] = newLength;
             ChangeCount++;
+        }
+
+        // Frees the Cell before the current head of a live Snake that has just
+        // been hit, so its length equals its hits left again (D44), and returns it.
+        internal Coord RetractSnake(int elementId)
+        {
+            var snake = Elements[elementId];
+            var cell = snake.Cells[ElementRules.SnakeHeadIndex(snake, hitsLeft[elementId]) - 1];
+            elementAt[cell.X, cell.Y] = NoElement;
+            ChangeCount++;
+            return cell;
         }
 
         // Takes a live element off every Cell it covers.

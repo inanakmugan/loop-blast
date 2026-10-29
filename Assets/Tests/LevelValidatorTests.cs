@@ -655,5 +655,91 @@ namespace LoopBlast.Tests
             Assert.AreEqual(5, level.Queue.ColumnCount);
             CollectionAssert.IsEmpty(LevelValidator.Validate(level));
         }
+
+        // A valid 10-Cell A Snake with two bends in place of ten A Cubes: I1 still holds.
+        private static LevelBuilder WithValidSnake() => new LevelBuilder()
+            .WithSnake(LevelBuilder.A, (0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3));
+
+        private static List<string> Codes(LevelData level)
+        {
+            var codes = new List<string>();
+            foreach (var error in LevelValidator.Validate(level))
+            {
+                codes.Add(error.Code);
+            }
+
+            return codes;
+        }
+
+        [Test]
+        public void Validate_BentSnake_NoErrors()
+        {
+            CollectionAssert.IsEmpty(LevelValidator.Validate(WithValidSnake().Build()));
+        }
+
+        // D44: a head and a nest at least.
+        [Test]
+        public void Validate_OneCellSnake_SnakeTooShort()
+        {
+            var level = new LevelBuilder().WithSnake(LevelBuilder.A, (0, 9)).Build();
+
+            CollectionAssert.AreEqual(new[] { LevelValidator.SnakeTooShort }, Codes(level));
+            Assert.AreEqual(new Coord(0, 9), LevelValidator.Validate(level)[0].Cell);
+        }
+
+        // D44: each Cell orthogonally next to the one before; one error per Snake, at the first broken step.
+        [Test]
+        public void Validate_DiagonalAndJumpSteps_OneSnakePathBrokenAtFirst()
+        {
+            var level = new LevelBuilder()
+                .WithSnake(LevelBuilder.A, (0, 0), (1, 0), (2, 1), (2, 2), (2, 3), (2, 4), (2, 5), (2, 6), (2, 7), (0, 7)).Build();
+
+            var errors = LevelValidator.Validate(level);
+
+            CollectionAssert.AreEqual(new[] { LevelValidator.SnakePathBroken }, Codes(level));
+            Assert.AreEqual(new Coord(2, 1), errors[0].Cell);
+        }
+
+        // D44: a Snake never crosses itself; a repeated Cell is SnakeSelfOverlap, not an ElementOverlap with itself.
+        [Test]
+        public void Validate_PathPassesCellTwice_SnakeSelfOverlapOnly()
+        {
+            var level = new LevelBuilder()
+                .WithSnake(LevelBuilder.A, (0, 0), (1, 0), (1, 1), (0, 1), (0, 0), (0, 2), (1, 2), (2, 2), (2, 3), (1, 3), (0, 3)).Build();
+
+            var codes = Codes(level);
+
+            Assert.Contains(LevelValidator.SnakeSelfOverlap, codes);
+            CollectionAssert.DoesNotContain(codes, LevelValidator.ElementOverlap);
+            Assert.AreEqual(new Coord(0, 0), LevelValidator.Validate(level)[codes.IndexOf(LevelValidator.SnakeSelfOverlap)].Cell);
+        }
+
+        // Bounds and overlap use the existing codes, Cell by Cell along the path.
+        [Test]
+        public void Validate_SnakeOnCubeOrOffBoard_ExistingCodes()
+        {
+            var onCube = WithValidSnake().WithCell(1, 3, 'A').Build();
+            var offBoard = new LevelBuilder().WithSnake(LevelBuilder.A, (5, 9), (5, 10)).Build();
+
+            Assert.Contains(LevelValidator.ElementOverlap, Codes(onCube));
+            Assert.Contains(LevelValidator.ElementOutOfBounds, Codes(offBoard));
+        }
+
+        // A Snake inside another element's rectangle overlaps only where it shares a Cell; a Hard Pixel inside the
+        // Snake's bounding rectangle but off its path is fine.
+        [Test]
+        public void Validate_HardPixelInsideSnakeRectangleOffPath_NoOverlap()
+        {
+            var level = WithValidSnake().WithCell(1, 1, '.').WithHardPixel(LevelBuilder.A, 1, 1, 1, 1, 1).Build();
+
+            CollectionAssert.DoesNotContain(Codes(level), LevelValidator.ElementOverlap);
+        }
+
+        // D44: a Snake stores no hit count, so ElementHitCountInvalid never fires for it.
+        [Test]
+        public void Validate_Snake_NoHitCountError()
+        {
+            CollectionAssert.DoesNotContain(Codes(WithValidSnake().Build()), LevelValidator.ElementHitCountInvalid);
+        }
     }
 }

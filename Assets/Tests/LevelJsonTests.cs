@@ -301,12 +301,12 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void WithoutHousingElementMirror_FieldsMatchElementDtoMinusHousing()
+        public void WithoutHousingElementMirror_FieldsMatchElementDtoMinusHousingAndPath()
         {
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(ElementDto).GetFields(PublicInstance))
             {
-                if (field.Name != nameof(ElementDto.housingAtStart))
+                if (field.Name != nameof(ElementDto.housingAtStart) && field.Name != nameof(ElementDto.path))
                 {
                     expected.Add(field.Name + ":" + field.FieldType.Name);
                 }
@@ -379,11 +379,13 @@ namespace LoopBlast.Tests
         }
 
         // Module 15: the spliced "surprise" key gives exactly what JsonUtility writes for a full LevelDto.
+        // Module 17: the full shape (housingAtStart and path on every element) is written only with a Snake.
         [Test]
-        public void Write_SurpriseWithElementsLocksAndDoors_ByteIdenticalToJsonUtilityOfLevelDto()
+        public void Write_SurpriseWithElementsLocksDoorsAndSnake_ByteIdenticalToJsonUtilityOfLevelDto()
         {
             var dto = new LevelBuilder()
                 .WithCell(0, 0, '.').WithCell(1, 0, '.').WithCell(5, 9, '.')
+                .WithSnake(LevelBuilder.B, (5, 0), (5, 1), (4, 1))
                 .WithDoor(LevelBuilder.A, 0, 0, 2, 1, 4, true)
                 .WithKey(5, 9).WithLocked(0, 1)
                 .WithSurprise(2, 3).WithSurprise(4, 7)
@@ -468,6 +470,130 @@ namespace LoopBlast.Tests
 
             Assert.IsNull(wall.Color);
             Assert.AreEqual(0, wall.HitCount);
+        }
+
+        // Module 17: a Snake is type "snake" with its path head first; with a Snake every element writes
+        // housingAtStart and path ("path": [] on the others), and the rectangle and hitCount 0 come from the path.
+        [TestCase(false, TestName = "WriteThenRead_SnakeNoLocks_RoundTripsPathAndOtherElementsGetEmptyPath")]
+        [TestCase(true, TestName = "WriteThenRead_SnakeWithLock_RoundTripsPathAndOtherElementsGetEmptyPath")]
+        public void WriteThenRead_Snake_RoundTripsPath(bool withLock)
+        {
+            var builder = new LevelBuilder()
+                .WithSnake(LevelBuilder.A, (2, 0), (2, 1), (1, 1), (0, 1))
+                .WithCell(5, 0, '.').WithHardPixel(LevelBuilder.B, 5, 0, 1, 1, 1);
+            if (withLock)
+            {
+                builder.WithCell(5, 9, '.').WithKey(5, 9).WithLocked(0, 1);
+            }
+
+            var dto = builder.BuildDto();
+            var json = LevelJson.Write(dto);
+            var roundTripped = LevelJson.Read(json);
+
+            StringAssert.Contains("\"type\": \"snake\"", json);
+            Assert.AreEqual(withLock ? 3 : 2, CountOf(json, "\"path\""), "every element writes the key");
+            Assert.AreEqual(withLock ? 3 : 2, CountOf(json, "\"housingAtStart\""), "every element writes the key");
+            Assert.AreEqual(withLock, json.Contains("\"locked\""));
+            LevelDtoAssert.AreEqual(dto, roundTripped);
+            var snake = LevelMapper.ToModel(roundTripped).Elements[0];
+            Assert.AreEqual(LoopBlast.Core.ElementType.Snake, snake.Type);
+            Assert.AreEqual(LevelBuilder.A, snake.Color);
+            Assert.AreEqual((0, 0, 3, 2, 4), (snake.X, snake.Y, snake.Width, snake.Height, snake.HitCount));
+            Assert.AreEqual(new LoopBlast.Core.Coord(2, 0), snake.Cells[0], "head first");
+            Assert.AreEqual(new LoopBlast.Core.Coord(0, 1), snake.Cells[3], "nest last");
+            Assert.AreEqual(0, roundTripped.elements[0].hitCount, "hitCount is not stored");
+        }
+
+        // Module 17: files without Snakes stay byte-identical, so a Door file writes no path key.
+        [TestCase(false, TestName = "Write_DoorsNoSnakesNoLocks_NoPathKey")]
+        [TestCase(true, TestName = "Write_DoorsNoSnakesWithLock_NoPathKey")]
+        public void Write_DoorsNoSnakes_NoPathKey(bool withLock)
+        {
+            var builder = new LevelBuilder().WithCell(0, 0, '.').WithCell(1, 0, '.').WithDoor(LevelBuilder.A, 0, 0, 2, 1, 4, true);
+            if (withLock)
+            {
+                builder.WithCell(5, 9, '.').WithKey(5, 9).WithLocked(0, 1);
+            }
+
+            var json = LevelJson.Write(builder.BuildDto());
+
+            StringAssert.Contains("\"housingAtStart\"", json);
+            StringAssert.DoesNotContain("\"path\"", json);
+            Assert.AreEqual(withLock, json.Contains("\"locked\""));
+        }
+
+        // Module 17 plan answer: the path is the source of truth; a stale rectangle or hitCount in the file is ignored.
+        [Test]
+        public void ToModel_SnakeWithStaleRectangleAndHitCount_DerivedFromPath()
+        {
+            var dto = new LevelBuilder().WithSnake(LevelBuilder.A, (0, 0), (1, 0)).BuildDto();
+            dto.elements[0].x = 4;
+            dto.elements[0].width = 9;
+            dto.elements[0].hitCount = 30;
+
+            var snake = LevelMapper.ToModel(dto).Elements[0];
+
+            Assert.AreEqual((0, 0, 2, 1, 2), (snake.X, snake.Y, snake.Width, snake.Height, snake.HitCount));
+        }
+
+        [Test]
+        public void ToModel_SnakeWithoutPath_ThrowsNamingElement()
+        {
+            var dto = new LevelBuilder().WithSnake(LevelBuilder.A, (0, 0), (1, 0)).BuildDto();
+            dto.elements[0].path = new PathCellDto[0];
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("element 0", exception.Message);
+        }
+
+        // The no-path mirrors keep the field names and types of the classes they mirror.
+        [TestCase("LevelWithoutPathDto", "QueueDto")]
+        [TestCase("LevelWithoutLockedOrPathDto", "QueueWithoutLockedDto")]
+        public void WithoutPathLevelMirrors_FieldsMatchLevelDto(string mirrorName, string queueTypeName)
+        {
+            var expected = new System.Collections.Generic.List<string>();
+            foreach (var field in typeof(LevelDto).GetFields(PublicInstance))
+            {
+                if (field.Name == nameof(LevelDto.surprise))
+                {
+                    continue;
+                }
+
+                var typeName = field.Name == nameof(LevelDto.queue) ? queueTypeName
+                    : field.Name == nameof(LevelDto.elements) ? "ElementWithoutPathDto[]"
+                    : field.FieldType.Name;
+                expected.Add(field.Name + ":" + typeName);
+            }
+
+            var actual = new System.Collections.Generic.List<string>();
+            foreach (var field in Mirror(mirrorName).GetFields(PublicInstance))
+            {
+                actual.Add(field.Name + ":" + field.FieldType.Name);
+            }
+
+            CollectionAssert.AreEqual(expected, actual);
+        }
+
+        [Test]
+        public void WithoutPathElementMirror_FieldsMatchElementDtoMinusPath()
+        {
+            var expected = new System.Collections.Generic.List<string>();
+            foreach (var field in typeof(ElementDto).GetFields(PublicInstance))
+            {
+                if (field.Name != nameof(ElementDto.path))
+                {
+                    expected.Add(field.Name + ":" + field.FieldType.Name);
+                }
+            }
+
+            var actual = new System.Collections.Generic.List<string>();
+            foreach (var field in Mirror("ElementWithoutPathDto").GetFields(PublicInstance))
+            {
+                actual.Add(field.Name + ":" + field.FieldType.Name);
+            }
+
+            CollectionAssert.AreEqual(expected, actual);
         }
     }
 }

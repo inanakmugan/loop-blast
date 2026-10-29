@@ -51,6 +51,18 @@ namespace LoopBlast.Runtime
         /// <summary>Seconds a Door's bar takes to shrink to its new length after DoorRetracted.</summary>
         public const float DoorRetractSeconds = 0.15f;
 
+        /// <summary>A Snake's nest block as a share of its palette color, darker than its body (D44).</summary>
+        public const float SnakeNestDarken = 0.55f;
+
+        /// <summary>Seconds a Snake's head marker takes to move to the new head after SnakeRetracted.</summary>
+        public const float SnakeRetractSeconds = 0.1f;
+
+        /// <summary>Size of a Snake's head marker as a share of a board cell.</summary>
+        public const float SnakeHeadMarkFraction = 0.4f;
+
+        /// <summary>A Snake's head marker colour, readable on every palette colour (placeholder art).</summary>
+        public static readonly Color SnakeHeadMarkColor = new Color32(0x1A, 0x1A, 0x1E, 0xFF);
+
         /// <summary>A Pipe's border as a share of its palette color, darker than its fill (D38).</summary>
         public const float PipeBorderDarken = 0.55f;
 
@@ -427,6 +439,12 @@ namespace LoopBlast.Runtime
 
             /// <summary>A Pipe's fill, above its darker border square.</summary>
             public const int PipeFill = 11;
+
+            /// <summary>A Snake's nest block, above its body; shares DoorHousing's order, never on the same Cell.</summary>
+            public const int SnakeNest = 11;
+
+            /// <summary>A Snake's head marker, above its body; shares ElementText's order, never on the same Cell as a number.</summary>
+            public const int SnakeHead = 12;
 
             /// <summary>Board Element hit counts, above the element and a Door's housing, below the flash.</summary>
             public const int ElementText = 12;
