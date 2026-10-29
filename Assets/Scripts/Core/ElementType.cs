@@ -45,6 +45,16 @@ namespace LoopBlast.Core
         /// Cell per hit (MECHANICS 3.1, Level 100, D31, D44). Blocks every ray,
         /// accepts its own Color, Hit Demand = path length, nest included.
         /// </summary>
-        Snake = 5
+        Snake = 5,
+
+        /// <summary>
+        /// A rectangle of any size without a Color over Cubes and empty Cells,
+        /// with a count stored as HitCount (MECHANICS 3.1, Level 200, D42, D46).
+        /// The only type that shares its Cells with the Cubes under it. While
+        /// unbroken it blocks every ray and accepts none; every Cube destroyed
+        /// anywhere lowers its count by 1, and at 0 it breaks. Hit Demand 0; the
+        /// Cubes under it keep their own.
+        /// </summary>
+        Ice = 6
     }
 }

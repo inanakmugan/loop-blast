@@ -178,6 +178,30 @@ namespace LoopBlast.Tests
             Assert.Throws<System.ArgumentOutOfRangeException>(() => ElementRules.SnakeHeadIndex(BentSnake, 6));
         }
 
+        private static readonly BoardElement Ice = new BoardElement(7, ElementType.Ice, null, 1, 1, 3, 2, 40);
+
+        // D42: Ice blocks every ray, accepts no Color and has Hit Demand 0; it stores its count but no Color.
+        [Test]
+        public void Rules_Ice_BlocksAcceptsNoneDemandZeroStoresCount()
+        {
+            Assert.AreEqual(ElementType.Ice, (ElementType)6);
+            Assert.IsTrue(ElementRules.BlocksRay(ElementType.Ice));
+            Assert.IsFalse(ElementRules.Accepts(Ice, new ColorId(0)));
+            Assert.AreEqual(0, ElementRules.HitDemand(Ice));
+            Assert.IsFalse(ElementRules.HasColor(ElementType.Ice));
+            Assert.IsTrue(ElementRules.HasStoredHitCount(ElementType.Ice));
+        }
+
+        // D46: only Ice lies over the Cube grid.
+        [Test]
+        public void SharesCellsWithCubes_OnlyIce_True()
+        {
+            Assert.IsTrue(ElementRules.SharesCellsWithCubes(ElementType.Ice));
+            Assert.IsFalse(ElementRules.SharesCellsWithCubes(ElementType.HardPixel));
+            Assert.IsFalse(ElementRules.SharesCellsWithCubes(ElementType.Wall));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => ElementRules.SharesCellsWithCubes((ElementType)99));
+        }
+
         [Test]
         public void BlocksRay_UnknownType_Throws()
         {

@@ -37,6 +37,7 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void Show(Vector2 center, int widthCells, int heightCells, float cellSize, Color color, int hitsLeft)
         {
+            body.sortingOrder = Layout.Sorting.Board;
             root.localPosition = center;
             root.localScale = new Vector3(cellSize, cellSize, 1f);
             var gap = 1f - Layout.CubeCellFraction;
@@ -52,14 +53,40 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void ShowBlock(Vector2 center, int widthCells, int heightCells, float cellSize, Color color)
         {
+            body.sortingOrder = Layout.Sorting.Board;
             root.localPosition = center;
             root.localScale = new Vector3(cellSize, cellSize, 1f);
             var gap = 1f - Layout.CubeCellFraction;
             body.transform.localScale = new Vector3(widthCells - gap, heightCells - gap, 1f);
             body.color = color;
+            ClearHits();
+            root.gameObject.SetActive(true);
+        }
+
+        /// <summary>
+        /// Shows an unbroken Ice Block (D42): an opaque <see cref="Layout.IceColor"/>
+        /// block over the full Cells it covers, above the Cubes, with
+        /// <paramref name="count"/> on it.
+        /// </summary>
+        public void ShowIce(Vector2 center, int widthCells, int heightCells, float cellSize, int count)
+        {
+            body.sortingOrder = Layout.Sorting.Ice;
+            root.localPosition = center;
+            root.localScale = new Vector3(cellSize, cellSize, 1f);
+            body.transform.localScale = new Vector3(widthCells, heightCells, 1f);
+            body.color = Layout.IceColor;
+            SetHits(count);
+            root.gameObject.SetActive(true);
+        }
+
+        /// <summary>Recolours the shown block as given (an Ice Block's shatter fade).</summary>
+        public void SetBodyColor(Color color) => body.color = color;
+
+        /// <summary>Removes the number from the shown block.</summary>
+        public void ClearHits()
+        {
             shownHits = int.MinValue;
             label.SetText(string.Empty);
-            root.gameObject.SetActive(true);
         }
 
         /// <summary>Shows <paramref name="hitsLeft"/> as the number.</summary>

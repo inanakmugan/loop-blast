@@ -214,6 +214,9 @@ namespace LoopBlast.Tests
         /// <summary>The Module 18 Shooter Tube test level, Resources/Levels/dev_tube.json.</summary>
         public static LevelData DevTube() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_tube")));
 
+        /// <summary>The Module 19 Ice Block test level, Resources/Levels/dev_ice.json.</summary>
+        public static LevelData DevIce() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_ice")));
+
         /// <summary>A Snake along <paramref name="path"/>, head first, nest last (D44).</summary>
         public static BoardElement Snake(int id, ColorId color, params (int X, int Y)[] path)
         {
@@ -241,6 +244,10 @@ namespace LoopBlast.Tests
         /// <summary>A Door covering (x, y, width, height) with its housing at the left or top end when <paramref name="housingAtStart"/>.</summary>
         public static BoardElement Door(int id, ColorId color, int x, int y, int width, int height, int hitCount, bool housingAtStart) =>
             new BoardElement(id, ElementType.Door, color, x, y, width, height, hitCount, housingAtStart);
+
+        /// <summary>An Ice Block covering (x, y, width, height) with <paramref name="count"/> (D42).</summary>
+        public static BoardElement Ice(int id, int x, int y, int width, int height, int count) =>
+            new BoardElement(id, ElementType.Ice, null, x, y, width, height, count);
 
         /// <summary>A 1x1 Key at (x, y).</summary>
         public static BoardElement Key(int id, int x, int y) => new BoardElement(id, ElementType.Key, null, x, y, 1, 1, 0);

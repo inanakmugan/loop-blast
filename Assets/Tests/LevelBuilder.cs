@@ -169,6 +169,17 @@ namespace LoopBlast.Tests
         }
 
         /// <summary>
+        /// Adds an Ice Block (no Color) covering (x, y, width, height) with
+        /// <paramref name="count"/>; ids follow the order of the element calls.
+        /// The Cubes under it stay (D46).
+        /// </summary>
+        public LevelBuilder WithIce(int x, int y, int width, int height, int count)
+        {
+            elements.Add(new BoardElement(elements.Count, ElementType.Ice, null, x, y, width, height, count));
+            return this;
+        }
+
+        /// <summary>
         /// Adds a Snake along <paramref name="path"/>, head first (D44); ids follow
         /// the order of the element calls. The board under the path is cleared, so
         /// its Cubes leave the Color's Hit Demand. The path is not checked, and

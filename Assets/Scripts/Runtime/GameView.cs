@@ -180,6 +180,13 @@ namespace LoopBlast.Runtime
                 case SnakeRetracted snakeRetracted:
                     Board.RetractSnake(snakeRetracted.ElementId, snakeRetracted.NewLength);
                     break;
+                case IceCountChanged iceCount:
+                    Board.SetIceCount(iceCount.ElementId, iceCount.CountLeft);
+                    break;
+                case IceBroken iceBroken:
+                    // The simulation has opened the Cells; the Cubes under the Ice show as they are now (D42).
+                    Board.BreakIce(iceBroken.ElementId, state.BoardView);
+                    break;
                 case ElementRemoved removedElement:
                     // A last hit or refill has already hidden its element; the Pipe that
                     // Super Shooter drains hides when the sweep ends (D40). Hiding twice is harmless.
@@ -307,6 +314,7 @@ namespace LoopBlast.Runtime
             Board.AnimateKeys(deltaSeconds);
             Board.AnimateDoors(deltaSeconds);
             Board.AnimateSnakes(deltaSeconds);
+            Board.AnimateIce(deltaSeconds);
             Board.AnimateRefills(deltaSeconds);
             Board.AnimateShake(deltaSeconds);
             Queue.Animate(deltaSeconds);

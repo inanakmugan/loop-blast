@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LoopBlast.Core;
 
 namespace LoopBlast.EditorTools.LevelEditing
 {
@@ -9,7 +10,9 @@ namespace LoopBlast.EditorTools.LevelEditing
     /// placed rectangle replaces the Cubes it covers (its empty Cells included),
     /// and an element touched by even one target Cell is removed whole, because
     /// elements are never cut; a Snake counts only its path Cells, as target and
-    /// as touched element. Only targets off the board are
+    /// as touched element. Ice is never touched by a placed Cell rectangle,
+    /// since Cubes may lie under it, and a moved or pasted Ice keeps the Cubes
+    /// at its target and leaves those at its source (D46). Only targets off the board are
     /// rejected; a rejection throws, so the step rolls back.
     /// </summary>
     public static class SelectionTools
@@ -271,9 +274,10 @@ namespace LoopBlast.EditorTools.LevelEditing
             return result.AsReadOnly();
         }
 
+        // Cubes may lie under Ice (D46), so a placed Cell rectangle never removes an Ice it lands under.
         private static bool TouchesRect(DraftElement element, (int X, int Y, int Width, int Height) rect)
         {
-            if (!BoardSelection.Intersects(BoardSelection.RectOf(element), rect))
+            if (ElementRules.SharesCellsWithCubes(element.Type) || !BoardSelection.Intersects(BoardSelection.RectOf(element), rect))
             {
                 return false;
             }

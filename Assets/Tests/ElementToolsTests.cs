@@ -371,6 +371,103 @@ namespace LoopBlast.Tests
             Assert.Throws<ArgumentException>(() => ElementTools.CreateWall(draft, 2, 0, 3, 0));
         }
 
+        // Module 19: a drag makes an Ice rectangle without a Color, with the given count; the Cubes under it stay.
+        [Test]
+        public void CreateIce_DragOverCubes_CubesKeptOneUndoStep()
+        {
+            var editor = new DraftEditor(Draft("AAA", "BBB", "CCC"));
+            var start = editor.Current;
+
+            var result = editor.Apply("Create Ice", d => ElementTools.CreateIce(d, 2, 1, 1, 0, ElementTools.DefaultIceCount));
+
+            Assert.IsTrue(result.IsSuccess);
+            var ice = editor.Current.Elements[0];
+            Assert.IsTrue(ice.ContentEquals(new DraftElement(ElementType.Ice, DraftElement.NoColor, 1, 0, 2, 2, 20)));
+            Assert.IsFalse(ice.HasColor);
+            Assert.IsTrue(ice.HasHitCount);
+            CollectionAssert.AreEqual(new[] { "AAA", "BBB", "CCC" }, Rows(editor.Current));
+            Assert.IsTrue(editor.Current.TryBuildElements(out var built, out _));
+            Assert.AreEqual(ElementType.Ice, built[0].Type);
+            Assert.IsNull(built[0].Color);
+            Assert.AreEqual(20, built[0].HitCount);
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(start));
+        }
+
+        // Module 19: a rectangle touching any element, other Ice included, is refused with a message.
+        [Test]
+        public void DraftEditor_CreateIceTouchingElement_FailureWithMessageNoStep()
+        {
+            var editor = new DraftEditor(Draft("AAAA", "AAAA"));
+            editor.Apply("Key", d => ElementTools.CreateKey(d, 1, 0));
+            editor.Apply("Ice", d => ElementTools.CreateIce(d, 3, 0, 3, 1, 5));
+            var before = editor.Current;
+
+            var overKey = editor.Apply("Create Ice", d => ElementTools.CreateIce(d, 0, 0, 1, 1, 5));
+            var overIce = editor.Apply("Create Ice", d => ElementTools.CreateIce(d, 2, 1, 3, 1, 5));
+
+            Assert.IsFalse(overKey.IsSuccess);
+            StringAssert.Contains("Ice cannot cover or cross an element", overKey.Error);
+            Assert.IsFalse(overIce.IsSuccess);
+            Assert.IsTrue(editor.Current.ContentEquals(before));
+        }
+
+        // Module 19: the count is edited like a hit count; Ice has no Color to edit.
+        [Test]
+        public void SetHitCountAndColor_Ice_CountOnly()
+        {
+            var draft = Draft("AA");
+            ElementTools.CreateIce(draft, 0, 0, 1, 0, 20);
+
+            ElementTools.SetHitCount(draft, 0, 35);
+
+            Assert.AreEqual(35, draft.Elements[0].HitCount);
+            Assert.Throws<InvalidOperationException>(() => ElementTools.SetColor(draft, 0, A));
+        }
+
+        // Module 19: moving Ice alone moves only the Ice; the Cubes stay where they were, the target's Cubes stay too.
+        [Test]
+        public void Move_Ice_CubesStayAtSourceAndTarget()
+        {
+            var draft = Draft("AB..", "BA.C");
+            ElementTools.CreateIce(draft, 0, 0, 1, 1, 5);
+
+            ElementTools.Move(draft, 0, 2, 0);
+
+            Assert.AreEqual((2, 0), (draft.Elements[0].X, draft.Elements[0].Y));
+            CollectionAssert.AreEqual(new[] { "AB..", "BA.C" }, Rows(draft));
+        }
+
+        // Module 19: mirror and resize transform the Ice with the picture; the Cubes under it move with it.
+        [Test]
+        public void MirrorAndResize_Ice_TransformedWithThePicture()
+        {
+            var draft = Draft("AB..", "BA..");
+            ElementTools.CreateIce(draft, 0, 0, 1, 1, 5);
+
+            BoardTools.MirrorHorizontal(draft);
+
+            Assert.AreEqual((2, 0, 2, 2), (draft.Elements[0].X, draft.Elements[0].Y, draft.Elements[0].Width, draft.Elements[0].Height));
+            CollectionAssert.AreEqual(new[] { "..BA", "..AB" }, Rows(draft));
+            BoardTools.Resize(draft, 6, 2, ResizeAnchor.Left);
+            Assert.AreEqual(2, draft.Elements[0].X);
+            BoardTools.Resize(draft, 3, 2, ResizeAnchor.Left);
+            CollectionAssert.IsEmpty(draft.Elements, "an Ice cut by the resize is dropped, like any element");
+        }
+
+        // Module 19: a new picture imported over the board keeps the Ice and the new Cubes under it.
+        [Test]
+        public void SetCells_Import_IceKeptCubesUnderItKept()
+        {
+            var draft = Draft("AA", "AA");
+            ElementTools.CreateIce(draft, 0, 0, 0, 0, 5);
+
+            BoardTools.SetCells(draft, new[,] { { B, B }, { B, B } });
+
+            Assert.AreEqual(1, draft.Elements.Count);
+            CollectionAssert.AreEqual(new[] { "BB", "BB" }, Rows(draft));
+        }
+
         // A Wall has no Color or hit count to edit, like a Key.
         [Test]
         public void SetColorAndHitCount_Wall_Throw()

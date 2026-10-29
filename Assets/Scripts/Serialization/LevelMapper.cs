@@ -31,6 +31,9 @@ namespace LoopBlast.Serialization
         /// <summary>The "type" string of a Snake element; its path is in "path", head first (D44).</summary>
         public const string SnakeTypeName = "snake";
 
+        /// <summary>The "type" string of an Ice element; written with color NoColor, its hitCount is the count (D42).</summary>
+        public const string IceTypeName = "ice";
+
         /// <summary>The color value written for an element without a Color (a Key); never a palette index.</summary>
         public const int NoColor = -1;
 
@@ -175,7 +178,8 @@ namespace LoopBlast.Serialization
                         continue;
                     }
 
-                    // A Key's or Wall's color and hitCount are written as NoColor and 0 and ignored here;
+                    // A Key's or Wall's color and hitCount are written as NoColor and 0 and ignored here
+                    // (Ice: color NoColor and ignored, hitCount is its count);
                     // housingAtStart is read only for Doors.
                     var hasColor = ElementRules.HasColor(type);
                     elements[i] = new BoardElement(
@@ -215,6 +219,8 @@ namespace LoopBlast.Serialization
                     return WallTypeName;
                 case ElementType.Snake:
                     return SnakeTypeName;
+                case ElementType.Ice:
+                    return IceTypeName;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Element type has no file name.");
             }
@@ -259,6 +265,9 @@ namespace LoopBlast.Serialization
                     return true;
                 case SnakeTypeName:
                     type = ElementType.Snake;
+                    return true;
+                case IceTypeName:
+                    type = ElementType.Ice;
                     return true;
                 default:
                     type = default;

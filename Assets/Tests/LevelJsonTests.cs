@@ -543,6 +543,28 @@ namespace LoopBlast.Tests
             Assert.AreEqual(3, wall.Height);
         }
 
+        // Module 19: Ice is type "ice" with color -1 and its count as hitCount; no new key, and without Doors or
+        // Snakes no housingAtStart or path key.
+        [Test]
+        public void WriteThenRead_Ice_RoundTripsWithCountNoNewKeys()
+        {
+            var dto = new LevelBuilder().WithIce(0, 0, 4, 3, 30).BuildDto();
+
+            var json = LevelJson.Write(dto);
+            var roundTripped = LevelJson.Read(json);
+
+            StringAssert.Contains("\"type\": \"ice\"", json);
+            StringAssert.Contains("\"color\": -1", json);
+            StringAssert.Contains("\"hitCount\": 30", json);
+            StringAssert.DoesNotContain("housingAtStart", json);
+            StringAssert.DoesNotContain("\"path\"", json);
+            LevelDtoAssert.AreEqual(dto, roundTripped);
+            Assert.AreEqual(json, LevelJson.Write(roundTripped));
+            var ice = LevelMapper.ToModel(roundTripped).Elements[0];
+            Assert.AreEqual(LoopBlast.Core.ElementType.Ice, ice.Type);
+            Assert.AreEqual(30, ice.HitCount);
+        }
+
         [Test]
         public void ToModel_WallWithColorAndHitCount_Ignored()
         {

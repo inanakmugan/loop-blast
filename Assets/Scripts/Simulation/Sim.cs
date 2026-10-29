@@ -23,6 +23,9 @@ namespace LoopBlast.Simulation
         private readonly List<bool> freeLockColumns = new List<bool>();
         private bool hitThisTick;
 
+        // Cubes destroyed so far this tick; SettleIce lowers every unbroken Ice by it (D42, D46).
+        private int destroyedThisTick;
+
         // BoardView.ChangeCount at the last Surprise reveal pass; -1 so the first tick runs it.
         private int revealCheckedAt = -1;
 
@@ -140,6 +143,7 @@ namespace LoopBlast.Simulation
             }
 
             hitThisTick = false;
+            destroyedThisTick = 0;
 
             // Locks open before inputs, so a launch on the arrival tick is accepted.
             OpenArrivedLocks(tick);
@@ -156,7 +160,9 @@ namespace LoopBlast.Simulation
 
             if (state.Phase != SimPhase.Lost)
             {
-                // After every removal of the tick (input step and firing).
+                // After every removal of the tick (input step and firing); broken Ice
+                // opens its Cells before Key release and Surprise reveal (D46).
+                SettleIce(tick);
                 ReleaseKeys(tick);
                 RevealSurprises(tick);
                 ServeKeys(tick);
@@ -433,11 +439,14 @@ namespace LoopBlast.Simulation
         // Cubes; Hard Pixels and Doors of the Color stay. The Cubes removed plus
         // the Pipe's capacity left are then taken from the Color's Shooters'
         // Ammo (DeductAmmo), so the remaining Ammo still equals the remaining
-        // Hit Demand (I1). Rejected when no Cube of the Color is left.
+        // Hit Demand (I1). Cubes under unbroken Ice are neither revealed nor
+        // swept and keep their Ammo (D42); the swept Cubes count for the Ice in
+        // SettleIce. Rejected when no Cube of the Color is left outside Ice
+        // (Module 19); a live Pipe of the Color then stays.
         private InputRejectReason? TryUseSuperShooter(int colorValue, int tick)
         {
             var board = state.BoardView;
-            if (colorValue < 0 || board.CubeCount(new ColorId(colorValue)) == 0)
+            if (colorValue < 0 || board.CubeCount(new ColorId(colorValue)) == 0 || !HasUncoveredCube(board, new ColorId(colorValue)))
             {
                 return InputRejectReason.ColorNotOnBoard;
             }
@@ -450,7 +459,7 @@ namespace LoopBlast.Simulation
             {
                 for (var y = 0; y < board.Height; y++)
                 {
-                    if (board[x, y] == color && board.IsHidden(x, y))
+                    if (board[x, y] == color && board.IsHidden(x, y) && !board.IsCovered(x, y))
                     {
                         var cell = new Coord(x, y);
                         board.Reveal(cell);
@@ -465,11 +474,12 @@ namespace LoopBlast.Simulation
             {
                 for (var y = 0; y < board.Height; y++)
                 {
-                    if (board[x, y] == color)
+                    if (board[x, y] == color && !board.IsCovered(x, y))
                     {
                         var cell = new Coord(x, y);
                         board.Destroy(cell);
                         removed++;
+                        destroyedThisTick++;
                         events.Add(new CubeDestroyed(tick, -1, cell, color, 0));
                     }
                 }
@@ -488,6 +498,53 @@ namespace LoopBlast.Simulation
             hitThisTick = true;
             DeductAmmo(color, removed, tick);
             return null;
+        }
+
+        private static bool HasUncoveredCube(BoardView board, ColorId color)
+        {
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    if (board[x, y] == color && !board.IsCovered(x, y))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        // D42, D46: every Cube destroyed this tick lowers every unbroken Ice by 1,
+        // once per tick (IceCountChanged with the final count), in element id
+        // order. Ice at 0 breaks at once (IceBroken) and opens its Cells, so the
+        // Key release and Surprise reveal that follow see them open, and its
+        // Cubes count for the other Ice from the next destruction on.
+        private void SettleIce(int tick)
+        {
+            if (destroyedThisTick == 0)
+            {
+                return;
+            }
+
+            var board = state.BoardView;
+            var elements = board.Elements;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                if (elements[i].Type != ElementType.Ice || board.IsElementRemoved(i))
+                {
+                    continue;
+                }
+
+                var countLeft = board.LowerIce(i, destroyedThisTick);
+                events.Add(new IceCountChanged(tick, i, countLeft));
+                if (countLeft == 0)
+                {
+                    board.RemoveElement(i);
+                    events.Add(new IceBroken(tick, i));
+                }
+            }
         }
 
         // D40: takes owed Ammo from the Color's Shooters, each losing as much as
@@ -711,7 +768,8 @@ namespace LoopBlast.Simulation
             {
                 for (var x = 0; x < board.Width; x++)
                 {
-                    if (!board.IsHidden(x, y))
+                    // A Cube under unbroken Ice stays hidden whatever its lines show (D46).
+                    if (!board.IsHidden(x, y) || board.IsCovered(x, y))
                     {
                         continue;
                     }
@@ -1221,6 +1279,7 @@ namespace LoopBlast.Simulation
                 }
 
                 board.Destroy(cell.Value);
+                destroyedThisTick++;
                 shooter.Ammo--;
                 events.Add(new CubeDestroyed(tick, shooter.Id, cell.Value, shooter.Color, shooter.Ammo));
                 RefillFromPipe(cell.Value, shooter.Color, tick);

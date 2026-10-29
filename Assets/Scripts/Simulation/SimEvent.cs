@@ -276,7 +276,8 @@ namespace LoopBlast.Simulation
     /// <summary>
     /// Super Shooter was accepted for <paramref name="Color"/> (D40). In the
     /// same tick follow: SurpriseRevealed for hidden Cubes of the Color, its
-    /// CubeDestroyed (ShooterId -1), ElementRemoved for the Color's live Pipe
+    /// CubeDestroyed (ShooterId -1; Cubes under unbroken Ice are skipped and
+    /// keep their Ammo, D42), ElementRemoved for the Color's live Pipe
     /// (its capacity is deducted too), ShooterAmmoChanged in deduction order,
     /// ShooterRemoved for unlinked launched Shooters left at 0, ShooterVanished
     /// for each member of a launched group left all at 0 (a linked member at 0
@@ -314,6 +315,27 @@ namespace LoopBlast.Simulation
     /// <param name="ShooterId">The launched Shooter, or -1.</param>
     /// <param name="EntryId">The Queue entry, or -1.</param>
     public sealed record ShooterRemoved(int Tick, int ShooterId, int EntryId) : SimEvent(Tick);
+
+    /// <summary>
+    /// The count of an unbroken Ice Block dropped (D42, D46): once per tick and
+    /// Ice Block, after the input step and the firing, with the count left after
+    /// every Cube destroyed in that tick (Shooter hits, refilled Cubes hit
+    /// again, Super Shooter sweep). In element id order, each followed by
+    /// <see cref="IceBroken"/> when it reached 0.
+    /// </summary>
+    /// <param name="Tick">Tick of the destructions.</param>
+    /// <param name="ElementId">The Ice Block.</param>
+    /// <param name="CountLeft">Its count now; 0 when it breaks.</param>
+    public sealed record IceCountChanged(int Tick, int ElementId, int CountLeft) : SimEvent(Tick);
+
+    /// <summary>
+    /// An Ice Block reached 0 and broke (D42, D46): its Cells are open and the
+    /// Cubes under it are ordinary from now on. Comes before the Key release and
+    /// Surprise reveal of the same tick, which already see the Cells open.
+    /// </summary>
+    /// <param name="Tick">Tick of the break.</param>
+    /// <param name="ElementId">The Ice Block.</param>
+    public sealed record IceBroken(int Tick, int ElementId) : SimEvent(Tick);
 
     /// <summary>The Slots-full warning turned on or off (MECHANICS section 7).</summary>
     /// <param name="Tick">Tick of the change.</param>

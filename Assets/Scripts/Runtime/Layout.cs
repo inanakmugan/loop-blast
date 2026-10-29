@@ -45,6 +45,15 @@ namespace LoopBlast.Runtime
         /// <summary>A Wall's placeholder fill: dark grey, never hidden (D39).</summary>
         public static readonly Color WallColor = new Color32(0x3A, 0x3A, 0x40, 0xFF);
 
+        /// <summary>An unbroken Ice Block's fill: opaque light blue, hiding the Cubes under it (D42, placeholder).</summary>
+        public static readonly Color IceColor = new Color32(0xBF, 0xE6, 0xF5, 0xFF);
+
+        /// <summary>The colour a breaking Ice Block flashes to before it fades out (IceBroken).</summary>
+        public static readonly Color IceShatterColor = Color.white;
+
+        /// <summary>Seconds a broken Ice Block takes to fade out after IceBroken; its Cubes show at once.</summary>
+        public const float IceShatterSeconds = 0.25f;
+
         /// <summary>A Door's housing square as a share of its palette color, darker than its bar (D37).</summary>
         public const float DoorHousingDarken = 0.55f;
 
@@ -481,6 +490,9 @@ namespace LoopBlast.Runtime
 
             /// <summary>A Pipe's fill, above its darker border square.</summary>
             public const int PipeFill = 11;
+
+            /// <summary>An Ice Block, above the Cubes it covers and shows again while it fades; shares DoorHousing's order, never on the same Cell as an element.</summary>
+            public const int Ice = 11;
 
             /// <summary>A Snake's nest block, above its body; shares DoorHousing's order, never on the same Cell.</summary>
             public const int SnakeNest = 11;

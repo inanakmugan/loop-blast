@@ -8,8 +8,13 @@ namespace LoopBlast.Simulation
     /// The Board as the simulation sees it during play: a copy of the level's
     /// Cubes and Board Elements, from which Cubes are destroyed and elements
     /// take hits and are removed. Each element's remaining hits live here.
-    /// Public members only read; only the simulation changes it. Coordinates
-    /// match <see cref="Board"/>: x from the left, y from the top.
+    /// Ice (D42, D46) is an overlay: its Cells stay in the Cube grid and are not
+    /// taken in the element occupancy; a separate grid names the unbroken Ice
+    /// over each Cell, and <see cref="Occupant"/> reports that Ice first, so
+    /// every ray, Key release and Surprise reveal sees a covered Cell as a
+    /// blocking element that accepts no Color. Public members only read; only
+    /// the simulation changes it. Coordinates match <see cref="Board"/>: x from
+    /// the left, y from the top.
     /// </summary>
     public sealed class BoardView
     {
@@ -18,6 +23,7 @@ namespace LoopBlast.Simulation
         private readonly ColorId?[,] cells;
         private readonly bool[,] isHidden;
         private readonly int[,] elementAt;
+        private readonly int[,] iceAt;
         private readonly int[] hitsLeft;
         private readonly bool[] isRemoved;
         private readonly int[] doorLength;
@@ -52,7 +58,11 @@ namespace LoopBlast.Simulation
         // skip ticks in which nothing left or arrived on the Board.
         internal int ChangeCount { get; private set; }
 
-        /// <summary>The Cube at (x, y), or null if empty, destroyed or covered by an element; throws outside the board.</summary>
+        /// <summary>
+        /// The Cube at (x, y), or null if empty or destroyed; throws outside the
+        /// board. A Cube under unbroken Ice is returned too (see <see cref="IsCovered"/>):
+        /// it is on the Board, only not reachable.
+        /// </summary>
         public ColorId? this[int x, int y]
         {
             get
@@ -71,7 +81,8 @@ namespace LoopBlast.Simulation
         /// <summary>
         /// Copies <paramref name="source"/> and <paramref name="elements"/>; neither
         /// is ever changed. Throws ArgumentException naming the element when one
-        /// leaves the board or shares a Cell with a Cube or another element: the
+        /// leaves the board or shares a Cell with a Cube or another element (Ice
+        /// may share Cells with Cubes, never with an element or other Ice): the
         /// simulation only runs validated levels.
         /// </summary>
         public BoardView(Board source, IReadOnlyList<BoardElement> elements)
@@ -91,12 +102,14 @@ namespace LoopBlast.Simulation
             cells = new ColorId?[Width, Height];
             isHidden = new bool[Width, Height];
             elementAt = new int[Width, Height];
+            iceAt = new int[Width, Height];
             cubeCounts = new Dictionary<ColorId, int>();
             for (var y = 0; y < Height; y++)
             {
                 for (var x = 0; x < Width; x++)
                 {
                     elementAt[x, y] = NoElement;
+                    iceAt[x, y] = NoElement;
                     if (source.IsSurprise(x, y))
                     {
                         isHidden[x, y] = true;
@@ -121,15 +134,24 @@ namespace LoopBlast.Simulation
             for (var i = 0; i < elements.Count; i++)
             {
                 var element = elements[i] ?? throw new ArgumentException($"Element at index {i} is null.", nameof(elements));
+                var isIce = ElementRules.SharesCellsWithCubes(element.Type);
                 foreach (var cell in element.Cells)
                 {
-                    if (!source.IsInside(cell) || cells[cell.X, cell.Y].HasValue || elementAt[cell.X, cell.Y] != NoElement)
+                    if (!source.IsInside(cell) || (!isIce && cells[cell.X, cell.Y].HasValue) ||
+                        elementAt[cell.X, cell.Y] != NoElement || iceAt[cell.X, cell.Y] != NoElement)
                     {
                         throw new ArgumentException(
                             $"Element {element.Id} ({element.Type}) cannot occupy {cell}: outside the board or already occupied.", nameof(elements));
                     }
 
-                    elementAt[cell.X, cell.Y] = i;
+                    if (isIce)
+                    {
+                        iceAt[cell.X, cell.Y] = i;
+                    }
+                    else
+                    {
+                        elementAt[cell.X, cell.Y] = i;
+                    }
                 }
 
                 copy[i] = element;
@@ -153,10 +175,15 @@ namespace LoopBlast.Simulation
         /// <summary>Cubes of <paramref name="color"/> still on the Board.</summary>
         public int CubeCount(ColorId color) => cubeCounts.TryGetValue(color, out var count) ? count : 0;
 
-        /// <summary>What occupies (x, y) now; throws outside the board.</summary>
+        /// <summary>What occupies (x, y) now, unbroken Ice before the Cube under it; throws outside the board.</summary>
         public CellOccupant Occupant(int x, int y)
         {
             RequireInside(x, y);
+            if (iceAt[x, y] != NoElement)
+            {
+                return CellOccupant.Element(iceAt[x, y]);
+            }
+
             var color = cells[x, y];
             if (color.HasValue)
             {
@@ -179,15 +206,25 @@ namespace LoopBlast.Simulation
         }
 
         /// <summary>
+        /// True while unbroken Ice lies over (x, y) (D42): a Cube there cannot be
+        /// hit, swept or revealed. Throws outside the board.
+        /// </summary>
+        public bool IsCovered(int x, int y)
+        {
+            RequireInside(x, y);
+            return iceAt[x, y] != NoElement;
+        }
+
+        /// <summary>
         /// The live Pipe of <paramref name="color"/> that refills its destroyed
         /// Cubes (D38), or -1 when there is none.
         /// </summary>
         public int LivePipeOf(ColorId color) => livePipes.TryGetValue(color, out var id) ? id : NoElement;
 
-        /// <summary>Hits element <paramref name="elementId"/> still takes, a Pipe's capacity left; 0 once removed.</summary>
+        /// <summary>Hits element <paramref name="elementId"/> still takes, a Pipe's capacity left, an Ice Block's count left; 0 once removed.</summary>
         public int ElementHitsLeft(int elementId) => hitsLeft[elementId];
 
-        /// <summary>True once element <paramref name="elementId"/> has left the Board.</summary>
+        /// <summary>True once element <paramref name="elementId"/> has left the Board; for Ice, once it has broken.</summary>
         public bool IsElementRemoved(int elementId) => isRemoved[elementId];
 
         /// <summary>
@@ -224,7 +261,7 @@ namespace LoopBlast.Simulation
         /// <summary>
         /// The first occupied Cell a ray from <paramref name="edge"/> meets in
         /// column or row <paramref name="index"/> (column for Bottom and Top, row
-        /// for Right and Left): a Cube, or an element whose type blocks rays.
+        /// for Right and Left): unbroken Ice, a Cube, or an element whose type blocks rays.
         /// Null when the line is clear. This is the only Cell a shot along that
         /// line can hit (MECHANICS section 4).
         /// </summary>
@@ -232,7 +269,7 @@ namespace LoopBlast.Simulation
         {
             foreach (var cell in RayGeometry.Cells(edge, index, Width, Height))
             {
-                if (cells[cell.X, cell.Y].HasValue)
+                if (iceAt[cell.X, cell.Y] != NoElement || cells[cell.X, cell.Y].HasValue)
                 {
                     return cell;
                 }
@@ -314,13 +351,22 @@ namespace LoopBlast.Simulation
             return cell;
         }
 
-        // Takes a live element off every Cell it covers.
+        // Lowers unbroken Ice elementId by count, not below 0, and returns the count left (D42).
+        // The caller breaks it at 0 with RemoveElement.
+        internal int LowerIce(int elementId, int count)
+        {
+            hitsLeft[elementId] = Math.Max(0, hitsLeft[elementId] - count);
+            return hitsLeft[elementId];
+        }
+
+        // Takes a live element off every Cell it covers; broken Ice opens its Cells and leaves the Cubes under it.
         internal void RemoveElement(int elementId)
         {
             var element = Elements[elementId];
+            var grid = ElementRules.SharesCellsWithCubes(element.Type) ? iceAt : elementAt;
             foreach (var cell in element.Cells)
             {
-                elementAt[cell.X, cell.Y] = NoElement;
+                grid[cell.X, cell.Y] = NoElement;
             }
 
             isRemoved[elementId] = true;
