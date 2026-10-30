@@ -111,10 +111,15 @@ when its exit check passes in the Unity Editor.
 
 ## Phase 7 - Feel and performance
 
-- Cube pop VFX and debris, shooter squash/stretch, slot flash, finale
-  whoosh, Super Shooter flyover with sequential bursts, camera pull-back.
-- Haptics on Android.
-- Profiling on a mid-range Android device: 60 fps with a 20x20 board.
+- Module 21, gameplay art: Bot, Cube, Conveyor, Tray, Slot, element and
+  booster sprites replacing the placeholders (D18, D26).
+- Module 22, juice: cube pop VFX and debris, shooter squash/stretch, slot
+  flash, finale whoosh, Super Shooter flyover with sequential bursts,
+  camera pull-back; final versions of the element animations.
+- Module 23, audio: sound effects and music for gameplay.
+- Module 24, haptics and performance: haptics on Android; profiling on a
+  mid-range Android device (owner's Galaxy A72): 60 fps with a 20x20
+  board.
 - Exit: owner signs off on feel against the reference; profiler numbers
   recorded in DECISIONS.
 
