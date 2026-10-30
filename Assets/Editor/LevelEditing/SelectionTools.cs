@@ -176,6 +176,12 @@ namespace LoopBlast.EditorTools.LevelEditing
                 {
                     RequirePaletteIndex(draft, element.ColorIndex);
                 }
+
+                // Every stage of a Pipe chain needs its Color too (D47).
+                foreach (var stage in element.Stages)
+                {
+                    RequirePaletteIndex(draft, stage.ColorIndex);
+                }
             }
 
             if (clipboard.Cells.HasValue)

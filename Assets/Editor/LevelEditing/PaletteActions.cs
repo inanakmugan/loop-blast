@@ -99,6 +99,10 @@ namespace LoopBlast.EditorTools.LevelEditing
             foreach (var element in draft.Elements)
             {
                 Mark(used, element.ColorIndex);
+                foreach (var stage in element.Stages)
+                {
+                    Mark(used, stage.ColorIndex);
+                }
             }
 
             var removed = 0;

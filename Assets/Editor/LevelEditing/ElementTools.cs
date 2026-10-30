@@ -287,6 +287,75 @@ namespace LoopBlast.EditorTools.LevelEditing
             draft.ElementList[index] = draft.Elements[index].WithHitCount(hitCount);
         }
 
+        /// <summary>Appends a copy of Pipe <paramref name="index"/>'s last stage to its chain (D47).</summary>
+        public static void AddPipeStage(LevelDraft draft, int index)
+        {
+            var stages = StagesOf(draft, index);
+            stages.Add(stages[stages.Count - 1]);
+            draft.ElementList[index] = draft.Elements[index].WithStages(stages);
+        }
+
+        /// <summary>Removes stage <paramref name="stage"/> of Pipe <paramref name="index"/>. Throws when it is the only stage: a Pipe keeps at least one.</summary>
+        public static void RemovePipeStage(LevelDraft draft, int index, int stage)
+        {
+            var stages = StagesOf(draft, index);
+            RequireStage(stages, stage);
+            if (stages.Count == 1)
+            {
+                throw new InvalidOperationException($"Pipe {index} has only one stage; a Pipe needs at least one.");
+            }
+
+            stages.RemoveAt(stage);
+            draft.ElementList[index] = draft.Elements[index].WithStages(stages);
+        }
+
+        /// <summary>
+        /// Swaps stage <paramref name="stage"/> of Pipe <paramref name="index"/>
+        /// with the one before it (<paramref name="offset"/> -1) or after it (+1).
+        /// Throws for another offset or a move past either end.
+        /// </summary>
+        public static void MovePipeStage(LevelDraft draft, int index, int stage, int offset)
+        {
+            var stages = StagesOf(draft, index);
+            RequireStage(stages, stage);
+            if (offset != -1 && offset != 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(offset), offset, "A stage moves by -1 or +1.");
+            }
+
+            var other = stage + offset;
+            if (other < 0 || other >= stages.Count)
+            {
+                throw new InvalidOperationException($"Stage {stage} of Pipe {index} cannot move past the end of its {stages.Count} stages.");
+            }
+
+            (stages[stage], stages[other]) = (stages[other], stages[stage]);
+            draft.ElementList[index] = draft.Elements[index].WithStages(stages);
+        }
+
+        /// <summary>Gives stage <paramref name="stage"/> of Pipe <paramref name="index"/> another palette color.</summary>
+        public static void SetPipeStageColor(LevelDraft draft, int index, int stage, int color)
+        {
+            var stages = StagesOf(draft, index);
+            RequireStage(stages, stage);
+            RequireColor(draft, color);
+            stages[stage] = stages[stage].WithColor(color);
+            draft.ElementList[index] = draft.Elements[index].WithStages(stages);
+        }
+
+        /// <summary>
+        /// Sets the capacity of stage <paramref name="stage"/> of Pipe
+        /// <paramref name="index"/>. Any value is stored; one below 1 shows in the
+        /// live panel (PipeStageInvalid, or ElementHitCountInvalid for a one-stage Pipe).
+        /// </summary>
+        public static void SetPipeStageCapacity(LevelDraft draft, int index, int stage, int capacity)
+        {
+            var stages = StagesOf(draft, index);
+            RequireStage(stages, stage);
+            stages[stage] = stages[stage].WithCapacity(capacity);
+            draft.ElementList[index] = draft.Elements[index].WithStages(stages);
+        }
+
         /// <summary>True when (x, y) is covered by an element: Cube painting skips it.</summary>
         public static bool IsElementCell(LevelDraft draft, int x, int y) => draft.ElementAt(x, y) >= 0;
 
@@ -356,6 +425,27 @@ namespace LoopBlast.EditorTools.LevelEditing
                     throw new InvalidOperationException(
                         $"Element at ({element.X}, {element.Y}) would overlap element {i} at ({other.X}, {other.Y}).");
                 }
+            }
+        }
+
+        // A mutable copy of the stages of Pipe index; throws for another type.
+        private static List<DraftPipeStage> StagesOf(LevelDraft draft, int index)
+        {
+            RequireIndex(draft, index);
+            var element = draft.Elements[index];
+            if (!element.IsPipe)
+            {
+                throw new InvalidOperationException($"Element {index} ({element.Type}) is not a Pipe.");
+            }
+
+            return new List<DraftPipeStage>(element.Stages);
+        }
+
+        private static void RequireStage(List<DraftPipeStage> stages, int stage)
+        {
+            if (stage < 0 || stage >= stages.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(stage), stage, $"The Pipe has stages 0..{stages.Count - 1}.");
             }
         }
 

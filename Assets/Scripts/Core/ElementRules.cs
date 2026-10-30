@@ -83,7 +83,11 @@ namespace LoopBlast.Core
             }
         }
 
-        /// <summary>Hits of the element's Color it needs before it is gone (D21); added to that Color by <see cref="Core.HitDemand"/>.</summary>
+        /// <summary>
+        /// Hits the element needs before it is gone (D21); added to its Color by
+        /// <see cref="Core.HitDemand"/>. For a Pipe, the total of its stages,
+        /// which <see cref="Core.HitDemand"/> splits per stage Color (D47).
+        /// </summary>
         public static int HitDemand(BoardElement element)
         {
             if (element == null)

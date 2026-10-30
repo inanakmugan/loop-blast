@@ -22,7 +22,7 @@ namespace LoopBlast.Serialization
         /// <summary>The "type" string of a Door element.</summary>
         public const string DoorTypeName = "door";
 
-        /// <summary>The "type" string of a Pipe element; its hitCount is the capacity (D38).</summary>
+        /// <summary>The "type" string of a Pipe element; its hitCount is the capacity (D38), a chain's stages are in "stages" (D47).</summary>
         public const string PipeTypeName = "pipe";
 
         /// <summary>The "type" string of a Wall element; written with color NoColor and hitCount 0 (D39).</summary>
@@ -175,6 +175,20 @@ namespace LoopBlast.Serialization
                         }
 
                         elements[i] = BoardElement.Snake(i, new ColorId(elementDto.color), path);
+                        continue;
+                    }
+
+                    if (type == ElementType.Pipe && elementDto.stages != null && elementDto.stages.Length > 0)
+                    {
+                        // The stage list is the source of truth; color and hitCount are derived from it (D47).
+                        var stages = new PipeStage[elementDto.stages.Length];
+                        for (var s = 0; s < stages.Length; s++)
+                        {
+                            var stageDto = elementDto.stages[s] ?? throw new ArgumentException($"stage at index {s} is null.");
+                            stages[s] = new PipeStage(new ColorId(stageDto.color), stageDto.capacity);
+                        }
+
+                        elements[i] = BoardElement.Pipe(i, elementDto.x, elementDto.y, elementDto.width, elementDto.height, stages);
                         continue;
                     }
 
@@ -339,6 +353,14 @@ namespace LoopBlast.Serialization
                     path[p] = new PathCellDto { x = element.Cells[p].X, y = element.Cells[p].Y };
                 }
 
+                // Only a chain writes its stages; a one-stage Pipe keeps color and hitCount (D47).
+                var isChain = element.Type == ElementType.Pipe && element.Stages.Count > 1;
+                var stages = new PipeStageDto[isChain ? element.Stages.Count : 0];
+                for (var s = 0; s < stages.Length; s++)
+                {
+                    stages[s] = new PipeStageDto { color = element.Stages[s].Color.Value, capacity = element.Stages[s].Capacity };
+                }
+
                 elements[i] = new ElementDto
                 {
                     type = TypeName(element.Type),
@@ -350,7 +372,8 @@ namespace LoopBlast.Serialization
                     // A Snake's hits are its path length and are not stored (D44).
                     hitCount = isSnake ? 0 : element.HitCount,
                     housingAtStart = element.Type == ElementType.Door && element.HousingAtStart,
-                    path = path
+                    path = path,
+                    stages = stages
                 };
             }
 

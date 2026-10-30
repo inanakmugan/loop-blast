@@ -246,5 +246,62 @@ namespace LoopBlast.Tests
 
             StringAssert.Contains("(column 0, row 0)", exception.Message);
         }
+
+        // D47: a chain writes its stages, with color and hitCount from its first stage and its total; the round trip
+        // gives the same stages back.
+        [Test]
+        public void ToDtoThenToModel_PipeChain_StagesKeptColorAndHitCountDerived()
+        {
+            var level = new LevelBuilder().WithPipeChain(0, 0, (LevelBuilder.B, 3), (LevelBuilder.A, 4), (LevelBuilder.B, 2)).Build();
+
+            var dto = LevelMapper.ToDto(level);
+            var back = LevelMapper.ToModel(dto);
+
+            var pipeDto = dto.elements[0];
+            Assert.AreEqual(LevelMapper.PipeTypeName, pipeDto.type);
+            Assert.AreEqual((1, 9), (pipeDto.color, pipeDto.hitCount));
+            Assert.AreEqual(3, pipeDto.stages.Length);
+            Assert.AreEqual((0, 4), (pipeDto.stages[1].color, pipeDto.stages[1].capacity));
+            CollectionAssert.AreEqual(level.Elements[0].Stages, back.Elements[0].Stages);
+            LevelDtoAssert.AreEqual(dto, LevelMapper.ToDto(back));
+        }
+
+        // D47: a one-stage Pipe keeps today's shape, its Color and capacity in color and hitCount, no stages.
+        [Test]
+        public void ToDto_OneStagePipe_NoStages()
+        {
+            var dto = new LevelBuilder().WithPipe(LevelBuilder.B, 0, 0, 7).BuildDto();
+
+            Assert.AreEqual((1, 7), (dto.elements[0].color, dto.elements[0].hitCount));
+            CollectionAssert.IsEmpty(dto.elements[0].stages);
+        }
+
+        // D47: the stage list is the source of truth; color and hitCount are ignored when it is present.
+        [Test]
+        public void ToModel_PipeWithStages_ColorAndHitCountIgnored()
+        {
+            var dto = new LevelBuilder().WithPipe(LevelBuilder.B, 0, 0, 7).BuildDto();
+            dto.elements[0].color = 0;
+            dto.elements[0].hitCount = 99;
+            dto.elements[0].stages = new[] { new PipeStageDto { color = 1, capacity = 5 }, new PipeStageDto { color = 0, capacity = 6 } };
+
+            var pipe = LevelMapper.ToModel(dto).Elements[0];
+
+            Assert.AreEqual(LevelBuilder.B, pipe.Color);
+            Assert.AreEqual(11, pipe.HitCount);
+            Assert.AreEqual(2, pipe.Stages.Count);
+        }
+
+        [Test]
+        public void ToModel_PipeWithNullStage_NamesElement()
+        {
+            var dto = new LevelBuilder().WithPipeChain(0, 0, (LevelBuilder.A, 5), (LevelBuilder.B, 5)).BuildDto();
+            dto.elements[0].stages[1] = null;
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("element 0", exception.Message);
+            StringAssert.Contains("stage at index 1", exception.Message);
+        }
     }
 }

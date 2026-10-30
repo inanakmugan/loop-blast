@@ -18,6 +18,9 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const int AnchorGridSide = 3;
 
         private const int ToolGridColumns = 2;
+
+        // Up, Down and Remove under each Pipe stage (D47).
+        private const int PipeStageButtons = 3;
         private const float OutlineWidth = 2f;
 
         // Instance fields, not statics: arrays are mutable and the project allows no mutable statics.
@@ -448,8 +451,13 @@ namespace LoopBlast.EditorTools.LevelEditing
                 ? $"Selected: Snake, length {element.Path.Count}, head ({element.Path[0].X}, {element.Path[0].Y})"
                 : $"Selected: {element.Type} {element.Width}x{element.Height} at ({element.X}, {element.Y})";
             EditorGUILayout.LabelField(selectedLabel, EditorStyles.boldLabel);
-            // A Key has neither a Color nor a hit count (D35); a Snake has a Color and no hit count (D44).
-            if (element.HasColor)
+            // A Key has neither a Color nor a hit count (D35); a Snake has a Color and no hit count (D44);
+            // a Pipe has its stage list instead of both (D47).
+            if (element.IsPipe)
+            {
+                DrawPipeStages(draft, index, element, rowWidth);
+            }
+            else if (element.HasColor)
             {
                 var color = EditorGUILayout.Popup("Color", element.ColorIndex, PaletteNames(draft));
                 if (color != element.ColorIndex)
@@ -458,10 +466,10 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
-            if (element.HasHitCount)
+            if (element.HasHitCount && !element.IsPipe)
             {
-                // A Pipe's hit count is its capacity (D38), an Ice Block's its count (D42).
-                var hitCountLabel = element.Type == ElementType.Pipe ? "Capacity" : element.Type == ElementType.Ice ? "Count" : "Hit count";
+                // An Ice Block's hit count is its count (D42).
+                var hitCountLabel = element.Type == ElementType.Ice ? "Count" : "Hit count";
                 var hitCount = EditorGUILayout.DelayedIntField(hitCountLabel, element.HitCount);
                 if (hitCount != element.HitCount)
                 {
@@ -494,6 +502,65 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 DeleteBoardSelection();
             }
+        }
+
+        // D47: per stage its Colour, its capacity and a row of Up, Down and Remove, then Add and the total.
+        // Every change is one undo step.
+        private void DrawPipeStages(LevelDraft draft, int index, DraftElement pipe, float rowWidth)
+        {
+            var names = PaletteNames(draft);
+            var stages = pipe.Stages;
+            var buttonWidth = ButtonWidth(rowWidth, PipeStageButtons, GUI.skin.button);
+            for (var s = 0; s < stages.Count; s++)
+            {
+                var stage = s;
+                var color = EditorGUILayout.Popup($"Stage {s + 1} color", stages[s].ColorIndex, names);
+                if (color != stages[s].ColorIndex)
+                {
+                    session.Apply("Pipe stage color", d => ElementTools.SetPipeStageColor(d, index, stage, color));
+                }
+
+                var capacity = EditorGUILayout.DelayedIntField($"Stage {s + 1} capacity", stages[s].Capacity);
+                if (capacity != stages[s].Capacity)
+                {
+                    session.Apply("Pipe stage capacity", d => ElementTools.SetPipeStageCapacity(d, index, stage, capacity));
+                }
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    using (new EditorGUI.DisabledScope(s == 0))
+                    {
+                        if (GUILayout.Button(new GUIContent("Up", "Move this stage earlier"), GUILayout.Width(buttonWidth)))
+                        {
+                            session.Apply("Move Pipe stage", d => ElementTools.MovePipeStage(d, index, stage, -1));
+                        }
+                    }
+
+                    using (new EditorGUI.DisabledScope(s == stages.Count - 1))
+                    {
+                        if (GUILayout.Button(new GUIContent("Down", "Move this stage later"), GUILayout.Width(buttonWidth)))
+                        {
+                            session.Apply("Move Pipe stage", d => ElementTools.MovePipeStage(d, index, stage, 1));
+                        }
+                    }
+
+                    // A Pipe keeps at least one stage.
+                    using (new EditorGUI.DisabledScope(stages.Count == 1))
+                    {
+                        if (GUILayout.Button(new GUIContent("Remove", "Remove this stage"), GUILayout.Width(buttonWidth)))
+                        {
+                            session.Apply("Remove Pipe stage", d => ElementTools.RemovePipeStage(d, index, stage));
+                        }
+                    }
+                }
+            }
+
+            if (GUILayout.Button(new GUIContent("Add stage", "Append a copy of the last stage"), GUILayout.Width(ButtonWidth(rowWidth, 1, GUI.skin.button))))
+            {
+                session.Apply("Add Pipe stage", d => ElementTools.AddPipeStage(d, index));
+            }
+
+            EditorGUILayout.LabelField($"Total {pipe.HitCount} (each stage is hit demand of its own color).", EditorStyles.miniLabel);
         }
 
         private static Color[] PaletteColors(LevelDraft draft)

@@ -73,11 +73,19 @@ namespace LoopBlast.Core
         /// <summary>A Pipe is not <see cref="ElementRules.PipeSize"/> x <see cref="ElementRules.PipeSize"/> (D38).</summary>
         public const string PipeShape = "PipeShape";
 
-        /// <summary>A Pipe has the Color of an earlier Pipe; one Pipe per Color (D38).</summary>
-        public const string PipeColorTwice = "PipeColorTwice";
-
-        /// <summary>A Pipe's Color has no Cube on the Board, so it could never refill anything (D38).</summary>
+        /// <summary>
+        /// A stage Color of a Pipe has no Cube on the Board, so that stage could
+        /// never refill anything (D38, D47); once per Pipe and Color.
+        /// </summary>
         public const string PipeWithoutCubes = "PipeWithoutCubes";
+
+        /// <summary>
+        /// A stage of a Pipe with two or more stages has a capacity below 1 or a
+        /// Color not in the palette (D47); once per stage. A one-stage Pipe
+        /// reports <see cref="ElementColorNotInPalette"/> and
+        /// <see cref="ElementHitCountInvalid"/> instead.
+        /// </summary>
+        public const string PipeStageInvalid = "PipeStageInvalid";
 
         /// <summary>A Snake has fewer than 2 Cells: it needs a head and a nest (D44).</summary>
         public const string SnakeTooShort = "SnakeTooShort";
@@ -97,7 +105,7 @@ namespace LoopBlast.Core
 
         /// <summary>
         /// An Ice Block can never reach a count of 0 (D46): with the Ice Blocks
-        /// sorted by count, the Cubes outside all Ice plus every Pipe's capacity,
+        /// sorted by count, the Cubes outside all Ice plus every Pipe's total capacity over all its stages,
         /// plus the Cubes of each Block broken before it, are fewer than its count.
         /// </summary>
         public const string IceUnbreakable = "IceUnbreakable";
@@ -238,7 +246,18 @@ namespace LoopBlast.Core
             var elementsByColor = new int[palette.Count];
             foreach (var element in level.Elements)
             {
-                if (element.Color.HasValue && element.Color.Value.Value < palette.Count)
+                if (element.Type == ElementType.Pipe)
+                {
+                    // Every stage Color is used by the Pipe (D47).
+                    foreach (var stage in element.Stages)
+                    {
+                        if (stage.Color.Value < palette.Count)
+                        {
+                            elementsByColor[stage.Color.Value]++;
+                        }
+                    }
+                }
+                else if (element.Color.HasValue && element.Color.Value.Value < palette.Count)
                 {
                     elementsByColor[element.Color.Value.Value]++;
                 }
@@ -303,7 +322,8 @@ namespace LoopBlast.Core
 
         // D46: Ice covers Cubes and empty Cells only, covers at least one Cube,
         // and can break: Blocks sorted by count (ties by id), the running total
-        // starts at the Cubes outside all Ice plus every Pipe's capacity, and
+        // starts at the Cubes outside all Ice plus every Pipe's capacity (its
+        // HitCount, the total over its stages, D47), and
         // each Block that reaches its count adds the Cubes under it. A Block that
         // cannot is reported and adds nothing. Cells off the board are left to
         // ElementOutOfBounds.
@@ -626,9 +646,10 @@ namespace LoopBlast.Core
             }
         }
 
-        // D38: a Pipe is 3x3, one Pipe per Color, and its Color has Cubes to
-        // refill. A Pipe whose Color is not in the palette is left to
-        // ElementColorNotInPalette.
+        // D38, D47: a Pipe is 3x3; every stage of a chain has a capacity of at
+        // least 1 and a palette Color; every stage Color has Cubes to refill.
+        // Several Pipes may share a Color. A one-stage Pipe's Color and capacity
+        // are left to ElementColorNotInPalette and ElementHitCountInvalid.
         private static void AddPipeErrors(LevelData level, List<ValidationError> errors)
         {
             var elements = level.Elements;
@@ -643,45 +664,55 @@ namespace LoopBlast.Core
             }
 
             var paletteCount = level.Palette.Count;
-            var firstPipeOfColor = new int[paletteCount];
-            for (var c = 0; c < paletteCount; c++)
-            {
-                firstPipeOfColor[c] = -1;
-            }
-
             foreach (var element in elements)
             {
-                if (!IsPipeInPalette(element, paletteCount))
+                if (!IsChain(element))
                 {
                     continue;
                 }
 
-                var c = element.Color.Value.Value;
-                if (firstPipeOfColor[c] < 0)
+                for (var s = 0; s < element.Stages.Count; s++)
                 {
-                    firstPipeOfColor[c] = element.Id;
-                }
-                else
-                {
-                    errors.Add(new ValidationError(PipeColorTwice,
-                        Invariant($"Element {element.Id} (Pipe) has {Describe(level.Palette, element.Color.Value)}, like Pipe {firstPipeOfColor[c]}; one Pipe per color."),
-                        color: element.Color, cell: element.Cells[0]));
+                    var stage = element.Stages[s];
+                    var isInPalette = stage.Color.Value < paletteCount;
+                    if (stage.Capacity < 1 || !isInPalette)
+                    {
+                        var problem = !isInPalette
+                            ? Invariant($"uses {stage.Color}, which is not in the {paletteCount}-entry palette")
+                            : Invariant($"has capacity {stage.Capacity}; it must be at least 1");
+                        errors.Add(new ValidationError(PipeStageInvalid,
+                            Invariant($"Element {element.Id} (Pipe) stage {s} {problem}."),
+                            color: isInPalette ? stage.Color : (ColorId?)null, cell: element.Cells[0]));
+                    }
                 }
             }
 
             foreach (var element in elements)
             {
-                if (IsPipeInPalette(element, paletteCount) && level.Board.CubeCount(element.Color.Value) == 0)
+                if (element.Type != ElementType.Pipe)
                 {
+                    continue;
+                }
+
+                var reported = new bool[paletteCount];
+                foreach (var stage in element.Stages)
+                {
+                    var c = stage.Color.Value;
+                    if (c >= paletteCount || reported[c] || level.Board.CubeCount(stage.Color) > 0)
+                    {
+                        continue;
+                    }
+
+                    reported[c] = true;
                     errors.Add(new ValidationError(PipeWithoutCubes,
-                        Invariant($"Element {element.Id} (Pipe) has {Describe(level.Palette, element.Color.Value)}, which has no cubes on the board to refill."),
-                        color: element.Color, cell: element.Cells[0]));
+                        Invariant($"Element {element.Id} (Pipe) has {Describe(level.Palette, stage.Color)}, which has no cubes on the board to refill."),
+                        color: stage.Color, cell: element.Cells[0]));
                 }
             }
         }
 
-        private static bool IsPipeInPalette(BoardElement element, int paletteCount) =>
-            element.Type == ElementType.Pipe && element.Color.HasValue && element.Color.Value.Value >= 0 && element.Color.Value.Value < paletteCount;
+        // A Pipe with two or more stages, whose stages are checked by PipeStageInvalid (D47).
+        private static bool IsChain(BoardElement element) => element.Type == ElementType.Pipe && element.Stages.Count > 1;
 
         // D37: a Door is a straight line, horizontal or vertical; 1x1 is allowed.
         private static void AddDoorErrors(LevelData level, List<ValidationError> errors)
@@ -902,10 +933,11 @@ namespace LoopBlast.Core
                 }
             }
 
-            // Types without a Color (Keys, Walls) are not checked for one.
+            // Types without a Color (Keys, Walls) are not checked for one; a chain's
+            // stages are checked by PipeStageInvalid, so each fault is reported once.
             foreach (var element in elements)
             {
-                if (!ElementRules.HasColor(element.Type))
+                if (!ElementRules.HasColor(element.Type) || IsChain(element))
                 {
                     continue;
                 }
@@ -927,7 +959,7 @@ namespace LoopBlast.Core
             foreach (var element in elements)
             {
                 // A Snake's hits are its path length, never stored (D44).
-                if (ElementRules.HasStoredHitCount(element.Type) && element.HitCount < 1)
+                if (ElementRules.HasStoredHitCount(element.Type) && !IsChain(element) && element.HitCount < 1)
                 {
                     errors.Add(new ValidationError(ElementHitCountInvalid,
                         Invariant($"Element {element.Id} ({element.Type}) has hit count {element.HitCount}; it must be at least 1."),

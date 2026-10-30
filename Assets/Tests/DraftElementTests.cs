@@ -1,3 +1,4 @@
+using System;
 using LoopBlast.Core;
 using LoopBlast.EditorTools.LevelEditing;
 using NUnit.Framework;
@@ -109,6 +110,79 @@ namespace LoopBlast.Tests
             Assert.AreEqual((3, 1), LSnake.Anchor);
             Assert.AreEqual((3, 1), LSnake.Reversed().Anchor);
             Assert.AreEqual((Sample.X, Sample.Y), Sample.Anchor);
+        }
+
+        private static readonly DraftElement Chain = DraftElement.Pipe(
+            1, 2, 3, 3, new[] { new DraftPipeStage(2, 10), new DraftPipeStage(0, 20), new DraftPipeStage(2, 5) });
+
+        // D47: a chain's ColorIndex is its first stage and its HitCount the total.
+        [Test]
+        public void Pipe_Chain_ColorIndexFirstStageHitCountTotal()
+        {
+            Assert.AreEqual(ElementType.Pipe, Chain.Type);
+            Assert.AreEqual(2, Chain.ColorIndex);
+            Assert.AreEqual(35, Chain.HitCount);
+            Assert.AreEqual(3, Chain.Stages.Count);
+            Assert.IsTrue(Chain.UsesColor(0));
+            Assert.IsFalse(Chain.UsesColor(1));
+        }
+
+        // D47: a Pipe from the rectangle constructor is a chain of one; other types have none.
+        [Test]
+        public void Constructor_PipeOneStageOthersNone()
+        {
+            var pipe = new DraftElement(ElementType.Pipe, 1, 0, 0, 3, 3, 10);
+
+            Assert.AreEqual(1, pipe.Stages.Count);
+            Assert.IsTrue(pipe.Stages[0].ContentEquals(new DraftPipeStage(1, 10)));
+            Assert.AreEqual(0, Sample.Stages.Count);
+        }
+
+        // D47: moves and mirrors keep the stages; WithColor changes the first stage.
+        [Test]
+        public void Chain_MoveMirrorAndWithColor_KeepStages()
+        {
+            Assert.IsTrue(Chain.WithPosition(0, 0).ContentEquals(DraftElement.Pipe(0, 0, 3, 3, Chain.Stages)));
+            Assert.AreEqual(3, Chain.MirroredHorizontal(10).Stages.Count);
+            Assert.AreEqual(3, Chain.MirroredVertical(10).Stages.Count);
+            var recolored = Chain.WithColor(1);
+            Assert.AreEqual(1, recolored.Stages[0].ColorIndex);
+            Assert.AreEqual(0, recolored.Stages[1].ColorIndex);
+            Assert.AreEqual(35, recolored.HitCount);
+        }
+
+        // D47: a chain's capacity is set per stage; a one-stage Pipe's hit count is its capacity.
+        [Test]
+        public void WithHitCount_ChainThrowsOneStageSetsCapacity()
+        {
+            Assert.Throws<InvalidOperationException>(() => Chain.WithHitCount(5));
+            var pipe = new DraftElement(ElementType.Pipe, 1, 0, 0, 3, 3, 10).WithHitCount(7);
+            Assert.IsTrue(pipe.Stages[0].ContentEquals(new DraftPipeStage(1, 7)));
+        }
+
+        // D47: palette renumbering maps every stage's Color.
+        [Test]
+        public void Renumbered_Chain_EveryStageMapped()
+        {
+            var renumbered = Chain.Renumbered(new[] { 1, 2, 0 });
+
+            CollectionAssert.AreEqual(new[] { 0, 1, 0 }, new[] { renumbered.Stages[0].ColorIndex, renumbered.Stages[1].ColorIndex, renumbered.Stages[2].ColorIndex });
+            Assert.AreEqual(0, renumbered.ColorIndex);
+        }
+
+        [Test]
+        public void ContentEquals_ChainsDifferingInOneStage_False()
+        {
+            var other = DraftElement.Pipe(1, 2, 3, 3, new[] { new DraftPipeStage(2, 10), new DraftPipeStage(0, 20), new DraftPipeStage(2, 6) });
+
+            Assert.IsFalse(Chain.ContentEquals(other));
+            Assert.IsTrue(Chain.ContentEquals(DraftElement.Pipe(1, 2, 3, 3, Chain.Stages)));
+        }
+
+        [Test]
+        public void Pipe_EmptyStages_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => DraftElement.Pipe(0, 0, 3, 3, new DraftPipeStage[0]));
         }
     }
 }

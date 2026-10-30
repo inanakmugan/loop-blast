@@ -84,6 +84,12 @@ namespace LoopBlast.Runtime
         /// <summary>Size of the flying refill Cube as a share of a Cube on the Board.</summary>
         public const float PipeFlightCubeScale = 0.6f;
 
+        /// <summary>Seconds a Pipe takes to fade from the flash colour to its new stage Colour after PipeStageChanged (D47).</summary>
+        public const float PipeStageFlashSeconds = 0.2f;
+
+        /// <summary>The colour a Pipe flashes to when it moves to a stage of another Colour (D47).</summary>
+        public static readonly Color PipeStageFlashColor = Color.white;
+
         /// <summary>Destroyed-cube flash size as a fraction of the cell size.</summary>
         public const float FlashCellFraction = 1f;
 

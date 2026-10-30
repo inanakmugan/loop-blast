@@ -5,11 +5,12 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// One pooled Pipe (D38): a darker border square over its 3x3 Cells, a fill
-    /// in the Pipe's Color inside it, and the capacity left as a number. The
-    /// root is scaled to one board cell, so sizes and the font are in cell
-    /// units. The capacity always comes from the simulation (start, restart,
-    /// CubeRefilled).
+    /// One pooled Pipe (D38, D47): a darker border square over its 3x3 Cells, a
+    /// fill in its current stage's Color inside it, and the capacity left over
+    /// all its stages as a number. The root is scaled to one board cell, so
+    /// sizes and the font are in cell units. Colour and number always come from
+    /// the simulation (start, restart, CubeRefilled, PipeStageChanged); a change
+    /// of Colour flashes for <see cref="Layout.PipeStageFlashSeconds"/>.
     /// </summary>
     public sealed class PipeView
     {
@@ -18,6 +19,8 @@ namespace LoopBlast.Runtime
         private readonly SpriteRenderer fill;
         private readonly TextMeshPro label;
         private int shownCapacity = int.MinValue;
+        private Color color;
+        private float flashLeft;
 
         /// <summary>Creates an inactive Pipe view under <paramref name="parent"/>.</summary>
         public PipeView(Transform parent)
@@ -36,9 +39,10 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Shows the Pipe centred at <paramref name="center"/>, covering
         /// <paramref name="widthCells"/> x <paramref name="heightCells"/> cells of
-        /// <paramref name="cellSize"/>, with <paramref name="capacity"/> on it.
+        /// <paramref name="cellSize"/>, in <paramref name="stageColor"/> with
+        /// <paramref name="capacity"/> on it, without a flash.
         /// </summary>
-        public void Show(Vector2 center, int widthCells, int heightCells, float cellSize, Color color, int capacity)
+        public void Show(Vector2 center, int widthCells, int heightCells, float cellSize, Color stageColor, int capacity)
         {
             root.localPosition = center;
             root.localScale = new Vector3(cellSize, cellSize, 1f);
@@ -46,10 +50,11 @@ namespace LoopBlast.Runtime
             var outerWidth = widthCells - gap;
             var outerHeight = heightCells - gap;
             border.transform.localScale = new Vector3(outerWidth, outerHeight, 1f);
-            border.color = new Color(color.r * Layout.PipeBorderDarken, color.g * Layout.PipeBorderDarken, color.b * Layout.PipeBorderDarken, color.a);
             var inset = 2f * Layout.PipeBorderCells;
             fill.transform.localScale = new Vector3(Mathf.Max(0f, outerWidth - inset), Mathf.Max(0f, outerHeight - inset), 1f);
-            fill.color = color;
+            color = stageColor;
+            flashLeft = 0f;
+            ApplyColor(color);
             SetCapacity(capacity);
             root.gameObject.SetActive(true);
         }
@@ -66,7 +71,47 @@ namespace LoopBlast.Runtime
             label.SetText(capacity.ToString(CultureInfo.InvariantCulture));
         }
 
+        /// <summary>
+        /// The Pipe moved to a later stage (PipeStageChanged): it shows
+        /// <paramref name="capacity"/> and, when <paramref name="stageColor"/>
+        /// differs from the shown one, flashes and settles on it.
+        /// </summary>
+        public void SetStage(Color stageColor, int capacity)
+        {
+            SetCapacity(capacity);
+            if (stageColor == color)
+            {
+                return;
+            }
+
+            color = stageColor;
+            flashLeft = Layout.PipeStageFlashSeconds;
+            ApplyColor(Layout.PipeStageFlashColor);
+        }
+
+        /// <summary>Advances the stage-change flash by <paramref name="deltaSeconds"/>.</summary>
+        public void Animate(float deltaSeconds)
+        {
+            if (flashLeft <= 0f)
+            {
+                return;
+            }
+
+            flashLeft = Mathf.Max(0f, flashLeft - deltaSeconds);
+            ApplyColor(Color.Lerp(color, Layout.PipeStageFlashColor, flashLeft / Layout.PipeStageFlashSeconds));
+        }
+
         /// <summary>Hides the Pipe; it stays in the pool.</summary>
-        public void Hide() => root.gameObject.SetActive(false);
+        public void Hide()
+        {
+            flashLeft = 0f;
+            root.gameObject.SetActive(false);
+        }
+
+        private void ApplyColor(Color shown)
+        {
+            border.color = new Color(shown.r * Layout.PipeBorderDarken, shown.g * Layout.PipeBorderDarken, shown.b * Layout.PipeBorderDarken, shown.a);
+            fill.color = shown;
+        }
     }
 }

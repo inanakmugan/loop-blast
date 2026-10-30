@@ -23,6 +23,9 @@ namespace LoopBlast.EditorTools.LevelEditing
         private const float ElementBorderWidth = 2f;
         private const float ElementLabelMinCellPixels = 10f;
 
+        // Height of a Pipe chain's strip of later stage colours, in board cells (D47).
+        private const float PipeStageStripFraction = 0.2f;
+
         // Selection outlines: dashes of this length with this gap, so a selection reads apart from element borders.
         private const float DashLength = 4f;
         private const float DashGap = 3f;
@@ -527,6 +530,11 @@ namespace LoopBlast.EditorTools.LevelEditing
             EditorGUI.DrawRect(new Rect(rect.x, rect.yMax - ElementBorderWidth, rect.width, ElementBorderWidth), border);
             EditorGUI.DrawRect(new Rect(rect.x, rect.y, ElementBorderWidth, rect.height), border);
             EditorGUI.DrawRect(new Rect(rect.xMax - ElementBorderWidth, rect.y, ElementBorderWidth, rect.height), border);
+            if (element.IsPipe && element.Stages.Count > 1)
+            {
+                DrawPipeStageStrip(layout, rect, element, colors);
+            }
+
             // A Door's count sits on a darker housing square on its housing-end Cell (D37).
             var labelRect = rect;
             var labelBackground = fill;
@@ -552,6 +560,23 @@ namespace LoopBlast.EditorTools.LevelEditing
             if (isSelected)
             {
                 DrawOutline(rect, SelectionColor);
+            }
+        }
+
+        // A Pipe chain (D47): the stages after the first as equal segments of a thin strip along the bottom
+        // edge, in order from the left, inside the border.
+        private static void DrawPipeStageStrip(BoardCanvasLayout layout, Rect rect, DraftElement pipe, Color[] colors)
+        {
+            var later = pipe.Stages.Count - 1;
+            var height = Math.Max(1f, layout.CellSize * PipeStageStripFraction);
+            var inner = new Rect(
+                rect.x + ElementBorderWidth, rect.yMax - ElementBorderWidth - height, rect.width - 2f * ElementBorderWidth, height);
+            var segment = inner.width / later;
+            for (var s = 1; s <= later; s++)
+            {
+                var index = pipe.Stages[s].ColorIndex;
+                var color = index >= 0 && index < colors.Length ? colors[index] : EmptyCellColor;
+                EditorGUI.DrawRect(new Rect(inner.x + (s - 1) * segment, inner.y, segment, inner.height), color);
             }
         }
 

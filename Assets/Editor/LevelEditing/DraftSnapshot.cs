@@ -93,6 +93,14 @@ namespace LoopBlast.EditorTools.LevelEditing
                     path[2 * p + 1] = element.Path[p].Y;
                 }
 
+                // Only a chain writes its stages; a one-stage Pipe is its color and hit count (D47).
+                var stages = new int[element.IsPipe && element.Stages.Count > 1 ? element.Stages.Count * 2 : 0];
+                for (var s = 0; s < stages.Length / 2; s++)
+                {
+                    stages[2 * s] = element.Stages[s].ColorIndex;
+                    stages[2 * s + 1] = element.Stages[s].Capacity;
+                }
+
                 dto.elements[i] = new DraftElementDto
                 {
                     type = (int)element.Type,
@@ -103,7 +111,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                     height = element.Height,
                     hitCount = element.HitCount,
                     housingAtStart = element.HousingAtStart,
-                    path = path
+                    path = path,
+                    stages = stages
                 };
             }
 
@@ -221,6 +230,23 @@ namespace LoopBlast.EditorTools.LevelEditing
                     continue;
                 }
 
+                if ((ElementType)element.type == ElementType.Pipe && element.stages != null && element.stages.Length > 0)
+                {
+                    if (element.stages.Length % 2 != 0)
+                    {
+                        throw new FormatException($"Draft snapshot has a Pipe whose stages hold {element.stages.Length} numbers; it needs color, capacity pairs.");
+                    }
+
+                    var stages = new DraftPipeStage[element.stages.Length / 2];
+                    for (var s = 0; s < stages.Length; s++)
+                    {
+                        stages[s] = new DraftPipeStage(element.stages[2 * s], element.stages[2 * s + 1]);
+                    }
+
+                    draft.ElementList.Add(DraftElement.Pipe(element.x, element.y, element.width, element.height, stages));
+                    continue;
+                }
+
                 draft.ElementList.Add(new DraftElement(
                     (ElementType)element.type, element.color, element.x, element.y, element.width, element.height, element.hitCount,
                     element.housingAtStart));
@@ -300,6 +326,9 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>A Snake's path as x, y pairs, head first; empty for other types and absent in snapshots written before Snakes existed.</summary>
         public int[] path;
+
+        /// <summary>A Pipe chain's stages as color, capacity pairs in order (D47); empty for other elements and one-stage Pipes, absent in snapshots written before chains existed.</summary>
+        public int[] stages;
     }
 
     /// <summary>One palette entry of a <see cref="DraftDto"/>.</summary>

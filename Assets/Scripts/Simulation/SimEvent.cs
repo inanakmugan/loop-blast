@@ -40,17 +40,34 @@ namespace LoopBlast.Simulation
     public sealed record CubeDestroyed(int Tick, int ShooterId, Coord Cell, ColorId Color, int AmmoLeft) : SimEvent(Tick);
 
     /// <summary>
-    /// A Pipe put a destroyed Cube of its Color back (D38): right after that
-    /// Cube's CubeDestroyed in the same tick, the Cell holds a Cube again and the
-    /// Pipe's capacity dropped by 1. ElementRemoved for the Pipe follows in the
-    /// same tick when CapacityLeft is 0.
+    /// A Pipe put a destroyed Cube of its current stage's Color back (D38,
+    /// D47): right after that Cube's CubeDestroyed in the same tick, the Cell
+    /// holds a Cube again and the stage and the total dropped by 1. The Pipe is
+    /// the nearest live one showing the Color (BoardView.NearestLivePipe). When
+    /// StageLeft is 0, PipeStageChanged follows in the same tick, or
+    /// ElementRemoved when TotalLeft is 0.
     /// </summary>
     /// <param name="Tick">Tick of the refill.</param>
     /// <param name="Cell">The refilled Cell.</param>
-    /// <param name="Color">The Cube's Color, the Pipe's Color.</param>
+    /// <param name="Color">The Cube's Color, the Pipe's current stage Color.</param>
     /// <param name="PipeElementId">The Pipe.</param>
-    /// <param name="CapacityLeft">The Pipe's capacity after the refill.</param>
-    public sealed record CubeRefilled(int Tick, Coord Cell, ColorId Color, int PipeElementId, int CapacityLeft) : SimEvent(Tick);
+    /// <param name="StageLeft">The current stage's capacity after the refill.</param>
+    /// <param name="TotalLeft">The Pipe's capacity over all its stages after the refill; the number it shows.</param>
+    public sealed record CubeRefilled(int Tick, Coord Cell, ColorId Color, int PipeElementId, int StageLeft, int TotalLeft) : SimEvent(Tick);
+
+    /// <summary>
+    /// A Pipe moved on to a later stage (D47) and refills
+    /// <paramref name="NewColor"/> from now on: right after the CubeRefilled
+    /// that emptied its stage, or in a Super Shooter tick after the sweep's
+    /// CubeDestroyed events when the sweep drained its stages of the chosen
+    /// Colour (then once per Pipe whose total dropped, NewColor possibly
+    /// unchanged). A Pipe with no stage left gets ElementRemoved instead.
+    /// </summary>
+    /// <param name="Tick">Tick of the change.</param>
+    /// <param name="ElementId">The Pipe.</param>
+    /// <param name="NewColor">The Colour of its current stage, the one it shows.</param>
+    /// <param name="TotalLeft">Its capacity over all stages left, the number it shows; at least 1.</param>
+    public sealed record PipeStageChanged(int Tick, int ElementId, ColorId NewColor, int TotalLeft) : SimEvent(Tick);
 
     /// <summary>
     /// A shot hit a Board Element that accepts the Shooter's Color (I2); one
@@ -68,8 +85,9 @@ namespace LoopBlast.Simulation
     /// <summary>
     /// A Board Element left the Board and freed every Cell it covered: its last
     /// hit (right after the ElementHit with HitsLeft 0), or a Pipe's last refill
-    /// (right after the CubeRefilled with CapacityLeft 0). Super Shooter removes
-    /// only its Color's live Pipe, after its CubeDestroyed events (D40).
+    /// (right after the CubeRefilled with TotalLeft 0). Super Shooter removes
+    /// only a live Pipe whose every remaining stage has its Color, after its
+    /// CubeDestroyed events (D40, D47).
     /// </summary>
     /// <param name="Tick">Tick of the removal.</param>
     /// <param name="ElementId">The removed element.</param>
@@ -277,8 +295,9 @@ namespace LoopBlast.Simulation
     /// Super Shooter was accepted for <paramref name="Color"/> (D40). In the
     /// same tick follow: SurpriseRevealed for hidden Cubes of the Color, its
     /// CubeDestroyed (ShooterId -1; Cubes under unbroken Ice are skipped and
-    /// keep their Ammo, D42), ElementRemoved for the Color's live Pipe
-    /// (its capacity is deducted too), ShooterAmmoChanged in deduction order,
+    /// keep their Ammo, D42), then in Pipe id order for every live Pipe holding
+    /// a stage of the Color: PipeStageChanged, or ElementRemoved when no stage
+    /// is left (the drained capacity is deducted too, D47), ShooterAmmoChanged in deduction order,
     /// ShooterRemoved for unlinked launched Shooters left at 0, ShooterVanished
     /// for each member of a launched group left all at 0 (a linked member at 0
     /// otherwise stays with its group), SlotsShifted when a Slot freed, then

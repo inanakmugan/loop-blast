@@ -102,6 +102,28 @@ namespace LoopBlast.Serialization
         /// with a Snake writes it on every element, empty for the other types.
         /// </summary>
         public PathCellDto[] path;
+
+        /// <summary>
+        /// A Pipe's colour chain in order (D47); absent, null or empty for a
+        /// one-stage Pipe, which keeps its Color in color and its capacity in
+        /// hitCount. When present it is the source of truth: color and hitCount
+        /// are written from its first stage and its total and ignored on read.
+        /// Read only for Pipes. A level without a chain is written without this
+        /// key on any element (LevelJson.Write); a level with one writes the full
+        /// shape, this key on every element, empty for all but chains.
+        /// </summary>
+        public PipeStageDto[] stages;
+    }
+
+    /// <summary>JSON shape of one stage of a Pipe's colour chain.</summary>
+    [Serializable]
+    public sealed class PipeStageDto
+    {
+        /// <summary>Palette index of the stage's Color.</summary>
+        public int color;
+
+        /// <summary>Refills the stage gives.</summary>
+        public int capacity;
     }
 
     /// <summary>JSON shape of one Cell of a Snake's path.</summary>

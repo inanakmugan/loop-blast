@@ -151,6 +151,31 @@ namespace LoopBlast.Tests
         }
 
         /// <summary>
+        /// Adds a 3x3 Pipe chain (D47) at (x, y) with <paramref name="stages"/> in
+        /// order; ids follow the order of the element calls. The board under it is
+        /// cleared, so its Cubes leave the Color's Hit Demand.
+        /// </summary>
+        public LevelBuilder WithPipeChain(int x, int y, params (ColorId Color, int Capacity)[] stages)
+        {
+            for (var row = y; row < y + ElementRules.PipeSize; row++)
+            {
+                for (var column = x; column < x + ElementRules.PipeSize; column++)
+                {
+                    rows[row][column] = Board.EmptySymbol;
+                }
+            }
+
+            var list = new PipeStage[stages.Length];
+            for (var i = 0; i < list.Length; i++)
+            {
+                list[i] = new PipeStage(stages[i].Color, stages[i].Capacity);
+            }
+
+            elements.Add(BoardElement.Pipe(elements.Count, x, y, ElementRules.PipeSize, ElementRules.PipeSize, list));
+            return this;
+        }
+
+        /// <summary>
         /// Adds a Wall (no Color, hit count 0) covering (x, y, width, height); ids
         /// follow the order of the element calls. The board under it is cleared.
         /// </summary>
@@ -401,6 +426,15 @@ namespace LoopBlast.Tests
                 for (var p = 0; p < expectedPath.Length; p++)
                 {
                     Assert.AreEqual((expectedPath[p].x, expectedPath[p].y), (actualPath[p].x, actualPath[p].y), $"elements[{i}].path[{p}]");
+                }
+
+                var expectedStages = e.stages ?? new PipeStageDto[0];
+                var actualStages = a.stages ?? new PipeStageDto[0];
+                Assert.AreEqual(expectedStages.Length, actualStages.Length, $"elements[{i}].stages length");
+                for (var s = 0; s < expectedStages.Length; s++)
+                {
+                    Assert.AreEqual(
+                        (expectedStages[s].color, expectedStages[s].capacity), (actualStages[s].color, actualStages[s].capacity), $"elements[{i}].stages[{s}]");
                 }
             }
 

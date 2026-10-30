@@ -250,7 +250,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, rejected.Count);
             Assert.AreEqual(InputRejectReason.ColorNotOnBoard, rejected[0].Reason);
             CollectionAssert.IsEmpty(OfType<SuperShooterUsed>(events));
-            Assert.AreEqual(1, sim.State.BoardView.LivePipeOf(a));
+            CollectionAssert.AreEqual(new[] { 1 }, sim.State.BoardView.LivePipesOf(a));
             Assert.AreEqual(10, sim.State.BoardView.CubeCount(a));
         }
 

@@ -94,7 +94,8 @@ namespace LoopBlast.EditorTools.LevelEditing
             var elementsUsing = 0;
             foreach (var element in draft.Elements)
             {
-                if (element.ColorIndex == index)
+                // A Pipe uses every stage Color (D47).
+                if (element.UsesColor(index))
                 {
                     elementsUsing++;
                 }
@@ -172,11 +173,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             var elements = draft.ElementList;
             for (var i = 0; i < elements.Count; i++)
             {
-                var color = elements[i].ColorIndex;
-                if (color >= 0 && color < map.Length)
-                {
-                    elements[i] = elements[i].WithColor(map[color]);
-                }
+                elements[i] = elements[i].Renumbered(map);
             }
 
             for (var y = 0; y < draft.Height; y++)

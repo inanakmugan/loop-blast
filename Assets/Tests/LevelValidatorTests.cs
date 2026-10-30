@@ -572,18 +572,17 @@ namespace LoopBlast.Tests
             Assert.AreEqual(new Coord(0, 0), error.Cell);
         }
 
-        // D38: one Pipe per Color; the later Pipe is reported, naming the earlier one.
+        // D47 drops D38's one Pipe per Color: two Pipes of one Color are valid.
         [Test]
-        public void Validate_TwoPipesOfOneColor_ReportsPipeColorTwiceOnSecond()
+        public void Validate_TwoPipesOfOneColor_NoPipeErrors()
         {
             var level = new LevelBuilder().WithPipe(LevelBuilder.A, 0, 0, 9).WithPipe(LevelBuilder.A, 0, 3, 9).Build();
 
-            var error = Single(LevelValidator.Validate(level), LevelValidator.PipeColorTwice);
+            var errors = LevelValidator.Validate(level);
 
-            StringAssert.Contains("Element 1", error.Message);
-            StringAssert.Contains("Pipe 0", error.Message);
-            Assert.AreEqual(LevelBuilder.A, error.Color);
-            Assert.AreEqual(new Coord(0, 3), error.Cell);
+            Assert.IsFalse(HasCode(errors, LevelValidator.PipeWithoutCubes));
+            Assert.IsFalse(HasCode(errors, LevelValidator.PipeStageInvalid));
+            Assert.IsFalse(HasCode(errors, LevelValidator.ElementOverlap));
         }
 
         // D38: a Pipe of a Color without Cubes could never refill anything.
@@ -597,7 +596,6 @@ namespace LoopBlast.Tests
             var error = Single(errors, LevelValidator.PipeWithoutCubes);
 
             Assert.AreEqual(c, error.Color);
-            Assert.IsFalse(HasCode(errors, LevelValidator.PipeColorTwice));
         }
 
         // D38: capacity is the hit count; below 1 the existing code reports it.
@@ -937,6 +935,94 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(isUnbreakable, codes.Contains(LevelValidator.IceUnbreakable));
             Assert.AreEqual(isUnbreakable ? 1 : 0, codes.Count);
+        }
+
+        // D46 with D47: a chain counts its total capacity over all stages toward the Ice.
+        [TestCase(10, false)]
+        [TestCase(11, true)]
+        public void Validate_PipeChainTotal_CountsTowardTheIce(int count, bool isUnbreakable)
+        {
+            var cubes = SimTestHelpers.Level(
+                new[] { "AAAAAAAAAA", "BBBBB.....", "..........", "..........", ".........." }, new[] { "A10", "B10" });
+            var b = SimTestHelpers.ColorOf(cubes, 'B');
+            var level = SimTestHelpers.WithElements(
+                cubes, SimTestHelpers.Ice(0, 0, 0, 10, 1, count), SimTestHelpers.PipeChain(1, 5, 2, (b, 2), (b, 3)));
+
+            var codes = Codes(level);
+
+            Assert.AreEqual(isUnbreakable, codes.Contains(LevelValidator.IceUnbreakable));
+            Assert.AreEqual(isUnbreakable ? 1 : 0, codes.Count);
+        }
+
+        // D47: a chain stage with capacity below 1 is PipeStageInvalid, once, naming the stage; the shared hit
+        // count code is not reported for a chain.
+        [Test]
+        public void Validate_ChainStageCapacityZero_PipeStageInvalidOnly()
+        {
+            var level = new LevelBuilder().WithPipeChain(0, 0, (LevelBuilder.A, 5), (LevelBuilder.B, 0)).Build();
+
+            var errors = LevelValidator.Validate(level);
+            var error = Single(errors, LevelValidator.PipeStageInvalid);
+
+            StringAssert.Contains("stage 1", error.Message);
+            StringAssert.Contains("capacity 0", error.Message);
+            Assert.AreEqual(LevelBuilder.B, error.Color);
+            Assert.AreEqual(new Coord(0, 0), error.Cell);
+            Assert.IsFalse(HasCode(errors, LevelValidator.ElementHitCountInvalid));
+        }
+
+        // D47: a chain stage whose Color is not in the palette is PipeStageInvalid, first stage included; the
+        // shared palette code is not reported for a chain.
+        [TestCase(0)]
+        [TestCase(1)]
+        public void Validate_ChainStageColorNotInPalette_PipeStageInvalidOnly(int stage)
+        {
+            var stages = new[] { (LevelBuilder.A, 5), (LevelBuilder.B, 5) };
+            stages[stage] = (new ColorId(7), 5);
+            var level = new LevelBuilder().WithPipeChain(0, 0, stages).Build();
+
+            var errors = LevelValidator.Validate(level);
+            var error = Single(errors, LevelValidator.PipeStageInvalid);
+
+            StringAssert.Contains($"stage {stage}", error.Message);
+            StringAssert.Contains("not in the 2-entry palette", error.Message);
+            Assert.IsNull(error.Color);
+            Assert.IsFalse(HasCode(errors, LevelValidator.ElementColorNotInPalette));
+        }
+
+        // D47: a one-stage Pipe keeps today's codes and never reports PipeStageInvalid.
+        [Test]
+        public void Validate_OneStagePipeColorNotInPalette_ElementColorNotInPaletteNotPipeStageInvalid()
+        {
+            var level = new LevelBuilder().WithPipe(new ColorId(7), 0, 0, 5).Build();
+
+            var errors = LevelValidator.Validate(level);
+
+            Assert.IsTrue(HasCode(errors, LevelValidator.ElementColorNotInPalette));
+            Assert.IsFalse(HasCode(errors, LevelValidator.PipeStageInvalid));
+        }
+
+        // D47: PipeWithoutCubes is checked per stage, once per Pipe and Color.
+        [Test]
+        public void Validate_ChainStageColorWithoutCubes_PipeWithoutCubesOncePerColor()
+        {
+            var c = new ColorId(2);
+            var level = new LevelBuilder().WithExtraColor("gamma", 'C').WithPipeChain(0, 0, (LevelBuilder.A, 5), (c, 5), (c, 3)).Build();
+
+            var errors = LevelValidator.Validate(level);
+            var error = Single(errors, LevelValidator.PipeWithoutCubes);
+
+            Assert.AreEqual(c, error.Color);
+            Assert.IsFalse(HasCode(errors, LevelValidator.UnusedColor), "a stage Color is used by the Pipe");
+        }
+
+        // D47: every stage Color is checked, not only the first.
+        [Test]
+        public void Validate_ChainEveryStageColorHasCubes_NoPipeWithoutCubes()
+        {
+            var level = new LevelBuilder().WithPipeChain(0, 0, (LevelBuilder.A, 5), (LevelBuilder.B, 5), (LevelBuilder.A, 4)).Build();
+
+            Assert.IsFalse(HasCode(LevelValidator.Validate(level), LevelValidator.PipeWithoutCubes));
         }
 
         // Module 19: a count below 1 uses the shared hit count code.

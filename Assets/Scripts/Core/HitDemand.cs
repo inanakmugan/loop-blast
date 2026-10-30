@@ -8,7 +8,8 @@ namespace LoopBlast.Core
     /// the Board needs before it is clear. The validator, the level editor's
     /// queue generator and the solver call this and nothing else. A Cube is a
     /// demand of 1 of its Color; every Board Element adds
-    /// <see cref="ElementRules.HitDemand"/> to its Color.
+    /// <see cref="ElementRules.HitDemand"/> to its Color, except a Pipe, which
+    /// adds each stage's capacity to that stage's Color (D47).
     /// </summary>
     public static class HitDemand
     {
@@ -56,6 +57,20 @@ namespace LoopBlast.Core
             for (var i = 0; i < elements.Count; i++)
             {
                 var element = elements[i];
+                if (element != null && element.Type == ElementType.Pipe)
+                {
+                    // D47: each stage's capacity is demand of its own Color.
+                    foreach (var stage in element.Stages)
+                    {
+                        if (stage.Color.Value < paletteCount)
+                        {
+                            demand[stage.Color.Value] += stage.Capacity;
+                        }
+                    }
+
+                    continue;
+                }
+
                 // Elements without a Color (Keys) have no demand to add.
                 if (element != null && element.Color.HasValue && element.Color.Value.Value < paletteCount)
                 {

@@ -96,7 +96,24 @@ namespace LoopBlast.Tests
                 var demand = board.CubeCount(entry.Id);
                 for (var id = 0; id < board.Elements.Count; id++)
                 {
-                    if (!board.IsElementRemoved(id) && board.Elements[id].Color == entry.Id)
+                    var element = board.Elements[id];
+                    if (board.IsElementRemoved(id))
+                    {
+                        continue;
+                    }
+
+                    if (element.Type == ElementType.Pipe)
+                    {
+                        // D47: each stage left is demand of its own Colour.
+                        for (var s = 0; s < element.Stages.Count; s++)
+                        {
+                            if (element.Stages[s].Color == entry.Id)
+                            {
+                                demand += board.PipeStageLeft(id, s);
+                            }
+                        }
+                    }
+                    else if (element.Color == entry.Id)
                     {
                         demand += board.ElementHitsLeft(id);
                     }

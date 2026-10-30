@@ -26,6 +26,7 @@ namespace LoopBlast.Runtime
         private readonly SuperShooterSweep sweep = new SuperShooterSweep();
         private readonly List<Coord> dueCubes = new List<Coord>();
         private readonly List<int> sweptElements = new List<int>();
+        private readonly List<PipeStageChanged> sweptStages = new List<PipeStageChanged>();
         private readonly BotView superShooterBot;
         private DevBoosterCounts initialCounts = new DevBoosterCounts();
         private Palette palette;
@@ -126,6 +127,7 @@ namespace LoopBlast.Runtime
             mode.Reset();
             sweep.Clear();
             sweptElements.Clear();
+            sweptStages.Clear();
             superShooterBot.Hide();
             Queue.Reset(state.Queue);
             Slots.Build(state.SlotCount);
@@ -169,7 +171,19 @@ namespace LoopBlast.Runtime
                     break;
                 case CubeRefilled refilled:
                     // The simulation has already put the Cube back; the view flies it in (D38).
-                    Board.RefillCube(refilled.Cell, refilled.Color, refilled.PipeElementId, refilled.CapacityLeft);
+                    Board.RefillCube(refilled.Cell, refilled.Color, refilled.PipeElementId, refilled.TotalLeft);
+                    break;
+                case PipeStageChanged stageChanged:
+                    // A Pipe that Super Shooter drains changes when the sweep ends, like a removed one (D40, D47).
+                    if (sweep.IsActive)
+                    {
+                        sweptStages.Add(stageChanged);
+                    }
+                    else
+                    {
+                        Board.SetPipeStage(stageChanged.ElementId, stageChanged.NewColor, stageChanged.TotalLeft);
+                    }
+
                     break;
                 case ElementHit hit:
                     Board.HitElement(hit.ElementId, hit.Cell, hit.HitsLeft);
@@ -301,6 +315,12 @@ namespace LoopBlast.Runtime
                 }
 
                 sweptElements.Clear();
+                for (var i = 0; i < sweptStages.Count; i++)
+                {
+                    Board.SetPipeStage(sweptStages[i].ElementId, sweptStages[i].NewColor, sweptStages[i].TotalLeft);
+                }
+
+                sweptStages.Clear();
             }
 
             for (var i = 0; i < removedFlashLeft.Count; i++)

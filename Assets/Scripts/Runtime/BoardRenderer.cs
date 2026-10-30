@@ -267,15 +267,16 @@ namespace LoopBlast.Runtime
                 if (pipeAt[i] != null)
                 {
                     elementPool[i].Hide();
-                    if (board.IsElementRemoved(i) || !element.Color.HasValue)
+                    if (board.IsElementRemoved(i) || element.Stages.Count == 0)
                     {
                         pipeAt[i].Hide();
                     }
                     else
                     {
+                        // The current stage's Colour and the total left over all stages (D47).
                         pipeAt[i].Show(
                             ElementCenter(element), element.Width, element.Height, cellSize,
-                            SpriteLibrary.ParseHex(palette[element.Color.Value].Hex), board.ElementHitsLeft(i));
+                            SpriteLibrary.ParseHex(palette[board.PipeCurrentColor(i)].Hex), board.ElementHitsLeft(i));
                     }
 
                     continue;
@@ -593,15 +594,16 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// A Pipe put the Cube at <paramref name="cell"/> back (CubeRefilled): the
-        /// Pipe shows <paramref name="capacityLeft"/>, or hides at 0, and a small
-        /// Cube flies from the Pipe's centre to the Cell, where the Cube shows on landing.
+        /// Pipe shows <paramref name="totalLeft"/>, or hides at 0, and a small
+        /// Cube flies from the centre of that Pipe to the Cell, where the Cube
+        /// shows on landing.
         /// </summary>
-        public void RefillCube(Coord cell, ColorId color, int pipeElementId, int capacityLeft)
+        public void RefillCube(Coord cell, ColorId color, int pipeElementId, int totalLeft)
         {
             var pipe = pipeAt[pipeElementId];
-            if (capacityLeft > 0)
+            if (totalLeft > 0)
             {
-                pipe?.SetCapacity(capacityLeft);
+                pipe?.SetCapacity(totalLeft);
             }
             else
             {
@@ -614,9 +616,27 @@ namespace LoopBlast.Runtime
             flights.Start(cell);
         }
 
-        /// <summary>Advances the refill flights by <paramref name="deltaSeconds"/> and shows each Cube that landed.</summary>
+        /// <summary>
+        /// Pipe <paramref name="pipeElementId"/> moved to a later stage
+        /// (PipeStageChanged, D47): it shows <paramref name="color"/>, with a
+        /// flash when that is a new Colour, and <paramref name="totalLeft"/>.
+        /// </summary>
+        public void SetPipeStage(int pipeElementId, ColorId color, int totalLeft)
+        {
+            pipeAt[pipeElementId]?.SetStage(SpriteLibrary.ParseHex(palette[color].Hex), totalLeft);
+        }
+
+        /// <summary>
+        /// Advances the refill flights and the Pipe stage flashes by
+        /// <paramref name="deltaSeconds"/> and shows each Cube that landed.
+        /// </summary>
         public void AnimateRefills(float deltaSeconds)
         {
+            for (var i = 0; i < pipeAt.Length; i++)
+            {
+                pipeAt[i]?.Animate(deltaSeconds);
+            }
+
             landedFlights.Clear();
             flights.Advance(deltaSeconds, landedFlights);
             for (var i = 0; i < landedFlights.Count; i++)
