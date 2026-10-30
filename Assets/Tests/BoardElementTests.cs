@@ -130,5 +130,54 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(new Coord(0, 0), snake.Cells[0]);
         }
+
+        // D47: a chain's Color is its first stage's and its HitCount the total, as older code reads them.
+        [Test]
+        public void Pipe_Chain_ColorIsFirstStageHitCountIsTotal()
+        {
+            var stages = new[] { new PipeStage(new ColorId(2), 10), new PipeStage(new ColorId(0), 20), new PipeStage(new ColorId(2), 5) };
+
+            var pipe = BoardElement.Pipe(4, 1, 2, 3, 3, stages);
+
+            Assert.AreEqual(ElementType.Pipe, pipe.Type);
+            Assert.AreEqual(4, pipe.Id);
+            Assert.AreEqual(new ColorId(2), pipe.Color);
+            Assert.AreEqual(35, pipe.HitCount);
+            CollectionAssert.AreEqual(stages, pipe.Stages);
+            Assert.AreEqual(9, pipe.Cells.Count);
+        }
+
+        // D47: the stage list is copied.
+        [Test]
+        public void Pipe_CallerChangesStagesAfterward_PipeUnchanged()
+        {
+            var stages = new[] { new PipeStage(new ColorId(0), 10), new PipeStage(new ColorId(1), 10) };
+            var pipe = BoardElement.Pipe(0, 0, 0, 3, 3, stages);
+
+            stages[1] = new PipeStage(new ColorId(3), 1);
+
+            Assert.AreEqual(new PipeStage(new ColorId(1), 10), pipe.Stages[1]);
+        }
+
+        [Test]
+        public void Pipe_NoStages_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => BoardElement.Pipe(0, 0, 0, 3, 3, new PipeStage[0]));
+            Assert.Throws<ArgumentNullException>(() => BoardElement.Pipe(0, 0, 0, 3, 3, null));
+        }
+
+        // D47: a Pipe built from a Color and a capacity is a chain of one; other types have no stages.
+        [Test]
+        public void Constructor_PipeOrOtherType_OneStageOrNone()
+        {
+            var pipe = new BoardElement(0, ElementType.Pipe, new ColorId(1), 0, 0, 3, 3, 13);
+            var hardPixel = new BoardElement(1, ElementType.HardPixel, new ColorId(1), 0, 0, 1, 1, 6);
+            var colorless = new BoardElement(2, ElementType.Pipe, null, 0, 0, 3, 3, 13);
+
+            CollectionAssert.AreEqual(new[] { new PipeStage(new ColorId(1), 13) }, pipe.Stages);
+            CollectionAssert.IsEmpty(hardPixel.Stages);
+            CollectionAssert.IsEmpty(colorless.Stages, "a Pipe without a Color is left to ElementColorNotInPalette");
+            CollectionAssert.IsEmpty(BoardElement.Snake(3, new ColorId(0), new[] { new Coord(0, 0), new Coord(1, 0) }).Stages);
+        }
     }
 }

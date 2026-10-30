@@ -217,6 +217,9 @@ namespace LoopBlast.Tests
         /// <summary>The Module 19 Ice Block test level, Resources/Levels/dev_ice.json.</summary>
         public static LevelData DevIce() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_ice")));
 
+        /// <summary>The Module 20 Pipe colour chain test level, Resources/Levels/dev_pipe_chain.json.</summary>
+        public static LevelData DevPipeChain() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_pipe_chain")));
+
         /// <summary>A Snake along <paramref name="path"/>, head first, nest last (D44).</summary>
         public static BoardElement Snake(int id, ColorId color, params (int X, int Y)[] path)
         {
@@ -240,6 +243,18 @@ namespace LoopBlast.Tests
         /// <summary>A 3x3 Pipe with (x, y) as its top-left corner and <paramref name="capacity"/> (D38).</summary>
         public static BoardElement Pipe(int id, ColorId color, int x, int y, int capacity) =>
             new BoardElement(id, ElementType.Pipe, color, x, y, ElementRules.PipeSize, ElementRules.PipeSize, capacity);
+
+        /// <summary>A 3x3 Pipe chain with (x, y) as its top-left corner and <paramref name="stages"/> in order (D47).</summary>
+        public static BoardElement PipeChain(int id, int x, int y, params (ColorId Color, int Capacity)[] stages)
+        {
+            var list = new PipeStage[stages.Length];
+            for (var i = 0; i < list.Length; i++)
+            {
+                list[i] = new PipeStage(stages[i].Color, stages[i].Capacity);
+            }
+
+            return BoardElement.Pipe(id, x, y, ElementRules.PipeSize, ElementRules.PipeSize, list);
+        }
 
         /// <summary>A Door covering (x, y, width, height) with its housing at the left or top end when <paramref name="housingAtStart"/>.</summary>
         public static BoardElement Door(int id, ColorId color, int x, int y, int width, int height, int hitCount, bool housingAtStart) =>

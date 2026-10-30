@@ -21,7 +21,9 @@ namespace LoopBlast.Serialization
         /// and a level without Snakes has no "path" key on any element, and a
         /// level without Tubes has no "tube" key on any queue cell. A level with
         /// a Tube writes the full shape instead: "locked" and "tube" on every
-        /// cell, every element key, and "elements" even when empty. Files
+        /// cell, every element key but "stages", and "elements" even when empty.
+        /// "stages" is written only by a level with a Pipe chain (D47), which
+        /// writes the full shape too, "stages" on every element. Files
         /// written before those fields existed stay byte-identical. The last
         /// key, "surprise", is written only when the list is not empty: the
         /// body of a one-field wrapper written by JsonUtility is spliced in
@@ -51,6 +53,24 @@ namespace LoopBlast.Serialization
 
         private static string WriteWithoutSurprise(LevelDto dto)
         {
+            if (HasChains(dto.elements))
+            {
+                // Module 20: the full shape, every queue and element key, like a Tube level.
+                var withStages = new LevelWithStagesDto
+                {
+                    formatVersion = dto.formatVersion,
+                    id = dto.id,
+                    name = dto.name,
+                    palette = dto.palette,
+                    board = dto.board,
+                    queue = dto.queue,
+                    trayCount = dto.trayCount,
+                    slotCount = dto.slotCount,
+                    elements = dto.elements
+                };
+                return JsonUtility.ToJson(withStages, true);
+            }
+
             if (HasTubes(dto.queue))
             {
                 // Module 18: the full shape, so no further mirror classes are needed.
@@ -64,7 +84,7 @@ namespace LoopBlast.Serialization
                     queue = dto.queue,
                     trayCount = dto.trayCount,
                     slotCount = dto.slotCount,
-                    elements = dto.elements ?? Array.Empty<ElementDto>()
+                    elements = WithoutStages(dto.elements ?? Array.Empty<ElementDto>())
                 };
                 return JsonUtility.ToJson(withTube, true);
             }
@@ -155,7 +175,7 @@ namespace LoopBlast.Serialization
                     queue = WithoutTube(dto.queue),
                     trayCount = dto.trayCount,
                     slotCount = dto.slotCount,
-                    elements = dto.elements
+                    elements = WithoutStages(dto.elements)
                 };
                 return JsonUtility.ToJson(withoutSurprise, true);
             }
@@ -189,7 +209,7 @@ namespace LoopBlast.Serialization
                     queue = queue,
                     trayCount = dto.trayCount,
                     slotCount = dto.slotCount,
-                    elements = dto.elements
+                    elements = WithoutStages(dto.elements)
                 };
                 return JsonUtility.ToJson(withoutLocked, true);
             }
@@ -324,6 +344,50 @@ namespace LoopBlast.Serialization
             return false;
         }
 
+        // True when a Pipe carries a stage list; LevelMapper writes one only for a chain (D47).
+        private static bool HasChains(ElementDto[] elements)
+        {
+            if (elements == null)
+            {
+                return false;
+            }
+
+            foreach (var element in elements)
+            {
+                if (element != null && element.type == LevelMapper.PipeTypeName && element.stages != null && element.stages.Length > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static ElementWithoutStagesDto[] WithoutStages(ElementDto[] elements)
+        {
+            var result = new ElementWithoutStagesDto[elements.Length];
+            for (var i = 0; i < result.Length; i++)
+            {
+                var element = elements[i];
+                result[i] = element == null
+                    ? null
+                    : new ElementWithoutStagesDto
+                    {
+                        type = element.type,
+                        color = element.color,
+                        x = element.x,
+                        y = element.y,
+                        width = element.width,
+                        height = element.height,
+                        hitCount = element.hitCount,
+                        housingAtStart = element.housingAtStart,
+                        path = element.path
+                    };
+            }
+
+            return result;
+        }
+
         private static ElementWithoutPathDto[] WithoutPath(ElementDto[] elements)
         {
             var result = new ElementWithoutPathDto[elements.Length];
@@ -434,7 +498,7 @@ namespace LoopBlast.Serialization
             public QueueWithoutTubeDto queue;
             public int trayCount;
             public int slotCount;
-            public ElementDto[] elements;
+            public ElementWithoutStagesDto[] elements;
         }
 
         /// <summary>The surprise field alone; Write splices its body into the level text.</summary>
@@ -456,7 +520,7 @@ namespace LoopBlast.Serialization
             public QueueWithoutLockedDto queue;
             public int trayCount;
             public int slotCount;
-            public ElementDto[] elements;
+            public ElementWithoutStagesDto[] elements;
         }
 
         /// <summary><see cref="LevelDto"/> without elements and without locked fields; used only for writing.</summary>
@@ -533,7 +597,22 @@ namespace LoopBlast.Serialization
             public ElementWithoutPathDto[] elements;
         }
 
-        /// <summary><see cref="ElementDto"/> without its path field.</summary>
+        /// <summary><see cref="ElementDto"/> without its stages field.</summary>
+        [Serializable]
+        internal sealed class ElementWithoutStagesDto
+        {
+            public string type;
+            public int color;
+            public int x;
+            public int y;
+            public int width;
+            public int height;
+            public int hitCount;
+            public bool housingAtStart;
+            public PathCellDto[] path;
+        }
+
+        /// <summary><see cref="ElementDto"/> without its stages and path fields.</summary>
         [Serializable]
         internal sealed class ElementWithoutPathDto
         {
@@ -547,7 +626,7 @@ namespace LoopBlast.Serialization
             public bool housingAtStart;
         }
 
-        /// <summary><see cref="ElementDto"/> without its housingAtStart and path fields.</summary>
+        /// <summary><see cref="ElementDto"/> without its housingAtStart, path and stages fields.</summary>
         [Serializable]
         internal sealed class ElementWithoutHousingDto
         {
@@ -562,10 +641,30 @@ namespace LoopBlast.Serialization
 
         /// <summary>
         /// <see cref="LevelDto"/> without its surprise field and with the full
-        /// queue and element shapes; written for every level with a Tube.
+        /// queue shape and every element field but stages; written for every
+        /// level with a Tube and no Pipe chain.
         /// </summary>
         [Serializable]
         internal sealed class LevelWithTubeDto
+        {
+            public int formatVersion;
+            public string id;
+            public string name;
+            public PaletteEntryDto[] palette;
+            public BoardDto board;
+            public QueueDto queue;
+            public int trayCount;
+            public int slotCount;
+            public ElementWithoutStagesDto[] elements;
+        }
+
+        /// <summary>
+        /// <see cref="LevelDto"/> without its surprise field and with the full
+        /// queue and element shapes, stages included; written for every level
+        /// with a Pipe chain (Module 20).
+        /// </summary>
+        [Serializable]
+        internal sealed class LevelWithStagesDto
         {
             public int formatVersion;
             public string id;

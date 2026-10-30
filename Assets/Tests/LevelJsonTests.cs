@@ -301,12 +301,12 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void WithoutHousingElementMirror_FieldsMatchElementDtoMinusHousingAndPath()
+        public void WithoutHousingElementMirror_FieldsMatchElementDtoMinusHousingPathAndStages()
         {
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(ElementDto).GetFields(PublicInstance))
             {
-                if (field.Name != nameof(ElementDto.housingAtStart) && field.Name != nameof(ElementDto.path))
+                if (field.Name != nameof(ElementDto.housingAtStart) && field.Name != nameof(ElementDto.path) && field.Name != nameof(ElementDto.stages))
                 {
                     expected.Add(field.Name + ":" + field.FieldType.Name);
                 }
@@ -358,15 +358,19 @@ namespace LoopBlast.Tests
         }
 
         // Module 15: the Snake-and-Lock mirror is LevelDto minus surprise, which is the last field.
-        // Module 18: its queue cells have no tube field.
-        [TestCase("LevelWithoutSurpriseDto", "QueueWithoutTubeDto")]
-        [TestCase("LevelWithTubeDto", "QueueDto")]
-        public void FullElementMirrors_FieldsMatchLevelDtoMinusSurprise(string mirrorName, string queueTypeName)
+        // Module 18: its queue cells have no tube field. Module 20: only the chain mirror writes stages.
+        [TestCase("LevelWithoutSurpriseDto", "QueueWithoutTubeDto", "ElementWithoutStagesDto[]")]
+        [TestCase("LevelWithTubeDto", "QueueDto", "ElementWithoutStagesDto[]")]
+        [TestCase("LevelWithStagesDto", "QueueDto", "ElementDto[]")]
+        public void FullElementMirrors_FieldsMatchLevelDtoMinusSurprise(string mirrorName, string queueTypeName, string elementsTypeName)
         {
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(LevelDto).GetFields(PublicInstance))
             {
-                expected.Add(field.Name + ":" + (field.Name == nameof(LevelDto.queue) ? queueTypeName : field.FieldType.Name));
+                var typeName = field.Name == nameof(LevelDto.queue) ? queueTypeName
+                    : field.Name == nameof(LevelDto.elements) ? elementsTypeName
+                    : field.FieldType.Name;
+                expected.Add(field.Name + ":" + typeName);
             }
 
             Assert.AreEqual(nameof(LevelDto.surprise) + ":SurpriseCellDto[]", expected[expected.Count - 1], "surprise must stay the last field for the splice");
@@ -404,9 +408,9 @@ namespace LoopBlast.Tests
         }
 
         // Module 15: the spliced "surprise" key gives exactly what JsonUtility writes for a full LevelDto.
-        // Module 18: the full shape (locked and tube on every cell, every element key) is written only with a Tube.
+        // Module 20: the full LevelDto shape, every element key with stages, is written only with a Pipe chain.
         [Test]
-        public void Write_SurpriseWithElementsLocksDoorsSnakeAndTube_ByteIdenticalToJsonUtilityOfLevelDto()
+        public void Write_SurpriseWithElementsLocksDoorsSnakeTubeAndChain_ByteIdenticalToJsonUtilityOfLevelDto()
         {
             var dto = new LevelBuilder()
                 .WithCell(0, 0, '.').WithCell(1, 0, '.').WithCell(5, 9, '.')
@@ -414,12 +418,100 @@ namespace LoopBlast.Tests
                 .WithDoor(LevelBuilder.A, 0, 0, 2, 1, 4, true)
                 .WithKey(5, 9).WithLocked(0, 1)
                 .WithTube(2, 1, (LevelBuilder.B, 10), (LevelBuilder.A, 20))
+                .WithPipeChain(0, 5, (LevelBuilder.A, 3), (LevelBuilder.B, 4))
                 .WithSurprise(2, 3).WithSurprise(4, 7)
                 .BuildDto();
 
             var json = LevelJson.Write(dto);
 
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(dto, true), json);
+        }
+
+        // Module 18: a Tube level writes locked and tube on every cell and every element key but stages (Module 20).
+        [Test]
+        public void Write_TubeWithElementsNoChain_FullShapeWithoutStagesKey()
+        {
+            var dto = new LevelBuilder()
+                .WithSnake(LevelBuilder.B, (5, 0), (5, 1), (4, 1))
+                .WithPipe(LevelBuilder.A, 0, 0, 5)
+                .WithTube(2, 1, (LevelBuilder.B, 10), (LevelBuilder.A, 20))
+                .BuildDto();
+
+            var json = LevelJson.Write(dto);
+
+            StringAssert.Contains("\"tube\"", json);
+            StringAssert.Contains("\"path\"", json);
+            StringAssert.DoesNotContain("\"stages\"", json);
+        }
+
+        // D47: one-stage Pipes keep today's form, whatever else the level holds (no "stages" key anywhere).
+        [TestCase(false, false, TestName = "Write_OneStagePipesPlain_NoStagesKey")]
+        [TestCase(true, false, TestName = "Write_OneStagePipesWithLock_NoStagesKey")]
+        [TestCase(true, true, TestName = "Write_OneStagePipesWithLockAndSnake_NoStagesKey")]
+        public void Write_OneStagePipes_NoStagesKey(bool withLock, bool withSnake)
+        {
+            var builder = new LevelBuilder().WithPipe(LevelBuilder.A, 0, 0, 5).WithPipe(LevelBuilder.A, 0, 3, 4);
+            if (withLock)
+            {
+                builder.WithCell(5, 9, '.').WithKey(5, 9).WithLocked(0, 1);
+            }
+
+            if (withSnake)
+            {
+                builder.WithSnake(LevelBuilder.B, (5, 0), (5, 1), (4, 1));
+            }
+
+            var json = LevelJson.Write(builder.BuildDto());
+
+            StringAssert.DoesNotContain("\"stages\"", json);
+            StringAssert.Contains("\"hitCount\": 5", json);
+        }
+
+        // D47: a chain level writes the full shape, "stages" on every element (empty but for chains), and reads back
+        // to the same stages; writing again gives the same text.
+        [Test]
+        public void WriteThenRead_PipeChain_FullShapeRoundTrips()
+        {
+            var dto = new LevelBuilder()
+                .WithPipeChain(0, 0, (LevelBuilder.A, 3), (LevelBuilder.B, 4), (LevelBuilder.A, 2))
+                .WithCell(5, 9, '.').WithHardPixel(LevelBuilder.B, 5, 9, 1, 1, 1)
+                .BuildDto();
+
+            var json = LevelJson.Write(dto);
+            var roundTripped = LevelJson.Read(json);
+
+            Assert.AreEqual(2, CountOf(json, "\"stages\""), "every element writes the key");
+            Assert.AreEqual(1, CountOf(json, "\"stages\": []"), "empty on the Hard Pixel");
+            StringAssert.Contains("\"locked\": false", json);
+            StringAssert.Contains("\"tube\"", json);
+            StringAssert.Contains("\"hitCount\": 9", json);
+            LevelDtoAssert.AreEqual(dto, roundTripped);
+            Assert.AreEqual(json, LevelJson.Write(roundTripped));
+            var pipe = LevelMapper.ToModel(roundTripped).Elements[0];
+            Assert.AreEqual(3, pipe.Stages.Count);
+            Assert.AreEqual(LevelBuilder.B, pipe.Stages[1].Color);
+        }
+
+        // Module 20: the no-stages element mirror is ElementDto minus stages, the last field.
+        [Test]
+        public void WithoutStagesElementMirror_FieldsMatchElementDtoMinusStages()
+        {
+            var expected = new System.Collections.Generic.List<string>();
+            foreach (var field in typeof(ElementDto).GetFields(PublicInstance))
+            {
+                if (field.Name != nameof(ElementDto.stages))
+                {
+                    expected.Add(field.Name + ":" + field.FieldType.Name);
+                }
+            }
+
+            var actual = new System.Collections.Generic.List<string>();
+            foreach (var field in Mirror("ElementWithoutStagesDto").GetFields(PublicInstance))
+            {
+                actual.Add(field.Name + ":" + field.FieldType.Name);
+            }
+
+            CollectionAssert.AreEqual(expected, actual);
         }
 
         // Module 18: a Tube round trips in order; the full shape writes "elements" even when empty.
@@ -682,12 +774,12 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void WithoutPathElementMirror_FieldsMatchElementDtoMinusPath()
+        public void WithoutPathElementMirror_FieldsMatchElementDtoMinusPathAndStages()
         {
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(ElementDto).GetFields(PublicInstance))
             {
-                if (field.Name != nameof(ElementDto.path))
+                if (field.Name != nameof(ElementDto.path) && field.Name != nameof(ElementDto.stages))
                 {
                     expected.Add(field.Name + ":" + field.FieldType.Name);
                 }

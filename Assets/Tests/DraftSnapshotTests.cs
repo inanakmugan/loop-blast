@@ -170,6 +170,37 @@ namespace LoopBlast.Tests
             Assert.Throws<FormatException>(() => DraftSnapshot.FromDto(dto));
         }
 
+        // D47: a Pipe chain survives a reload with its stages in order; a one-stage Pipe writes no stages.
+        [Test]
+        public void ToDtoThenFromDto_PipeChainAndOneStagePipe_ContentEqual()
+        {
+            var draft = Draft("......", "......", "......");
+            ElementTools.CreatePipe(draft, A, 0, 0);
+            ElementTools.AddPipeStage(draft, 0);
+            ElementTools.SetPipeStageColor(draft, 0, 1, C);
+            ElementTools.SetPipeStageCapacity(draft, 0, 1, 7);
+            ElementTools.CreatePipe(draft, B, 3, 0);
+
+            var dto = DraftSnapshot.ToDto(draft);
+            var restored = DraftSnapshot.FromDto(dto);
+
+            CollectionAssert.AreEqual(new[] { A, 10, C, 7 }, dto.elements[0].stages);
+            CollectionAssert.IsEmpty(dto.elements[1].stages);
+            Assert.IsTrue(restored.ContentEquals(draft));
+            Assert.AreEqual(2, restored.Elements[0].Stages.Count);
+        }
+
+        [Test]
+        public void FromDto_PipeStagesOddLength_FormatException()
+        {
+            var draft = Draft("...", "...", "...");
+            ElementTools.CreatePipe(draft, A, 0, 0);
+            var dto = DraftSnapshot.ToDto(draft);
+            dto.elements[0].stages = new[] { A, 10, B };
+
+            Assert.Throws<FormatException>(() => DraftSnapshot.FromDto(dto));
+        }
+
         // An invalid id, a board cell outside the palette, an unused color (C), a linked pair, a lone link member
         // and an empty second column: a draft that cannot build and must still survive a reload.
         internal static LevelDraft HalfFinished()

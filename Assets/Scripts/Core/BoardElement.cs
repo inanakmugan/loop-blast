@@ -14,13 +14,15 @@ namespace LoopBlast.Core
     /// </summary>
     public sealed class BoardElement
     {
+        private static readonly IReadOnlyList<PipeStage> NoStages = Array.AsReadOnly(Array.Empty<PipeStage>());
+
         /// <summary>Index in <see cref="LevelData.Elements"/>; the simulation and its events name the element by it.</summary>
         public int Id { get; }
 
         /// <summary>What kind of element this is.</summary>
         public ElementType Type { get; }
 
-        /// <summary>The element's Color; null for a type without one (a Key, D35).</summary>
+        /// <summary>The element's Color; null for a type without one (a Key, D35); for a Pipe, its first stage's Color (D47).</summary>
         public ColorId? Color { get; }
 
         /// <summary>Left column of the rectangle; for a Snake, of its path's bounding rectangle.</summary>
@@ -37,11 +39,19 @@ namespace LoopBlast.Core
 
         /// <summary>
         /// Hits the element takes before it is gone (a Hard Pixel's number); for
-        /// a Pipe, its capacity (D38); for a Snake, its path length, derived and
-        /// never stored in a file (D44); for Ice, its count (D42). Valid levels
-        /// have at least 1.
+        /// a Pipe, the capacity of all its stages together (D38, D47); for a
+        /// Snake, its path length, derived and never stored in a file (D44); for
+        /// Ice, its count (D42). Valid levels have at least 1.
         /// </summary>
         public int HitCount { get; }
+
+        /// <summary>
+        /// A Pipe's colour chain in order (D47): one stage for a single-colour
+        /// Pipe, whose Color and capacity are <see cref="Color"/> and
+        /// <see cref="HitCount"/>. Empty for every other type, and for a Pipe
+        /// built without a Color (left to ElementColorNotInPalette).
+        /// </summary>
+        public IReadOnlyList<PipeStage> Stages { get; }
 
         /// <summary>
         /// For a Door: true when the housing is at the left end of a horizontal
@@ -68,11 +78,19 @@ namespace LoopBlast.Core
 
         /// <summary>
         /// Creates an element covering the rectangle (x, y, width, height); a
-        /// Door's housing end comes from <paramref name="housingAtStart"/>.
-        /// Throws for a negative id, a width or height below 1, or a Snake (use
-        /// <see cref="Snake"/>).
+        /// Door's housing end comes from <paramref name="housingAtStart"/>. A
+        /// Pipe gets one stage of its Color and hit count (use <see cref="Pipe"/>
+        /// for a chain). Throws for a negative id, a width or height below 1, or
+        /// a Snake (use <see cref="Snake"/>).
         /// </summary>
         public BoardElement(int id, ElementType type, ColorId? color, int x, int y, int width, int height, int hitCount, bool housingAtStart)
+            : this(id, type, color, x, y, width, height, hitCount, housingAtStart,
+                type == ElementType.Pipe && color.HasValue ? new[] { new PipeStage(color.Value, hitCount) } : null)
+        {
+        }
+
+        private BoardElement(
+            int id, ElementType type, ColorId? color, int x, int y, int width, int height, int hitCount, bool housingAtStart, PipeStage[] stages)
         {
             RequireId(id);
             if (type == ElementType.Snake)
@@ -94,6 +112,7 @@ namespace LoopBlast.Core
             Height = height;
             HitCount = hitCount;
             HousingAtStart = housingAtStart;
+            Stages = stages == null ? NoStages : Array.AsReadOnly(stages);
 
             var cells = new Coord[width * height];
             for (var row = 0; row < height; row++)
@@ -114,6 +133,7 @@ namespace LoopBlast.Core
             Color = color;
             HitCount = path.Length;
             HousingAtStart = false;
+            Stages = NoStages;
 
             var left = int.MaxValue;
             var top = int.MaxValue;
@@ -161,6 +181,37 @@ namespace LoopBlast.Core
             }
 
             return new BoardElement(id, color, copy);
+        }
+
+        /// <summary>
+        /// Creates a Pipe (D47) covering the rectangle (x, y, width, height) with
+        /// <paramref name="stages"/> in order; the list is copied. Its
+        /// <see cref="Color"/> is the first stage's and its <see cref="HitCount"/>
+        /// the sum of the capacities. Throws for a negative id, a width or height
+        /// below 1, or a null or empty list.
+        /// </summary>
+        public static BoardElement Pipe(int id, int x, int y, int width, int height, IReadOnlyList<PipeStage> stages)
+        {
+            RequireId(id);
+            if (stages == null)
+            {
+                throw new ArgumentNullException(nameof(stages));
+            }
+
+            if (stages.Count == 0)
+            {
+                throw new ArgumentException($"Element {id} (Pipe) needs at least one stage.", nameof(stages));
+            }
+
+            var copy = new PipeStage[stages.Count];
+            var total = 0;
+            for (var i = 0; i < copy.Length; i++)
+            {
+                copy[i] = stages[i];
+                total += stages[i].Capacity;
+            }
+
+            return new BoardElement(id, ElementType.Pipe, copy[0].Color, x, y, width, height, total, false, copy);
         }
 
         /// <summary>True when <paramref name="cell"/> is one of <see cref="Cells"/>.</summary>

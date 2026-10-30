@@ -352,6 +352,69 @@ namespace LoopBlast.Tests
             Assert.AreEqual(broken[0].Tick, broken[1].Tick);
         }
 
+        // Module 20: the Pipe chain test level validates: two corner Pipes, both starting green, with four and
+        // three stages over a picture that holds every stage Colour.
+        [Test]
+        public void Validate_DevPipeChain_NoErrorsTwoChainsStartingWithOneColor()
+        {
+            var level = DevPipeChain();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            Assert.AreEqual(2, level.Elements.Count);
+            Assert.AreEqual(4, level.Elements[0].Stages.Count);
+            Assert.AreEqual(3, level.Elements[1].Stages.Count);
+            Assert.AreEqual(level.Elements[0].Stages[0].Color, level.Elements[1].Stages[0].Color);
+            foreach (var element in level.Elements)
+            {
+                Assert.AreEqual(ElementType.Pipe, element.Type);
+                foreach (var stage in element.Stages)
+                {
+                    Assert.Greater(level.Board.CubeCount(stage.Color), 0, $"stage Colour {stage.Color} is on the picture");
+                }
+            }
+        }
+
+        // Module 20 spec: dev_pipe_chain is won under every default policy, with hits equal to its Hit Demand (D21),
+        // and both Pipes change Colour and are removed on the way.
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevPipeChain_WonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(DevPipeChain(), Config, PolicyNamed(policyName));
+
+            TestContext.WriteLine($"{result.PolicyName}: {result.Outcome} at tick {result.WonTick}, hits {result.Hits}");
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(DevPipeChain()), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+            var stageChanges = 0;
+            var removed = 0;
+            foreach (var simEvent in result.Events)
+            {
+                if (simEvent is LoopBlast.Simulation.PipeStageChanged)
+                {
+                    stageChanges++;
+                }
+                else if (simEvent is LoopBlast.Simulation.ElementRemoved)
+                {
+                    removed++;
+                }
+            }
+
+            Assert.AreEqual(5, stageChanges, "three changes on Pipe 0, two on Pipe 1");
+            Assert.AreEqual(2, removed);
+        }
+
+        // Module 20: the chain level leaves dev_pipes as it was: three one-stage Pipes of three Colours.
+        [Test]
+        public void DevPipes_AfterChains_StillThreeOneStagePipes()
+        {
+            foreach (var element in DevPipes().Elements)
+            {
+                Assert.AreEqual(1, element.Stages.Count);
+                Assert.AreEqual(element.Color.Value, element.Stages[0].Color);
+                Assert.AreEqual(element.HitCount, element.Stages[0].Capacity);
+            }
+        }
+
         // Module 18: the Tube test level validates: two Tubes of 5 and 4 Shooters, and a column with an
         // ordinary Shooter in front of a Tube of 4 and another behind it.
         [Test]

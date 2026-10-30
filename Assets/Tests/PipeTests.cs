@@ -42,13 +42,13 @@ namespace LoopBlast.Tests
             var destroyed = OfType<CubeDestroyed>(events)[0];
             var refilled = OfType<CubeRefilled>(events);
             Assert.AreEqual(1, refilled.Count);
-            Assert.AreEqual(new CubeRefilled(destroyed.Tick, new Coord(0, 3), a, 0, 8), refilled[0]);
+            Assert.AreEqual(new CubeRefilled(destroyed.Tick, new Coord(0, 3), a, 0, 8, 8), refilled[0]);
             Assert.AreEqual(events.IndexOf(destroyed) + 1, events.IndexOf(refilled[0]), "right after its CubeDestroyed");
             var board = sim.State.BoardView;
             Assert.AreEqual(a, board[0, 3]);
             Assert.AreEqual(1, board.CubeCount(a));
             Assert.AreEqual(8, board.ElementHitsLeft(0), "capacity -1");
-            Assert.AreEqual(0, board.LivePipeOf(a));
+            CollectionAssert.AreEqual(new[] { 0 }, board.LivePipesOf(a));
         }
 
         // MECHANICS 4 with D38: one shot per Cell crossing; the refilled Cube is hit again only in a later crossing.
@@ -81,7 +81,7 @@ namespace LoopBlast.Tests
 
             CollectionAssert.IsEmpty(OfType<CubeRefilled>(events));
             Assert.AreEqual(9, sim.State.BoardView.ElementHitsLeft(0));
-            Assert.AreEqual(-1, sim.State.BoardView.LivePipeOf(b));
+            CollectionAssert.IsEmpty(sim.State.BoardView.LivePipesOf(b));
         }
 
         // D38: only Cubes are refilled; a Hard Pixel of the Pipe's Color takes its hits without a refill.
@@ -117,7 +117,8 @@ namespace LoopBlast.Tests
 
             var last = OfType<CubeRefilled>(events);
             Assert.AreEqual(9, last.Count);
-            Assert.AreEqual(0, last[8].CapacityLeft);
+            Assert.AreEqual(0, last[8].StageLeft);
+            Assert.AreEqual(0, last[8].TotalLeft);
             Assert.AreEqual(new ElementRemoved(last[8].Tick, 0), events[events.IndexOf(last[8]) + 1]);
             var board = sim.State.BoardView;
             for (var y = 0; y < 3; y++)
@@ -130,7 +131,7 @@ namespace LoopBlast.Tests
 
             Assert.IsNull(board.FirstOccupied(Edge.Top, 1));
             Assert.AreEqual(new Coord(0, 3), board.FirstOccupied(Edge.Top, 0), "the refilled Cube stays");
-            Assert.AreEqual(-1, board.LivePipeOf(ColorOf(LonePipe(), 'A')));
+            CollectionAssert.IsEmpty(board.LivePipesOf(ColorOf(LonePipe(), 'A')));
         }
 
         // D21, D38: the Board is clear only after the Pipe is gone; every Ammo removed one unit of Hit Demand.
@@ -208,7 +209,7 @@ namespace LoopBlast.Tests
             var board = sim.State.BoardView;
             Assert.AreEqual(0, board.CubeCount(a));
             Assert.IsTrue(board.IsElementRemoved(0));
-            Assert.AreEqual(-1, board.LivePipeOf(a));
+            CollectionAssert.IsEmpty(board.LivePipesOf(a));
             Assert.AreEqual(OccupantKind.Empty, board.Occupant(1, 1).Kind, "the Pipe's Cells are free");
             Assert.AreEqual(10, board.ElementHitsLeft(1));
             SuperShooterTests.AssertAmmoMatchesHitDemand(level, sim.State);

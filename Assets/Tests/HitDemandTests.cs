@@ -147,5 +147,29 @@ namespace LoopBlast.Tests
             Assert.AreEqual(30 + 6, demand[LevelBuilder.B.Value], "the B Snake adds its six Cells");
             Assert.AreEqual(60, HitDemand.Total(level));
         }
+
+        // D47: each stage's capacity is demand of its own Color, not of the Pipe's first Color.
+        [Test]
+        public void PerColor_PipeChain_EachStageAddsToItsOwnColor()
+        {
+            var level = new LevelBuilder()
+                .WithPipeChain(0, 0, (LevelBuilder.A, 4), (LevelBuilder.B, 7), (LevelBuilder.A, 2), (LevelBuilder.B, 1))
+                .Build();
+
+            var demand = HitDemand.PerColor(level);
+
+            Assert.AreEqual(30 - 9 + 4 + 2, demand[LevelBuilder.A.Value], "the A Cubes under the Pipe are gone");
+            Assert.AreEqual(30 + 7 + 1, demand[LevelBuilder.B.Value]);
+            Assert.AreEqual(14, level.Elements[0].HitCount);
+        }
+
+        // D47: two Pipes of one Color both add to it.
+        [Test]
+        public void PerColor_TwoPipesOfOneColor_BothAdded()
+        {
+            var level = new LevelBuilder().WithPipe(LevelBuilder.B, 0, 0, 5).WithPipeChain(0, 3, (LevelBuilder.B, 6)).Build();
+
+            Assert.AreEqual(30 + 11, HitDemand.PerColor(level)[LevelBuilder.B.Value]);
+        }
     }
 }

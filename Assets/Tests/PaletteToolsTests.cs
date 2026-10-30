@@ -111,6 +111,36 @@ namespace LoopBlast.Tests
             StringAssert.Contains("1 elements", exception.Message);
         }
 
+        // D47: a Color used only by a later stage of a Pipe chain is in use.
+        [Test]
+        public void Remove_ColorUsedOnlyByPipeStage_RefusedWithCounts()
+        {
+            var draft = Draft("A..", "...", "...");
+            ElementTools.CreatePipe(draft, A, 0, 0);
+            ElementTools.AddPipeStage(draft, 0);
+            ElementTools.SetPipeStageColor(draft, 0, 1, C);
+
+            var exception = Assert.Throws<InvalidOperationException>(() => PaletteTools.Remove(draft, C));
+
+            StringAssert.Contains("1 elements", exception.Message);
+        }
+
+        // D47: moving palette entries renumbers every stage of a chain.
+        [Test]
+        public void Move_PipeChain_EveryStageRenumbered()
+        {
+            var draft = Draft("...", "...", "...");
+            ElementTools.CreatePipe(draft, A, 0, 0);
+            ElementTools.AddPipeStage(draft, 0);
+            ElementTools.SetPipeStageColor(draft, 0, 1, C);
+
+            PaletteTools.Move(draft, C, A);
+
+            Assert.AreEqual(B, draft.Elements[0].Stages[0].ColorIndex, "A moved to index 1");
+            Assert.AreEqual(A, draft.Elements[0].Stages[1].ColorIndex, "C moved to index 0");
+            Assert.AreEqual(B, draft.Elements[0].ColorIndex);
+        }
+
         [Test]
         public void MoveAndRemove_RenumberElements()
         {

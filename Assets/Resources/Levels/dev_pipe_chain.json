@@ -1,0 +1,246 @@
+{
+    "formatVersion": 1,
+    "id": "dev_pipe_chain",
+    "name": "Dev Pipe Chain",
+    "palette": [
+        {
+            "id": 0,
+            "name": "green",
+            "symbol": "G",
+            "hex": "#43A047"
+        },
+        {
+            "id": 1,
+            "name": "orange",
+            "symbol": "O",
+            "hex": "#FB8C00"
+        },
+        {
+            "id": 2,
+            "name": "dark green",
+            "symbol": "D",
+            "hex": "#1B5E20"
+        },
+        {
+            "id": 3,
+            "name": "yellow",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        }
+    ],
+    "board": {
+        "width": 16,
+        "height": 16,
+        "rows": [
+            "................",
+            "................",
+            "................",
+            "...GGGGGGGGGG...",
+            "...GOOOOOOOOG...",
+            "...GODDDDDDOG...",
+            "...GODYYYYDOG...",
+            "...GODYYYYDOG...",
+            "...GODYYYYDOG...",
+            "...GODYYYYDOG...",
+            "...GODDDDDDOG...",
+            "...GOOOOOOOOG...",
+            "...GGGGGGGGGG...",
+            "................",
+            "................",
+            "................"
+        ]
+    },
+    "queue": {
+        "columnCount": 3,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 4,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 3,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "pipe",
+            "color": 0,
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3,
+            "hitCount": 30,
+            "housingAtStart": false,
+            "path": [],
+            "stages": [
+                {
+                    "color": 0,
+                    "capacity": 12
+                },
+                {
+                    "color": 1,
+                    "capacity": 6
+                },
+                {
+                    "color": 2,
+                    "capacity": 10
+                },
+                {
+                    "color": 3,
+                    "capacity": 2
+                }
+            ]
+        },
+        {
+            "type": "pipe",
+            "color": 0,
+            "x": 13,
+            "y": 13,
+            "width": 3,
+            "height": 3,
+            "hitCount": 20,
+            "housingAtStart": false,
+            "path": [],
+            "stages": [
+                {
+                    "color": 0,
+                    "capacity": 12
+                },
+                {
+                    "color": 1,
+                    "capacity": 6
+                },
+                {
+                    "color": 3,
+                    "capacity": 2
+                }
+            ]
+        }
+    ]
+}

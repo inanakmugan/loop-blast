@@ -281,6 +281,19 @@ namespace LoopBlast.EditorTools.LevelEditing
                     continue;
                 }
 
+                if (element.Type == ElementType.Pipe && element.Stages.Count > 0)
+                {
+                    // D47: the stages are the Pipe's source of truth.
+                    var stages = new DraftPipeStage[element.Stages.Count];
+                    for (var s = 0; s < stages.Length; s++)
+                    {
+                        stages[s] = new DraftPipeStage(element.Stages[s].Color.Value, element.Stages[s].Capacity);
+                    }
+
+                    draftElements.Add(DraftElement.Pipe(element.X, element.Y, element.Width, element.Height, stages));
+                    continue;
+                }
+
                 draftElements.Add(new DraftElement(
                     element.Type,
                     element.Color.HasValue ? element.Color.Value.Value : DraftElement.NoColor,
@@ -500,6 +513,19 @@ namespace LoopBlast.EditorTools.LevelEditing
                         }
 
                         result[i] = BoardElement.Snake(i, color, path);
+                        continue;
+                    }
+
+                    if (element.IsPipe && element.Stages.Count > 1)
+                    {
+                        // D47: a chain; a one-stage Pipe is built as before from its Color and hit count.
+                        var stages = new PipeStage[element.Stages.Count];
+                        for (var s = 0; s < stages.Length; s++)
+                        {
+                            stages[s] = new PipeStage(new ColorId(element.Stages[s].ColorIndex), element.Stages[s].Capacity);
+                        }
+
+                        result[i] = BoardElement.Pipe(i, element.X, element.Y, element.Width, element.Height, stages);
                         continue;
                     }
 

@@ -559,5 +559,111 @@ namespace LoopBlast.Tests
             Assert.AreEqual(C, draft.Elements[0].ColorIndex);
             CollectionAssert.AreEqual(new[] { (2, 0), (3, 0), (3, 1) }, draft.Elements[0].Path);
         }
+
+        // (color, capacity) of each stage of element 0.
+        private static (int, int)[] StagesOf(LevelDraft draft)
+        {
+            var stages = draft.Elements[0].Stages;
+            var result = new (int, int)[stages.Count];
+            for (var i = 0; i < result.Length; i++)
+            {
+                result[i] = (stages[i].ColorIndex, stages[i].Capacity);
+            }
+
+            return result;
+        }
+
+        // D47, Module 20: a new Pipe is one stage of the selected Color; Add copies the last stage, colour and
+        // capacity edits change one stage; each change is one undo step.
+        [Test]
+        public void DraftEditor_PipeStageAddSetColorSetCapacity_EachUndoes()
+        {
+            var editor = new DraftEditor(Draft("....", "....", "...."));
+            editor.Apply("Create Pipe", d => ElementTools.CreatePipe(d, A, 0, 0));
+            var created = editor.Current;
+            CollectionAssert.AreEqual(new[] { (A, ElementTools.DefaultPipeCapacity) }, StagesOf(created));
+
+            editor.Apply("Add stage", d => ElementTools.AddPipeStage(d, 0));
+            var added = editor.Current;
+            editor.Apply("Stage color", d => ElementTools.SetPipeStageColor(d, 0, 1, B));
+            var recolored = editor.Current;
+            editor.Apply("Stage capacity", d => ElementTools.SetPipeStageCapacity(d, 0, 1, 4));
+
+            CollectionAssert.AreEqual(new[] { (A, 10), (A, 10) }, StagesOf(added));
+            CollectionAssert.AreEqual(new[] { (A, 10), (B, 4) }, StagesOf(editor.Current));
+            Assert.AreEqual(14, editor.Current.Elements[0].HitCount, "the total");
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(recolored));
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(added));
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(created));
+        }
+
+        // D47, Module 20: Up and Down swap neighbours; Remove drops one stage; each is one undo step.
+        [Test]
+        public void DraftEditor_PipeStageMoveAndRemove_EachUndoes()
+        {
+            var editor = new DraftEditor(Draft("....", "....", "...."));
+            editor.Apply("Create Pipe", d => ElementTools.CreatePipe(d, A, 0, 0));
+            editor.Apply("Add stage", d => ElementTools.AddPipeStage(d, 0));
+            editor.Apply("Add stage", d => ElementTools.AddPipeStage(d, 0));
+            editor.Apply("Stage color", d => ElementTools.SetPipeStageColor(d, 0, 1, B));
+            editor.Apply("Stage color", d => ElementTools.SetPipeStageColor(d, 0, 2, C));
+            var start = editor.Current;
+
+            editor.Apply("Down", d => ElementTools.MovePipeStage(d, 0, 0, 1));
+            CollectionAssert.AreEqual(new[] { (B, 10), (A, 10), (C, 10) }, StagesOf(editor.Current));
+            Assert.AreEqual(B, editor.Current.Elements[0].ColorIndex, "the first stage is the Pipe's Color");
+            var moved = editor.Current;
+            editor.Apply("Up", d => ElementTools.MovePipeStage(d, 0, 2, -1));
+            CollectionAssert.AreEqual(new[] { (B, 10), (C, 10), (A, 10) }, StagesOf(editor.Current));
+            editor.Apply("Remove", d => ElementTools.RemovePipeStage(d, 0, 0));
+            CollectionAssert.AreEqual(new[] { (C, 10), (A, 10) }, StagesOf(editor.Current));
+
+            editor.Undo();
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(moved));
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(start));
+        }
+
+        // D47: a Pipe keeps at least one stage; a move past either end and a non-Pipe are refused, changing nothing.
+        [Test]
+        public void DraftEditor_PipeStageInvalidChanges_FailureNoStep()
+        {
+            var editor = new DraftEditor(Draft("....", "....", "...."));
+            editor.Apply("Create Pipe", d => ElementTools.CreatePipe(d, A, 0, 0));
+            editor.Apply("Create Key", d => ElementTools.CreateKey(d, 3, 2));
+            var before = editor.Current;
+
+            Assert.IsFalse(editor.Apply("Remove", d => ElementTools.RemovePipeStage(d, 0, 0)).IsSuccess);
+            Assert.IsFalse(editor.Apply("Up", d => ElementTools.MovePipeStage(d, 0, 0, -1)).IsSuccess);
+            Assert.IsFalse(editor.Apply("Down", d => ElementTools.MovePipeStage(d, 0, 0, 1)).IsSuccess);
+            Assert.IsFalse(editor.Apply("Add", d => ElementTools.AddPipeStage(d, 1)).IsSuccess);
+            Assert.IsFalse(editor.Apply("Color", d => ElementTools.SetPipeStageColor(d, 0, 0, 7)).IsSuccess);
+            Assert.IsTrue(editor.Current.ContentEquals(before));
+        }
+
+        // D47: a chain builds as a Core chain and loads back from the level unchanged.
+        [Test]
+        public void TryBuildElementsThenFromLevel_Chain_SameStages()
+        {
+            var draft = Draft("AAAA", "BBBB", "CCCC", "ABCA").WithQueue("A10");
+            ElementTools.CreatePipe(draft, A, 0, 0);
+            ElementTools.AddPipeStage(draft, 0);
+            ElementTools.SetPipeStageColor(draft, 0, 1, C);
+            ElementTools.SetPipeStageCapacity(draft, 0, 1, 3);
+
+            var build = draft.TryBuild();
+
+            Assert.IsTrue(build.Succeeded, string.Join("\n", build.Problems));
+            var pipe = build.Level.Elements[0];
+            Assert.AreEqual(2, pipe.Stages.Count);
+            Assert.AreEqual(new PipeStage(new ColorId(C), 3), pipe.Stages[1]);
+            Assert.AreEqual(13, pipe.HitCount);
+            var back = LevelDraft.FromLevel(build.Level);
+            Assert.IsTrue(back.Elements[0].ContentEquals(draft.Elements[0]));
+        }
     }
 }

@@ -18,11 +18,12 @@ namespace LoopBlast.EditorTools.LevelEditing
         public const int NoColor = -1;
 
         private static readonly IReadOnlyList<(int X, int Y)> NoPath = Array.AsReadOnly(Array.Empty<(int X, int Y)>());
+        private static readonly IReadOnlyList<DraftPipeStage> NoStages = Array.AsReadOnly(Array.Empty<DraftPipeStage>());
 
         /// <summary>What kind of element this is.</summary>
         public ElementType Type { get; }
 
-        /// <summary>Palette index of the element's Color; <see cref="NoColor"/> for a Key.</summary>
+        /// <summary>Palette index of the element's Color; <see cref="NoColor"/> for a Key; a Pipe's first stage Color (D47).</summary>
         public int ColorIndex { get; }
 
         /// <summary>True when the type has a Color to edit (not a Key, Wall or Ice).</summary>
@@ -43,8 +44,21 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>Rows covered.</summary>
         public int Height { get; }
 
-        /// <summary>Hits needed before the element is gone; 0 for a Snake, whose hits are its path length (D44).</summary>
+        /// <summary>
+        /// Hits needed before the element is gone; 0 for a Snake, whose hits are
+        /// its path length (D44); a Pipe's capacity over all its stages (D47).
+        /// </summary>
         public int HitCount { get; }
+
+        /// <summary>
+        /// A Pipe's colour chain in order (D47), at least one stage; empty for
+        /// every other type. The source of truth for a Pipe: <see cref="ColorIndex"/>
+        /// and <see cref="HitCount"/> are its first stage and its total.
+        /// </summary>
+        public IReadOnlyList<DraftPipeStage> Stages { get; }
+
+        /// <summary>True for a Pipe.</summary>
+        public bool IsPipe => Type == ElementType.Pipe;
 
         /// <summary>
         /// For a Door, true when the housing is at the left or top end (D37);
@@ -58,7 +72,11 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>True for a Snake.</summary>
         public bool IsSnake => Type == ElementType.Snake;
 
-        /// <summary>Creates a rectangle element. Throws for a Snake (use <see cref="Snake"/>).</summary>
+        /// <summary>
+        /// Creates a rectangle element; a Pipe gets one stage of
+        /// <paramref name="colorIndex"/> and <paramref name="hitCount"/> (use
+        /// <see cref="Pipe"/> for a chain). Throws for a Snake (use <see cref="Snake"/>).
+        /// </summary>
         public DraftElement(ElementType type, int colorIndex, int x, int y, int width, int height, int hitCount, bool housingAtStart = false)
         {
             if (type == ElementType.Snake)
@@ -75,6 +93,26 @@ namespace LoopBlast.EditorTools.LevelEditing
             HitCount = hitCount;
             HousingAtStart = housingAtStart;
             Path = NoPath;
+            Stages = type == ElementType.Pipe ? Array.AsReadOnly(new[] { new DraftPipeStage(colorIndex, hitCount) }) : NoStages;
+        }
+
+        private DraftElement(int x, int y, int width, int height, DraftPipeStage[] stages)
+        {
+            Type = ElementType.Pipe;
+            ColorIndex = stages[0].ColorIndex;
+            X = x;
+            Y = y;
+            Width = width;
+            Height = height;
+            var total = 0;
+            foreach (var stage in stages)
+            {
+                total += stage.Capacity;
+            }
+
+            HitCount = total;
+            Path = NoPath;
+            Stages = Array.AsReadOnly(stages);
         }
 
         private DraftElement(int colorIndex, (int X, int Y)[] path)
@@ -98,6 +136,33 @@ namespace LoopBlast.EditorTools.LevelEditing
             Width = right - left + 1;
             Height = bottom - top + 1;
             Path = Array.AsReadOnly(path);
+            Stages = NoStages;
+        }
+
+        /// <summary>
+        /// A Pipe covering (x, y, width, height) with <paramref name="stages"/> in
+        /// order (D47); the list is copied and not checked. Throws for a null list,
+        /// an empty one or a null stage.
+        /// </summary>
+        public static DraftElement Pipe(int x, int y, int width, int height, IReadOnlyList<DraftPipeStage> stages)
+        {
+            if (stages == null)
+            {
+                throw new ArgumentNullException(nameof(stages));
+            }
+
+            if (stages.Count == 0)
+            {
+                throw new ArgumentException("A Pipe needs at least one stage.", nameof(stages));
+            }
+
+            var copy = new DraftPipeStage[stages.Count];
+            for (var i = 0; i < copy.Length; i++)
+            {
+                copy[i] = stages[i] ?? throw new ArgumentException($"Pipe stage {i} is null.", nameof(stages));
+            }
+
+            return new DraftElement(x, y, width, height, copy);
         }
 
         /// <summary>A 1x1 Key at (x, y): no Color, hit count 0 (D35).</summary>
@@ -154,11 +219,29 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        /// <summary>A copy with another Color.</summary>
-        public DraftElement WithColor(int colorIndex) =>
-            IsSnake ? Snake(colorIndex, Path) : new DraftElement(Type, colorIndex, X, Y, Width, Height, HitCount, HousingAtStart);
+        /// <summary>A copy with another Color; for a Pipe, of its first stage.</summary>
+        public DraftElement WithColor(int colorIndex)
+        {
+            if (IsSnake)
+            {
+                return Snake(colorIndex, Path);
+            }
 
-        /// <summary>A copy with another hit count. Throws for a Snake, which stores none.</summary>
+            if (IsPipe)
+            {
+                var stages = StagesCopy();
+                stages[0] = stages[0].WithColor(colorIndex);
+                return new DraftElement(X, Y, Width, Height, stages);
+            }
+
+            return new DraftElement(Type, colorIndex, X, Y, Width, Height, HitCount, HousingAtStart);
+        }
+
+        /// <summary>
+        /// A copy with another hit count; for a one-stage Pipe, its capacity.
+        /// Throws for a Snake, which stores none, and for a Pipe with several
+        /// stages, whose capacities are set per stage (<see cref="WithStages"/>).
+        /// </summary>
         public DraftElement WithHitCount(int hitCount)
         {
             if (IsSnake)
@@ -166,12 +249,81 @@ namespace LoopBlast.EditorTools.LevelEditing
                 throw new InvalidOperationException("A Snake's hits are its path length; it has no hit count to set.");
             }
 
+            if (IsPipe && Stages.Count > 1)
+            {
+                throw new InvalidOperationException("A Pipe chain's capacity is set per stage.");
+            }
+
             return new DraftElement(Type, ColorIndex, X, Y, Width, Height, hitCount, HousingAtStart);
+        }
+
+        /// <summary>A Pipe with <paramref name="stages"/> in place of its own, same rectangle. Throws for another type or an empty list.</summary>
+        public DraftElement WithStages(IReadOnlyList<DraftPipeStage> stages)
+        {
+            if (!IsPipe)
+            {
+                throw new InvalidOperationException($"A {Type} has no stages.");
+            }
+
+            return Pipe(X, Y, Width, Height, stages);
+        }
+
+        /// <summary>
+        /// A copy with every palette index i (the element's Color and every Pipe
+        /// stage's) replaced by map[i]; indices outside the map stay.
+        /// </summary>
+        public DraftElement Renumbered(int[] map)
+        {
+            if (map == null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            if (!IsPipe)
+            {
+                return ColorIndex >= 0 && ColorIndex < map.Length ? WithColor(map[ColorIndex]) : this;
+            }
+
+            var stages = StagesCopy();
+            for (var s = 0; s < stages.Length; s++)
+            {
+                var color = stages[s].ColorIndex;
+                if (color >= 0 && color < map.Length)
+                {
+                    stages[s] = stages[s].WithColor(map[color]);
+                }
+            }
+
+            return new DraftElement(X, Y, Width, Height, stages);
+        }
+
+        /// <summary>True when the element uses palette index <paramref name="colorIndex"/>: its Color, or any Pipe stage's.</summary>
+        public bool UsesColor(int colorIndex)
+        {
+            if (!IsPipe)
+            {
+                return ColorIndex == colorIndex;
+            }
+
+            foreach (var stage in Stages)
+            {
+                if (stage.ColorIndex == colorIndex)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>A copy whose top-left corner is (x, y), same size; a Snake's path moves with it.</summary>
         public DraftElement WithPosition(int x, int y)
         {
+            if (IsPipe)
+            {
+                return new DraftElement(x, y, Width, Height, StagesCopy());
+            }
+
             if (!IsSnake)
             {
                 return new DraftElement(Type, ColorIndex, x, y, Width, Height, HitCount, HousingAtStart);
@@ -310,7 +462,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         {
             if (other == null || Type != other.Type || ColorIndex != other.ColorIndex || X != other.X || Y != other.Y ||
                 Width != other.Width || Height != other.Height || HitCount != other.HitCount || HousingAtStart != other.HousingAtStart ||
-                Path.Count != other.Path.Count)
+                Path.Count != other.Path.Count || Stages.Count != other.Stages.Count)
             {
                 return false;
             }
@@ -323,7 +475,26 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
             }
 
+            for (var i = 0; i < Stages.Count; i++)
+            {
+                if (!Stages[i].ContentEquals(other.Stages[i]))
+                {
+                    return false;
+                }
+            }
+
             return true;
+        }
+
+        private DraftPipeStage[] StagesCopy()
+        {
+            var copy = new DraftPipeStage[Stages.Count];
+            for (var i = 0; i < copy.Length; i++)
+            {
+                copy[i] = Stages[i];
+            }
+
+            return copy;
         }
     }
 }

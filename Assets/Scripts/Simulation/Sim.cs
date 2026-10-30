@@ -434,10 +434,13 @@ namespace LoopBlast.Simulation
             return null;
         }
 
-        // D40: every Cube of the Color is removed, and so is the Color's live
-        // Pipe (owner decision in Module 16), which does not refill the swept
-        // Cubes; Hard Pixels and Doors of the Color stay. The Cubes removed plus
-        // the Pipe's capacity left are then taken from the Color's Shooters'
+        // D40: every Cube of the Color is removed, and every stage of the Color
+        // in every live Pipe, current or later, is drained (D43, D47, owner
+        // decision in Module 20, so the booster never leaves a stage with no
+        // Cube to refill); swept Cubes are not refilled. A Pipe whose current
+        // stage was drained moves on to its next stage of another Colour, or is
+        // removed when none is left. Hard Pixels and Doors of the Color stay. The
+        // Cubes removed plus the capacity drained are then taken from the Color's Shooters'
         // Ammo (DeductAmmo), so the remaining Ammo still equals the remaining
         // Hit Demand (I1). Cubes under unbroken Ice are neither revealed nor
         // swept and keep their Ammo (D42); the swept Cubes count for the Ice in
@@ -485,14 +488,32 @@ namespace LoopBlast.Simulation
                 }
             }
 
-            // The validator allows one live Pipe per Color. Its Cells are empty
-            // for Key release and Surprise reveal later in the tick.
-            var pipeId = board.LivePipeOf(color);
-            if (pipeId >= 0)
+            // In id order, each Pipe once. A removed Pipe's Cells are empty for Key
+            // release and Surprise reveal later in the tick.
+            var elements = board.Elements;
+            for (var i = 0; i < elements.Count; i++)
             {
-                removed += board.ElementHitsLeft(pipeId);
-                board.RemoveElement(pipeId);
-                events.Add(new ElementRemoved(tick, pipeId));
+                if (elements[i].Type != ElementType.Pipe || board.IsElementRemoved(i))
+                {
+                    continue;
+                }
+
+                var drained = board.DrainPipeColor(i, color);
+                if (drained == 0)
+                {
+                    continue;
+                }
+
+                removed += drained;
+                if (board.PipeStageLeft(i) == 0 && !board.AdvancePipeStage(i))
+                {
+                    board.RemoveElement(i);
+                    events.Add(new ElementRemoved(tick, i));
+                }
+                else
+                {
+                    events.Add(new PipeStageChanged(tick, i, board.PipeCurrentColor(i), board.ElementHitsLeft(i)));
+                }
             }
 
             hitThisTick = true;
@@ -1328,22 +1349,34 @@ namespace LoopBlast.Simulation
             }
         }
 
-        // D38: a live Pipe of the Color puts the destroyed Cube back in the same
-        // Cell at once, before Key release, the win check and every other check
-        // of the tick. At capacity 0 the Pipe leaves and its Cells are empty for
-        // the Key release later in the tick. Only Cubes are refilled.
+        // D38, D47: the nearest live Pipe whose current stage has the Color puts
+        // the destroyed Cube back in the same Cell at once, before Key release,
+        // the win check and every other check of the tick. When the stage is
+        // empty the Pipe moves to its next stage in the same step, so a later
+        // destruction this tick already sees it; after the last stage it leaves
+        // and its Cells are empty for the Key release later in the tick. Only
+        // Cubes are refilled.
         private void RefillFromPipe(Coord cell, ColorId color, int tick)
         {
             var board = state.BoardView;
-            var pipeId = board.LivePipeOf(color);
+            var pipeId = board.NearestLivePipe(color, cell);
             if (pipeId < 0)
             {
                 return;
             }
 
-            var capacityLeft = board.RefillCube(cell, color, pipeId);
-            events.Add(new CubeRefilled(tick, cell, color, pipeId, capacityLeft));
-            if (capacityLeft == 0)
+            var stageLeft = board.RefillCube(cell, color, pipeId);
+            events.Add(new CubeRefilled(tick, cell, color, pipeId, stageLeft, board.ElementHitsLeft(pipeId)));
+            if (stageLeft > 0)
+            {
+                return;
+            }
+
+            if (board.AdvancePipeStage(pipeId))
+            {
+                events.Add(new PipeStageChanged(tick, pipeId, board.PipeCurrentColor(pipeId), board.ElementHitsLeft(pipeId)));
+            }
+            else
             {
                 board.RemoveElement(pipeId);
                 events.Add(new ElementRemoved(tick, pipeId));

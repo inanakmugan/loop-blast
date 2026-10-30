@@ -28,7 +28,14 @@ namespace LoopBlast.Simulation
         private readonly bool[] isRemoved;
         private readonly int[] doorLength;
         private readonly Dictionary<ColorId, int> cubeCounts;
-        private readonly Dictionary<ColorId, int> livePipes = new Dictionary<ColorId, int>();
+
+        // D47: per Pipe, the capacity left in each stage and the index of the
+        // current one (Stages.Count once none is left); null and 0 for other types.
+        private readonly int[][] stageLeft;
+        private readonly int[] currentStage;
+
+        // Colour -> live Pipes whose current stage has it, ascending ids.
+        private readonly Dictionary<ColorId, List<int>> livePipes = new Dictionary<ColorId, List<int>>();
 
         /// <summary>Number of columns.</summary>
         public int Width { get; }
@@ -131,6 +138,8 @@ namespace LoopBlast.Simulation
             hitsLeft = new int[elements.Count];
             isRemoved = new bool[elements.Count];
             doorLength = new int[elements.Count];
+            stageLeft = new int[elements.Count][];
+            currentStage = new int[elements.Count];
             for (var i = 0; i < elements.Count; i++)
             {
                 var element = elements[i] ?? throw new ArgumentException($"Element at index {i} is null.", nameof(elements));
@@ -157,10 +166,21 @@ namespace LoopBlast.Simulation
                 copy[i] = element;
                 hitsLeft[i] = element.HitCount;
                 doorLength[i] = element.Type == ElementType.Door ? element.Cells.Count : 0;
-                // The validator allows one Pipe per Color (D38); the first one wins should a second slip through.
-                if (element.Type == ElementType.Pipe && element.Color.HasValue && element.HitCount > 0 && !livePipes.ContainsKey(element.Color.Value))
+                if (element.Type == ElementType.Pipe)
                 {
-                    livePipes[element.Color.Value] = i;
+                    // D47: a Pipe starts in its first stage with capacity left; several may share a Colour.
+                    var stages = element.Stages;
+                    stageLeft[i] = new int[stages.Count];
+                    for (var s = 0; s < stages.Count; s++)
+                    {
+                        stageLeft[i][s] = Math.Max(0, stages[s].Capacity);
+                    }
+
+                    currentStage[i] = NextStageWithCapacity(i, 0);
+                    if (currentStage[i] < stages.Count)
+                    {
+                        AddLivePipe(stages[currentStage[i]].Color, i);
+                    }
                 }
 
                 if (ElementRules.HitDemand(element) > 0)
@@ -216,12 +236,104 @@ namespace LoopBlast.Simulation
         }
 
         /// <summary>
-        /// The live Pipe of <paramref name="color"/> that refills its destroyed
-        /// Cubes (D38), or -1 when there is none.
+        /// The live Pipes whose current stage has <paramref name="color"/> (D47),
+        /// in ascending id order; empty when there is none. A live view: it
+        /// changes as Pipes move between stages.
         /// </summary>
-        public int LivePipeOf(ColorId color) => livePipes.TryGetValue(color, out var id) ? id : NoElement;
+        public IReadOnlyList<int> LivePipesOf(ColorId color) =>
+            livePipes.TryGetValue(color, out var ids) ? (IReadOnlyList<int>)ids : Array.Empty<int>();
 
-        /// <summary>Hits element <paramref name="elementId"/> still takes, a Pipe's capacity left, an Ice Block's count left; 0 once removed.</summary>
+        /// <summary>
+        /// The live Pipe that refills a destroyed Cube of <paramref name="color"/>
+        /// at <paramref name="cell"/> (D47): of the Pipes whose current stage has
+        /// the Colour, the one with the least squared distance from the Cell to
+        /// its centre Cell, ties to the lower id. -1 when there is none.
+        /// </summary>
+        public int NearestLivePipe(ColorId color, Coord cell)
+        {
+            if (!livePipes.TryGetValue(color, out var ids))
+            {
+                return NoElement;
+            }
+
+            var nearest = NoElement;
+            var nearestDistance = long.MaxValue;
+            for (var k = 0; k < ids.Count; k++)
+            {
+                var pipe = Elements[ids[k]];
+                long dx = cell.X - (pipe.X + (pipe.Width - 1) / 2);
+                long dy = cell.Y - (pipe.Y + (pipe.Height - 1) / 2);
+                var distance = dx * dx + dy * dy;
+                // Ids ascend, so a strict comparison keeps the lower id on a tie.
+                if (distance < nearestDistance)
+                {
+                    nearest = ids[k];
+                    nearestDistance = distance;
+                }
+            }
+
+            return nearest;
+        }
+
+        /// <summary>
+        /// Index into <see cref="BoardElement.Stages"/> of Pipe
+        /// <paramref name="elementId"/>'s current stage (D47); Stages.Count once
+        /// no stage is left. Throws for an element that is not a Pipe.
+        /// </summary>
+        public int PipeStageIndex(int elementId)
+        {
+            RequirePipe(elementId);
+            return currentStage[elementId];
+        }
+
+        /// <summary>
+        /// Refills left in Pipe <paramref name="elementId"/>'s current stage
+        /// (D47); 0 once no stage is left. Its total left is
+        /// <see cref="ElementHitsLeft"/>. Throws for an element that is not a Pipe.
+        /// </summary>
+        public int PipeStageLeft(int elementId)
+        {
+            RequirePipe(elementId);
+            var stage = currentStage[elementId];
+            return stage < stageLeft[elementId].Length ? stageLeft[elementId][stage] : 0;
+        }
+
+        /// <summary>
+        /// Refills left in stage <paramref name="stage"/> of Pipe
+        /// <paramref name="elementId"/> (D47): its capacity before it is current,
+        /// 0 once used up or drained by Super Shooter. Hit Demand left of that
+        /// stage's Colour. Throws for an element that is not a Pipe or a stage
+        /// outside its chain.
+        /// </summary>
+        public int PipeStageLeft(int elementId, int stage)
+        {
+            RequirePipe(elementId);
+            if (stage < 0 || stage >= stageLeft[elementId].Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(stage), stage, $"Pipe {elementId} has stages 0..{stageLeft[elementId].Length - 1}.");
+            }
+
+            return stageLeft[elementId][stage];
+        }
+
+        /// <summary>
+        /// The Colour Pipe <paramref name="elementId"/> shows (D47): its current
+        /// stage's, or its last stage's once none is left. Throws for an element
+        /// that is not a Pipe or a Pipe without stages.
+        /// </summary>
+        public ColorId PipeCurrentColor(int elementId)
+        {
+            RequirePipe(elementId);
+            var stages = Elements[elementId].Stages;
+            if (stages.Count == 0)
+            {
+                throw new ArgumentException($"Pipe {elementId} has no stages.", nameof(elementId));
+            }
+
+            return stages[Math.Min(currentStage[elementId], stages.Count - 1)].Color;
+        }
+
+        /// <summary>Hits element <paramref name="elementId"/> still takes, a Pipe's capacity left over all its stages, an Ice Block's count left; 0 once removed.</summary>
         public int ElementHitsLeft(int elementId) => hitsLeft[elementId];
 
         /// <summary>True once element <paramref name="elementId"/> has left the Board; for Ice, once it has broken.</summary>
@@ -301,8 +413,9 @@ namespace LoopBlast.Simulation
             HiddenCount--;
         }
 
-        // Puts a Cube of color back into the empty cell from live Pipe pipeId and
-        // returns the capacity left (D38). The caller removes the Pipe at 0.
+        // Puts a Cube of color back into the empty cell from the current stage of
+        // live Pipe pipeId and returns that stage's capacity left (D38, D47). At 0
+        // the caller moves the Pipe on with AdvancePipeStage.
         internal int RefillCube(Coord cell, ColorId color, int pipeId)
         {
             cells[cell.X, cell.Y] = color;
@@ -311,7 +424,44 @@ namespace LoopBlast.Simulation
             TotalCubeCount++;
             ChangeCount++;
             hitsLeft[pipeId]--;
-            return hitsLeft[pipeId];
+            return --stageLeft[pipeId][currentStage[pipeId]];
+        }
+
+        // Moves live Pipe pipeId from its emptied current stage to the next stage
+        // with capacity left, which refills from now on (D47). False when none is
+        // left; the caller then removes the Pipe.
+        internal bool AdvancePipeStage(int pipeId)
+        {
+            var stages = Elements[pipeId].Stages;
+            RemoveLivePipe(stages[currentStage[pipeId]].Color, pipeId);
+            currentStage[pipeId] = NextStageWithCapacity(pipeId, currentStage[pipeId] + 1);
+            if (currentStage[pipeId] == stages.Count)
+            {
+                return false;
+            }
+
+            AddLivePipe(stages[currentStage[pipeId]].Color, pipeId);
+            return true;
+        }
+
+        // Super Shooter (D47, Module 20): empties every stage of color in live Pipe
+        // pipeId, the current one and those after it, and returns the capacity
+        // taken. The caller moves the Pipe on when its current stage is now empty.
+        internal int DrainPipeColor(int pipeId, ColorId color)
+        {
+            var stages = Elements[pipeId].Stages;
+            var drained = 0;
+            for (var s = currentStage[pipeId]; s < stages.Count; s++)
+            {
+                if (stages[s].Color == color)
+                {
+                    drained += stageLeft[pipeId][s];
+                    stageLeft[pipeId][s] = 0;
+                }
+            }
+
+            hitsLeft[pipeId] -= drained;
+            return drained;
         }
 
         // One hit on a live element; returns the hits left. The caller removes it at 0.
@@ -373,14 +523,66 @@ namespace LoopBlast.Simulation
             ChangeCount++;
             hitsLeft[elementId] = 0;
             doorLength[elementId] = 0;
-            if (element.Type == ElementType.Pipe && element.Color.HasValue && LivePipeOf(element.Color.Value) == elementId)
+            if (element.Type == ElementType.Pipe)
             {
-                livePipes.Remove(element.Color.Value);
+                if (currentStage[elementId] < element.Stages.Count)
+                {
+                    RemoveLivePipe(element.Stages[currentStage[elementId]].Color, elementId);
+                }
+
+                currentStage[elementId] = element.Stages.Count;
+                Array.Clear(stageLeft[elementId], 0, stageLeft[elementId].Length);
             }
 
             if (ElementRules.HitDemand(element) > 0)
             {
                 LiveDemandElementCount--;
+            }
+        }
+
+        // The first stage of Pipe pipeId at or after start with capacity left, or Stages.Count.
+        private int NextStageWithCapacity(int pipeId, int start)
+        {
+            var left = stageLeft[pipeId];
+            var stage = start;
+            while (stage < left.Length && left[stage] == 0)
+            {
+                stage++;
+            }
+
+            return stage;
+        }
+
+        private void AddLivePipe(ColorId color, int pipeId)
+        {
+            if (!livePipes.TryGetValue(color, out var ids))
+            {
+                ids = new List<int>();
+                livePipes[color] = ids;
+            }
+
+            var at = 0;
+            while (at < ids.Count && ids[at] < pipeId)
+            {
+                at++;
+            }
+
+            ids.Insert(at, pipeId);
+        }
+
+        private void RemoveLivePipe(ColorId color, int pipeId)
+        {
+            if (livePipes.TryGetValue(color, out var ids))
+            {
+                ids.Remove(pipeId);
+            }
+        }
+
+        private void RequirePipe(int elementId)
+        {
+            if (Elements[elementId].Type != ElementType.Pipe)
+            {
+                throw new ArgumentException($"Element {elementId} ({Elements[elementId].Type}) is not a Pipe.", nameof(elementId));
             }
         }
 
