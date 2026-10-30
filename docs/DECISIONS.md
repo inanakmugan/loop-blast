@@ -708,3 +708,29 @@ running total must reach its count, then its Cubes are added.
 **Rationale.** The D42 check ignored that breaking a small Ice releases
 Cubes toward a larger one, and that Pipes add destructions. Keeping
 elements off Ice avoids hidden elements nobody can see.
+
+## D47: Pixel Pipe colour chains (amends D22 and D38)
+
+**Decision.** A Pipe holds an ordered list of stages, each a Colour and
+a capacity; a single-colour Pipe is a one-stage chain. The number shown
+is the capacity left over all stages, the Colour shown is the current
+stage. A destroyed Cube of the current stage's Colour is refilled and
+lowers that stage by 1; when the stage reaches 0 the Pipe moves to the
+next stage at once, and after the last stage it is removed. Each stage's
+capacity is Hit Demand of its own Colour. Several Pipes may show the
+same Colour; a destroyed Cube is refilled by the nearest such Pipe
+(distance from the Cube to the Pipe's centre Cell, ties to the lower
+id; ASSUMED). The refill of earlier destroyed Cells after a recolour is
+not taken. Super Shooter drains only the current stage if it has the
+chosen Colour (its capacity is taken from the Ammo) and the Pipe moves
+on; the Pipe is removed only when no stage is left. PipeColorTwice is
+dropped; PipeWithoutCubes applies to every stage.
+
+**Rationale.** Level 99, followed every 4 s: the number only ever
+drops (left 70, 60, 50, 40, 38, 31, 30, 25, 23, 10, 6; right 70, 67,
+60, 58, 50, 43, 40, 38, 30, 27, 20, 15, 10), and the Colour changes
+exactly when the drop since the last change reaches a stage size
+(left green 10, orange 20, dark green 10, yellow 20, green 10). Both
+corner Pipes start green and later share dark green and green, so D38's
+one-Pipe-per-Colour rule was wrong. Level 119's late refill of old Cells
+looks like the reference's fix for a dead state and is left out.

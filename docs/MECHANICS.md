@@ -147,7 +147,11 @@ Demand.
   Size 3x3 in every case seen (Levels 70, 99, 119). A refilled Cube
   flies from the Pipe to its Cell. Colour chains seen on Level 99
   (corner Pipes, starting green 70) and Level 119 (centre Pipe, yellow
-  110 -> orange -> green). Details: D38; chains: Module 20.
+  110 -> orange -> green). Chain: ordered stages of a Colour and a
+  capacity; the number is the total left and only drops, the Colour
+  changes when a stage is used up (Level 99 left Pipe: green 10, orange
+  20, dark green 10, yellow 20, green 10). Two Pipes can show the same
+  Colour. VERIFIED. Details: D38, D47; chains: Module 20.
 - Surprise Pixel (Level 85, "Clear its front to reveal its color!"). A
   Cube drawn grey with "?" until it is exposed, then shown in its true
   Color. VERIFIED. Behaves as a Cube in every other way; the Color is in
@@ -585,8 +589,8 @@ VERIFIED line above.
   sections 3.1 and 7. Map previews at 23, 71, 76 unmatched.
 - OQ10, OQ11, OQ12. Closed: Key release and pairing (3.1, D30); Door
   hit count and Snake one hit per Cell (3.1, D31).
-- OQ13. Pixel Pipe color chains: order, and the refill of previously
-  destroyed Cells after a recolour.
+- OQ13. Closed for the chain order (D47). The refill of previously
+  destroyed Cells after a recolour is not understood and not taken.
 - OQ14. Queue column maximum; vertical links of 3+; mixed link shapes;
   boarding order of a vertical pair.
 - OQ15. Partly closed (Hand, Shuffle: section 9). Super Shooter on
