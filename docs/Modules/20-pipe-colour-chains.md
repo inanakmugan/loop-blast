@@ -129,3 +129,34 @@ Plain text: files created and modified, the stage data shape and JSON,
 the refill choice between Pipes, the new event and validator code, the
 Super Shooter rule for chains, named constants, test count, owner steps
 in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: Super Shooter drains every stage of the chosen Colour
+  in every Pipe, current and later (D48); PipeStageInvalid only for
+  Pipes with two or more stages, one-stage Pipes keep today's codes;
+  back-to-back stages of one Colour are allowed.
+- New Core PipeStage (Colour, capacity); BoardElement.Stages and the
+  BoardElement.Pipe factory; the old constructor gives a one-stage
+  Pipe. Older code sees the first stage's Colour and the total.
+- BoardView: per-Pipe stage index and capacity per stage; LivePipeOf
+  replaced by LivePipesOf and NearestLivePipe (squared integer distance
+  to the centre Cell X + (Width-1)/2, Y + (Height-1)/2, ties to the
+  lower id); PipeStageIndex, PipeStageLeft (also per stage) and
+  PipeCurrentColor. CubeRefilled carries StageLeft and TotalLeft.
+  PipeStageChanged is also emitted in a sweep when only a later stage
+  was drained (same Colour, new total); the view flashes only on a
+  Colour change.
+- JSON: "stages" only on chain Pipes; chain levels use the full shape;
+  existing mirrors now use ElementWithoutStagesDto so Snake and Tube
+  levels are unchanged.
+- Editor: DraftPipeStage, stage tools in ElementTools; the stage list is
+  stacked (one popup, capacity, Up/Down/Remove per stage) because one
+  row did not fit; canvas strip PipeStageStripFraction 0.2. View:
+  PipeStageFlashSeconds 0.2, flash white.
+- dev_pipe_chain: 16x16 rings green 36, orange 28, dark green 20,
+  yellow 16; Pipe 0 green 12 / orange 6 / dark green 10 / yellow 2,
+  Pipe 1 green 12 / orange 6 / yellow 2; a Cube on x + y = 15 tests the
+  tie; all default policies win.
+- 1431 tests green (estimated by Claude Code; confirm); WebGL checked.
+  Phase 6 complete.

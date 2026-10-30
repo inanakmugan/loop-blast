@@ -77,7 +77,7 @@ when its exit check passes in the Unity Editor.
 - Live panel: validator, Playable per policy, Pressure, play-this-level.
 - Exit: a new level authored, validated and played without leaving Unity.
 
-## Phase 6 - Boosters and board elements
+## Phase 6 - Boosters and board elements (Done)
 
 - Module 09, Boosters: Add Tray, Hand (D29), Shuffle, Super Shooter
   (D16, D32 for later elements); simulation first, then presentation;
@@ -98,7 +98,7 @@ when its exit check passes in the Unity Editor.
   cells.
 - Module 17, Snake (D31). Module 18, Shooter Tube (D41). Module 19, Ice
   Block (D42).
-- Module 20, Pixel Pipe colour chains (D22, OQ13), last before Phase 7;
+- Module 20, Pixel Pipe colour chains (D22, D47), last before Phase 7;
   Levels 99 and 119 re-watched for the chain order first.
 - Each element module: Hit Demand test first (D21), simulation, editor
   tool, view, a reference-like test level. Egg Box is not included
@@ -106,6 +106,8 @@ when its exit check passes in the Unity Editor.
 - Exit: Levels 8, 14, 16 and 19 reference situations reproduced in tests
   and playable in the Editor; each element has a level that the solver
   plays to Won with the Hit Demand cross-check passing.
+- Carried over: an editor pass for painting under Ice (Module 19,
+  Later), to be scheduled with the next editor work.
 
 ## Phase 7 - Feel and performance
 

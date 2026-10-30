@@ -734,3 +734,21 @@ exactly when the drop since the last change reaches a stage size
 corner Pipes start green and later share dark green and green, so D38's
 one-Pipe-per-Colour rule was wrong. Level 119's late refill of old Cells
 looks like the reference's fix for a dead state and is left out.
+
+## D48: Super Shooter drains every stage of its Colour (amends D47)
+
+**Decision.** Super Shooter drains every stage of the chosen Colour in
+every Pipe, the current stage and any later ones; their capacity left
+is taken from the Ammo. A Pipe whose current stage was drained moves to
+its next undrained stage, and a Pipe with nothing left is removed.
+Stages of other Colours stay in order.
+
+**Rationale.** With only the current stage drained, a later stage of
+the swept Colour could never refill (no Cube of that Colour is left)
+and the level would end "Locked" because of a booster. A booster must
+never create a dead state. Normal play can still clear a Colour before
+a later stage of it comes up; that is a level design issue the stall
+check reports.
+
+**Rejected.** Draining only the current stage (D47 as first written);
+rejecting Super Shooter when a later stage holds the Colour.
