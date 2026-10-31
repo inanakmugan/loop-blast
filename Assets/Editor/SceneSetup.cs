@@ -42,6 +42,7 @@ namespace LoopBlast.EditorTools
         // Serialized field names of GameBootstrap; set through SerializedProperty so they stay private.
         private const string SimConfigField = "simConfig";
         private const string SpriteMaterialField = "spriteMaterial";
+        private const string GameplaySpritesField = "gameplaySprites";
         private const string LevelNameField = "levelName";
 
         private const string CommandName = "Setup Game Scene";
@@ -63,26 +64,56 @@ namespace LoopBlast.EditorTools
                 return;
             }
 
-            // Load the assets first, so a missing one stops the command before the scene is touched.
-            var simConfig = AssetDatabase.LoadAssetAtPath<SimConfig>(SimConfigPath);
-            var spriteMaterial = AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath);
-            if (simConfig == null || spriteMaterial == null)
+            // Check the assets first, so a missing one stops the command before the scene is touched.
+            if (!AssetsExist())
             {
-                var missing = simConfig == null ? SimConfigPath : SpriteMaterialPath;
-                EditorUtility.DisplayDialog(CommandName, $"Asset not found: {missing}. Nothing was changed.", "OK");
                 return;
             }
 
             var sceneChanges = new List<string>();
             var scene = OpenOrCreateScene(sceneChanges);
+
+            // Loaded only now: opening a scene unloads assets nothing references, and an asset loaded
+            // before it (GameplaySprites, the first time) is left as a destroyed object that compares
+            // equal to null, so the comparison below would see "None == None" and change nothing.
+            var simConfig = AssetDatabase.LoadAssetAtPath<SimConfig>(SimConfigPath);
+            var spriteMaterial = AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath);
+            var gameplaySprites = AssetDatabase.LoadAssetAtPath<GameplaySprites>(Art.BuildGameplaySprites.AssetPath);
+            if (simConfig == null || spriteMaterial == null || gameplaySprites == null)
+            {
+                FailLoudly("An asset found before opening the scene could not be loaded after it. Nothing was saved.");
+                return;
+            }
+
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(gameplaySprites, out var spritesGuid, out long _);
             EnsureCamera(scene, sceneChanges);
-            EnsureBootstrap(scene, simConfig, spriteMaterial, sceneChanges);
+            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, sceneChanges);
 
             if (sceneChanges.Count > 0)
             {
                 // Saved before the build list, so a newly created scene has an asset the list can point to.
                 EditorSceneManager.MarkSceneDirty(scene);
-                EditorSceneManager.SaveScene(scene, ScenePath);
+                if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                {
+                    FailLoudly($"Saving {ScenePath} failed; the changes below were made in memory only:\n{string.Join("\n", sceneChanges)}");
+                    return;
+                }
+            }
+
+            // The saved file must reference the asset; a value held only in memory passes the checks above,
+            // so a file without it is saved again from the open scene, which does hold it.
+            if (!SceneFileReferences(spritesGuid))
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (!EditorSceneManager.SaveScene(scene, ScenePath) || !SceneFileReferences(spritesGuid))
+                {
+                    FailLoudly(
+                        $"{ScenePath} on disk does not reference {Art.BuildGameplaySprites.AssetPath} in {GameplaySpritesField}, " +
+                        "even after saving the open scene again.");
+                    return;
+                }
+
+                sceneChanges.Add($"{ScenePath} saved again: the file lacked GameBootstrap.{GameplaySpritesField}");
             }
 
             var buildChanges = new List<string>();
@@ -219,7 +250,8 @@ namespace LoopBlast.EditorTools
             return null;
         }
 
-        private static void EnsureBootstrap(Scene scene, SimConfig simConfig, Material spriteMaterial, List<string> changes)
+        private static void EnsureBootstrap(
+            Scene scene, SimConfig simConfig, Material spriteMaterial, GameplaySprites gameplaySprites, List<string> changes)
         {
             var bootstrapObject = FindBootstrapObject(scene);
             if (bootstrapObject == null)
@@ -266,6 +298,13 @@ namespace LoopBlast.EditorTools
                 changes.Add($"GameBootstrap.{SpriteMaterialField} set to {SpriteMaterialPath}");
             }
 
+            var spritesProperty = RequireProperty(serialized, GameplaySpritesField);
+            if (spritesProperty.objectReferenceValue != gameplaySprites)
+            {
+                spritesProperty.objectReferenceValue = gameplaySprites;
+                changes.Add($"GameBootstrap.{GameplaySpritesField} set to {Art.BuildGameplaySprites.AssetPath}");
+            }
+
             var levelNameProperty = RequireProperty(serialized, LevelNameField);
             if (string.IsNullOrWhiteSpace(levelNameProperty.stringValue))
             {
@@ -277,6 +316,59 @@ namespace LoopBlast.EditorTools
             {
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
+        }
+
+        // True when every asset the command assigns exists; otherwise says which one is missing.
+        private static bool AssetsExist()
+        {
+            string missing = null;
+            if (AssetDatabase.LoadAssetAtPath<SimConfig>(SimConfigPath) == null)
+            {
+                missing = SimConfigPath;
+            }
+            else if (AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath) == null)
+            {
+                missing = SpriteMaterialPath;
+            }
+            else if (AssetDatabase.LoadAssetAtPath<GameplaySprites>(Art.BuildGameplaySprites.AssetPath) == null)
+            {
+                missing = Art.BuildGameplaySprites.AssetPath;
+            }
+
+            if (missing == null)
+            {
+                return true;
+            }
+
+            var hint = missing == Art.BuildGameplaySprites.AssetPath ? " Run Loop Blast > Art > Build Gameplay Sprites first." : string.Empty;
+            EditorUtility.DisplayDialog(CommandName, $"Asset not found: {missing}. Nothing was changed.{hint}", "OK");
+            return false;
+        }
+
+        // True when the scene file on disk assigns the asset with this GUID to GameBootstrap's gameplaySprites.
+        private static bool SceneFileReferences(string guid)
+        {
+            if (string.IsNullOrEmpty(guid) || !File.Exists(ScenePath))
+            {
+                return false;
+            }
+
+            foreach (var line in File.ReadLines(ScenePath))
+            {
+                var trimmed = line.Trim();
+                if (trimmed.StartsWith(GameplaySpritesField + ":", StringComparison.Ordinal))
+                {
+                    return trimmed.Contains("guid: " + guid);
+                }
+            }
+
+            return false;
+        }
+
+        private static void FailLoudly(string message)
+        {
+            Debug.LogError($"{CommandName}: {message}");
+            EditorUtility.DisplayDialog(CommandName, message, "OK");
         }
 
         /// <summary>
