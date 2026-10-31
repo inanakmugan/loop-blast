@@ -4,33 +4,60 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// One pooled Snake (D44): an inset square per path Cell in the Snake's
-    /// Color, joined by a connector between each pair of consecutive Cells so the
-    /// body reads as one band through its bends, a darker nest block on the last
-    /// Cell and a marker on the current head. The length always comes from the
-    /// simulation (start, restart, SnakeRetracted); the view hides the freed Cell
-    /// and only lerps the head marker to the next Cell of the path. No hit
-    /// number is shown (Module 17 plan answer).
+    /// One pooled Snake (D44, D49): the body is one textured strip along the
+    /// path (<see cref="SnakeStrip"/>) from under the head's back edge to the
+    /// nest, tinted per vertex, its corners bending the body texture inside
+    /// their Cell; the neckless head sprite, <see cref="Layout.SnakeHeadLengthCells"/>
+    /// long, sits on the head with its snout at the head Cell's far edge, turned
+    /// to the strip's tangent there, its faded back edge over the strip; the nest
+    /// sprite, in the same Colour, sits under the body with its opening toward it and its measured
+    /// hole on the last Cell's centre, where the body ends after darkening into the hole. Head, nest
+    /// and body cast soft drop shadows; all tinted parts use the tinted material.
+    /// The length always comes from the simulation (start, restart,
+    /// SnakeRetracted); the head then moves along the path over
+    /// <see cref="Layout.SnakeRetractSeconds"/> and the strip is rebuilt only
+    /// while it moves. No hit number is shown (Module 17 plan answer).
     /// </summary>
     public sealed class SnakeView
     {
         private readonly Transform root;
-        private readonly List<SpriteRenderer> segments = new List<SpriteRenderer>();
-        private readonly List<SpriteRenderer> links = new List<SpriteRenderer>();
-        private readonly List<Vector2> centres = new List<Vector2>();
-        private readonly SpriteRenderer nest;
+        private readonly SnakeStrip strip = new SnakeStrip(Layout.SnakeArcSteps);
+        private readonly Mesh mesh;
+        private readonly Mesh shadowMesh;
         private readonly SpriteRenderer head;
+        private readonly SpriteRenderer nest;
+        private readonly SpriteRenderer headShadow;
+        private readonly SpriteRenderer nestShadow;
+        private readonly List<Color32> shadowColors = new List<Color32>();
+        private Color32 openingColor;
+        private readonly List<Vector3> vertices = new List<Vector3>();
+        private readonly List<Vector2> uvs = new List<Vector2>();
+        private readonly List<int> triangles = new List<int>();
+        private readonly List<Color32> colors = new List<Color32>();
+        private int cellCount;
         private int headIndex;
-        private Vector2 headFrom;
+        private float cellSize;
+        private float headLength;
+        private float headDistance;
+        private float fromDistance;
+        private float toDistance;
         private float retractElapsed;
+        private Color32 color;
 
         /// <summary>Creates an inactive Snake view under <paramref name="parent"/>.</summary>
         public SnakeView(Transform parent)
         {
             root = new GameObject("Snake").transform;
             root.SetParent(parent, false);
-            nest = SpriteLibrary.MakeSquare(root, "Nest", Color.white, Vector2.one, Layout.Sorting.SnakeNest);
-            head = SpriteLibrary.MakeSquare(root, "Head", Layout.SnakeHeadMarkColor, Vector2.one, Layout.Sorting.SnakeHead);
+            mesh = SpriteLibrary.MakeMesh(root, "Body", SpriteLibrary.SnakeMaterial, Layout.Sorting.SnakeBody, out _);
+
+            // The body's shadow: the same strip in black at a softer alpha, offset like every shadow.
+            shadowMesh = SpriteLibrary.MakeMesh(root, "BodyShadow", SpriteLibrary.SnakeShadowMaterial, Layout.Sorting.BoardShadow, out var shadowRenderer);
+            shadowRenderer.transform.localPosition = Layout.ShadowOffset;
+            nest = SpriteLibrary.MakeTinted(root, "Nest", SpriteLibrary.Art.SnakeNest, Color.white, Layout.Sorting.SnakeNest);
+            nestShadow = SpriteLibrary.MakeShadow(nest, Layout.Sorting.BoardShadow);
+            head = SpriteLibrary.MakeTinted(root, "Head", SpriteLibrary.Art.SnakeHead, Color.white, Layout.Sorting.SnakeHead);
+            headShadow = SpriteLibrary.MakeShadow(head, Layout.Sorting.BoardShadow);
             root.gameObject.SetActive(false);
         }
 
@@ -40,93 +67,66 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Shows the Snake along <paramref name="path"/> (Cell centres, head
         /// first) with only its last <paramref name="length"/> Cells, in
-        /// <paramref name="color"/>. No lerp is running afterwards.
+        /// <paramref name="snakeColor"/>. No head movement is running afterwards.
         /// </summary>
-        public void Show(IReadOnlyList<Vector2> path, int length, float cellSize, Color color)
+        public void Show(IReadOnlyList<Vector2> path, int length, float cellSize, Color snakeColor)
         {
-            centres.Clear();
-            for (var i = 0; i < path.Count; i++)
-            {
-                centres.Add(path[i]);
-            }
-
-            while (segments.Count < path.Count)
-            {
-                segments.Add(SpriteLibrary.MakeSquare(root, "Segment", Color.white, Vector2.one, Layout.Sorting.Board));
-            }
-
-            while (links.Count < path.Count)
-            {
-                links.Add(SpriteLibrary.MakeSquare(root, "Link", Color.white, Vector2.one, Layout.Sorting.Board));
-            }
-
-            headIndex = path.Count - length;
-            var inset = cellSize * Layout.CubeCellFraction;
-            for (var i = 0; i < segments.Count; i++)
-            {
-                var isShown = i < path.Count && i >= headIndex;
-                var segment = segments[i];
-                segment.gameObject.SetActive(isShown);
-                if (isShown)
-                {
-                    segment.color = color;
-                    segment.transform.localPosition = path[i];
-                    segment.transform.localScale = new Vector3(inset, inset, 1f);
-                }
-            }
-
-            // Link i joins Cell i to Cell i + 1, a cell long, so it bridges the inset gap between them.
-            for (var i = 0; i < links.Count; i++)
-            {
-                var isShown = i + 1 < path.Count && i >= headIndex;
-                var link = links[i];
-                link.gameObject.SetActive(isShown);
-                if (isShown)
-                {
-                    var from = path[i];
-                    var to = path[i + 1];
-                    var isHorizontal = Mathf.Abs(to.x - from.x) > Mathf.Abs(to.y - from.y);
-                    link.color = color;
-                    link.transform.localPosition = (from + to) * 0.5f;
-                    link.transform.localScale = isHorizontal ? new Vector3(cellSize, inset, 1f) : new Vector3(inset, cellSize, 1f);
-                }
-            }
-
-            nest.color = new Color(color.r * Layout.SnakeNestDarken, color.g * Layout.SnakeNestDarken, color.b * Layout.SnakeNestDarken, color.a);
-            nest.transform.localPosition = path[path.Count - 1];
-            nest.transform.localScale = new Vector3(inset, inset, 1f);
-            var mark = cellSize * Layout.SnakeHeadMarkFraction;
-            head.transform.localScale = new Vector3(mark, mark, 1f);
-            head.transform.localPosition = path[headIndex];
+            this.cellSize = cellSize;
+            cellCount = path.Count;
+            // Mesh colours are not converted to linear like SpriteRenderer.color, so the strip gets them converted here.
+            var isLinear = ViewColor.IsLinear;
+            color = ViewColor.ForVertex(snakeColor, isLinear);
+            openingColor = ViewColor.ForVertex(Layout.OpeningColor, isLinear);
+            strip.SetPath(path, cellSize);
+            headIndex = cellCount - length;
+            headDistance = strip.CellDistance(headIndex);
             retractElapsed = Layout.SnakeRetractSeconds;
+
+            // The nest's opening (its left side) faces the Cell before it, and its measured hole sits exactly on
+            // the last Cell's centre, where the body's centreline ends.
+            var nestPoint = strip.PointAt(strip.Length, out var nestTangent);
+            var nestSize = cellSize * Layout.TrimmedFillFraction;
+            var nestRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(nestTangent.y, nestTangent.x) * Mathf.Rad2Deg);
+            var hole = SpriteLibrary.Art.SnakeNestHoleCenter;
+            var holeOffset = (Vector2)(nestRotation * new Vector2((hole.x - 0.5f) * nestSize, (0.5f - hole.y) * nestSize));
+            nest.transform.localPosition = nestPoint - holeOffset;
+            nest.transform.localRotation = nestRotation;
+            nest.transform.localScale = SpriteLibrary.FitScale(nest.sprite, nestSize, nestSize);
+            SpriteLibrary.SyncShadow(nestShadow, nest);
+            nest.color = snakeColor;
+
+            // The neckless head: its back edge as thick as the body, its length scaled on its own to SnakeHeadLengthCells.
+            var headHeight = cellSize * Layout.SnakeBodyThickness / SpriteLibrary.Art.SnakeHeadBackFraction;
+            headLength = cellSize * Layout.SnakeHeadLengthCells;
+            head.transform.localScale = SpriteLibrary.FitScale(head.sprite, headLength, headHeight);
+            head.color = snakeColor;
+
             root.gameObject.SetActive(true);
+            ShowHeadUnlessOnlyNest();
+            Rebuild();
         }
 
         /// <summary>
         /// The Snake now has <paramref name="newLength"/> Cells (SnakeRetracted):
-        /// every Cell before the new head hides, and the head marker starts
-        /// moving from where it is to the new head along the path.
+        /// the head starts moving from where it is to the new head Cell along the
+        /// path, and the strip shortens behind it.
         /// </summary>
         public void Retract(int newLength)
         {
-            var newHead = centres.Count - newLength;
-            if (!IsShown || newHead <= headIndex || newHead >= centres.Count)
+            var newHead = cellCount - newLength;
+            if (!IsShown || newHead <= headIndex || newHead >= cellCount)
             {
                 return;
             }
 
-            for (var i = headIndex; i < newHead; i++)
-            {
-                segments[i].gameObject.SetActive(false);
-                links[i].gameObject.SetActive(false);
-            }
-
-            headFrom = head.transform.localPosition;
+            fromDistance = headDistance;
+            toDistance = strip.CellDistance(newHead);
             headIndex = newHead;
+            ShowHeadUnlessOnlyNest();
             retractElapsed = 0f;
         }
 
-        /// <summary>Advances the head marker's lerp by <paramref name="deltaSeconds"/>.</summary>
+        /// <summary>Advances the head's movement by <paramref name="deltaSeconds"/>, rebuilding the strip while it moves.</summary>
         public void Animate(float deltaSeconds)
         {
             if (!IsShown || retractElapsed >= Layout.SnakeRetractSeconds)
@@ -136,10 +136,64 @@ namespace LoopBlast.Runtime
 
             retractElapsed += deltaSeconds;
             var t = Mathf.Clamp01(retractElapsed / Layout.SnakeRetractSeconds);
-            head.transform.localPosition = Vector2.Lerp(headFrom, centres[headIndex], t);
+            headDistance = Mathf.Lerp(fromDistance, toDistance, t);
+            Rebuild();
         }
 
         /// <summary>Hides the Snake; it stays in the pool.</summary>
         public void Hide() => root.gameObject.SetActive(false);
+
+        // The head sprite on the head, turned to the strip's tangent there so it continues the body, and the
+        // strip from under the head's faded back edge to the nest, so no body shows anywhere else under the head.
+        private void Rebuild()
+        {
+            var thickness = cellSize * Layout.SnakeBodyThickness;
+            var texture = SpriteLibrary.Art.SnakeBody;
+            var tileLength = thickness * texture.width / texture.height;
+            var behindHead = headLength - cellSize * 0.5f - cellSize * Layout.SnakeHeadBlendCells;
+            var start = headDistance + Mathf.Max(0f, behindHead);
+            strip.Build(start, thickness, tileLength, vertices, uvs, triangles, cellSize * Layout.SnakeTaperCells, Layout.SnakeTaperMinFraction);
+
+            // The last stretch darkens toward the hole, so the body looks like it comes out of the nest.
+            var fadeLength = cellSize * Layout.SnakeEnterFadeCells;
+            var shadow = new Color32(0, 0, 0, (byte)Mathf.RoundToInt(Layout.SnakeShadowAlpha * 255f));
+            colors.Clear();
+            shadowColors.Clear();
+            for (var i = 0; i < vertices.Count; i++)
+            {
+                var toNest = strip.Length - (start + uvs[i].x * tileLength);
+                var t = fadeLength > 0f ? Mathf.Clamp01(1f - toNest / fadeLength) : 0f;
+                colors.Add(Color32.Lerp(color, openingColor, t));
+                shadowColors.Add(shadow);
+            }
+
+            Fill(mesh, colors);
+            Fill(shadowMesh, shadowColors);
+
+            var point = strip.PointAt(headDistance, out var tangent);
+            var facing = -tangent;
+            head.transform.localPosition = point + facing * (cellSize * 0.5f - headLength * 0.5f);
+            head.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(facing.y, facing.x) * Mathf.Rad2Deg);
+            SpriteLibrary.SyncShadow(headShadow, head);
+        }
+
+        // With only the nest left there is no head to show: the nest stands alone until its last hit removes it.
+        private void ShowHeadUnlessOnlyNest()
+        {
+            var isShown = headIndex < cellCount - 1;
+            if (head.gameObject.activeSelf != isShown)
+            {
+                head.gameObject.SetActive(isShown);
+            }
+        }
+
+        private void Fill(Mesh target, List<Color32> vertexColors)
+        {
+            target.Clear();
+            target.SetVertices(vertices);
+            target.SetUVs(0, uvs);
+            target.SetColors(vertexColors);
+            target.SetTriangles(triangles, 0);
+        }
     }
 }

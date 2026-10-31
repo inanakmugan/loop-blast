@@ -1,10 +1,9 @@
-using TMPro;
 using UnityEngine;
 
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// One pooled Key (placeholder: a gold square marked "K"). It sits in its
+    /// One pooled Key: the key sprite (D49). It sits in its
     /// Cell until KeyReleased, bobs while the Key waits, flies along an arc to
     /// its Lock's Queue cell and fades when discarded. The flight is driven by
     /// the simulation tick (<see cref="RefreshFlight"/>), so it lands exactly on
@@ -14,7 +13,6 @@ namespace LoopBlast.Runtime
     {
         private readonly Transform root;
         private readonly SpriteRenderer body;
-        private readonly TextMeshPro label;
         private Phase phase = Phase.Hidden;
         private Vector2 home;
         private Vector2 flightFrom;
@@ -39,9 +37,8 @@ namespace LoopBlast.Runtime
         {
             root = new GameObject("Key").transform;
             root.SetParent(parent, false);
-            body = SpriteLibrary.MakeSquare(root, "Body", Layout.KeyColor, Vector2.one, Layout.Sorting.Keys);
-            label = SpriteLibrary.MakeText(root, "Label", Layout.ElementFontSizePerUnit, Layout.Sorting.KeyText);
-            label.SetText(Layout.KeyLabel);
+            body = SpriteLibrary.MakeSprite(root, "Body", SpriteLibrary.Art.Key, Color.white, Layout.Sorting.Keys);
+            body.transform.localScale = SpriteLibrary.FitInside(body.sprite, 1f);
             root.gameObject.SetActive(false);
         }
 
@@ -156,10 +153,7 @@ namespace LoopBlast.Runtime
         {
             root.localPosition = position;
             root.localScale = new Vector3(size, size, 1f);
-            var color = Layout.KeyColor;
-            color.a = alpha;
-            body.color = color;
-            label.alpha = alpha;
+            body.color = new Color(1f, 1f, 1f, alpha);
         }
     }
 }

@@ -5,20 +5,30 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// One pooled Door (D37): a bar in the Door's Color over the Cells it still
-    /// occupies and a darker housing square on the housing-end Cell with the
-    /// hits left. The root sits on the housing Cell and is scaled to one board
-    /// cell, so the bar grows away from the housing in cell units. The length
-    /// always comes from the simulation (start, restart, DoorRetracted); the view
-    /// only lerps the bar toward it.
+    /// One pooled Door (D37, D49): the tinted door_bar sprite sliced along the
+    /// Cells it still occupies, <see cref="Layout.DoorBarThickness"/> thick and
+    /// plain, and the housing in the same Colour on the housing-end Cell, its slot turned
+    /// toward the bar and on the bar's centreline, with the hits left (D31). The
+    /// bar is drawn over the housing and ends at the slot, darkening into it,
+    /// so it comes out of the opening; both cast a drop shadow. The root sits on the housing
+    /// Cell and is scaled to one board cell, so the bar grows away from the
+    /// housing in cell units. The length always comes from the simulation
+    /// (start, restart, DoorRetracted); the view only lerps the bar toward it.
     /// </summary>
     public sealed class DoorView
     {
         private readonly Transform root;
+        private readonly Transform barFrame;
         private readonly SpriteRenderer bar;
         private readonly SpriteRenderer housing;
+        private readonly SpriteRenderer barShadow;
+        private readonly SpriteRenderer housingShadow;
+        private readonly SpriteRenderer fade;
         private readonly TextMeshPro label;
         private Vector2 direction;
+
+        // How far along the bar's direction the housing's slot lies from the housing Cell's centre, in cells.
+        private float slotAlong;
         private float shownLength;
         private float fromLength;
         private int targetLength;
@@ -30,9 +40,23 @@ namespace LoopBlast.Runtime
         {
             root = new GameObject("Door").transform;
             root.SetParent(parent, false);
-            bar = SpriteLibrary.MakeSquare(root, "Bar", Color.white, Vector2.one, Layout.Sorting.Board);
-            housing = SpriteLibrary.MakeSquare(root, "Housing", Color.white, Vector2.one, Layout.Sorting.DoorHousing);
-            label = SpriteLibrary.MakeText(root, "Hits", Layout.ElementFontSizePerUnit, Layout.Sorting.ElementText);
+
+            // The bar sprite is 1 unit thick; this frame scales it to the bar thickness, so the round
+            // ends (the slice border) keep their shape and SpriteRenderer.size counts in thicknesses.
+            barFrame = new GameObject("BarFrame").transform;
+            barFrame.SetParent(root, false);
+            barFrame.localScale = new Vector3(Layout.DoorBarThickness, Layout.DoorBarThickness, 1f);
+            bar = SpriteLibrary.MakeSliced(barFrame, "Bar", SpriteLibrary.Art.DoorBar, Color.white, Layout.Sorting.DoorBar);
+            bar.sharedMaterial = SpriteLibrary.TintedMaterial;
+            barShadow = SpriteLibrary.MakeShadow(bar, Layout.Sorting.BoardShadow);
+
+            housing = SpriteLibrary.MakeTinted(root, "Housing", SpriteLibrary.Art.DoorHousing, Color.white, Layout.Sorting.DoorHousing);
+            housing.transform.localScale = SpriteLibrary.FitScale(housing.sprite, Layout.DoorHousingFraction, Layout.DoorHousingFraction);
+            housingShadow = SpriteLibrary.MakeShadow(housing, Layout.Sorting.BoardShadow);
+
+            // The bar's last stretch darkens into the slot: the ramp's opaque end sits on the slot.
+            fade = SpriteLibrary.MakeSprite(root, "BarFade", SpriteLibrary.FadeRamp, Layout.OpeningColor, Layout.Sorting.DoorBarFade);
+            label = SpriteLibrary.MakeNumberText(root, "Hits", Layout.ElementFontSizePerUnit, Layout.Sorting.ElementText);
             root.gameObject.SetActive(false);
         }
 
@@ -51,9 +75,31 @@ namespace LoopBlast.Runtime
             root.localScale = new Vector3(cellSize, cellSize, 1f);
             direction = towardFarEnd;
             bar.color = color;
-            housing.color = new Color(color.r * Layout.DoorHousingDarken, color.g * Layout.DoorHousingDarken, color.b * Layout.DoorHousingDarken, color.a);
-            var inset = Layout.CubeCellFraction;
-            housing.transform.localScale = new Vector3(inset, inset, 1f);
+            housing.color = color;
+
+            // The housing's slot is on its right: mirrored for a bar to the left, turned for a vertical Door.
+            var isHorizontal = towardFarEnd.x != 0f;
+            var isMirrored = isHorizontal && towardFarEnd.x < 0f;
+            var turn = isHorizontal ? 0f : towardFarEnd.y > 0f ? 90f : -90f;
+            housing.flipX = isMirrored;
+            housing.transform.localRotation = Quaternion.Euler(0f, 0f, turn);
+            barFrame.localRotation = Quaternion.Euler(0f, 0f, isHorizontal ? 0f : 90f);
+
+            // The measured slot, in cells from the housing's centre once mirrored and turned. The housing moves
+            // across the bar so the slot lies on the bar's centreline; the bar then ends at the slot.
+            var slot = SpriteLibrary.Art.DoorHousingSlotCenter;
+            var size = Layout.DoorHousingFraction;
+            var slotLocal = new Vector2((slot.x - 0.5f) * size * (isMirrored ? -1f : 1f), (0.5f - slot.y) * size);
+            slotLocal = Quaternion.Euler(0f, 0f, turn) * slotLocal;
+            slotAlong = Vector2.Dot(slotLocal, direction);
+            housing.transform.localPosition = -(slotLocal - direction * slotAlong);
+            SpriteLibrary.SyncShadow(housingShadow, housing);
+            label.transform.localPosition = housing.transform.localPosition;
+
+            fade.transform.localPosition = direction * (slotAlong + Layout.DoorEnterFadeCells * 0.5f);
+            fade.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+            fade.transform.localScale = new Vector3(Layout.DoorEnterFadeCells, Layout.DoorBarThickness, 1f);
+
             targetLength = length;
             fromLength = length;
             retractElapsed = Layout.DoorRetractSeconds;
@@ -98,15 +144,17 @@ namespace LoopBlast.Runtime
         /// <summary>Hides the Door; it stays in the pool.</summary>
         public void Hide() => root.gameObject.SetActive(false);
 
-        // The bar covers length cells from the housing Cell, inset like Cubes at both ends.
+        // The bar runs from the housing's slot to its far end, length cells from the housing Cell (inset like
+        // Cubes there), never shorter than its round ends; it is drawn over the housing so it comes out of the slot.
         private void SetBar(float length)
         {
             shownLength = length;
-            var gap = 1f - Layout.CubeCellFraction;
-            var along = Mathf.Max(0f, length - gap);
-            var across = Layout.CubeCellFraction;
-            bar.transform.localPosition = direction * ((length - 1f) * 0.5f);
-            bar.transform.localScale = direction.x != 0f ? new Vector3(along, across, 1f) : new Vector3(across, along, 1f);
+            var gap = 1f - Layout.TrimmedFillFraction;
+            var farEnd = length - 0.5f - gap * 0.5f;
+            var along = Mathf.Max(Layout.DoorBarThickness, farEnd - slotAlong);
+            barFrame.localPosition = direction * (slotAlong + along * 0.5f);
+            bar.size = new Vector2(along / Layout.DoorBarThickness, 1f);
+            SpriteLibrary.SyncShadow(barShadow, bar);
         }
     }
 }

@@ -6,17 +6,14 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// World-space HUD text: "Level N", the tray counter "free/total" under the
-    /// gate, and a "FINALE" label while the simulation is in Finale.
+    /// World-space HUD text: a bold "Level N" and the tray counter "free/total"
+    /// under the gate. The Finale has no label; the faster track shows it, as
+    /// in the reference.
     /// </summary>
     public sealed class HudView
     {
-        /// <summary>Text of the phase label in Finale.</summary>
-        public const string FinaleLabel = "FINALE";
-
         private readonly TextMeshPro levelLabel;
         private readonly TextMeshPro trayCounter;
-        private readonly TextMeshPro phaseLabel;
         private int shownFreeTrays = -1;
         private int shownTrayCount = -1;
 
@@ -28,20 +25,15 @@ namespace LoopBlast.Runtime
 
             levelLabel = SpriteLibrary.MakeText(root, "LevelLabel", Layout.LevelLabelFontSize, Layout.Sorting.Hud);
             levelLabel.transform.localPosition = Layout.LevelLabelPosition;
+            levelLabel.fontStyle = FontStyles.Bold;
 
-            phaseLabel = SpriteLibrary.MakeText(root, "PhaseLabel", Layout.PhaseLabelFontSize, Layout.Sorting.Hud);
-            phaseLabel.transform.localPosition = Layout.PhaseLabelPosition;
-            phaseLabel.SetText(FinaleLabel);
-
-            trayCounter = SpriteLibrary.MakeText(root, "TrayCounter", Layout.TrayCounterFontSize, Layout.Sorting.Hud);
+            trayCounter = SpriteLibrary.MakeNumberText(root, "TrayCounter", Layout.GateCounterFontSize, Layout.Sorting.Hud);
+            trayCounter.fontStyle = FontStyles.Bold;
             trayCounter.transform.localPosition = trayCounterAnchor;
         }
 
         /// <summary>Shows "Level N" for <paramref name="level"/>, N from the trailing digits of its Id, else its Name.</summary>
         public void SetLevel(LevelData level) => levelLabel.SetText(LevelLabel(level.Id, level.Name));
-
-        /// <summary>Shows or hides the FINALE label.</summary>
-        public void SetFinale(bool isFinale) => phaseLabel.gameObject.SetActive(isFinale);
 
         /// <summary>Updates the tray counter; rewrites the text only when a value changed.</summary>
         public void RefreshTrays(SimState state)
@@ -59,7 +51,7 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// "Level N" where N is the trailing digits of <paramref name="id"/> without
         /// leading zeros ("level_001" gives "Level 1"); <paramref name="name"/> when
-        /// the id has no trailing digits.
+        /// the id has no trailing digits, or the id itself when that name is empty.
         /// </summary>
         public static string LevelLabel(string id, string name)
         {
@@ -71,7 +63,8 @@ namespace LoopBlast.Runtime
 
             if (id == null || start == id.Length)
             {
-                return name;
+                // Dev levels often have an empty name; the label must never be blank.
+                return string.IsNullOrWhiteSpace(name) ? id ?? string.Empty : name;
             }
 
             var digits = id.Substring(start).TrimStart('0');

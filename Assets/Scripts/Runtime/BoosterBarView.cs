@@ -4,19 +4,20 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// The booster bar under the Queue: one placeholder button per booster (a
-    /// letter in a square), its name and its count. Shows what it is told;
-    /// whether a press does anything is decided by GameView and the simulation.
+    /// The booster bar, code-drawn: a light blue strip across the bottom of the
+    /// screen with a lighter top edge, and per booster a round button (a light
+    /// disc in a darker rim) with its icon and its count in a blue badge at the
+    /// bottom right; no name, the icon says it. Shows what it is told; whether a press
+    /// does anything is decided by GameView and the simulation. The locked
+    /// ("Lv N") and "+" states come with the Meta phase.
     /// </summary>
     public sealed class BoosterBarView
     {
-        private static readonly string[] Letters = { "T", "H", "S", "SS" };
-        private static readonly string[] Names = { "Add Tray", "Hand", "Shuffle", "Super Shooter" };
-
         private readonly Transform root;
-        private readonly SpriteRenderer[] buttons = new SpriteRenderer[BoosterKinds.Count];
-        private readonly TextMeshPro[] letters = new TextMeshPro[BoosterKinds.Count];
-        private readonly TextMeshPro[] names = new TextMeshPro[BoosterKinds.Count];
+        private readonly SpriteRenderer[] rims = new SpriteRenderer[BoosterKinds.Count];
+        private readonly SpriteRenderer[] discs = new SpriteRenderer[BoosterKinds.Count];
+        private readonly SpriteRenderer[] icons = new SpriteRenderer[BoosterKinds.Count];
+        private readonly SpriteRenderer[] badges = new SpriteRenderer[BoosterKinds.Count];
         private readonly TextMeshPro[] countLabels = new TextMeshPro[BoosterKinds.Count];
         private readonly int[] shownCounts = new int[BoosterKinds.Count];
         private readonly bool[] shownEnabled = new bool[BoosterKinds.Count];
@@ -29,23 +30,31 @@ namespace LoopBlast.Runtime
         {
             root = new GameObject("BoosterBar").transform;
             root.SetParent(parent, false);
+
+            // The strip reaches far below its top so tall screens, which get margin below the reference area, show no gap.
+            var stripWidth = Layout.BoosterBarWidth;
+            var strip = SpriteLibrary.MakeSquare(
+                root, "Strip", Layout.BoosterBarColor, new Vector2(stripWidth, Layout.BoosterBarDepth), Layout.Sorting.BoosterStrip);
+            strip.transform.localPosition = new Vector2(0f, Layout.BoosterBarTopY - Layout.BoosterBarDepth / 2f);
+            var edge = SpriteLibrary.MakeSquare(
+                root, "StripEdge", Layout.BoosterBarEdgeColor, new Vector2(stripWidth, Layout.BoosterBarEdgeHeight), Layout.Sorting.BoosterStrip);
+            edge.transform.localPosition = new Vector2(0f, Layout.BoosterBarTopY - Layout.BoosterBarEdgeHeight / 2f);
+
+            var discSize = Layout.BoosterButtonSize * (1f - 2f * Layout.BoosterRimFraction);
             for (var i = 0; i < BoosterKinds.Count; i++)
             {
                 var center = Layout.BoosterButtonCenter(i, BoosterKinds.Count);
-                buttons[i] = SpriteLibrary.MakeSquare(
-                    root, "Booster" + i, Layout.BoosterButtonColor, Vector2.one * Layout.BoosterButtonSize, Layout.Sorting.BoosterBar);
-                buttons[i].transform.localPosition = center;
+                rims[i] = Disc("Rim" + i, center, Layout.BoosterButtonSize, Layout.BoosterRimColor, Layout.Sorting.BoosterBar);
+                discs[i] = Disc("Disc" + i, center, discSize, Layout.BoosterDiscColor, Layout.Sorting.BoosterDisc);
 
-                letters[i] = SpriteLibrary.MakeText(root, "Letter" + i, Layout.BoosterLetterFontSize, Layout.Sorting.BoosterBarText);
-                letters[i].transform.localPosition = center;
-                letters[i].SetText(Letters[i]);
+                icons[i] = SpriteLibrary.MakeSprite(root, "Icon" + i, Icon((BoosterKind)i), Color.white, Layout.Sorting.BoosterIcon);
+                icons[i].transform.localPosition = center;
+                icons[i].transform.localScale = SpriteLibrary.FitInside(icons[i].sprite, Layout.BoosterButtonSize * Layout.BoosterIconFraction);
 
-                names[i] = SpriteLibrary.MakeText(root, "Name" + i, Layout.BoosterNameFontSize, Layout.Sorting.BoosterBarText);
-                names[i].transform.localPosition = center + Layout.BoosterNameOffset;
-                names[i].SetText(Names[i]);
+                badges[i] = Disc("Badge" + i, center + Layout.BoosterBadgeOffset, Layout.BoosterBadgeSize, Layout.BoosterBadgeColor, Layout.Sorting.BoosterBadge);
 
-                countLabels[i] = SpriteLibrary.MakeText(root, "Count" + i, Layout.BoosterCountFontSize, Layout.Sorting.BoosterBarText);
-                countLabels[i].transform.localPosition = center + Layout.BoosterCountOffset;
+                countLabels[i] = SpriteLibrary.MakeNumberText(root, "Count" + i, Layout.BoosterCountFontSize, Layout.Sorting.BoosterBarText);
+                countLabels[i].transform.localPosition = center + Layout.BoosterBadgeOffset;
                 shownCounts[i] = int.MinValue;
                 shownEnabled[i] = true;
             }
@@ -77,11 +86,10 @@ namespace LoopBlast.Runtime
 
             shownEnabled[i] = isEnabled;
             var alpha = isEnabled ? 1f : Layout.BoosterDisabledAlpha;
-            var color = Layout.BoosterButtonColor;
-            color.a = alpha;
-            buttons[i].color = color;
-            letters[i].alpha = alpha;
-            names[i].alpha = alpha;
+            SetAlpha(rims[i], Layout.BoosterRimColor, alpha);
+            SetAlpha(discs[i], Layout.BoosterDiscColor, alpha);
+            SetAlpha(icons[i], Color.white, alpha);
+            SetAlpha(badges[i], Layout.BoosterBadgeColor, alpha);
             countLabels[i].alpha = alpha;
         }
 
@@ -104,6 +112,36 @@ namespace LoopBlast.Runtime
             }
 
             return null;
+        }
+
+        private static Sprite Icon(BoosterKind kind)
+        {
+            var art = SpriteLibrary.Art;
+            switch (kind)
+            {
+                case BoosterKind.AddTray:
+                    return art.BoosterAddTray;
+                case BoosterKind.Hand:
+                    return art.BoosterHand;
+                case BoosterKind.Shuffle:
+                    return art.BoosterShuffle;
+                default:
+                    return art.BoosterSuper;
+            }
+        }
+
+        private static void SetAlpha(SpriteRenderer renderer, Color color, float alpha)
+        {
+            color.a = alpha;
+            renderer.color = color;
+        }
+
+        private SpriteRenderer Disc(string name, Vector2 center, float diameter, Color color, int sortingOrder)
+        {
+            var disc = SpriteLibrary.MakeSprite(root, name, SpriteLibrary.Circle, color, sortingOrder);
+            disc.transform.localPosition = center;
+            disc.transform.localScale = new Vector3(diameter, diameter, 1f);
+            return disc;
         }
     }
 }

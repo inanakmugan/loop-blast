@@ -2,46 +2,69 @@ using LoopBlast.Core;
 using LoopBlast.Simulation;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// One pooled Bot (D18 placeholder): a colored square with its Ammo number.
-    /// Launched Bots follow their ShooterInstance through <see cref="Apply"/>;
-    /// Queue Bots are placed by QueueView through <see cref="ShowQueueCell"/>.
-    /// Text is only rewritten when the shown value changes.
+    /// One pooled Bot (D18, D49): the bot_body sprite tinted with the Shooter
+    /// Colour, a dark screen drawn in code over the image's screen area and
+    /// the Ammo number on it; the grey hidden Bot with "?" on its noise screen;
+    /// the gold Super Shooter; or a Lock over a Locked Queue cell. On the
+    /// Conveyor the body and the Tray under it turn so the Bot faces the Board,
+    /// across the lane, while the screen and the number stay upright (the screen shrinks
+    /// as needed to stay on the turned body). Launched Bots follow their
+    /// ShooterInstance through <see cref="Apply"/>; Queue Bots are placed by
+    /// QueueView. Text is only rewritten when the shown value changes, and the
+    /// pose only when it changes.
     /// </summary>
     public sealed class BotView
     {
         /// <summary>Label of a hidden ("?") Bot.</summary>
         public const string HiddenLabel = "?";
 
-        // Shown-ammo sentinel for the Locked label; int.MinValue is the hidden label.
-        private const int LockedAmmo = int.MinValue + 1;
-
         private readonly Transform root;
+        private readonly Transform facing;
+        private readonly SpriteRenderer tray;
         private readonly SpriteRenderer body;
+        private readonly SpriteRenderer shadow;
         private readonly SpriteRenderer outline;
+        private readonly SpriteRenderer screen;
         private readonly TextMeshPro label;
+        private Look shownLook = Look.None;
         private int shownAmmo = int.MinValue;
         private float shownSize = -1f;
+        private float shownAngle = float.NaN;
         private bool isHandLayer;
 
-        // Set by ShowTubeCell: the body is cut to a strip and the label may be moved or hidden.
-        // Show puts body and label back before any other kind of drawing.
-        private bool isTubeShape;
-        private float bodyHeight;
-        private float bodyOffsetY;
+        // What the body shows; each look decides the sprite, the tint and whether screen and number show.
+        private enum Look
+        {
+            None,
+            Colored,
+            Hidden,
+            Locked,
+            Super
+        }
 
         /// <summary>Creates an inactive Bot under <paramref name="parent"/>.</summary>
         public BotView(Transform parent, string name)
         {
+            var art = SpriteLibrary.Art;
             root = new GameObject(name).transform;
             root.SetParent(parent, false);
-            outline = SpriteLibrary.MakeSquare(root, "Outline", Layout.HandOutlineColor, Vector2.one, Layout.Sorting.HandOutline);
+            outline = SpriteLibrary.MakeSprite(root, "Outline", art.BotSilhouette, Layout.HandOutlineColor, Layout.Sorting.BotOutline);
             outline.gameObject.SetActive(false);
-            body = SpriteLibrary.MakeSquare(root, "Body", Color.white, Vector2.one, Layout.Sorting.Bots);
-            label = SpriteLibrary.MakeText(root, "Ammo", Layout.BotFontSizePerUnit, Layout.Sorting.BotText);
+            facing = new GameObject("Facing").transform;
+            facing.SetParent(root, false);
+            tray = SpriteLibrary.MakeTinted(facing, "Tray", art.Tray, Layout.TrayTint, Layout.Sorting.BeltTray);
+            var traySize = Layout.TrayOnBeltFraction * Layout.ConveyorWidth;
+            tray.transform.localScale = SpriteLibrary.FitScale(tray.sprite, traySize, traySize);
+            tray.gameObject.SetActive(false);
+            body = SpriteLibrary.MakeTinted(facing, "Body", art.BotBody, Color.white, Layout.Sorting.Bots);
+            shadow = SpriteLibrary.MakeShadow(body, Layout.Sorting.BotShadow);
+            screen = SpriteLibrary.MakeRounded(root, "Screen", Layout.BotScreenColor, Layout.Sorting.BotScreen);
+            label = SpriteLibrary.MakeNumberText(root, "Ammo", Layout.BotFontSizePerUnit, Layout.Sorting.BotText);
             root.gameObject.SetActive(false);
         }
 
@@ -61,10 +84,29 @@ namespace LoopBlast.Runtime
 
             isHandLayer = isHand;
             body.sortingOrder = isHand ? Layout.Sorting.HandBots : Layout.Sorting.Bots;
+            outline.sortingOrder = isHand ? Layout.Sorting.HandOutline : Layout.Sorting.BotOutline;
+            screen.sortingOrder = isHand ? Layout.Sorting.HandBotScreen : Layout.Sorting.BotScreen;
             label.sortingOrder = isHand ? Layout.Sorting.HandBotText : Layout.Sorting.BotText;
         }
 
-        /// <summary>Shows the pulsing Hand-mode outline at <paramref name="alpha"/>; 0 or less hides it.</summary>
+        /// <summary>
+        /// Makes a launched Bot draw as one unit (body, Tray, screen and number
+        /// together), so where two Bots overlap the one closer to the camera,
+        /// further along the lap, covers the other whole. Queue Bots, which switch
+        /// to the Hand-mode layers, never call this.
+        /// </summary>
+        public void DrawAsOneUnit()
+        {
+            if (root.GetComponent<SortingGroup>() == null)
+            {
+                root.gameObject.AddComponent<SortingGroup>().sortingOrder = Layout.Sorting.Bots;
+            }
+        }
+
+        /// <summary>
+        /// Shows the Bot's silhouette, slightly larger, behind it at <paramref name="alpha"/>
+        /// (the Hand-mode pulse and the Lock-open flash); 0 or less hides it.
+        /// </summary>
         public void SetOutline(float alpha)
         {
             var isShown = alpha > 0f;
@@ -81,21 +123,11 @@ namespace LoopBlast.Runtime
             var color = Layout.HandOutlineColor;
             color.a = alpha;
             outline.color = color;
-            var size = shownSize * Layout.HandOutlineScale;
-            if (isTubeShape)
-            {
-                // Follow the cut body: the same margin around it, nothing below the sleeve.
-                var margin = size - shownSize;
-                outline.transform.localScale = new Vector3(size, bodyHeight + margin, 1f);
-                outline.transform.localPosition = new Vector3(0f, bodyOffsetY, 0f);
-                return;
-            }
-
-            outline.transform.localScale = new Vector3(size, size, 1f);
-            outline.transform.localPosition = Vector3.zero;
+            var size = shownSize * Layout.BotSpriteScale * Layout.HandOutlineScale;
+            outline.transform.localScale = SpriteLibrary.FitScale(outline.sprite, size, size);
         }
 
-        /// <summary>Shows the Bot where it was last drawn, filled with <paramref name="color"/> (removal flash).</summary>
+        /// <summary>Shows the Bot where it was last drawn, its body tinted <paramref name="color"/> (the removal flash).</summary>
         public void ShowFlash(Color color)
         {
             body.color = color;
@@ -105,102 +137,71 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>Shows the Bot at <paramref name="position"/> as a plain colored square with <paramref name="text"/> (the Super Shooter placeholder).</summary>
-        public void ShowMarker(Vector2 position, Color color, string text, float size)
+        /// <summary>Shows the gold Super Shooter Bot at <paramref name="position"/>, facing up, without a number.</summary>
+        public void ShowSuper(Vector2 position, float size)
         {
-            Show(position, color, int.MinValue, 1f, size);
-            shownAmmo = int.MaxValue;
-            label.SetText(text);
+            Show(position, Look.Super, Color.white, 0, 1f, size, 0f, false);
         }
 
         /// <summary>
-        /// Shows a launched Shooter where the simulation has it: on the Conveyor at
-        /// its lap position plus <paramref name="lapOffset"/> (interpolation since the
-        /// last tick), in its Slot when Parked, hidden when Pending or Gone. When
-        /// <paramref name="wrapLap"/> is false a position past the lap end follows
-        /// the exit stub toward the Slot row instead of wrapping, because a
-        /// Normal-phase Bot leaves the Conveyor there while its group finishes.
+        /// Shows a launched Shooter: on the Conveyor at arc length <paramref name="arc"/>
+        /// of the rounded <paramref name="visualPath"/> (GameView maps the lap
+        /// position there, or places a linked follower rigidly), <paramref name="size"/>
+        /// wide on its Tray and facing the Board; in its Slot at
+        /// <see cref="Layout.SlotBotSize"/> facing up when Parked; hidden when Pending
+        /// or Gone. When <paramref name="wrapLap"/> is false an arc past the lap end
+        /// lies on the exit stub toward the Slot row, because a Normal-phase Bot
+        /// leaves the Conveyor there while its group finishes.
         /// </summary>
         public void Apply(
-            ShooterInstance shooter, Palette palette, ConveyorPath path, SlotsView slots, float lapOffset, bool wrapLap, float size)
+            ShooterInstance shooter, Palette palette, ConveyorVisualPath visualPath, float arc, bool wrapLap, SlotsView slots, float size)
         {
             Vector2 position;
+            var angle = 0f;
+            var isOnBelt = false;
             switch (shooter.Location)
             {
                 case ShooterLocation.OnConveyor:
-                    var lapUnits = path.LapUnits;
-                    var lapPosition = shooter.Position + lapOffset;
-                    if (lapPosition < lapUnits)
-                    {
-                        position = path.Evaluate(lapPosition);
-                    }
-                    else if (wrapLap)
-                    {
-                        position = path.Evaluate(lapPosition % lapUnits);
-                    }
-                    else
-                    {
-                        position = path.EvaluateExit(lapPosition - lapUnits, Layout.ExitStubLength);
-                    }
-
+                    position = visualPath.PointAt(arc, wrapLap, out var tangent);
+                    angle = BotPose.FacingBoardAngle(tangent);
+                    isOnBelt = true;
                     break;
                 case ShooterLocation.Parked:
                     position = slots.SlotAnchor(shooter.SlotIndex);
+                    size = Layout.SlotBotSize;
                     break;
                 default:
                     Hide();
                     return;
             }
 
-            Show(position, SpriteLibrary.ParseHex(palette[shooter.Color].Hex), shooter.Ammo, 1f, size);
-        }
+            Show(position, Look.Colored, SpriteLibrary.ParseHex(palette[shooter.Color].Hex), shooter.Ammo, 1f, size, angle, isOnBelt);
 
-        /// <summary>Shows a Queue cell: revealed with its Color and Ammo, or hidden as a grey "?".</summary>
-        public void ShowQueueCell(Vector2 position, Color color, int ammo, bool isHidden, float alpha, float size)
-        {
-            if (isHidden)
-            {
-                Show(position, Layout.HiddenBotColor, int.MinValue, alpha, size);
-            }
-            else
-            {
-                Show(position, color, ammo, alpha, size);
-            }
+            // Further along the path is closer to the camera, so a touching linked member ahead covers the one behind.
+            var depth = isOnBelt ? -arc * Layout.BotDepthPerWorldUnit : 0f;
+            root.localPosition = new Vector3(position.x, position.y, depth);
         }
 
         /// <summary>
-        /// Shows the shown Shooter of a Shooter Tube (Module 18), which sits in a
-        /// sleeve drawn in front of it. Same size as an ordinary Queue Bot; the
-        /// Ammo label is raised by <paramref name="labelOffset"/> into the part above
-        /// the sleeve. While it slides up out of the sleeve, the body is cut off
-        /// below <paramref name="clipBelowY"/> (the sleeve's bottom edge) and the
-        /// label is hidden while its centre is below <paramref name="hideLabelBelowY"/>
-        /// (the sleeve's top edge), so nothing shows below the sleeve and no digits
-        /// show through it; both are in the parent's space. A Tube is never hidden or Locked.
+        /// Shows a Queue cell: revealed with its Color and Ammo, or the hidden Bot
+        /// with "?". <paramref name="darken"/> mixes the whole Bot toward the
+        /// background (a back row); <paramref name="alpha"/> is only for fades.
         /// </summary>
-        public void ShowTubeCell(
-            Vector2 position, Color color, int ammo, float alpha, float size, float labelOffset, float clipBelowY, float hideLabelBelowY)
+        public void ShowQueueCell(Vector2 position, Color color, int ammo, bool isHidden, float alpha, float darken, float size)
         {
-            Show(position, color, ammo, alpha, size);
-            var top = position.y + size / 2f;
-            var visibleBottom = Mathf.Max(position.y - size / 2f, clipBelowY);
-            bodyHeight = Mathf.Max(0f, top - visibleBottom);
-            bodyOffsetY = (top + visibleBottom) / 2f - position.y;
-            body.transform.localScale = new Vector3(size, bodyHeight, 1f);
-            body.transform.localPosition = new Vector3(0f, bodyOffsetY, 0f);
-            label.transform.localPosition = new Vector3(0f, labelOffset, 0f);
-            var isLabelShown = position.y + labelOffset >= hideLabelBelowY;
-            if (label.gameObject.activeSelf != isLabelShown)
+            if (isHidden)
             {
-                label.gameObject.SetActive(isLabelShown);
+                Show(position, Look.Hidden, Color.white, 0, alpha, size, 0f, false, darken);
             }
-
-            isTubeShape = true;
+            else
+            {
+                Show(position, Look.Colored, color, ammo, alpha, size, 0f, false, darken);
+            }
         }
 
-        /// <summary>Shows a Locked Queue cell: the padlock placeholder, no Color and no Ammo (MECHANICS 5.3).</summary>
-        public void ShowLockedCell(Vector2 position, float alpha, float size) =>
-            Show(position, Layout.LockedBotColor, LockedAmmo, alpha, size);
+        /// <summary>Shows a Locked Queue cell: the Lock, no Bot, no Color and no Ammo (MECHANICS 5.3), darkened like <see cref="ShowQueueCell"/>.</summary>
+        public void ShowLockedCell(Vector2 position, float alpha, float darken, float size) =>
+            Show(position, Look.Locked, Color.white, 0, alpha, size, 0f, false, darken);
 
         /// <summary>Hides the Bot; it stays in its pool.</summary>
         public void Hide()
@@ -211,53 +212,119 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // ammo == int.MinValue shows the hidden label, LockedAmmo the Locked label.
-        private void Show(Vector2 position, Color color, int ammo, float alpha, float size)
+        private void Show(Vector2 position, Look look, Color color, int ammo, float alpha, float size, float angle, bool isOnBelt, float darken = 0f)
         {
             root.localPosition = position;
-            color.a = alpha;
-            body.color = color;
-            label.alpha = alpha;
-
-            if (!Mathf.Approximately(size, shownSize) || isTubeShape)
+            if (look != shownLook || !Mathf.Approximately(size, shownSize))
             {
-                shownSize = size;
-                body.transform.localScale = new Vector3(size, size, 1f);
-                label.fontSize = Layout.BotFontSizePerUnit * size;
+                SetLook(look, size);
             }
 
-            if (isTubeShape)
+            if (!Mathf.Approximately(angle, shownAngle))
             {
-                isTubeShape = false;
-                body.transform.localPosition = Vector3.zero;
-                label.transform.localPosition = Vector3.zero;
-                if (!label.gameObject.activeSelf)
-                {
-                    label.gameObject.SetActive(true);
-                }
+                SetAngle(angle);
             }
 
-            if (ammo != shownAmmo)
+            if (tray.gameObject.activeSelf != isOnBelt)
+            {
+                tray.gameObject.SetActive(isOnBelt);
+            }
+
+            body.color = Darkened(color, darken, alpha);
+            shadow.color = new Color(0f, 0f, 0f, Layout.ShadowAlpha * alpha);
+            screen.color = Darkened(Layout.BotScreenColor, darken, alpha);
+            label.color = Darkened(Layout.TextColor, darken, alpha);
+
+            if (look == Look.Colored && ammo != shownAmmo)
             {
                 shownAmmo = ammo;
-                if (ammo == int.MinValue)
-                {
-                    label.SetText(HiddenLabel);
-                }
-                else if (ammo == LockedAmmo)
-                {
-                    label.SetText(Layout.LockedLabel);
-                }
-                else
-                {
-                    label.SetText("{0}", ammo);
-                }
+                label.SetText("{0}", ammo);
             }
 
             if (!root.gameObject.activeSelf)
             {
                 root.gameObject.SetActive(true);
             }
+        }
+
+        /// <summary>
+        /// <paramref name="color"/> mixed toward the background by <paramref name="darken"/>,
+        /// opaque except for <paramref name="alpha"/>: how a back Queue row is drawn,
+        /// so its Colour reads dimmed rather than washed over the background.
+        /// </summary>
+        public static Color Darkened(Color color, float darken, float alpha)
+        {
+            var mixed = Color.Lerp(color, Layout.BackgroundColor, darken);
+            mixed.a = alpha;
+            return mixed;
+        }
+
+        private void SetLook(Look look, float size)
+        {
+            var art = SpriteLibrary.Art;
+            shownLook = look;
+            shownSize = size;
+            shownAmmo = int.MinValue;
+            shownAngle = float.NaN;
+            var canvas = size * Layout.BotSpriteScale;
+            switch (look)
+            {
+                case Look.Hidden:
+                    body.sprite = art.BotHidden;
+                    break;
+                case Look.Locked:
+                    body.sprite = art.Lock;
+                    break;
+                case Look.Super:
+                    body.sprite = art.BotSuper;
+                    break;
+                default:
+                    body.sprite = art.BotBody;
+                    break;
+            }
+
+            body.transform.localScale = look == Look.Locked
+                ? SpriteLibrary.FitInside(body.sprite, size * Layout.LockSizeFraction)
+                : SpriteLibrary.FitScale(body.sprite, canvas, canvas);
+
+            // Only the Colour Bot is a tinted sprite; the hidden and Super Bots and the Lock are fixed art.
+            body.sharedMaterial = look == Look.Colored ? SpriteLibrary.TintedMaterial : SpriteLibrary.SpriteMaterial;
+            SpriteLibrary.SyncShadow(shadow, body);
+
+            var isScreenShown = look == Look.Colored;
+            if (screen.gameObject.activeSelf != isScreenShown)
+            {
+                screen.gameObject.SetActive(isScreenShown);
+            }
+
+            var isLabelShown = look == Look.Colored || look == Look.Hidden;
+            if (label.gameObject.activeSelf != isLabelShown)
+            {
+                label.gameObject.SetActive(isLabelShown);
+            }
+
+            label.fontSize = Layout.BotFontSizePerUnit * size;
+            if (look == Look.Hidden)
+            {
+                label.SetText(HiddenLabel);
+            }
+        }
+
+        // Turns the body and its Tray; the screen and number stay upright, ride along with the body's
+        // screen area and shrink so the upright screen stays inside the turned one.
+        private void SetAngle(float angle)
+        {
+            shownAngle = angle;
+            facing.localRotation = Quaternion.Euler(0f, 0f, angle);
+            SpriteLibrary.SyncShadow(shadow, body);
+            var canvas = shownSize * Layout.BotSpriteScale;
+            var rect = Layout.BotScreenRect;
+            var offset = new Vector2((rect.center.x - 0.5f) * canvas, (0.5f - rect.center.y) * canvas);
+            var center = (Vector2)(Quaternion.Euler(0f, 0f, angle) * offset);
+            var fit = BotPose.ScreenFitScale(angle, rect.width * 0.5f, rect.height * 0.5f);
+            screen.transform.localPosition = center;
+            SpriteLibrary.SetRoundedRect(screen, new Vector2(rect.width * canvas, rect.height * canvas) * fit, Layout.BotScreenCornerRadius * canvas * fit);
+            label.transform.localPosition = center;
         }
     }
 }

@@ -5,47 +5,114 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// The shared drawing resources of the code-built view: one 1x1 white
-    /// <see cref="Square"/> sprite, a sliced <see cref="SleeveSquare"/> for
-    /// Shooter Tube sleeves, the one sprite material, and one shared text
-    /// outline material. Every square in the game uses the same sprite and
-    /// material and differs only in SpriteRenderer.color, so the board batches.
+    /// The shared drawing resources of the code-built view: the gameplay
+    /// sprites (<see cref="Art"/>, D49), one 1x1 white <see cref="Square"/>, a
+    /// sliced <see cref="RoundedSquare"/> for the code-drawn rounded rectangles
+    /// (the track, the Board panel, Bot screens), a <see cref="Circle"/> and a
+    /// <see cref="Chevron"/>, the one sprite material with a copy for the Snake
+    /// body's Repeat texture, and one shared text outline material. Sprites
+    /// differ only in SpriteRenderer.color, so each generated shape and
+    /// everything in the atlas batches.
     /// </summary>
     public static class SpriteLibrary
     {
-        // The sleeve texture: side in pixels and bottom corner radius in pixels;
-        // the corners are the 9-slice border, so they keep their size when the sleeve stretches.
-        private const int SleeveTextureSize = 16;
-        private const int SleeveCornerPixels = 5;
+        // The rounded-rectangle texture: side in pixels and corner radius in pixels; the corners
+        // are the 9-slice border, so they keep their size when the rectangle stretches. Large enough
+        // that the track's 2.1-unit corners stay sharp.
+        private const int RoundedTextureSize = 128;
+        private const int RoundedCornerPixels = 48;
+
+        // World radius of RoundedSquare's corners at scale 1 (border pixels over pixels per unit).
+        private const float RoundedCornerUnits = (float)RoundedCornerPixels / RoundedTextureSize;
+
+        // The circle texture's side in pixels.
+        private const int CircleTextureSize = 128;
+
+        // The chevron texture: side in pixels, and the stroke's half thickness, the arms' reach along the arrow
+        // and their spread across it, as fractions of the side. A spread below the reach keeps the arms meeting at
+        // about 70 degrees, so on a corner's 45-degree diagonal the arrow never reads as an upright "L".
+        private const int ChevronTextureSize = 64;
+        private const float ChevronHalfStroke = 0.11f;
+        private const float ChevronReach = 0.3f;
+        private const float ChevronSpread = 0.21f;
+
+        // The background gradient texture's height in pixels (one column).
+        private const int GradientTextureHeight = 128;
 
         private static Texture2D texture;
-        private static Texture2D sleeveTexture;
+        private static Texture2D roundedTexture;
+        private static Texture2D circleTexture;
+        private static Texture2D chevronTexture;
+        private static Texture2D fadeTexture;
+        private static Texture2D gradientTexture;
+
+        // The fade ramp's width in pixels: opaque at its left end, clear at its right.
+        private const int FadeTextureWidth = 32;
         private static Material outlineMaterial;
+        private static Material numberOutlineMaterial;
 
         /// <summary>A 1 x 1 world-unit white square, pivot at its centre.</summary>
         public static Sprite Square { get; private set; }
 
-        /// <summary>
-        /// A white square with rounded bottom corners and a straight top edge (a
-        /// Shooter Tube's sleeve, its top the pocket mouth), for sliced
-        /// SpriteRenderers; 1 world unit at scale 1, pivot at its centre.
-        /// </summary>
-        public static Sprite SleeveSquare { get; private set; }
+        /// <summary>A white rounded square for sliced SpriteRenderers; size it with <see cref="SetRoundedRect"/>.</summary>
+        public static Sprite RoundedSquare { get; private set; }
+
+        /// <summary>A white disc 1 world unit across (booster buttons and badges).</summary>
+        public static Sprite Circle { get; private set; }
+
+        /// <summary>A white chevron pointing right (+x), 1 world unit across (the track's arrows).</summary>
+        public static Sprite Chevron { get; private set; }
 
         /// <summary>The sprite material (Sprite-Unlit-Default) assigned on GameBootstrap.</summary>
         public static Material SpriteMaterial { get; private set; }
 
+        /// <summary>A copy of the sprite material showing the Snake body texture (Repeat), for the Snake strips.</summary>
+        public static Material SnakeMaterial { get; private set; }
+
+        /// <summary>A plain sprite material showing the Snake body texture, for its dark offset shadow strip.</summary>
+        public static Material SnakeShadowMaterial { get; private set; }
+
+        /// <summary>The tinted sprite material (packed shade map and gloss mask) every tinted sprite uses.</summary>
+        public static Material TintedMaterial => Art.TintedMaterial;
+
+        /// <summary>A white ramp 1 world unit long, opaque at its left (-x) end and clear at its right: a Door bar's fade into its slot.</summary>
+        public static Sprite FadeRamp { get; private set; }
+
         /// <summary>
-        /// Creates the shared resources. Throws when the sprite material is missing
-        /// or TMP Essential Resources have not been imported, because the view
-        /// cannot render correctly without either.
+        /// The background: 1 x 1 world unit, scaled to <see cref="Layout.BackgroundGradientWidth"/> x
+        /// <see cref="Layout.BackgroundGradientHeight"/> and centred on the camera. It runs from
+        /// <see cref="Layout.BackgroundBottomColor"/> at the reference area's bottom edge to
+        /// <see cref="Layout.BackgroundTopColor"/> at its top, and holds those colours beyond.
         /// </summary>
-        public static void Initialize(Material spriteMaterial)
+        public static Sprite BackgroundGradient { get; private set; }
+
+        /// <summary>The gameplay sprites assigned on GameBootstrap; complete once Initialize returned.</summary>
+        public static GameplaySprites Art { get; private set; }
+
+        /// <summary>
+        /// Creates the shared resources. Throws when the sprite material or the
+        /// gameplay sprites are missing or incomplete, or TMP Essential Resources
+        /// have not been imported, because the view cannot render correctly without them.
+        /// </summary>
+        public static void Initialize(Material spriteMaterial, GameplaySprites art)
         {
             if (spriteMaterial == null)
             {
                 throw new InvalidOperationException(
                     "GameBootstrap has no Sprite Material; assign Sprite-Unlit-Default from the URP package.");
+            }
+
+            if (art == null)
+            {
+                throw new InvalidOperationException(
+                    "GameBootstrap has no Gameplay Sprites; run Loop Blast > Art > Build Gameplay Sprites, then Loop Blast > Setup Game Scene.");
+            }
+
+            var missing = art.MissingEntries();
+            if (missing.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"Gameplay Sprites is missing {string.Join(", ", missing)}; run Loop Blast > Art > Build Gameplay Sprites again.");
             }
 
             var font = TMP_Settings.defaultFontAsset;
@@ -57,6 +124,9 @@ namespace LoopBlast.Runtime
 
             Release();
             SpriteMaterial = spriteMaterial;
+            Art = art;
+            SnakeMaterial = new Material(art.TintedMaterial) { name = "LoopBlastSnakeBody", mainTexture = art.SnakeBody };
+            SnakeShadowMaterial = new Material(spriteMaterial) { name = "LoopBlastSnakeShadow", mainTexture = art.SnakeBody };
 
             texture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
             {
@@ -69,54 +139,73 @@ namespace LoopBlast.Runtime
             Square = Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 1f);
             Square.name = "LoopBlastSquare";
 
-            sleeveTexture = MakeSleeveTexture();
-            // Border order is left, bottom, right, top; the straight top needs no border.
-            var border = new Vector4(SleeveCornerPixels, SleeveCornerPixels, SleeveCornerPixels, 0f);
-            SleeveSquare = Sprite.Create(
-                sleeveTexture, new Rect(0f, 0f, SleeveTextureSize, SleeveTextureSize), new Vector2(0.5f, 0.5f), SleeveTextureSize,
+            roundedTexture = MakeRoundedTexture();
+            var border = new Vector4(RoundedCornerPixels, RoundedCornerPixels, RoundedCornerPixels, RoundedCornerPixels);
+            RoundedSquare = Sprite.Create(
+                roundedTexture, new Rect(0f, 0f, RoundedTextureSize, RoundedTextureSize), new Vector2(0.5f, 0.5f), RoundedTextureSize,
                 0, SpriteMeshType.FullRect, border);
-            SleeveSquare.name = "LoopBlastSleeveSquare";
+            RoundedSquare.name = "LoopBlastRoundedSquare";
 
-            outlineMaterial = new Material(font.material) { name = "LoopBlastTextOutline" };
-            outlineMaterial.EnableKeyword(ShaderUtilities.Keyword_Outline);
-            outlineMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, Layout.TextOutlineWidth);
-            outlineMaterial.SetColor(ShaderUtilities.ID_OutlineColor, Layout.TextOutlineColor);
+            circleTexture = MakeShapeTexture("LoopBlastCircle", CircleTextureSize, CircleDistance);
+            Circle = Sprite.Create(
+                circleTexture, new Rect(0f, 0f, CircleTextureSize, CircleTextureSize), new Vector2(0.5f, 0.5f), CircleTextureSize);
+            Circle.name = "LoopBlastCircle";
+
+            chevronTexture = MakeShapeTexture("LoopBlastChevron", ChevronTextureSize, ChevronDistance);
+            Chevron = Sprite.Create(
+                chevronTexture, new Rect(0f, 0f, ChevronTextureSize, ChevronTextureSize), new Vector2(0.5f, 0.5f), ChevronTextureSize);
+            Chevron.name = "LoopBlastChevron";
+
+            fadeTexture = MakeFadeTexture();
+            FadeRamp = Sprite.Create(fadeTexture, new Rect(0f, 0f, FadeTextureWidth, 1f), new Vector2(0.5f, 0.5f), FadeTextureWidth);
+            FadeRamp.name = "LoopBlastFadeRamp";
+
+            gradientTexture = MakeGradientTexture();
+            BackgroundGradient = Sprite.Create(
+                gradientTexture, new Rect(0f, 0f, 1f, GradientTextureHeight), new Vector2(0.5f, 0.5f), GradientTextureHeight);
+            BackgroundGradient.name = "LoopBlastBackgroundGradient";
+
+            outlineMaterial = MakeOutlineMaterial(font, "LoopBlastTextOutline");
+            numberOutlineMaterial = MakeOutlineMaterial(art.NumberFont, "LoopBlastNumberOutline");
         }
 
-        /// <summary>Destroys the generated texture, sprite and outline material.</summary>
+        /// <summary>Destroys the generated textures, sprites and materials; the assets themselves stay.</summary>
         public static void Release()
         {
-            if (Square != null)
-            {
-                UnityEngine.Object.Destroy(Square);
-            }
-
-            if (texture != null)
-            {
-                UnityEngine.Object.Destroy(texture);
-            }
-
-            if (SleeveSquare != null)
-            {
-                UnityEngine.Object.Destroy(SleeveSquare);
-            }
-
-            if (sleeveTexture != null)
-            {
-                UnityEngine.Object.Destroy(sleeveTexture);
-            }
-
-            if (outlineMaterial != null)
-            {
-                UnityEngine.Object.Destroy(outlineMaterial);
-            }
-
+            DestroyIfAny(Square);
+            DestroyIfAny(texture);
+            DestroyIfAny(RoundedSquare);
+            DestroyIfAny(roundedTexture);
+            DestroyIfAny(Circle);
+            DestroyIfAny(circleTexture);
+            DestroyIfAny(Chevron);
+            DestroyIfAny(chevronTexture);
+            DestroyIfAny(FadeRamp);
+            DestroyIfAny(fadeTexture);
+            DestroyIfAny(BackgroundGradient);
+            DestroyIfAny(gradientTexture);
+            DestroyIfAny(SnakeShadowMaterial);
+            DestroyIfAny(outlineMaterial);
+            DestroyIfAny(numberOutlineMaterial);
+            DestroyIfAny(SnakeMaterial);
             Square = null;
             texture = null;
-            SleeveSquare = null;
-            sleeveTexture = null;
+            RoundedSquare = null;
+            roundedTexture = null;
+            Circle = null;
+            circleTexture = null;
+            Chevron = null;
+            chevronTexture = null;
+            FadeRamp = null;
+            fadeTexture = null;
+            BackgroundGradient = null;
+            gradientTexture = null;
+            SnakeShadowMaterial = null;
             outlineMaterial = null;
+            numberOutlineMaterial = null;
+            SnakeMaterial = null;
             SpriteMaterial = null;
+            Art = null;
         }
 
         /// <summary>
@@ -126,11 +215,18 @@ namespace LoopBlast.Runtime
         /// </summary>
         public static SpriteRenderer MakeSquare(Transform parent, string name, Color color, Vector2 size, int sortingOrder)
         {
+            var renderer = MakeSprite(parent, name, Square, color, sortingOrder);
+            renderer.transform.localScale = new Vector3(size.x, size.y, 1f);
+            return renderer;
+        }
+
+        /// <summary>Creates a simple SpriteRenderer showing <paramref name="sprite"/> under <paramref name="parent"/>, at scale 1.</summary>
+        public static SpriteRenderer MakeSprite(Transform parent, string name, Sprite sprite, Color color, int sortingOrder)
+        {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.localScale = new Vector3(size.x, size.y, 1f);
             var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sprite = Square;
+            renderer.sprite = sprite;
             renderer.sharedMaterial = SpriteMaterial;
             renderer.color = color;
             renderer.sortingOrder = sortingOrder;
@@ -138,51 +234,238 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Creates a Tube sleeve of <paramref name="size"/> world units under
-        /// <paramref name="parent"/>: a sliced <see cref="SleeveSquare"/>, so the
-        /// bottom corners keep their radius at any size. Change the size through
-        /// SpriteRenderer.size, not the scale.
+        /// Creates a SpriteRenderer for a tinted sprite: the packed shade map and
+        /// gloss mask drawn by the tinted material, tinted with <paramref name="color"/>.
         /// </summary>
-        public static SpriteRenderer MakeSleeve(Transform parent, string name, Color color, Vector2 size, int sortingOrder)
+        public static SpriteRenderer MakeTinted(Transform parent, string name, Sprite sprite, Color color, int sortingOrder)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sprite = SleeveSquare;
-            renderer.sharedMaterial = SpriteMaterial;
-            renderer.drawMode = SpriteDrawMode.Sliced;
-            renderer.size = size;
-            renderer.color = color;
-            renderer.sortingOrder = sortingOrder;
+            var renderer = MakeSprite(parent, name, sprite, color, sortingOrder);
+            renderer.sharedMaterial = TintedMaterial;
             return renderer;
         }
 
-        // White inside a square whose two bottom corners are rounded (texture row 0
-        // is the bottom), transparent outside the corner arcs; the top edge is straight.
-        private static Texture2D MakeSleeveTexture()
+        /// <summary>
+        /// Creates the drop shadow of <paramref name="owner"/> as its child: the same
+        /// sprite in the plain material, black at <see cref="Layout.ShadowAlpha"/>. Call
+        /// <see cref="SyncShadow"/> whenever the owner's sprite, size, flip, scale or
+        /// rotation changes, so the shadow keeps its offset in world units.
+        /// </summary>
+        public static SpriteRenderer MakeShadow(SpriteRenderer owner, int sortingOrder)
         {
-            var sleeve = new Texture2D(SleeveTextureSize, SleeveTextureSize, TextureFormat.RGBA32, false)
+            var shadow = MakeSprite(owner.transform, owner.name + "Shadow", owner.sprite, new Color(0f, 0f, 0f, Layout.ShadowAlpha), sortingOrder);
+            SyncShadow(shadow, owner);
+            return shadow;
+        }
+
+        /// <summary>Matches <paramref name="shadow"/> to its owner's sprite, draw mode, size and flip, and offsets it by <see cref="Layout.ShadowOffset"/> in world units.</summary>
+        public static void SyncShadow(SpriteRenderer shadow, SpriteRenderer owner)
+        {
+            if (shadow.sprite != owner.sprite)
             {
-                name = "LoopBlastSleeveSquare",
+                shadow.sprite = owner.sprite;
+            }
+
+            shadow.drawMode = owner.drawMode;
+            if (owner.drawMode != SpriteDrawMode.Simple)
+            {
+                shadow.size = owner.size;
+            }
+
+            shadow.flipX = owner.flipX;
+            shadow.transform.localPosition = owner.transform.InverseTransformVector(Layout.ShadowOffset);
+        }
+
+        /// <summary>
+        /// Creates a sliced SpriteRenderer showing <paramref name="sprite"/>: its
+        /// border keeps its size in the renderer's local units while
+        /// SpriteRenderer.size stretches the middle.
+        /// </summary>
+        public static SpriteRenderer MakeSliced(Transform parent, string name, Sprite sprite, Color color, int sortingOrder)
+        {
+            var renderer = MakeSprite(parent, name, sprite, color, sortingOrder);
+            renderer.drawMode = SpriteDrawMode.Sliced;
+            return renderer;
+        }
+
+        /// <summary>Creates a sliced <see cref="RoundedSquare"/>; size it with <see cref="SetRoundedRect"/>.</summary>
+        public static SpriteRenderer MakeRounded(Transform parent, string name, Color color, int sortingOrder) =>
+            MakeSliced(parent, name, RoundedSquare, color, sortingOrder);
+
+        /// <summary>
+        /// Makes a <see cref="MakeRounded"/> renderer <paramref name="size"/> world
+        /// units (in its parent's space) with corners of <paramref name="radius"/>,
+        /// through its scale and SpriteRenderer.size.
+        /// </summary>
+        public static void SetRoundedRect(SpriteRenderer renderer, Vector2 size, float radius)
+        {
+            var scale = Mathf.Max(1e-4f, radius / RoundedCornerUnits);
+            renderer.transform.localScale = new Vector3(scale, scale, 1f);
+            renderer.size = size / scale;
+        }
+
+        /// <summary>
+        /// The local scale that draws <paramref name="sprite"/> <paramref name="width"/>
+        /// x <paramref name="height"/> world units in its parent's space,
+        /// stretching it when its aspect differs.
+        /// </summary>
+        public static Vector3 FitScale(Sprite sprite, float width, float height)
+        {
+            var bounds = sprite.bounds.size;
+            return new Vector3(width / bounds.x, height / bounds.y, 1f);
+        }
+
+        /// <summary>The local scale that fits <paramref name="sprite"/> inside a square of <paramref name="side"/>, keeping its aspect.</summary>
+        public static Vector3 FitInside(Sprite sprite, float side)
+        {
+            var bounds = sprite.bounds.size;
+            var scale = side / Mathf.Max(bounds.x, bounds.y);
+            return new Vector3(scale, scale, 1f);
+        }
+
+        /// <summary>
+        /// Creates a MeshRenderer with an empty dynamic Mesh under
+        /// <paramref name="parent"/>, drawn with <paramref name="material"/>. The
+        /// Mesh is destroyed with the GameObject.
+        /// </summary>
+        public static Mesh MakeMesh(Transform parent, string name, Material material, int sortingOrder, out MeshRenderer renderer)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var mesh = new Mesh { name = name };
+            mesh.MarkDynamic();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.sortingOrder = sortingOrder;
+            go.AddComponent<OwnedMesh>().Mesh = mesh;
+            return mesh;
+        }
+
+        // White inside a square with four rounded corners (row 0 is the bottom), transparent outside the arcs.
+        private static Texture2D MakeRoundedTexture()
+        {
+            var rounded = new Texture2D(RoundedTextureSize, RoundedTextureSize, TextureFormat.RGBA32, false)
+            {
+                name = "LoopBlastRoundedSquare",
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
             };
 
             var clear = new Color(1f, 1f, 1f, 0f);
-            for (var y = 0; y < SleeveTextureSize; y++)
+            for (var y = 0; y < RoundedTextureSize; y++)
             {
-                for (var x = 0; x < SleeveTextureSize; x++)
+                for (var x = 0; x < RoundedTextureSize; x++)
                 {
-                    // Distance from the pixel centre to the nearest bottom corner circle centre, inside the corner squares only.
-                    var dx = Mathf.Max(0f, Mathf.Max(SleeveCornerPixels - (x + 0.5f), x + 0.5f - (SleeveTextureSize - SleeveCornerPixels)));
-                    var dy = Mathf.Max(0f, SleeveCornerPixels - (y + 0.5f));
-                    var isInside = dx * dx + dy * dy <= SleeveCornerPixels * SleeveCornerPixels;
-                    sleeve.SetPixel(x, y, isInside ? Color.white : clear);
+                    // Distance from the pixel centre to the nearest corner circle centre, inside the corner squares only.
+                    var dx = Mathf.Max(0f, Mathf.Max(RoundedCornerPixels - (x + 0.5f), x + 0.5f - (RoundedTextureSize - RoundedCornerPixels)));
+                    var dy = Mathf.Max(0f, Mathf.Max(RoundedCornerPixels - (y + 0.5f), y + 0.5f - (RoundedTextureSize - RoundedCornerPixels)));
+                    // One pixel of soft edge so the code-drawn corners do not look jagged next to the art.
+                    var edge = Mathf.Clamp01(RoundedCornerPixels + 0.5f - Mathf.Sqrt(dx * dx + dy * dy));
+                    rounded.SetPixel(x, y, edge > 0f ? new Color(1f, 1f, 1f, edge) : clear);
                 }
             }
 
-            sleeve.Apply(false, true);
-            return sleeve;
+            rounded.Apply(false, true);
+            return rounded;
+        }
+
+        // A white shape with one pixel of soft edge: distance(u, v) is the signed distance in pixels
+        // from the shape's edge (negative inside) for a pixel centre at (u, v) in [0, 1] (row 0 at the bottom).
+        private static Texture2D MakeShapeTexture(string name, int size, Func<float, float, int, float> distance)
+        {
+            var shape = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = name,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var alpha = Mathf.Clamp01(0.5f - distance((x + 0.5f) / size, (y + 0.5f) / size, size));
+                    shape.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+
+            shape.Apply(false, true);
+            return shape;
+        }
+
+        // A one-row ramp: white, alpha 1 at the left end falling to 0 at the right.
+        private static Texture2D MakeFadeTexture()
+        {
+            var fade = new Texture2D(FadeTextureWidth, 1, TextureFormat.RGBA32, false)
+            {
+                name = "LoopBlastFadeRamp",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            for (var x = 0; x < FadeTextureWidth; x++)
+            {
+                fade.SetPixel(x, 0, new Color(1f, 1f, 1f, 1f - (x + 0.5f) / FadeTextureWidth));
+            }
+
+            fade.Apply(false, true);
+            return fade;
+        }
+
+        // One column over the gradient sprite's height (row 0 at the bottom): the bottom colour up to the reference
+        // area's bottom edge, a linear blend across the reference height, the top colour above it.
+        private static Texture2D MakeGradientTexture()
+        {
+            var gradient = new Texture2D(1, GradientTextureHeight, TextureFormat.RGBA32, false)
+            {
+                name = "LoopBlastBackgroundGradient",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            for (var y = 0; y < GradientTextureHeight; y++)
+            {
+                var worldY = ((y + 0.5f) / GradientTextureHeight - 0.5f) * Layout.BackgroundGradientHeight;
+                var t = Mathf.InverseLerp(-Layout.ReferenceHalfHeight, Layout.ReferenceHalfHeight, worldY);
+                gradient.SetPixel(0, y, Color.Lerp(Layout.BackgroundBottomColor, Layout.BackgroundTopColor, t));
+            }
+
+            gradient.Apply(false, true);
+            return gradient;
+        }
+
+        // A disc filling the texture, one pixel inside its edge.
+        private static float CircleDistance(float u, float v, int size)
+        {
+            var dx = u - 0.5f;
+            var dy = v - 0.5f;
+            return (Mathf.Sqrt(dx * dx + dy * dy) - 0.5f) * size + 1f;
+        }
+
+        // A ">" stroke: two arms from the upper and lower left meeting at the tip on the right.
+        private static float ChevronDistance(float u, float v, int size)
+        {
+            var tip = new Vector2(0.5f + ChevronReach * 0.5f, 0.5f);
+            var upper = new Vector2(tip.x - ChevronReach, 0.5f + ChevronSpread);
+            var lower = new Vector2(tip.x - ChevronReach, 0.5f - ChevronSpread);
+            var point = new Vector2(u, v);
+            var nearest = Mathf.Min(SegmentDistance(point, upper, tip), SegmentDistance(point, lower, tip));
+            return (nearest - ChevronHalfStroke) * size;
+        }
+
+        private static float SegmentDistance(Vector2 point, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            var t = Mathf.Clamp01(Vector2.Dot(point - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(point, a + ab * t);
+        }
+
+        private static void DestroyIfAny(UnityEngine.Object value)
+        {
+            if (value != null)
+            {
+                UnityEngine.Object.Destroy(value);
+            }
         }
 
         /// <summary>
@@ -190,13 +473,34 @@ namespace LoopBlast.Runtime
         /// material. Never change outline settings on the returned text; that would
         /// instantiate a material per label.
         /// </summary>
-        public static TextMeshPro MakeText(Transform parent, string name, float fontSize, int sortingOrder)
+        public static TextMeshPro MakeText(Transform parent, string name, float fontSize, int sortingOrder) =>
+            MakeText(parent, name, fontSize, sortingOrder, TMP_Settings.defaultFontAsset, outlineMaterial);
+
+        /// <summary>
+        /// Creates a text like <see cref="MakeText(Transform, string, float, int)"/>
+        /// in the number font (Fredoka) with its one shared outline material: Bot
+        /// Ammo and "?", element numbers, the Tube count and booster counts.
+        /// </summary>
+        public static TextMeshPro MakeNumberText(Transform parent, string name, float fontSize, int sortingOrder) =>
+            MakeText(parent, name, fontSize, sortingOrder, Art.NumberFont, numberOutlineMaterial);
+
+        // One outline material per font, shared by every label in that font.
+        private static Material MakeOutlineMaterial(TMP_FontAsset font, string name)
+        {
+            var material = new Material(font.material) { name = name };
+            material.EnableKeyword(ShaderUtilities.Keyword_Outline);
+            material.SetFloat(ShaderUtilities.ID_OutlineWidth, Layout.TextOutlineWidth);
+            material.SetColor(ShaderUtilities.ID_OutlineColor, Layout.TextOutlineColor);
+            return material;
+        }
+
+        private static TextMeshPro MakeText(Transform parent, string name, float fontSize, int sortingOrder, TMP_FontAsset font, Material material)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             var text = go.AddComponent<TextMeshPro>();
-            text.font = TMP_Settings.defaultFontAsset;
-            text.fontSharedMaterial = outlineMaterial;
+            text.font = font;
+            text.fontSharedMaterial = material;
             text.fontSize = fontSize;
             text.color = Layout.TextColor;
             text.alignment = TextAlignmentOptions.Center;

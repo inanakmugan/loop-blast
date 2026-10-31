@@ -4,8 +4,8 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// The Slot frames between the Conveyor and the Queue, tinted red while the
-    /// Slots-full warning is on. Parked Bots are drawn by BotView at
+    /// The Slots between the Conveyor and the Queue: the lit pad, a pale floor in a
+    /// lilac frame, its colours baked in, tinted red while the Slots-full warning is on. Parked Bots are drawn by BotView at
     /// <see cref="SlotAnchor"/>; this view only knows the frames.
     /// </summary>
     public sealed class SlotsView
@@ -27,8 +27,9 @@ namespace LoopBlast.Runtime
             slotCount = count;
             while (frames.Count < count)
             {
-                frames.Add(SpriteLibrary.MakeSquare(
-                    root, "Slot" + frames.Count, Layout.SlotColor, Vector2.one * Layout.SlotSize, Layout.Sorting.Slots));
+                var frame = SpriteLibrary.MakeSprite(root, "Slot" + frames.Count, SpriteLibrary.Art.Slot, Color.white, Layout.Sorting.Slots);
+                frame.transform.localScale = SpriteLibrary.FitScale(frame.sprite, Layout.SlotSize, Layout.SlotSize);
+                frames.Add(frame);
             }
 
             for (var i = 0; i < frames.Count; i++)
@@ -50,7 +51,7 @@ namespace LoopBlast.Runtime
         /// <summary>Shows or clears the Slots-full red tint (MECHANICS section 7).</summary>
         public void SetWarning(bool isActive)
         {
-            var color = isActive ? Layout.SlotWarningColor : Layout.SlotColor;
+            var color = isActive ? Layout.SlotWarningColor : Color.white;
             for (var i = 0; i < slotCount; i++)
             {
                 frames[i].color = color;
