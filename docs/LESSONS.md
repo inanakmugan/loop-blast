@@ -106,3 +106,25 @@ file keeps the reasons.
   what is new, credits, privacy text identical to the in-game one,
   release status, pricing, AI disclosure, tags.
 - Public text never names the reference game or its studio.
+
+## Learned here (Loop Blast)
+
+- Opening a scene in Single mode unloads assets nothing references. An
+  editor command that loads an asset, opens the scene and then assigns
+  it compares against a destroyed object (Unity's == says null) and
+  saves nothing. Load after opening; check SaveScene's result and read
+  the file on disk back.
+- In Linear colour space Unity converts SpriteRenderer.color but not
+  colours written into a Mesh; convert them (Color.linear) or a mesh
+  reads lighter than the sprites beside it.
+- Tinting a painted sprite after normalising its shade to the face
+  median and clamping at 1 flattens it; most of the "flat" look came
+  from that and from a scene with no shadows and a flat background.
+- The lit height field suits plain shapes; on generated images that
+  already carry painted light it washes the detail out. Decide per
+  piece with side-by-side mocks.
+- Mock visual options on a real screenshot of the game before writing a
+  prompt; most choices this phase were made from such mocks.
+- Shell edits by the coding agent (sed, heredoc splices) failed
+  silently twice, once making a report count tests that never ran.
+  File edits go through the edit tools (CLAUDE.md rule 8).
