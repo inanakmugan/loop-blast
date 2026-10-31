@@ -34,10 +34,15 @@ namespace LoopBlast.Runtime
         private int targetLength;
         private float retractElapsed;
         private int shownHits = int.MinValue;
+        private readonly ProgressTween punch;
+        private readonly EffectsConfig config;
+        private float punchAmount;
 
-        /// <summary>Creates an inactive Door view under <paramref name="parent"/>.</summary>
-        public DoorView(Transform parent)
+        /// <summary>Creates an inactive Door view under <paramref name="parent"/>; its hit squash carries <paramref name="levelId"/>.</summary>
+        public DoorView(Transform parent, EffectsConfig config, object levelId)
         {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            punch = new ProgressTween(levelId, ApplyPunch, null);
             root = new GameObject("Door").transform;
             root.SetParent(parent, false);
 
@@ -71,6 +76,7 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void Show(Vector2 housingCenter, Vector2 towardFarEnd, int length, float cellSize, Color color, int hitsLeft)
         {
+            StopPunch();
             root.localPosition = housingCenter;
             root.localScale = new Vector3(cellSize, cellSize, 1f);
             direction = towardFarEnd;
@@ -102,7 +108,7 @@ namespace LoopBlast.Runtime
 
             targetLength = length;
             fromLength = length;
-            retractElapsed = Layout.DoorRetractSeconds;
+            retractElapsed = config.DoorRetractSeconds;
             SetBar(length);
             SetHits(hitsLeft);
             root.gameObject.SetActive(true);
@@ -128,21 +134,55 @@ namespace LoopBlast.Runtime
             retractElapsed = 0f;
         }
 
-        /// <summary>Advances the shrink lerp by <paramref name="deltaSeconds"/>.</summary>
+        /// <summary>Advances the shrink by <paramref name="deltaSeconds"/>, easing out into the new length (Module 22).</summary>
         public void Animate(float deltaSeconds)
         {
-            if (!IsShown || retractElapsed >= Layout.DoorRetractSeconds)
+            if (!IsShown || retractElapsed >= config.DoorRetractSeconds)
             {
                 return;
             }
 
             retractElapsed += deltaSeconds;
-            var t = Mathf.Clamp01(retractElapsed / Layout.DoorRetractSeconds);
+            var t = EffectCurves.EaseOut(retractElapsed / config.DoorRetractSeconds);
             SetBar(Mathf.Lerp(fromLength, targetLength, t));
         }
 
-        /// <summary>Hides the Door; it stays in the pool.</summary>
-        public void Hide() => root.gameObject.SetActive(false);
+        /// <summary>
+        /// A hit landed (Module 22): the bar swells across its thickness by
+        /// <paramref name="amount"/> and back over <paramref name="seconds"/>; its
+        /// length stays what the simulation says. Nothing for a hidden Door.
+        /// </summary>
+        public void Punch(float amount, float seconds)
+        {
+            if (!IsShown)
+            {
+                return;
+            }
+
+            punchAmount = amount;
+            punch.Start(seconds);
+        }
+
+        /// <summary>Hides the Door; it stays in the pool, and a running squash stops.</summary>
+        public void Hide()
+        {
+            StopPunch();
+            root.gameObject.SetActive(false);
+        }
+
+        // The bar frame's local y is across the bar whatever its turn, so only the thickness swells.
+        private void ApplyPunch() =>
+            barFrame.localScale = new Vector3(
+                Layout.DoorBarThickness, Layout.DoorBarThickness * EffectCurves.Punch(punch.Elapsed, punch.Seconds, punchAmount), 1f);
+
+        private void StopPunch()
+        {
+            if (punch.IsRunning)
+            {
+                punch.Stop();
+                barFrame.localScale = new Vector3(Layout.DoorBarThickness, Layout.DoorBarThickness, 1f);
+            }
+        }
 
         // The bar runs from the housing's slot to its far end, length cells from the housing Cell (inset like
         // Cubes there), never shorter than its round ends; it is drawn over the housing so it comes out of the slot.

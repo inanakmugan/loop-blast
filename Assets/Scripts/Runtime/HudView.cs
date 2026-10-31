@@ -14,12 +14,19 @@ namespace LoopBlast.Runtime
     {
         private readonly TextMeshPro levelLabel;
         private readonly TextMeshPro trayCounter;
+        private readonly EffectsConfig config;
+        private readonly ProgressTween counterPunch;
         private int shownFreeTrays = -1;
         private int shownTrayCount = -1;
 
-        /// <summary>Creates the HUD under <paramref name="parent"/>; the tray counter sits at <paramref name="trayCounterAnchor"/>.</summary>
-        public HudView(Transform parent, Vector2 trayCounterAnchor)
+        /// <summary>
+        /// Creates the HUD under <paramref name="parent"/>; the tray counter sits at
+        /// <paramref name="trayCounterAnchor"/>, and its punch carries <paramref name="levelId"/>.
+        /// </summary>
+        public HudView(Transform parent, Vector2 trayCounterAnchor, EffectsConfig config, object levelId)
         {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            counterPunch = new ProgressTween(levelId, ApplyPunch, ApplyPunch);
             var root = new GameObject("Hud").transform;
             root.SetParent(parent, false);
 
@@ -35,17 +42,38 @@ namespace LoopBlast.Runtime
         /// <summary>Shows "Level N" for <paramref name="level"/>, N from the trailing digits of its Id, else its Name.</summary>
         public void SetLevel(LevelData level) => levelLabel.SetText(LevelLabel(level.Id, level.Name));
 
-        /// <summary>Updates the tray counter; rewrites the text only when a value changed.</summary>
-        public void RefreshTrays(SimState state)
+        /// <summary>
+        /// Updates the tray counter, holding back <paramref name="pendingAddedTrays"/>
+        /// Trays whose Add Tray flight has not landed yet (Module 22, view only);
+        /// rewrites the text only when a value changed.
+        /// </summary>
+        public void RefreshTrays(SimState state, int pendingAddedTrays)
         {
-            if (state.FreeTrays == shownFreeTrays && state.TrayCount == shownTrayCount)
+            var (free, total) = PendingTrays.Shown(state.FreeTrays, state.TrayCount, pendingAddedTrays);
+            if (free == shownFreeTrays && total == shownTrayCount)
             {
                 return;
             }
 
-            shownFreeTrays = state.FreeTrays;
-            shownTrayCount = state.TrayCount;
+            shownFreeTrays = free;
+            shownTrayCount = total;
             trayCounter.SetText("{0}/{1}", shownFreeTrays, shownTrayCount);
+        }
+
+        /// <summary>An Add Tray flight landed: the counter swells and settles.</summary>
+        public void PunchTrays() => counterPunch.Start(config.TrayCounterPunchSeconds);
+
+        /// <summary>Ends a running punch at once (restart).</summary>
+        public void ResetEffects()
+        {
+            counterPunch.Stop();
+            ApplyPunch();
+        }
+
+        private void ApplyPunch()
+        {
+            var scale = counterPunch.IsRunning ? EffectCurves.Punch(counterPunch.Elapsed, counterPunch.Seconds, config.TrayCounterPunch) : 1f;
+            trayCounter.transform.localScale = new Vector3(scale, scale, 1f);
         }
 
         /// <summary>

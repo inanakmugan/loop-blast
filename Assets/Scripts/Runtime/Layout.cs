@@ -74,23 +74,11 @@ namespace LoopBlast.Runtime
         /// <summary>The Cube sprite's tint on a hidden Surprise Cube until SurpriseRevealed (D39); a "?" sits on it.</summary>
         public static readonly Color SurpriseColor = new Color32(0x9A, 0x9A, 0xA2, 0xFF);
 
-        /// <summary>The tint a breaking Ice Block flashes to before it fades out (IceBroken); white shows the sprite as drawn.</summary>
-        public static readonly Color IceShatterColor = Color.white;
-
-        /// <summary>Seconds a broken Ice Block takes to fade out after IceBroken; its Cubes show at once.</summary>
-        public const float IceShatterSeconds = 0.25f;
-
         /// <summary>Thickness of a Door's bar across its length, in board cells (D49).</summary>
         public const float DoorBarThickness = 0.7f;
 
         /// <summary>Size of a Door's housing in board cells; at most one Cell (D49).</summary>
         public const float DoorHousingFraction = 0.96f;
-
-        /// <summary>Seconds a Door's bar takes to shrink to its new length after DoorRetracted.</summary>
-        public const float DoorRetractSeconds = 0.15f;
-
-        /// <summary>Seconds a Snake's head takes to move along the path to the new head Cell after SnakeRetracted.</summary>
-        public const float SnakeRetractSeconds = 0.1f;
 
         /// <summary>Thickness of a Snake's body strip, in board cells (D49); the head is scaled so its neck matches it.</summary>
         public const float SnakeBodyThickness = 0.7f;
@@ -116,15 +104,6 @@ namespace LoopBlast.Runtime
         /// <summary>Size of the flying refill Cube as a share of a Cube on the Board.</summary>
         public const float PipeFlightCubeScale = 0.6f;
 
-        /// <summary>Seconds a Pipe takes to fade from the flash colour to its new stage Colour after PipeStageChanged (D47).</summary>
-        public const float PipeStageFlashSeconds = 0.2f;
-
-        /// <summary>The colour a Pipe flashes to when it moves to a stage of another Colour (D47).</summary>
-        public static readonly Color PipeStageFlashColor = Color.white;
-
-        /// <summary>Destroyed-cube flash size as a fraction of the cell size.</summary>
-        public const float FlashCellFraction = 1f;
-
         /// <summary>
         /// Width of a Conveyor Bot's body as a fraction of its Tray, on every board, so the Bot reads as the main
         /// character; 0.92 keeps the share the body had when it was exactly the lane's width on the smaller Tray.
@@ -145,6 +124,30 @@ namespace LoopBlast.Runtime
         /// the canvas; a dark rounded rectangle is drawn there and the Ammo number on it.
         /// </summary>
         public static readonly Rect BotScreenRect = new Rect(392f / 1254f, 480f / 1254f, 470f / 1254f, 425f / 1254f);
+
+        /// <summary>
+        /// Centre of the Bot's left antenna ball on its canvas (x 384-508, y 148-274 of 1254 px, from the
+        /// top-left), in fractions of the canvas; a Conveyor Bot's LED glow sits there (Module 22).
+        /// </summary>
+        public static readonly Vector2 BotAntennaLeft = new Vector2(446f / 1254f, 211f / 1254f);
+
+        /// <summary>Centre of the Bot's right antenna ball (x 756-884, y 148-274 of 1254 px), like <see cref="BotAntennaLeft"/>.</summary>
+        public static readonly Vector2 BotAntennaRight = new Vector2(820f / 1254f, 211f / 1254f);
+
+        /// <summary>
+        /// The Bot's front: the middle of the body's top edge between the antennae (x 627, y 330 of 1254 px),
+        /// in fractions of the canvas; projectiles and the muzzle flash start there (Module 22).
+        /// </summary>
+        public static readonly Vector2 BotFront = new Vector2(627f / 1254f, 330f / 1254f);
+
+        /// <summary>
+        /// Where the Lock image's shackle meets its body: the shackle is the top 47 of its 128 rows (measured from
+        /// lock.png), as a fraction of its height from the top. The lock-open effect cuts the image there (Module 22).
+        /// </summary>
+        public const float LockShackleCut = 47f / 128f;
+
+        /// <summary>The centre of the shackle's right leg (x 67-88 of 101 px), as a fraction of the Lock's width; it opens about this leg.</summary>
+        public const float LockShackleHingeX = 77.5f / 101f;
 
         /// <summary>Corner radius of the Bot screen, as a fraction of the canvas (about 60 of 1254 px).</summary>
         public const float BotScreenCornerRadius = 60f / 1254f;
@@ -393,11 +396,6 @@ namespace LoopBlast.Runtime
         /// <summary>Camera background.</summary>
         public static readonly Color BackgroundColor = new Color32(0x4E, 0x54, 0x82, 0xFF);
 
-        /// <summary>Destroyed-cube flash.</summary>
-        public static readonly Color FlashColor = Color.white;
-
-        /// <summary>Tint over the Slot pad's baked colours while the Slots-full warning is active (white otherwise).</summary>
-        public static readonly Color SlotWarningColor = new Color32(0xFF, 0x4D, 0x4D, 0xFF);
 
         /// <summary>All text.</summary>
         public static readonly Color TextColor = Color.white;
@@ -478,11 +476,6 @@ namespace LoopBlast.Runtime
         /// <summary>Seconds a shuffled Queue Bot takes to move to its new cell.</summary>
         public const float ShuffleLerpSeconds = 0.5f;
 
-        /// <summary>Seconds the Super Shooter sweep takes from the left board edge to the right.</summary>
-        public const float SuperSweepSeconds = 2f;
-
-        /// <summary>Seconds a Shooter removed by Super Shooter flashes before it disappears.</summary>
-        public const float RemovedFlashSeconds = 0.3f;
 
         /// <summary>Seconds of the shake on a refused Hand pick.</summary>
         public const float RejectShakeSeconds = 0.3f;
@@ -518,8 +511,6 @@ namespace LoopBlast.Runtime
         /// <summary>Close button fill on a mode banner.</summary>
         public static readonly Color CloseButtonColor = new Color32(0xD9, 0x4F, 0x4F, 0xFF);
 
-        /// <summary>A Shooter removed by Super Shooter, during its flash.</summary>
-        public static readonly Color RemovedFlashColor = Color.white;
 
         /// <summary>A Shooter Tube's dark pocket behind its shown Bot (as in the reference).</summary>
         public static readonly Color TubePocketColor = new Color32(0x2E, 0x32, 0x56, 0xFF);
@@ -566,8 +557,6 @@ namespace LoopBlast.Runtime
         /// <summary>Colour of the "x{n}" on the pill: dark, like the pocket.</summary>
         public static readonly Color TubeLabelTextColor = new Color32(0x2E, 0x32, 0x56, 0xFF);
 
-        /// <summary>Seconds the next Shooter of a Tube takes to rise and fade in (TubeAdvanced).</summary>
-        public const float TubeSlideSeconds = 0.2f;
 
         /// <summary>How far below its place the rising Shooter starts, as a fraction of <see cref="QueueBotSize"/>.</summary>
         public const float TubeSlideStartFraction = 0.5f;
@@ -575,8 +564,6 @@ namespace LoopBlast.Runtime
         /// <summary>Seconds the pocket and its count take to fade out once the last Shooter is out.</summary>
         public const float TubeFadeSeconds = 0.15f;
 
-        /// <summary>Seconds of the flash when a Lock opens.</summary>
-        public const float LockOpenFlashSeconds = 0.25f;
 
         /// <summary>Key sprite size as a fraction of a board cell.</summary>
         public const float KeyCellFraction = 0.8f;
@@ -723,17 +710,25 @@ namespace LoopBlast.Runtime
             /// <summary>A Snake's head, above its body and nest; shares ElementText's order, never on the same Cell as a number.</summary>
             public const int SnakeHead = 12;
 
-            /// <summary>Board Element hit counts, above the element and a Door's housing, below the flash.</summary>
+            /// <summary>Board Element hit counts, above the element and a Door's housing.</summary>
             public const int ElementText = 12;
 
             /// <summary>The "?" on a hidden Surprise Cube; shares ElementText's order, never on the same Cell.</summary>
             public const int SurpriseMark = 12;
 
-            /// <summary>A refilled Cube flying from its Pipe, above Cubes, elements and their numbers.</summary>
+            /// <summary>
+            /// A refilled Cube flying from its Pipe, above Cubes, elements and their numbers; popping Cubes and
+            /// debris share it (Module 22), so all three batch as one (same sprite atlas and tinted material).
+            /// </summary>
             public const int RefillFlight = 13;
 
-            /// <summary>Destroyed-cube flash.</summary>
-            public const int Flash = 15;
+            /// <summary>
+            /// A popping Cube (Module 22), just above its debris at <see cref="RefillFlight"/>: the debris start at
+            /// the Cell centre and come out from under it instead of drawing as a smaller square inside it.
+            /// Same atlas and tinted material, so it stays in the same batch.
+            /// </summary>
+            public const int PopCube = 14;
+
 
             /// <summary>The Tray under each Conveyor Bot, above the belt and the Board.</summary>
             public const int BeltTray = 16;
@@ -759,7 +754,7 @@ namespace LoopBlast.Runtime
             /// <summary>A Shooter Tube's pocket, inside its rim, behind the shown Bot; shares the bolts' order, a Tube is never linked.</summary>
             public const int TubePocket = 20;
 
-            /// <summary>A Queue Bot's silhouette (the Lock-open flash), behind its body; a Tube's Bot is never Locked.</summary>
+            /// <summary>A Queue Bot's silhouette (the Hand-mode pulse), behind its body.</summary>
             public const int BotOutline = 20;
 
             /// <summary>Bots on the Conveyor, in Slots and in the Queue.</summary>
@@ -782,6 +777,30 @@ namespace LoopBlast.Runtime
 
             /// <summary>Keys on the Board and in flight, above Bots and Tube labels so a landing Key shows over its Lock.</summary>
             public const int Keys = 27;
+
+            /// <summary>
+            /// Every glow of Module 22 (projectiles, muzzle flashes, antenna LEDs, vanish puffs): one soft round
+            /// sprite at one order, outside the Bots' sorting groups, so they all draw in one batch above the Bots.
+            /// </summary>
+            public const int EffectGlow = 28;
+
+            /// <summary>The near-white cores of projectiles and antenna LEDs, over their coloured halos.</summary>
+            public const int EffectGlowCore = 29;
+
+            /// <summary>
+            /// An opening Lock (Module 22), over its Queue Bot; shares the Keys' order and their plain atlas
+            /// material, and the Key that opened it has just gone.
+            /// </summary>
+            public const int LockOpen = 27;
+
+            /// <summary>
+            /// Shards of a broken Ice Block, over the Cubes it uncovers; shares the Ice order and the plain atlas
+            /// material (the slab itself is gone).
+            /// </summary>
+            public const int IceShards = 11;
+
+            /// <summary>The Add Tray flight, over the booster bar it leaves and under the Hand panel.</summary>
+            public const int TrayFlight = 37;
 
             /// <summary>HUD text.</summary>
             public const int Hud = 30;

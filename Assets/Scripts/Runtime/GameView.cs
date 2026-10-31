@@ -12,13 +12,34 @@ namespace LoopBlast.Runtime
     /// counter, booster bar) from SimState once per frame, and runs the booster
     /// bar, Hand mode and colour pick. Booster counts are spent only when the
     /// simulation's events confirm a use. Holds no game rules.
+    /// Module 22: hits become projectiles from the firing Bot's front (spawned
+    /// once the Bots are placed for the frame), Bots stretch on entry, drop into
+    /// Slots, shrink when spent and kick on each hit, and Conveyor Bots light
+    /// their antenna LEDs. Every effect tween carries this view's level id:
+    /// <see cref="Rebuild"/> (restart) and <see cref="Dispose"/> (back to the
+    /// level list) kill them all.
     /// </summary>
     public sealed class GameView
     {
+        // The Bot image faces up; facing along a heading is the heading's angle less a quarter turn.
+        private const float QuarterTurnDegrees = 90f;
+
         private readonly Camera camera;
         private readonly Transform botRoot;
+        private readonly EffectsConfig effectsConfig;
+        private readonly ShotEffects effects;
+        private readonly List<ShotRequest> shots = new List<ShotRequest>();
+        private readonly List<BotGlowView> glows = new List<BotGlowView>();
+        private readonly ResultReveal resultReveal = new ResultReveal();
+        private bool isRevealWon;
+        private LossReason revealLossReason;
         private readonly List<BotView> bots = new List<BotView>();
-        private readonly List<float> removedFlashLeft = new List<float>();
+        private readonly PendingTrays pendingTrays = new PendingTrays();
+        private readonly ProgressTween zoomTween;
+        private SuperFlyover flyover;
+        private float zoomFrom = 1f;
+        private float zoomTarget = 1f;
+        private float zoom = 1f;
         private readonly List<LinkConnectorView> links = new List<LinkConnectorView>();
         private readonly BoosterCounts boosterCounts = new BoosterCounts();
         private readonly BoosterModeState mode = new BoosterModeState();
@@ -38,7 +59,7 @@ namespace LoopBlast.Runtime
         private SimState state;
         private BoosterMode shownMode;
 
-        /// <summary>The Board's cubes and flashes.</summary>
+        /// <summary>The Board's Cubes and elements.</summary>
         public BoardRenderer Board { get; }
 
         /// <summary>The code-drawn track with its moving chevrons, the Board panel and the gate Trays.</summary>
@@ -68,24 +89,38 @@ namespace LoopBlast.Runtime
         /// <summary>The booster mode the player is in.</summary>
         public BoosterMode Mode => mode.Mode;
 
-        /// <summary>Multiplier for the camera's orthographic size: a slight pull-back during the colour pick.</summary>
-        public float CameraZoom => mode.Mode == BoosterMode.ColorPick ? Layout.ColorPickZoom : 1f;
+        /// <summary>
+        /// Multiplier for the camera's orthographic size: a slight pull-back during
+        /// the colour pick and the Super Shooter flyover, eased in and out over
+        /// CameraPullSeconds (Module 22).
+        /// </summary>
+        public float CameraZoom => zoom;
 
-        /// <summary>Creates every sub-view under <paramref name="parent"/>; nothing shows until <see cref="Build"/>.</summary>
-        public GameView(Transform parent, Camera camera)
+        /// <summary>
+        /// Creates every sub-view under <paramref name="parent"/>, with the shot
+        /// effect pools sized by <paramref name="effectsConfig"/>; nothing shows until <see cref="Build"/>.
+        /// </summary>
+        public GameView(Transform parent, Camera camera, EffectsConfig effectsConfig)
         {
             this.camera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
+            this.effectsConfig = effectsConfig != null ? effectsConfig : throw new ArgumentNullException(nameof(effectsConfig));
+
+            // One id object per level view: every tween of this level carries it.
+            var levelId = new object();
+            effects = new ShotEffects(parent, effectsConfig, levelId, OnShotLanded, OnTrayLanded);
+            zoomTween = new ProgressTween(levelId, null, null);
+
             // A subtle vertical gradient behind everything, large enough for any aspect.
             var background = SpriteLibrary.MakeSprite(parent, "Background", SpriteLibrary.BackgroundGradient, Color.white, Layout.Sorting.BackgroundGradient);
             background.transform.localScale = SpriteLibrary.FitScale(background.sprite, Layout.BackgroundGradientWidth, Layout.BackgroundGradientHeight);
-            Conveyor = new ConveyorView(parent);
-            Board = new BoardRenderer(parent);
-            Slots = new SlotsView(parent);
-            Queue = new QueueView(parent);
+            Conveyor = new ConveyorView(parent, effectsConfig, levelId);
+            Board = new BoardRenderer(parent, effects);
+            Slots = new SlotsView(parent, effectsConfig, levelId);
+            Queue = new QueueView(parent, effects);
             botRoot = new GameObject("Bots").transform;
             botRoot.SetParent(parent, false);
-            superShooterBot = new BotView(botRoot, "SuperShooterBot");
-            Hud = new HudView(parent, Conveyor.TrayCounterAnchor);
+            superShooterBot = new BotView(botRoot, "SuperShooterBot", effectsConfig, levelId);
+            Hud = new HudView(parent, Conveyor.TrayCounterAnchor, effectsConfig, levelId);
             BoosterBar = new BoosterBarView(parent);
             HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, Layout.HandBannerY, true);
             PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, Layout.PickBannerY, false);
@@ -123,24 +158,39 @@ namespace LoopBlast.Runtime
             visualPath = new ConveyorVisualPath(ConveyorPath.ForLevel(state.Lap), state.Lap, Layout.TrackCenterlineRadius, Layout.ExitStubLength);
             Conveyor.SetPath(visualPath);
             Conveyor.SnapSpeed(BeltSpeed());
+
+            // Every tween of the level dies here and every pooled effect goes back hidden; nothing is left on screen.
+            effects.Clear();
+            shots.Clear();
             Board.ResetFrom(state.BoardView);
             for (var i = 0; i < bots.Count; i++)
             {
+                bots[i].ResetMotion();
                 bots[i].Hide();
-                removedFlashLeft[i] = 0f;
+                glows[i].Hide();
                 links[i].Hide();
             }
+
+            pendingTrays.Clear();
+            Conveyor.ResetEffects();
+            Hud.ResetEffects();
+            zoomTween.Stop();
+            zoomFrom = 1f;
+            zoomTarget = 1f;
+            zoom = 1f;
 
             boosterCounts.Reset(initialCounts);
             mode.Reset();
             sweep.Clear();
             sweptElements.Clear();
             sweptStages.Clear();
+            superShooterBot.ResetMotion();
             superShooterBot.Hide();
             Queue.Reset(state.Queue);
             Slots.Build(state.SlotCount);
             Slots.SetWarning(state.SlotsFullWarningActive);
-            Hud.RefreshTrays(state);
+            Hud.RefreshTrays(state, 0);
+            resultReveal.Clear();
             Overlay.Hide();
             shownMode = BoosterMode.None;
             HandBanner.Show(false);
@@ -149,8 +199,16 @@ namespace LoopBlast.Runtime
             RefreshBoosterBar();
         }
 
-        /// <summary>Call first thing every frame: ends last frame's one-frame flashes.</summary>
-        public void BeginFrame() => Board.ReleaseFlashes();
+        /// <summary>
+        /// Tears the level's effects down before its objects are destroyed (back
+        /// to the level list, scene exit): kills every tween carrying this view's
+        /// level id, so no tween outlives its target.
+        /// </summary>
+        public void Dispose()
+        {
+            effects.Clear();
+            shots.Clear();
+        }
 
         /// <summary>Routes one event to the sub-view that shows it, and to the booster counts and mode.</summary>
         public void Handle(SimEvent simEvent)
@@ -168,7 +226,9 @@ namespace LoopBlast.Runtime
                     }
                     else
                     {
-                        Board.DestroyCube(destroyed.Cell);
+                        // The Cube stays drawn until the projectile, spawned in RefreshContinuous, lands (D52).
+                        Board.BeginCubeHit(destroyed.Cell);
+                        shots.Add(new ShotRequest(destroyed.ShooterId, destroyed.Cell, -1));
                     }
 
                     break;
@@ -193,7 +253,28 @@ namespace LoopBlast.Runtime
 
                     break;
                 case ElementHit hit:
+                    // The number changes now; the squash, the debris and a last hit's removal wait for the projectile.
+                    Board.BeginElementHit(hit.ElementId);
                     Board.HitElement(hit.ElementId, hit.Cell, hit.HitsLeft);
+                    shots.Add(new ShotRequest(hit.ShooterId, hit.Cell, hit.ElementId));
+                    break;
+                case ShooterEntered entered:
+                    // From the Queue, a Slot or a Hand pick alike: the Bot stretches out and squashes onto its Tray.
+                    if (entered.ShooterId >= 0 && entered.ShooterId < bots.Count)
+                    {
+                        bots[entered.ShooterId].BeginLaunch();
+                    }
+
+                    break;
+                case ShooterParked parked:
+                    if (parked.ShooterId >= 0 && parked.ShooterId < bots.Count)
+                    {
+                        bots[parked.ShooterId].BeginPark(effectsConfig.SlotDropDistance * Layout.SlotBotSize);
+                    }
+
+                    break;
+                case ShooterVanished vanished:
+                    VanishBot(vanished.ShooterId);
                     break;
                 case DoorRetracted retracted:
                     Board.RetractDoor(retracted.ElementId, retracted.NewLength);
@@ -241,17 +322,37 @@ namespace LoopBlast.Runtime
                     Queue.Refresh(state.Queue);
                     break;
                 case SuperShooterUsed _:
-                    sweep.Begin(boardWidth, Layout.SuperSweepSeconds);
-                    superShooterBot.ShowSuper(Layout.SuperShooterBotPosition, Layout.QueueBotSize);
+                    // The gold Bot flies over the Board; its Colour's Cubes pop under it (Module 22).
+                    sweep.Begin(
+                        boardWidth, effectsConfig.SuperApproachSeconds, effectsConfig.SuperFlightSeconds, effectsConfig.SuperExitSeconds,
+                        effectsConfig.SuperSweepCubeDelay);
+                    flyover = new SuperFlyover(
+                        Layout.SuperShooterBotPosition, Board.Extent, effectsConfig.SuperArcHeightCells * Board.CellSize,
+                        effectsConfig.SuperApproachSeconds, effectsConfig.SuperFlightSeconds, effectsConfig.SuperExitSeconds);
+                    PlaceSuperShooterBot();
+                    break;
+                case TraysAdded _:
+                    // The counter keeps the old count until a Tray lands on the Gate stack (view only, capped).
+                    var token = pendingTrays.Add(effectsConfig.AddTrayCounterMaxDelaySeconds);
+                    var button = Layout.BoosterButtonCenter((int)BoosterKind.AddTray, BoosterKinds.Count);
+                    if (!effects.FlyTray(button, Conveyor.TopGateTrayPosition, token))
+                    {
+                        pendingTrays.Land(token);
+                    }
+
+                    break;
+                case FinaleEntered _:
+                    Conveyor.BeginFinaleWave();
                     break;
                 case ShooterRemoved removed:
+                    // Left at 0 by Super Shooter: it shrinks away with a puff, like a spent Bot (Module 22).
                     if (removed.EntryId >= 0)
                     {
-                        Queue.FlashRemoved(removed.EntryId);
+                        Queue.VanishRemoved(removed.EntryId);
                     }
-                    else if (removed.ShooterId >= 0 && removed.ShooterId < removedFlashLeft.Count)
+                    else
                     {
-                        removedFlashLeft[removed.ShooterId] = Layout.RemovedFlashSeconds;
+                        VanishBot(removed.ShooterId);
                     }
 
                     break;
@@ -273,7 +374,7 @@ namespace LoopBlast.Runtime
                     break;
                 case LockOpened opened:
                     Board.Key(opened.KeyElementId)?.Hide();
-                    Queue.FlashOpened(opened.EntryId);
+                    Queue.OpenLock(opened.EntryId);
                     Queue.Refresh(state.Queue);
                     break;
                 case KeyDiscarded discarded:
@@ -283,12 +384,16 @@ namespace LoopBlast.Runtime
                     Slots.SetWarning(warning.Active);
                     break;
                 case Won _:
+                    // The overlay waits for the last projectiles, pops and a running flyover (view only, capped); see Animate.
                     mode.Reset();
-                    Overlay.ShowWon(camera);
+                    isRevealWon = true;
+                    resultReveal.Begin(RevealCap());
                     break;
                 case Lost lost:
                     mode.Reset();
-                    Overlay.ShowLost(camera, lost.Reason);
+                    isRevealWon = false;
+                    revealLossReason = lost.Reason;
+                    resultReveal.Begin(RevealCap());
                     break;
             }
 
@@ -297,8 +402,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Advances the view-only animations by <paramref name="deltaSeconds"/>:
-        /// the belt scroll, the Super Shooter sweep, removal flashes, Door and refill animations,
-        /// Shuffle lerps, the refusal shake and the Hand-mode pulse. Never touches the simulation.
+        /// the belt scroll, the Super Shooter flyover, Door and refill animations,
+        /// Shuffle lerps, the refusal shake, the Hand-mode pulse, the camera
+        /// pull-back, held-back Trays and the result reveal. Never touches the simulation.
         /// </summary>
         public void Animate(float deltaSeconds)
         {
@@ -306,10 +412,14 @@ namespace LoopBlast.Runtime
             sweep.Advance(deltaSeconds, dueCubes);
             for (var i = 0; i < dueCubes.Count; i++)
             {
-                Board.DestroyCube(dueCubes[i]);
+                Board.SweepCube(dueCubes[i]);
             }
 
-            if (!sweep.IsActive)
+            if (sweep.IsActive)
+            {
+                PlaceSuperShooterBot();
+            }
+            else
             {
                 superShooterBot.Hide();
                 for (var i = 0; i < sweptElements.Count; i++)
@@ -326,22 +436,35 @@ namespace LoopBlast.Runtime
                 sweptStages.Clear();
             }
 
-            for (var i = 0; i < removedFlashLeft.Count; i++)
+            AnimateZoom();
+            if (pendingTrays.Advance(deltaSeconds) > 0)
             {
-                if (removedFlashLeft[i] > 0f)
-                {
-                    removedFlashLeft[i] -= deltaSeconds;
-                }
+                // A flight outlasted the cap: the counter shows its Tray now; the landing still squashes and punches.
+                Hud.RefreshTrays(state, pendingTrays.Count);
             }
 
             Conveyor.Animate(BeltSpeed(), deltaSeconds);
             Board.AnimateKeys(deltaSeconds);
             Board.AnimateDoors(deltaSeconds);
             Board.AnimateSnakes(deltaSeconds);
-            Board.AnimateIce(deltaSeconds);
+            Board.AnimateFlips();
             Board.AnimateRefills(deltaSeconds);
             Board.AnimateShake(deltaSeconds);
             Queue.Animate(deltaSeconds);
+
+            // Shots handled this frame fire in RefreshContinuous, so they count as in flight too.
+            var isBusy = shots.Count > 0 || effects.ActiveProjectiles > 0 || effects.ActivePops > 0 || sweep.IsActive;
+            if (resultReveal.Advance(deltaSeconds, isBusy))
+            {
+                if (isRevealWon)
+                {
+                    Overlay.ShowWon(camera);
+                }
+                else
+                {
+                    Overlay.ShowLost(camera, revealLossReason);
+                }
+            }
         }
 
         /// <summary>
@@ -368,16 +491,19 @@ namespace LoopBlast.Runtime
                         : visualPath.ArcAt(shooter.Position + lapOffset, wrapLap);
                 }
 
-                if (removedFlashLeft[i] > 0f)
+                if (bots[i].IsVanishing)
                 {
-                    bots[i].ShowFlash(Layout.RemovedFlashColor);
+                    // Spent: it shrinks where it was last drawn and hides itself at the end.
+                    bots[i].RefreshMotion();
                     continue;
                 }
 
                 bots[i].Apply(shooter, palette, visualPath, arcs[i], wrapLap, Slots, botSize);
+                RefreshGlow(i, shooter);
             }
 
             RefreshLinks(shooters);
+            FireShots();
 
             // Flights follow simulation time: the last completed tick plus alpha, so a Key lands on its ArrivalTick.
             var now = state.Tick - 1 + alpha;
@@ -391,7 +517,7 @@ namespace LoopBlast.Runtime
                 }
             }
 
-            Hud.RefreshTrays(state);
+            Hud.RefreshTrays(state, pendingTrays.Count);
             RefreshBoosterBar();
         }
 
@@ -527,14 +653,130 @@ namespace LoopBlast.Runtime
             }
         }
 
+        // A Conveyor Bot's antenna LEDs glow in its Colour and pulse with each hit, and its muzzle flashes; Queue
+        // and Slot Bots show none.
+        private void RefreshGlow(int index, ShooterInstance shooter)
+        {
+            if (shooter.Location != ShooterLocation.OnConveyor)
+            {
+                glows[index].Hide();
+                return;
+            }
+
+            var bot = bots[index];
+            glows[index].Show(
+                effects.ToParentSpace(bot.AntennaLeft),
+                effects.ToParentSpace(bot.AntennaRight),
+                effects.ToParentSpace(bot.Front),
+                SpriteLibrary.ParseHex(palette[shooter.Color].Hex),
+                botSize,
+                bot.KickElapsed,
+                effectsConfig);
+        }
+
+        // Spawns this frame's hits from where the firing Bots are drawn now: the Bot kicks back and a projectile
+        // flies to the hit Cell. With the projectile pool exhausted the hit lands at once (no delay, no projectile).
+        private void FireShots()
+        {
+            var cellSize = Board.CellSize;
+            for (var i = 0; i < shots.Count; i++)
+            {
+                var shot = shots[i];
+                var target = Board.CellToWorld(shot.Cell.X, shot.Cell.Y);
+                var hasBot = shot.ShooterId >= 0 && shot.ShooterId < bots.Count && shot.ShooterId < state.Shooters.Count;
+                var isFlying = false;
+                if (hasBot)
+                {
+                    var bot = bots[shot.ShooterId];
+                    bot.Kick(effectsConfig.BotRecoilDistance * cellSize);
+                    var color = SpriteLibrary.ParseHex(palette[state.Shooters[shot.ShooterId].Color].Hex);
+                    isFlying = effects.Fire(effects.ToParentSpace(bot.Front), target, color, cellSize, shot.Cell, shot.ElementId);
+                }
+
+                if (!isFlying)
+                {
+                    OnShotLanded(new ShotLanding(shot.Cell, shot.ElementId));
+                }
+            }
+
+            shots.Clear();
+        }
+
+        // A spent or Super-Shooter-removed launched Bot shrinks where it is with a puff; GameView stops placing it
+        // until it is gone (Module 22). Nothing for a Bot that is not drawn (still waiting to enter).
+        private void VanishBot(int shooterId)
+        {
+            if (shooterId < 0 || shooterId >= bots.Count)
+            {
+                return;
+            }
+
+            var bot = bots[shooterId];
+            if (bot.BeginVanish())
+            {
+                glows[shooterId].Hide();
+                effects.Puff(bot.Position, bot.Size);
+            }
+        }
+
+        // The gold Bot on its flyover path, turned along its heading (the image faces up), fading out over the exit.
+        private void PlaceSuperShooterBot()
+        {
+            var elapsed = sweep.Elapsed;
+            var heading = flyover.Heading(elapsed);
+            var angle = heading.sqrMagnitude > 0f ? BotPose.FacingBoardAngle(heading) - QuarterTurnDegrees : 0f;
+            var fade = flyover.ExitFade(elapsed);
+            superShooterBot.ShowSuper(flyover.Position(elapsed), Layout.QueueBotSize * fade, angle, fade);
+        }
+
+        // Eases the camera into its pull-back while the colour pick or the flyover runs, and back out after.
+        private void AnimateZoom()
+        {
+            var target = mode.Mode == BoosterMode.ColorPick || sweep.IsActive ? Layout.ColorPickZoom : 1f;
+            if (!Mathf.Approximately(target, zoomTarget))
+            {
+                zoomFrom = zoom;
+                zoomTarget = target;
+                zoomTween.Start(effectsConfig.CameraPullSeconds);
+            }
+
+            zoom = zoomTween.IsRunning ? Mathf.Lerp(zoomFrom, zoomTarget, EffectCurves.EaseInOut(zoomTween.Value)) : zoomTarget;
+        }
+
+        // The result overlay waits at most this long: past a running flyover when the level ends during one (Module 22).
+        private float RevealCap() => sweep.Remaining + effectsConfig.WinRevealMaxDelaySeconds;
+
+        private void OnTrayLanded(int token)
+        {
+            pendingTrays.Land(token);
+            Conveyor.SquashTopTray();
+            Hud.PunchTrays();
+            if (state != null)
+            {
+                Hud.RefreshTrays(state, pendingTrays.Count);
+            }
+        }
+
+        private void OnShotLanded(ShotLanding landing)
+        {
+            if (landing.ElementId < 0)
+            {
+                Board.LandCubeHit(landing.Cell);
+            }
+            else
+            {
+                Board.LandElementHit(landing.ElementId, landing.Cell);
+            }
+        }
+
         private void EnsureBots(int count)
         {
             while (bots.Count < count)
             {
-                var bot = new BotView(botRoot, "Bot" + bots.Count);
+                var bot = new BotView(botRoot, "Bot" + bots.Count, effectsConfig, effects.LevelId);
                 bot.DrawAsOneUnit();
+                glows.Add(new BotGlowView(effects.Root, "Bot" + bots.Count));
                 bots.Add(bot);
-                removedFlashLeft.Add(0f);
                 arcs.Add(0f);
                 links.Add(new LinkConnectorView(botRoot, "LinkConnector" + links.Count));
             }
@@ -547,7 +789,7 @@ namespace LoopBlast.Runtime
             var art = SpriteLibrary.Art;
             for (var i = 0; i < links.Count; i++)
             {
-                if (i + 1 >= shooters.Count || !AreJoined(shooters[i], shooters[i + 1]) || removedFlashLeft[i] > 0f || removedFlashLeft[i + 1] > 0f)
+                if (i + 1 >= shooters.Count || !AreJoined(shooters[i], shooters[i + 1]) || bots[i].IsVanishing || bots[i + 1].IsVanishing)
                 {
                     links[i].Hide();
                     continue;
@@ -562,5 +804,22 @@ namespace LoopBlast.Runtime
         private static bool AreJoined(ShooterInstance a, ShooterInstance b) =>
             a.GroupId == b.GroupId && a.Location == b.Location &&
             (a.Location == ShooterLocation.OnConveyor || a.Location == ShooterLocation.Parked);
+
+        // A hit waiting for this frame's Bot positions: the firing Shooter, the hit Cell and the element (-1 for a Cube).
+        private readonly struct ShotRequest
+        {
+            public ShotRequest(int shooterId, Coord cell, int elementId)
+            {
+                ShooterId = shooterId;
+                Cell = cell;
+                ElementId = elementId;
+            }
+
+            public int ShooterId { get; }
+
+            public Coord Cell { get; }
+
+            public int ElementId { get; }
+        }
     }
 }

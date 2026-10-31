@@ -27,6 +27,9 @@ namespace LoopBlast.EditorTools
         /// <summary>The SimConfig asset GameBootstrap and the dev commands read.</summary>
         public const string SimConfigPath = "Assets/Resources/SimConfig.asset";
 
+        /// <summary>The EffectsConfig asset GameBootstrap reads (Module 22); created with its defaults when missing.</summary>
+        public const string EffectsConfigPath = "Assets/Resources/EffectsConfig.asset";
+
         /// <summary>URP 17.3.0 ships this material in its Runtime/Materials folder.</summary>
         public const string SpriteMaterialPath =
             "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
@@ -43,6 +46,7 @@ namespace LoopBlast.EditorTools
         private const string SimConfigField = "simConfig";
         private const string SpriteMaterialField = "spriteMaterial";
         private const string GameplaySpritesField = "gameplaySprites";
+        private const string EffectsConfigField = "effectsConfig";
         private const string LevelNameField = "levelName";
 
         private const string CommandName = "Setup Game Scene";
@@ -70,6 +74,13 @@ namespace LoopBlast.EditorTools
                 return;
             }
 
+            // The one asset this command owns: created with its defaults when missing, never rewritten.
+            var assetChanges = new List<string>();
+            if (!EnsureEffectsConfigAsset(assetChanges))
+            {
+                return;
+            }
+
             var sceneChanges = new List<string>();
             var scene = OpenOrCreateScene(sceneChanges);
 
@@ -79,15 +90,17 @@ namespace LoopBlast.EditorTools
             var simConfig = AssetDatabase.LoadAssetAtPath<SimConfig>(SimConfigPath);
             var spriteMaterial = AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath);
             var gameplaySprites = AssetDatabase.LoadAssetAtPath<GameplaySprites>(Art.BuildGameplaySprites.AssetPath);
-            if (simConfig == null || spriteMaterial == null || gameplaySprites == null)
+            var effectsConfig = AssetDatabase.LoadAssetAtPath<EffectsConfig>(EffectsConfigPath);
+            if (simConfig == null || spriteMaterial == null || gameplaySprites == null || effectsConfig == null)
             {
                 FailLoudly("An asset found before opening the scene could not be loaded after it. Nothing was saved.");
                 return;
             }
 
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(gameplaySprites, out var spritesGuid, out long _);
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(effectsConfig, out var effectsGuid, out long _);
             EnsureCamera(scene, sceneChanges);
-            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, sceneChanges);
+            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, effectsConfig, sceneChanges);
 
             if (sceneChanges.Count > 0)
             {
@@ -100,20 +113,12 @@ namespace LoopBlast.EditorTools
                 }
             }
 
-            // The saved file must reference the asset; a value held only in memory passes the checks above,
-            // so a file without it is saved again from the open scene, which does hold it.
-            if (!SceneFileReferences(spritesGuid))
+            // The saved file must reference the assets; a value held only in memory passes the checks above,
+            // so a file without one is saved again from the open scene, which does hold it.
+            if (!EnsureSceneFileReferences(scene, GameplaySpritesField, spritesGuid, Art.BuildGameplaySprites.AssetPath, sceneChanges) ||
+                !EnsureSceneFileReferences(scene, EffectsConfigField, effectsGuid, EffectsConfigPath, sceneChanges))
             {
-                EditorSceneManager.MarkSceneDirty(scene);
-                if (!EditorSceneManager.SaveScene(scene, ScenePath) || !SceneFileReferences(spritesGuid))
-                {
-                    FailLoudly(
-                        $"{ScenePath} on disk does not reference {Art.BuildGameplaySprites.AssetPath} in {GameplaySpritesField}, " +
-                        "even after saving the open scene again.");
-                    return;
-                }
-
-                sceneChanges.Add($"{ScenePath} saved again: the file lacked GameBootstrap.{GameplaySpritesField}");
+                return;
             }
 
             var buildChanges = new List<string>();
@@ -123,10 +128,15 @@ namespace LoopBlast.EditorTools
                 AssetDatabase.SaveAssets();
             }
 
-            if (sceneChanges.Count == 0 && buildChanges.Count == 0)
+            if (assetChanges.Count == 0 && sceneChanges.Count == 0 && buildChanges.Count == 0)
             {
                 Debug.Log($"{CommandName}: already up to date.");
                 return;
+            }
+
+            foreach (var change in assetChanges)
+            {
+                Debug.Log($"{CommandName}: {change}");
             }
 
             foreach (var change in sceneChanges)
@@ -251,7 +261,8 @@ namespace LoopBlast.EditorTools
         }
 
         private static void EnsureBootstrap(
-            Scene scene, SimConfig simConfig, Material spriteMaterial, GameplaySprites gameplaySprites, List<string> changes)
+            Scene scene, SimConfig simConfig, Material spriteMaterial, GameplaySprites gameplaySprites, EffectsConfig effectsConfig,
+            List<string> changes)
         {
             var bootstrapObject = FindBootstrapObject(scene);
             if (bootstrapObject == null)
@@ -305,6 +316,13 @@ namespace LoopBlast.EditorTools
                 changes.Add($"GameBootstrap.{GameplaySpritesField} set to {Art.BuildGameplaySprites.AssetPath}");
             }
 
+            var effectsProperty = RequireProperty(serialized, EffectsConfigField);
+            if (effectsProperty.objectReferenceValue != effectsConfig)
+            {
+                effectsProperty.objectReferenceValue = effectsConfig;
+                changes.Add($"GameBootstrap.{EffectsConfigField} set to {EffectsConfigPath}");
+            }
+
             var levelNameProperty = RequireProperty(serialized, LevelNameField);
             if (string.IsNullOrWhiteSpace(levelNameProperty.stringValue))
             {
@@ -345,8 +363,55 @@ namespace LoopBlast.EditorTools
             return false;
         }
 
-        // True when the scene file on disk assigns the asset with this GUID to GameBootstrap's gameplaySprites.
-        private static bool SceneFileReferences(string guid)
+        // Creates EffectsConfig.asset with the spec defaults when it is missing; an existing one is never touched,
+        // so tuned values survive every run. False (and a dialog) when it could not be created.
+        private static bool EnsureEffectsConfigAsset(List<string> changes)
+        {
+            if (AssetDatabase.LoadAssetAtPath<EffectsConfig>(EffectsConfigPath) != null)
+            {
+                return true;
+            }
+
+            if (File.Exists(EffectsConfigPath))
+            {
+                FailLoudly($"{EffectsConfigPath} exists but is not an EffectsConfig. Nothing was changed.");
+                return false;
+            }
+
+            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<EffectsConfig>(), EffectsConfigPath);
+            AssetDatabase.SaveAssets();
+            if (AssetDatabase.LoadAssetAtPath<EffectsConfig>(EffectsConfigPath) == null || !File.Exists(EffectsConfigPath))
+            {
+                FailLoudly($"Creating {EffectsConfigPath} failed. Nothing else was changed.");
+                return false;
+            }
+
+            changes.Add($"created {EffectsConfigPath} with the Module 22 defaults");
+            return true;
+        }
+
+        // The scene file on disk must assign the asset with this GUID to GameBootstrap's field; when it does not,
+        // the open scene, which holds the value, is saved again. False (and a dialog) when even that fails.
+        private static bool EnsureSceneFileReferences(Scene scene, string field, string guid, string assetPath, List<string> changes)
+        {
+            if (SceneFileReferences(field, guid))
+            {
+                return true;
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene, ScenePath) || !SceneFileReferences(field, guid))
+            {
+                FailLoudly($"{ScenePath} on disk does not reference {assetPath} in {field}, even after saving the open scene again.");
+                return false;
+            }
+
+            changes.Add($"{ScenePath} saved again: the file lacked GameBootstrap.{field}");
+            return true;
+        }
+
+        // True when the scene file on disk assigns the asset with this GUID to GameBootstrap's field.
+        private static bool SceneFileReferences(string field, string guid)
         {
             if (string.IsNullOrEmpty(guid) || !File.Exists(ScenePath))
             {
@@ -356,7 +421,7 @@ namespace LoopBlast.EditorTools
             foreach (var line in File.ReadLines(ScenePath))
             {
                 var trimmed = line.Trim();
-                if (trimmed.StartsWith(GameplaySpritesField + ":", StringComparison.Ordinal))
+                if (trimmed.StartsWith(field + ":", StringComparison.Ordinal))
                 {
                     return trimmed.Contains("guid: " + guid);
                 }

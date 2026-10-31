@@ -13,19 +13,31 @@ namespace LoopBlast.Runtime
     /// mode the area grows, every row is bright, entries pulse and the Queue
     /// scrolls. Hidden entries are the grey "?" Bot until revealed, connector
     /// bars join linked members, Shuffle moves lerp, a refused Hand pick shakes
-    /// and an entry at 0 Ammo flashes when it vanishes (D40; it shows "0", or "?"
-    /// while hidden, until then). Locked entries show the Lock sprite without
-    /// Color or Ammo, never pulse, and when their Lock opens show their own Colour
-    /// at once with a fading white silhouette behind. A Shooter Tube is its shown
+    /// and an entry at 0 Ammo shrinks away with a puff when it vanishes (D40; it
+    /// shows "0", or "?" while hidden, until then). Locked entries show the Lock
+    /// sprite without Color or Ammo, never pulse, and when their Lock opens show
+    /// their own Colour at once under the opening Lock effect. A Shooter Tube is its shown
     /// Bot, full size, in a dark pocket whose lower lip carries "x{n}" for the
     /// Shooters still inside; on TubeAdvanced the next Shooter rises and fades
     /// in, and once the last is out the pocket fades
     /// (D41, D49). Only the shown Bot of a Tube pulses in
     /// Hand mode. Launchability is the simulation's call.
+    /// When a column advances, the entries that moved up slide from where they
+    /// were drawn to their new row over QueueShiftSeconds (Module 22): an offset
+    /// that eases to nothing, so scroll, shake and the Hand layout still apply.
     /// </summary>
     public sealed class QueueView
     {
         private readonly Transform root;
+        private readonly ShotEffects effects;
+        private readonly EffectsConfig config;
+        private readonly object levelId;
+
+        // Per entry id: the cell it was last laid out in (-1 before the first), its slide offset and the slide's clock.
+        private int[] lastColumn = new int[0];
+        private int[] lastRow = new int[0];
+        private Vector2[] slideOffset = new Vector2[0];
+        private ProgressTween[] slides = new ProgressTween[0];
         private readonly List<BotView> botPool = new List<BotView>();
         private readonly List<LinkConnectorView> barPool = new List<LinkConnectorView>();
 
@@ -49,17 +61,22 @@ namespace LoopBlast.Runtime
         private bool[] isLerping = new bool[0];
         private Vector2[] lerpFrom = new Vector2[0];
         private float[] lerpElapsed = new float[0];
-        private float[] flashLeft = new float[0];
-        private float[] openFlashLeft = new float[0];
         private float[] slideLeft = new float[0];
         private float[] fadeLeft = new float[0];
 
         /// <summary>True while the grown Hand-mode layout is showing.</summary>
         public bool IsHandMode => isHandMode;
 
-        /// <summary>Creates an empty Queue view under <paramref name="parent"/>.</summary>
-        public QueueView(Transform parent)
+        /// <summary>
+        /// Creates an empty Queue view under <paramref name="parent"/>; its slides and
+        /// Bot motions carry the level id of <paramref name="effects"/>, which also
+        /// plays its Lock openings and removal puffs.
+        /// </summary>
+        public QueueView(Transform parent, ShotEffects effects)
         {
+            this.effects = effects ?? throw new System.ArgumentNullException(nameof(effects));
+            config = effects.Config;
+            levelId = effects.LevelId;
             root = new GameObject("Queue").transform;
             root.SetParent(parent, false);
         }
@@ -77,7 +94,21 @@ namespace LoopBlast.Runtime
 
             while (botPool.Count < count)
             {
-                botPool.Add(new BotView(root, "QueueBot" + botPool.Count));
+                botPool.Add(new BotView(root, "QueueBot" + botPool.Count, config, levelId));
+            }
+
+            for (var i = 0; i < slides.Length; i++)
+            {
+                slides[i].Stop();
+            }
+
+            lastColumn = new int[count];
+            lastRow = new int[count];
+            slideOffset = new Vector2[count];
+            slides = new ProgressTween[count];
+            for (var i = 0; i < count; i++)
+            {
+                slides[i] = new ProgressTween(levelId, null, null);
             }
 
             for (var i = 0; i < botPool.Count; i++)
@@ -92,8 +123,6 @@ namespace LoopBlast.Runtime
             isLerping = new bool[count];
             lerpFrom = new Vector2[count];
             lerpElapsed = new float[count];
-            flashLeft = new float[count];
-            openFlashLeft = new float[count];
             slideLeft = new float[count];
             fadeLeft = new float[count];
             for (var i = 0; i < sleeves.Count; i++)
@@ -111,10 +140,21 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < isLerping.Length; i++)
             {
                 isLerping[i] = false;
-                flashLeft[i] = 0f;
-                openFlashLeft[i] = 0f;
                 slideLeft[i] = 0f;
                 fadeLeft[i] = 0f;
+            }
+
+            // A removal vanish cut short by the restart leaves its Bot shrunk; put every Queue Bot back in shape.
+            for (var i = 0; i < botPool.Count; i++)
+            {
+                botPool[i].ResetMotion();
+            }
+
+            StopShifts();
+            for (var i = 0; i < lastColumn.Length; i++)
+            {
+                lastColumn[i] = -1;
+                lastRow[i] = -1;
             }
 
             Refresh(state);
@@ -152,6 +192,7 @@ namespace LoopBlast.Runtime
             }
 
             scrollOffset = QueueScroll.Clamp(scrollOffset, MaxScroll());
+            StartShifts(entries);
             LayOut();
         }
 
@@ -160,7 +201,38 @@ namespace LoopBlast.Runtime
         {
             isHandMode = isHand;
             scrollOffset = 0f;
+
+            // The whole layout jumps to the other arrangement, so a slide in progress would start from the wrong place.
+            StopShifts();
             LayOut();
+        }
+
+        // Every entry drawn last time that is now in an earlier row of the same column (its column advanced)
+        // slides up from where it was drawn; a Shuffle lerp, which BeginShuffle started just before, moves it instead.
+        private void StartShifts(IReadOnlyList<QueueEntry> entries)
+        {
+            for (var i = 0; i < entries.Count; i++)
+            {
+                var entry = entries[i];
+                var id = entry.Id;
+                var hasMovedUp = lastColumn[id] == entry.Column && lastRow[id] >= 0 && entry.Row < lastRow[id];
+                if (hasMovedUp && isShown[id] && !isLerping[id])
+                {
+                    slideOffset[id] = shownPosition[id] - CellCenter(entry.Column, entry.Row);
+                    slides[id].Start(config.QueueShiftSeconds);
+                }
+
+                lastColumn[id] = entry.Column;
+                lastRow[id] = entry.Row;
+            }
+        }
+
+        private void StopShifts()
+        {
+            for (var i = 0; i < slides.Length; i++)
+            {
+                slides[i].Stop();
+            }
         }
 
         /// <summary>Scrolls the Hand-mode Queue by <paramref name="delta"/> world units (positive moves rows up).</summary>
@@ -203,37 +275,48 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Flashes a Queue entry that vanished at 0 Ammo (ShooterRemoved), where
-        /// it was last drawn, before it disappears; nothing for an entry that was
-        /// off screen.
+        /// A Queue entry vanished at 0 Ammo (ShooterRemoved, Super Shooter): its Bot
+        /// shrinks away where it was last drawn, with a puff (Module 22); nothing
+        /// for an entry that was off screen.
         /// </summary>
-        public void FlashRemoved(int entryId)
+        public void VanishRemoved(int entryId)
         {
-            if (entryId >= 0 && entryId < flashLeft.Length && isShown[entryId])
+            if (entryId < 0 || entryId >= isShown.Length || !isShown[entryId])
             {
-                flashLeft[entryId] = Layout.RemovedFlashSeconds;
+                return;
             }
-        }
 
-        /// <summary>LockOpened: a short flash on the entry, after which its Color and Ammo show.</summary>
-        public void FlashOpened(int entryId)
-        {
-            if (entryId >= 0 && entryId < openFlashLeft.Length)
+            var bot = botPool[entryId];
+            if (bot.BeginVanish())
             {
-                openFlashLeft[entryId] = Layout.LockOpenFlashSeconds;
+                bot.SetOutline(0f);
+                effects.Puff(shownPosition[entryId], Layout.QueueBotSize);
             }
         }
 
         /// <summary>
-        /// TubeAdvanced: the Tube's newly shown Shooter rises out of its pocket and fades in
-        /// over <see cref="Layout.TubeSlideSeconds"/>. When <paramref name="remainingInside"/>
+        /// LockOpened: the Lock over the entry punches, opens its shackle and fades
+        /// (Module 22) while the Bot under it already shows its Color and Ammo. Not
+        /// in Hand mode, whose layers leave no room above the Bots; there the Lock just goes.
+        /// </summary>
+        public void OpenLock(int entryId)
+        {
+            if (!isHandMode && entryId >= 0 && entryId < isShown.Length && isShown[entryId])
+            {
+                effects.OpenLock(shownPosition[entryId], Layout.QueueBotSize);
+            }
+        }
+
+        /// <summary>
+        /// TubeAdvanced: the Tube's newly shown Shooter rises out of its pocket with a small
+        /// overshoot and fades in over TubeRiseSeconds. When <paramref name="remainingInside"/>
         /// is 0 the sleeve, count and strip then fade out over <see cref="Layout.TubeFadeSeconds"/>.
         /// </summary>
         public void BeginTubeSlide(int entryId, int remainingInside)
         {
             if (entryId >= 0 && entryId < slideLeft.Length)
             {
-                slideLeft[entryId] = Layout.TubeSlideSeconds;
+                slideLeft[entryId] = config.TubeRiseSeconds;
                 fadeLeft[entryId] = remainingInside == 0 ? Layout.TubeFadeSeconds : 0f;
             }
         }
@@ -256,16 +339,6 @@ namespace LoopBlast.Runtime
                 {
                     lerpElapsed[i] += deltaSeconds;
                     isLerping[i] = lerpElapsed[i] < Layout.ShuffleLerpSeconds;
-                }
-
-                if (flashLeft[i] > 0f)
-                {
-                    flashLeft[i] -= deltaSeconds;
-                }
-
-                if (openFlashLeft[i] > 0f)
-                {
-                    openFlashLeft[i] -= deltaSeconds;
                 }
 
                 // The emptied sleeve fades only after the last Shooter has slid out of it.
@@ -398,6 +471,10 @@ namespace LoopBlast.Runtime
                     var t = Mathf.SmoothStep(0f, 1f, lerpElapsed[id] / Layout.ShuffleLerpSeconds);
                     position = Vector2.Lerp(lerpFrom[id], position, t);
                 }
+                else if (slides[id].IsRunning)
+                {
+                    position += slideOffset[id] * EffectCurves.SlideRemaining(slides[id].Value);
+                }
 
                 if (id == shakeEntryId)
                 {
@@ -435,9 +512,10 @@ namespace LoopBlast.Runtime
                     var botAlpha = alpha;
                     if (slideLeft[id] > 0f)
                     {
-                        var t = Mathf.SmoothStep(0f, 1f, 1f - slideLeft[id] / Layout.TubeSlideSeconds);
-                        botPosition.y -= size * Layout.TubeSlideStartFraction * (1f - t);
-                        botAlpha *= t;
+                        // Up from below its place, a little past it, and back (Module 22); fading in as it rises.
+                        var progress = 1f - slideLeft[id] / config.TubeRiseSeconds;
+                        botPosition.y += EffectCurves.RiseOffset(progress, size * Layout.TubeSlideStartFraction, size * config.TubeRiseOvershoot);
+                        botAlpha *= EffectCurves.EaseOut(progress);
                     }
 
                     bot.ShowQueueCell(botPosition, SpriteLibrary.ParseHex(palette[shooter.Color].Hex), entry.Ammo, false, botAlpha, darken, size);
@@ -462,11 +540,14 @@ namespace LoopBlast.Runtime
                     }
                 }
 
-                // Locked entries cannot be picked (D29), so they do not pulse. A Lock that just opened shows a fading
-                // white silhouette behind the Bot, which keeps its own Colour throughout.
-                var handAlpha = isHandMode && !entry.IsLocked ? outlineAlpha : 0f;
-                var openAlpha = QueueFlash.OpenFlashAlpha(openFlashLeft[id], Layout.LockOpenFlashSeconds);
-                bot.SetOutline(Mathf.Max(handAlpha, openAlpha));
+                // Locked entries cannot be picked (D29), so they do not pulse.
+                bot.SetOutline(isHandMode && !entry.IsLocked ? outlineAlpha : 0f);
+
+                // A removal vanish of an entry still listed this frame keeps shrinking.
+                if (bot.IsVanishing)
+                {
+                    bot.RefreshMotion();
+                }
             }
 
             for (var id = 0; id < isPresent.Length; id++)
@@ -481,11 +562,11 @@ namespace LoopBlast.Runtime
                 // isShown keeps its last value for an entry that left: the
                 // simulation reports a vanish (ShooterRemoved) after the launch or
                 // Shuffle event that already re-laid the Queue out without it, and
-                // FlashRemoved needs to know it was on screen.
-                if (flashLeft[id] > 0f)
+                // VanishRemoved needs to know it was on screen. A vanishing Bot
+                // shrinks where it was and hides itself at the end.
+                if (botPool[id].IsVanishing)
                 {
-                    botPool[id].SetOutline(0f);
-                    botPool[id].ShowFlash(Layout.RemovedFlashColor);
+                    botPool[id].RefreshMotion();
                 }
                 else
                 {

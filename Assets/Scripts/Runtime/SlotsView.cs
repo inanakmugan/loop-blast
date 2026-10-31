@@ -5,21 +5,29 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// The Slots between the Conveyor and the Queue: the lit pad, a pale floor in a
-    /// lilac frame, its colours baked in, tinted red while the Slots-full warning is on. Parked Bots are drawn by BotView at
+    /// lilac frame, its colours baked in. While the Slots-full warning is on the
+    /// frames pulse between white and the warning red (Module 22). Parked Bots are drawn by BotView at
     /// <see cref="SlotAnchor"/>; this view only knows the frames.
     /// </summary>
     public sealed class SlotsView
     {
         private readonly Transform root;
         private readonly List<SpriteRenderer> frames = new List<SpriteRenderer>();
+        private readonly EffectsConfig config;
+        private readonly ProgressTween pulse;
         private int slotCount;
 
-        /// <summary>Creates an empty Slot row under <paramref name="parent"/>.</summary>
-        public SlotsView(Transform parent)
+        /// <summary>Creates an empty Slot row under <paramref name="parent"/>; its warning pulse carries <paramref name="levelId"/>.</summary>
+        public SlotsView(Transform parent, EffectsConfig config, object levelId)
         {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            pulse = new ProgressTween(levelId, ApplyPulse, null);
             root = new GameObject("Slots").transform;
             root.SetParent(parent, false);
         }
+
+        /// <summary>True while the Slots-full warning pulses.</summary>
+        public bool IsWarning => pulse.IsRunning;
 
         /// <summary>Lays out <paramref name="count"/> frames, reusing existing ones, with the warning off.</summary>
         public void Build(int count)
@@ -48,14 +56,22 @@ namespace LoopBlast.Runtime
         /// <summary>World centre of Slot <paramref name="index"/>, where a parked Bot sits.</summary>
         public Vector2 SlotAnchor(int index) => Layout.SlotCenter(index, slotCount);
 
-        /// <summary>Shows or clears the Slots-full red tint (MECHANICS section 7).</summary>
+        /// <summary>Starts or stops the Slots-full pulse (MECHANICS section 7); stopped, the frames are white.</summary>
         public void SetWarning(bool isActive)
         {
-            var color = isActive ? Layout.SlotWarningColor : Color.white;
-            for (var i = 0; i < slotCount; i++)
+            if (isActive)
             {
-                frames[i].color = color;
+                if (!pulse.IsRunning)
+                {
+                    pulse.StartLooping(config.SlotWarnPulseSeconds);
+                    ApplyPulse();
+                }
+
+                return;
             }
+
+            pulse.Stop();
+            Tint(Color.white);
         }
 
         /// <summary>The Slot whose frame contains <paramref name="worldPoint"/>, or null.</summary>
@@ -72,6 +88,17 @@ namespace LoopBlast.Runtime
             }
 
             return null;
+        }
+
+        private void ApplyPulse() =>
+            Tint(Color.Lerp(Color.white, config.SlotWarnColor, EffectCurves.PulseMix(pulse.Value, config.SlotWarnMinMix)));
+
+        private void Tint(Color color)
+        {
+            for (var i = 0; i < slotCount; i++)
+            {
+                frames[i].color = color;
+            }
         }
     }
 }

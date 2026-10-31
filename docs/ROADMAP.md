@@ -113,11 +113,11 @@ when its exit check passes in the Unity Editor.
 
 - Module 21, gameplay art (Done): sprites, lit Board pieces, track,
   layout and booster bar (D18, D26, D49, D50, D51).
-- Module 22, juice (D52): pass 1 shot, projectile, Cube pop and debris,
+- Module 22, juice (Done, D52): pass 1 shot, projectile, Cube pop and debris,
   Bot squash/stretch, antenna glow, Queue slide; pass 2 element
   animations, Finale wave, Super Shooter flyover with sequential bursts,
-  Slots-full pulse, Tube rise. DOTween on pooled sprites, no particles
-  or post-processing.
+  Slots-full pulse, Tube rise, Add Tray flight. DOTween on pooled
+  sprites, no particles or post-processing.
 - Module 23, audio: sound effects and music for gameplay.
 - Module 24, haptics and performance: haptics on Android; profiling on a
   mid-range Android device (owner's Galaxy A72): 60 fps with a 20x20

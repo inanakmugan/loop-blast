@@ -8,21 +8,32 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// Draws the Board: one pooled <see cref="CubeView"/> per Cube, one pooled
-    /// <see cref="ElementView"/> per Board Element, and a one-frame flash where a
-    /// Cube is destroyed or an element is hit, all drawn with the gameplay
-    /// sprites (D49). Keys, Doors and Pipes have their own pooled views, and so
+    /// <see cref="ElementView"/> per Board Element, all drawn with the gameplay
+    /// sprites (D49); hits, reveals and breaks play the Module 22 effects. Keys, Doors and Pipes have their own pooled views, and so
     /// do Snakes; Walls are one wall sprite per Cell. Ice is an opaque slab that
     /// hides the Cubes under it until IceBroken. A hidden Surprise Cube is the
     /// Cube tinted grey with a pooled "?" until SurpriseRevealed. It
     /// never decides what is hit; it only shows what CubeDestroyed, CubeRefilled,
     /// ElementHit, DoorRetracted, SnakeRetracted, SurpriseRevealed,
     /// IceCountChanged and IceBroken name.
+    /// Module 22: a hit Cube stays drawn until its projectile lands
+    /// (<see cref="BeginCubeHit"/>, <see cref="LandCubeHit"/>), then a pooled
+    /// pop takes its place and <see cref="PendingCubeHits.IsCubeShown"/>
+    /// decides what the Cell shows; an element's last hit hides it on landing
+    /// too. Both delays are view-only and never longer than the flight (D52).
     /// </summary>
     public sealed class BoardRenderer
     {
         private const string SurpriseMarkText = "?";
 
         private readonly Transform root;
+        private readonly ShotEffects effects;
+        private readonly PendingCubeHits pendingHits = new PendingCubeHits();
+
+        // Per element id: projectiles flying to it, and whether its last hit hides it when they have landed.
+        private int[] elementShotsInFlight = new int[0];
+        private bool[] isHiddenOnLanding = new bool[0];
+        private BoardView boardView;
         private readonly List<CubeView> cubePool = new List<CubeView>();
         private readonly List<ElementView> elementPool = new List<ElementView>();
         private readonly List<KeyView> keyPool = new List<KeyView>();
@@ -42,9 +53,10 @@ namespace LoopBlast.Runtime
         private IReadOnlyList<BoardElement> elements;
 
         // Seconds left of each broken Ice Block's fade, by element id; 0 when not fading.
-        private float[] iceShatterLeft = new float[0];
-        private readonly Stack<SpriteRenderer> freeFlashes = new Stack<SpriteRenderer>();
-        private readonly List<SpriteRenderer> activeFlashes = new List<SpriteRenderer>();
+        private readonly PendingRetracts pendingRetracts = new PendingRetracts();
+
+        // Hidden Surprise Cells whose "?" waits for the middle of their flip.
+        private readonly List<Coord> flippingMarks = new List<Coord>();
         private CubeView[,] cubeAt;
         private readonly List<TextMeshPro> markPool = new List<TextMeshPro>();
         private readonly Stack<TextMeshPro> freeMarks = new Stack<TextMeshPro>();
@@ -55,12 +67,19 @@ namespace LoopBlast.Runtime
         private Rect extent;
         private float cellSize;
 
-        /// <summary>Creates an empty board renderer under <paramref name="parent"/>.</summary>
-        public BoardRenderer(Transform parent)
+        /// <summary>Creates an empty board renderer under <paramref name="parent"/> that pops Cubes through <paramref name="effects"/>.</summary>
+        public BoardRenderer(Transform parent, ShotEffects effects)
         {
+            this.effects = effects ?? throw new System.ArgumentNullException(nameof(effects));
             root = new GameObject("Board").transform;
             root.SetParent(parent, false);
         }
+
+        /// <summary>The size of one board Cell in world units for the current level.</summary>
+        public float CellSize => cellSize;
+
+        /// <summary>The Board's world bounds for the current level (the Super Shooter flyover's frame).</summary>
+        public Rect Extent => extent;
 
         /// <summary>
         /// Sizes the board for <paramref name="level"/> and assigns a pooled
@@ -96,7 +115,7 @@ namespace LoopBlast.Runtime
 
                     if (used == cubePool.Count)
                     {
-                        cubePool.Add(new CubeView(root));
+                        cubePool.Add(new CubeView(root, effects.LevelId));
                     }
 
                     cubeAt[x, y] = cubePool[used];
@@ -110,10 +129,13 @@ namespace LoopBlast.Runtime
             }
 
             elements = level.Elements;
-            iceShatterLeft = new float[elements.Count];
+            pendingRetracts.Resize(elements.Count);
+            elementShotsInFlight = new int[elements.Count];
+            isHiddenOnLanding = new bool[elements.Count];
+            pendingHits.Resize(board.Width, board.Height);
             while (elementPool.Count < elements.Count)
             {
-                elementPool.Add(new ElementView(root));
+                elementPool.Add(new ElementView(root, effects.LevelId));
             }
 
             for (var i = 0; i < elementPool.Count; i++)
@@ -133,7 +155,7 @@ namespace LoopBlast.Runtime
 
                 if (keys == keyPool.Count)
                 {
-                    keyPool.Add(new KeyView(root));
+                    keyPool.Add(new KeyView(root, effects.Config));
                 }
 
                 keyAt[i] = keyPool[keys];
@@ -157,7 +179,7 @@ namespace LoopBlast.Runtime
 
                 if (doors == doorPool.Count)
                 {
-                    doorPool.Add(new DoorView(root));
+                    doorPool.Add(new DoorView(root, effects.Config, effects.LevelId));
                 }
 
                 doorAt[i] = doorPool[doors];
@@ -181,7 +203,7 @@ namespace LoopBlast.Runtime
 
                 if (pipes == pipePool.Count)
                 {
-                    pipePool.Add(new PipeView(root));
+                    pipePool.Add(new PipeView(root, effects.Config, effects.LevelId));
                 }
 
                 pipeAt[i] = pipePool[pipes];
@@ -205,7 +227,7 @@ namespace LoopBlast.Runtime
 
                 if (snakes == snakePool.Count)
                 {
-                    snakePool.Add(new SnakeView(root));
+                    snakePool.Add(new SnakeView(root, effects.Config, effects.LevelId));
                 }
 
                 snakeAt[i] = snakePool[snakes];
@@ -251,9 +273,14 @@ namespace LoopBlast.Runtime
         /// <summary>Shows exactly the Cubes and elements still on <paramref name="board"/>; used at start and on restart.</summary>
         public void ResetFrom(BoardView board)
         {
-            ReleaseFlashes();
+            boardView = board;
             ClearFlights();
             StopShake();
+            pendingHits.Clear();
+            pendingRetracts.Clear();
+            flippingMarks.Clear();
+            System.Array.Clear(elementShotsInFlight, 0, elementShotsInFlight.Length);
+            System.Array.Clear(isHiddenOnLanding, 0, isHiddenOnLanding.Length);
             for (var y = 0; y < markAt.GetLength(1); y++)
             {
                 for (var x = 0; x < markAt.GetLength(0); x++)
@@ -336,8 +363,7 @@ namespace LoopBlast.Runtime
 
                 if (element.Type == ElementType.Ice)
                 {
-                    // Opaque over its Cells while unbroken (D42); a restart also ends a running fade.
-                    iceShatterLeft[i] = 0f;
+                    // Opaque over its Cells while unbroken (D42); a restart's level kill already ended any shatter.
                     if (board.IsElementRemoved(i))
                     {
                         elementPool[i].Hide();
@@ -409,64 +435,69 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>Shows Ice Block <paramref name="elementId"/>'s new count (IceCountChanged).</summary>
-        public void SetIceCount(int elementId, int countLeft)
-        {
-            if (iceShatterLeft[elementId] <= 0f)
-            {
-                elementPool[elementId].SetHits(countLeft);
-            }
-        }
+        /// <summary>Shows Ice Block <paramref name="elementId"/>'s new count (IceCountChanged; never after it broke).</summary>
+        public void SetIceCount(int elementId, int countLeft) => elementPool[elementId].SetHits(countLeft);
 
         /// <summary>
         /// Ice Block <paramref name="elementId"/> broke (IceBroken, D42): the Cubes
-        /// under it show at once as <paramref name="board"/> holds them, and the
-        /// block flashes white and fades out over <see cref="Layout.IceShatterSeconds"/>.
+        /// under it show at once as <paramref name="board"/> holds them, the slab
+        /// goes, and its shards fly apart over them (Module 22).
         /// </summary>
         public void BreakIce(int elementId, BoardView board)
         {
-            foreach (var cell in elements[elementId].Cells)
+            var ice = elements[elementId];
+            foreach (var cell in ice.Cells)
             {
                 ShowCube(cell.X, cell.Y, board);
             }
 
-            var view = elementPool[elementId];
-            view.ClearHits();
-            view.SetBodyColor(Layout.IceShatterColor);
-            iceShatterLeft[elementId] = Layout.IceShatterSeconds;
+            elementPool[elementId].Hide();
+            effects.ShatterIce(ElementCenter(ice), ice.Width, ice.Height, cellSize);
         }
 
-        /// <summary>Advances every breaking Ice Block's fade by <paramref name="deltaSeconds"/>; a finished one hides.</summary>
-        public void AnimateIce(float deltaSeconds)
+        /// <summary>
+        /// A Shooter destroyed the Cube at <paramref name="cell"/> (CubeDestroyed):
+        /// it stays drawn while its projectile flies (D52). A refilled Cube still
+        /// flying to the Cell lands at once, so the shot never aims at an empty Cell.
+        /// Call <see cref="LandCubeHit"/> when the projectile lands.
+        /// </summary>
+        public void BeginCubeHit(Coord cell)
         {
-            for (var i = 0; i < iceShatterLeft.Length; i++)
+            if (flights.Cancel(cell))
             {
-                if (iceShatterLeft[i] <= 0f)
-                {
-                    continue;
-                }
+                cubeAt[cell.X, cell.Y]?.Show(CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeFillFraction, flightColor[cell.X, cell.Y]);
+            }
 
-                iceShatterLeft[i] -= deltaSeconds;
-                if (iceShatterLeft[i] <= 0f)
-                {
-                    iceShatterLeft[i] = 0f;
-                    elementPool[i].Hide();
-                    continue;
-                }
+            if (shakeCell == cell)
+            {
+                StopShake();
+            }
 
-                var color = Layout.IceShatterColor;
-                color.a = iceShatterLeft[i] / Layout.IceShatterSeconds;
-                elementPool[i].SetBodyColor(color);
+            ReleaseMark(cell.X, cell.Y);
+            pendingHits.Add(cell);
+        }
+
+        /// <summary>
+        /// The projectile aimed at <paramref name="cell"/> landed: the Cube pops
+        /// with its debris, and the Cell then shows what the simulation holds
+        /// unless another projectile is still on its way there.
+        /// </summary>
+        public void LandCubeHit(Coord cell)
+        {
+            var stillFlying = pendingHits.Land(cell);
+            PopCube(cell);
+            if (stillFlying == 0)
+            {
+                ShowSettledCube(cell);
             }
         }
 
         /// <summary>
-        /// Hides the destroyed Cube at <paramref name="cell"/> and flashes its cell
-        /// for one frame. A refilled Cube still flying to the Cell lands first, so
-        /// the hit is never shown on an empty Cell.
+        /// Super Shooter's sweep reached the Cube at <paramref name="cell"/> (its
+        /// CubeDestroyed came in the use tick): it pops at once, without a
+        /// projectile, instead of the old flash.
         /// </summary>
-        /// <remarks>Element hits flash the same way through <see cref="HitElement"/>.</remarks>
-        public void DestroyCube(Coord cell)
+        public void SweepCube(Coord cell)
         {
             flights.Cancel(cell);
             if (shakeCell == cell)
@@ -475,20 +506,99 @@ namespace LoopBlast.Runtime
             }
 
             ReleaseMark(cell.X, cell.Y);
-            cubeAt[cell.X, cell.Y]?.Hide();
-            Flash(cell);
+            PopCube(cell);
+            if (pendingHits.Count(cell) == 0)
+            {
+                ShowSettledCube(cell);
+            }
+        }
+
+        // The Cube drawn at the Cell pops in its colour, with debris; only the debris when no Cube is drawn there.
+        private void PopCube(Coord cell)
+        {
+            var view = cubeAt[cell.X, cell.Y];
+            if (view == null)
+            {
+                return;
+            }
+
+            var config = effects.Config;
+            effects.Pop(CellToWorld(cell.X, cell.Y), cellSize, view.Color, cell, view.IsShown, config.DebrisCount);
+        }
+
+        // No projectile is flying to the Cell any more: it shows the simulation's Cube, if it has one there and no
+        // refill flight is still bringing it. A Cube there now came back from a Pipe while the hit was in flight, so
+        // it scales in like a refill landing.
+        private void ShowSettledCube(Coord cell)
+        {
+            var view = cubeAt[cell.X, cell.Y];
+            if (view == null)
+            {
+                return;
+            }
+
+            var hasCube = boardView != null && boardView[cell.X, cell.Y].HasValue && !boardView.IsCovered(cell.X, cell.Y);
+            if (!PendingCubeHits.IsCubeShown(0, hasCube, flights.IsFlying(cell)))
+            {
+                view.Hide();
+                return;
+            }
+
+            if (boardView.IsHidden(cell.X, cell.Y))
+            {
+                ShowCube(cell.X, cell.Y, boardView);
+                return;
+            }
+
+            view.PopIn(
+                CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeFillFraction,
+                SpriteLibrary.ParseHex(palette[boardView[cell.X, cell.Y].Value].Hex), effects.Config.RefillPopInSeconds);
         }
 
         /// <summary>
         /// A hidden Surprise Cube at <paramref name="cell"/> shows its Color for
-        /// good (SurpriseRevealed, D39): the Cell flashes, the "?" goes and the
-        /// Cube takes <paramref name="color"/>.
+        /// good (SurpriseRevealed, D39): it flips (Module 22), turning to
+        /// <paramref name="color"/> at the middle, and its "?" narrows with it and
+        /// goes there (<see cref="AnimateFlips"/>).
         /// </summary>
         public void RevealSurprise(Coord cell, ColorId color)
         {
-            ReleaseMark(cell.X, cell.Y);
-            cubeAt[cell.X, cell.Y]?.SetColor(SpriteLibrary.ParseHex(palette[color].Hex));
-            Flash(cell);
+            var view = cubeAt[cell.X, cell.Y];
+            if (view == null)
+            {
+                ReleaseMark(cell.X, cell.Y);
+                return;
+            }
+
+            view.Flip(SpriteLibrary.ParseHex(palette[color].Hex), effects.Config.SurpriseFlipSeconds);
+            if (markAt[cell.X, cell.Y] != null && view.FlipProgress < 0.5f)
+            {
+                flippingMarks.Add(cell);
+            }
+            else
+            {
+                ReleaseMark(cell.X, cell.Y);
+            }
+        }
+
+        /// <summary>Narrows each flipping Cube's "?" with it and releases it at the flip's middle.</summary>
+        public void AnimateFlips()
+        {
+            for (var i = flippingMarks.Count - 1; i >= 0; i--)
+            {
+                var cell = flippingMarks[i];
+                var mark = markAt[cell.X, cell.Y];
+                var view = cubeAt[cell.X, cell.Y];
+                var progress = view != null && view.IsShown ? view.FlipProgress : 1f;
+                if (mark == null || progress >= 0.5f)
+                {
+                    ReleaseMark(cell.X, cell.Y);
+                    flippingMarks.RemoveAt(i);
+                    continue;
+                }
+
+                mark.transform.localScale = new Vector3(cellSize * EffectCurves.FlipScaleX(progress), cellSize, 1f);
+            }
         }
 
         /// <summary>
@@ -611,7 +721,12 @@ namespace LoopBlast.Runtime
                 HideElement(pipeElementId);
             }
 
-            cubeAt[cell.X, cell.Y]?.Hide();
+            // The destroyed Cube stays until its projectile lands (same Colour: a Pipe refills its own).
+            if (pendingHits.Count(cell) == 0)
+            {
+                cubeAt[cell.X, cell.Y]?.Hide();
+            }
+
             var pipeElement = elements[pipeElementId];
             flightFrom[cell.X, cell.Y] = ElementCenter(pipeElement) + PipeView.HoleOffset(pipeElement.Width, pipeElement.Height) * cellSize;
             flightColor[cell.X, cell.Y] = SpriteLibrary.ParseHex(palette[color].Hex);
@@ -629,22 +744,23 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Advances the refill flights and the Pipe stage flashes by
-        /// <paramref name="deltaSeconds"/> and shows each Cube that landed.
+        /// Advances the refill flights by
+        /// <paramref name="deltaSeconds"/> and shows each Cube that landed,
+        /// scaling in; a Cell whose hit is still in flight keeps its Cube and is
+        /// settled when the projectile lands.
         /// </summary>
         public void AnimateRefills(float deltaSeconds)
         {
-            for (var i = 0; i < pipeAt.Length; i++)
-            {
-                pipeAt[i]?.Animate(deltaSeconds);
-            }
-
             landedFlights.Clear();
             flights.Advance(deltaSeconds, landedFlights);
             for (var i = 0; i < landedFlights.Count; i++)
             {
                 var cell = landedFlights[i];
-                cubeAt[cell.X, cell.Y]?.Show(CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeFillFraction, flightColor[cell.X, cell.Y]);
+                if (pendingHits.Count(cell) == 0)
+                {
+                    cubeAt[cell.X, cell.Y]?.PopIn(
+                        CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeFillFraction, flightColor[cell.X, cell.Y], effects.Config.RefillPopInSeconds);
+                }
             }
 
             while (flightSprites.Count < flights.Count)
@@ -671,8 +787,76 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Shows element <paramref name="elementId"/>'s new hit count and flashes
-        /// the hit <paramref name="cell"/>; at 0 the element is hidden.
+        /// A Shooter hit element <paramref name="elementId"/> (ElementHit): a
+        /// projectile is on its way, so a last hit leaves the element drawn until
+        /// it lands. Call before <see cref="HitElement"/>, and <see cref="LandElementHit"/> on landing.
+        /// </summary>
+        public void BeginElementHit(int elementId)
+        {
+            if (elementId >= 0 && elementId < elementShotsInFlight.Length)
+            {
+                elementShotsInFlight[elementId]++;
+                pendingRetracts.AddShot(elementId);
+            }
+        }
+
+        /// <summary>
+        /// The projectile aimed at element <paramref name="elementId"/> landed on
+        /// <paramref name="cell"/>: the element squashes and throws debris in its
+        /// Colour; after its last hit, once nothing more is flying to it, it hides.
+        /// </summary>
+        public void LandElementHit(int elementId, Coord cell)
+        {
+            if (elementId < 0 || elementId >= elementShotsInFlight.Length)
+            {
+                return;
+            }
+
+            if (elementShotsInFlight[elementId] > 0)
+            {
+                elementShotsInFlight[elementId]--;
+            }
+
+            // This projectile's Door or Snake step, held back since its DoorRetracted or SnakeRetracted.
+            var step = pendingRetracts.Land(elementId);
+            if (step != PendingRetracts.NoStep)
+            {
+                doorAt[elementId]?.Retract(step);
+                snakeAt[elementId]?.Retract(step);
+            }
+
+            var config = effects.Config;
+            var element = elements[elementId];
+            if (doorAt[elementId] != null)
+            {
+                doorAt[elementId].Punch(config.ElementHitPunch, config.ElementHitPunchSeconds);
+            }
+            else if (snakeAt[elementId] != null)
+            {
+                snakeAt[elementId].Punch(config.ElementHitPunch, config.ElementHitPunchSeconds);
+            }
+            else
+            {
+                elementPool[elementId].Punch(config.ElementHitPunch, config.ElementHitPunchSeconds);
+            }
+
+            if (element.Color.HasValue)
+            {
+                var color = SpriteLibrary.ParseHex(palette[element.Color.Value].Hex);
+                effects.Pop(CellToWorld(cell.X, cell.Y), cellSize, color, cell, false, config.ElementDebrisCount);
+            }
+
+            if (elementShotsInFlight[elementId] == 0 && isHiddenOnLanding[elementId])
+            {
+                isHiddenOnLanding[elementId] = false;
+                HideElement(elementId);
+            }
+        }
+
+        /// <summary>
+        /// Shows element <paramref name="elementId"/>'s new hit count; at 0 the
+        /// element hides, once the projectiles flying to it have landed
+        /// (<see cref="BeginElementHit"/>). The hit Cell no longer flashes (Module 22).
         /// </summary>
         public void HitElement(int elementId, Coord cell, int hitsLeft)
         {
@@ -689,16 +873,27 @@ namespace LoopBlast.Runtime
                     elementPool[elementId].SetHits(hitsLeft);
                 }
             }
+            else if (elementShotsInFlight[elementId] > 0)
+            {
+                isHiddenOnLanding[elementId] = true;
+            }
             else
             {
                 HideElement(elementId);
             }
-
-            Flash(cell);
         }
 
-        /// <summary>Starts Door <paramref name="elementId"/>'s bar shrinking to <paramref name="newLength"/> cells (DoorRetracted).</summary>
-        public void RetractDoor(int elementId, int newLength) => doorAt[elementId]?.Retract(newLength);
+        /// <summary>
+        /// Door <paramref name="elementId"/> is <paramref name="newLength"/> cells now (DoorRetracted):
+        /// its bar eases there when the projectile of the hit lands (Module 22), or at once with none in flight.
+        /// </summary>
+        public void RetractDoor(int elementId, int newLength)
+        {
+            if (!pendingRetracts.SetLatestLength(elementId, newLength))
+            {
+                doorAt[elementId]?.Retract(newLength);
+            }
+        }
 
         /// <summary>Advances every Door's shrink lerp by <paramref name="deltaSeconds"/>.</summary>
         public void AnimateDoors(float deltaSeconds)
@@ -709,8 +904,17 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>Hides Snake <paramref name="elementId"/>'s freed head Cell and moves its head marker on (SnakeRetracted).</summary>
-        public void RetractSnake(int elementId, int newLength) => snakeAt[elementId]?.Retract(newLength);
+        /// <summary>
+        /// Snake <paramref name="elementId"/> is <paramref name="newLength"/> cells now (SnakeRetracted):
+        /// its head eases back when the projectile of the hit lands (Module 22), or at once with none in flight.
+        /// </summary>
+        public void RetractSnake(int elementId, int newLength)
+        {
+            if (!pendingRetracts.SetLatestLength(elementId, newLength))
+            {
+                snakeAt[elementId]?.Retract(newLength);
+            }
+        }
 
         /// <summary>Advances every Snake's head marker lerp by <paramref name="deltaSeconds"/>.</summary>
         public void AnimateSnakes(float deltaSeconds)
@@ -784,30 +988,6 @@ namespace LoopBlast.Runtime
             {
                 keyPool[i].Animate(deltaSeconds);
             }
-        }
-
-        private void Flash(Coord cell)
-        {
-            var flash = freeFlashes.Count > 0
-                ? freeFlashes.Pop()
-                : SpriteLibrary.MakeSquare(root, "Flash", Layout.FlashColor, Vector2.one, Layout.Sorting.Flash);
-            var size = cellSize * Layout.FlashCellFraction;
-            flash.transform.localPosition = CellToWorld(cell.X, cell.Y);
-            flash.transform.localScale = new Vector3(size, size, 1f);
-            flash.gameObject.SetActive(true);
-            activeFlashes.Add(flash);
-        }
-
-        /// <summary>Returns last frame's flashes to the pool; call once at the start of every frame.</summary>
-        public void ReleaseFlashes()
-        {
-            for (var i = 0; i < activeFlashes.Count; i++)
-            {
-                activeFlashes[i].gameObject.SetActive(false);
-                freeFlashes.Push(activeFlashes[i]);
-            }
-
-            activeFlashes.Clear();
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -39,12 +40,20 @@ namespace LoopBlast.Runtime
         // The background gradient texture's height in pixels (one column).
         private const int GradientTextureHeight = 128;
 
+        // The glow texture: side in pixels, the radius (fraction of the half side) inside which it is fully
+        // opaque, and the power of its falloff from there to the edge (2 gives a soft, quickly thinning halo).
+        private const int GlowTextureSize = 64;
+        private const float GlowCoreFraction = 0.2f;
+        private const float GlowFalloffPower = 2f;
+
         private static Texture2D texture;
         private static Texture2D roundedTexture;
         private static Texture2D circleTexture;
         private static Texture2D chevronTexture;
         private static Texture2D fadeTexture;
         private static Texture2D gradientTexture;
+        private static Texture2D glowTexture;
+        private static Sprite[] iceShards = new Sprite[0];
 
         // The fade ramp's width in pixels: opaque at its left end, clear at its right.
         private const int FadeTextureWidth = 32;
@@ -85,6 +94,28 @@ namespace LoopBlast.Runtime
         /// <see cref="Layout.BackgroundTopColor"/> at its top, and holds those colours beyond.
         /// </summary>
         public static Sprite BackgroundGradient { get; private set; }
+
+        /// <summary>
+        /// A soft white disc 1 world unit across: opaque in its core, fading to clear at its edge. Every
+        /// Module 22 glow (projectile, muzzle flash, antenna LED, vanish puff) is this sprite tinted toward
+        /// white at partial alpha, the faked additive look of D52, drawn with the plain sprite material.
+        /// </summary>
+        public static Sprite Glow { get; private set; }
+
+        /// <summary>The Lock image above <see cref="Layout.LockShackleCut"/>: its shackle, pivot on its right leg's foot. Null when the Lock could not be cut.</summary>
+        public static Sprite LockShackle { get; private set; }
+
+        /// <summary>The Lock image below the cut: its body, pivot on its top centre. Null when the Lock could not be cut.</summary>
+        public static Sprite LockBody { get; private set; }
+
+        /// <summary>
+        /// The Ice image cut into a grid, row by row from the top-left, for the
+        /// shatter (Module 22); empty when it could not be cut. <see cref="IceShardColumns"/> pieces per row.
+        /// </summary>
+        public static IReadOnlyList<Sprite> IceShards => iceShards;
+
+        /// <summary>Columns of <see cref="IceShards"/>.</summary>
+        public static int IceShardColumns { get; private set; }
 
         /// <summary>The gameplay sprites assigned on GameBootstrap; complete once Initialize returned.</summary>
         public static GameplaySprites Art { get; private set; }
@@ -165,6 +196,10 @@ namespace LoopBlast.Runtime
                 gradientTexture, new Rect(0f, 0f, 1f, GradientTextureHeight), new Vector2(0.5f, 0.5f), GradientTextureHeight);
             BackgroundGradient.name = "LoopBlastBackgroundGradient";
 
+            glowTexture = MakeGlowTexture();
+            Glow = Sprite.Create(glowTexture, new Rect(0f, 0f, GlowTextureSize, GlowTextureSize), new Vector2(0.5f, 0.5f), GlowTextureSize);
+            Glow.name = "LoopBlastGlow";
+
             outlineMaterial = MakeOutlineMaterial(font, "LoopBlastTextOutline");
             numberOutlineMaterial = MakeOutlineMaterial(art.NumberFont, "LoopBlastNumberOutline");
         }
@@ -184,6 +219,9 @@ namespace LoopBlast.Runtime
             DestroyIfAny(fadeTexture);
             DestroyIfAny(BackgroundGradient);
             DestroyIfAny(gradientTexture);
+            DestroyIfAny(Glow);
+            DestroyIfAny(glowTexture);
+            ReleaseEffectSprites();
             DestroyIfAny(SnakeShadowMaterial);
             DestroyIfAny(outlineMaterial);
             DestroyIfAny(numberOutlineMaterial);
@@ -200,6 +238,8 @@ namespace LoopBlast.Runtime
             fadeTexture = null;
             BackgroundGradient = null;
             gradientTexture = null;
+            Glow = null;
+            glowTexture = null;
             SnakeShadowMaterial = null;
             outlineMaterial = null;
             numberOutlineMaterial = null;
@@ -432,6 +472,111 @@ namespace LoopBlast.Runtime
 
             gradient.Apply(false, true);
             return gradient;
+        }
+
+        /// <summary>
+        /// Cuts the Lock into shackle and body and the Ice into a
+        /// <paramref name="iceColumns"/> x <paramref name="iceRows"/> grid of shards
+        /// (Module 22 pass 2), as sprites sharing the gameplay atlas texture, so
+        /// they batch with the rest. Call after <see cref="Initialize"/>; a second
+        /// call replaces the earlier pieces. A sprite whose atlas rect differs
+        /// from its own size (trimmed) is not cut, and its effect falls back:
+        /// the Lock fades whole, the Ice slab just disappears.
+        /// </summary>
+        public static void CutEffectSprites(int iceColumns, int iceRows)
+        {
+            ReleaseEffectSprites();
+            var lockSprite = Art.Lock;
+            if (TryGetFullRect(lockSprite, out var lockRect))
+            {
+                var shackleHeight = lockRect.height * Layout.LockShackleCut;
+                LockShackle = Sprite.Create(
+                    lockSprite.texture,
+                    new Rect(lockRect.x, lockRect.yMax - shackleHeight, lockRect.width, shackleHeight),
+                    new Vector2(Layout.LockShackleHingeX, 0f),
+                    lockSprite.pixelsPerUnit);
+                LockShackle.name = "LoopBlastLockShackle";
+                LockBody = Sprite.Create(
+                    lockSprite.texture,
+                    new Rect(lockRect.x, lockRect.y, lockRect.width, lockRect.height - shackleHeight),
+                    new Vector2(0.5f, 1f),
+                    lockSprite.pixelsPerUnit);
+                LockBody.name = "LoopBlastLockBody";
+            }
+
+            var ice = Art.Ice;
+            if (iceColumns > 0 && iceRows > 0 && TryGetFullRect(ice, out var iceRect))
+            {
+                IceShardColumns = iceColumns;
+                iceShards = new Sprite[iceColumns * iceRows];
+                var pieceWidth = iceRect.width / iceColumns;
+                var pieceHeight = iceRect.height / iceRows;
+                for (var row = 0; row < iceRows; row++)
+                {
+                    for (var column = 0; column < iceColumns; column++)
+                    {
+                        // Row 0 is the top; texture rects grow upward.
+                        var rect = new Rect(iceRect.x + column * pieceWidth, iceRect.yMax - (row + 1) * pieceHeight, pieceWidth, pieceHeight);
+                        var shard = Sprite.Create(ice.texture, rect, new Vector2(0.5f, 0.5f), ice.pixelsPerUnit);
+                        shard.name = "LoopBlastIceShard" + (row * iceColumns + column);
+                        iceShards[row * iceColumns + column] = shard;
+                    }
+                }
+            }
+        }
+
+        // The sprite's rect in its texture (the atlas when packed), when it is the whole, untrimmed sprite.
+        private static bool TryGetFullRect(Sprite sprite, out Rect rect)
+        {
+            rect = default;
+            if (sprite == null || sprite.packed && sprite.packingMode != SpritePackingMode.Rectangle)
+            {
+                return false;
+            }
+
+            rect = sprite.textureRect;
+            return Mathf.Approximately(rect.width, sprite.rect.width) && Mathf.Approximately(rect.height, sprite.rect.height);
+        }
+
+        private static void ReleaseEffectSprites()
+        {
+            DestroyIfAny(LockShackle);
+            DestroyIfAny(LockBody);
+            LockShackle = null;
+            LockBody = null;
+            for (var i = 0; i < iceShards.Length; i++)
+            {
+                DestroyIfAny(iceShards[i]);
+            }
+
+            iceShards = new Sprite[0];
+            IceShardColumns = 0;
+        }
+
+        // A white disc: opaque inside the core, then alpha falling to 0 at the texture's inscribed circle.
+        private static Texture2D MakeGlowTexture()
+        {
+            var glow = new Texture2D(GlowTextureSize, GlowTextureSize, TextureFormat.RGBA32, false)
+            {
+                name = "LoopBlastGlow",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            for (var y = 0; y < GlowTextureSize; y++)
+            {
+                for (var x = 0; x < GlowTextureSize; x++)
+                {
+                    var dx = (x + 0.5f) / GlowTextureSize - 0.5f;
+                    var dy = (y + 0.5f) / GlowTextureSize - 0.5f;
+                    var radius = Mathf.Sqrt(dx * dx + dy * dy) * 2f;
+                    var outer = Mathf.Clamp01((radius - GlowCoreFraction) / (1f - GlowCoreFraction));
+                    glow.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Pow(1f - outer, GlowFalloffPower)));
+                }
+            }
+
+            glow.Apply(false, true);
+            return glow;
         }
 
         // A disc filling the texture, one pixel inside its edge.
