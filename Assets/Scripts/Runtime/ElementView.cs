@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using TMPro;
 using UnityEngine;
@@ -5,15 +6,20 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// One pooled Board Element: a single square stretched over the element's
-    /// cells (inset like Cubes) with its hits left as a number. The root is
-    /// scaled to one board cell, so sizes and the font are in cell units. Text
-    /// is only rewritten when the shown value changes.
+    /// One pooled rectangular Board Element (D49): a Hard Pixel is the tinted
+    /// hard_pixel sprite sliced over its Cells (inset like Cubes) with its hits
+    /// left as a number; a Wall is one wall sprite per Cell; an Ice Block is the
+    /// ice sprite sliced over its full Cells with its count. The root is scaled
+    /// to one board cell, so sizes and the font are in cell units. Text is only
+    /// rewritten when the shown value changes.
     /// </summary>
     public sealed class ElementView
     {
         private readonly Transform root;
         private readonly SpriteRenderer body;
+        private readonly SpriteRenderer bodyShadow;
+        private readonly List<SpriteRenderer> wallShadows = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> wallCells = new List<SpriteRenderer>();
         private readonly TextMeshPro label;
         private int shownHits = int.MinValue;
 
@@ -22,8 +28,9 @@ namespace LoopBlast.Runtime
         {
             root = new GameObject("Element").transform;
             root.SetParent(parent, false);
-            body = SpriteLibrary.MakeSquare(root, "Body", Color.white, Vector2.one, Layout.Sorting.Board);
-            label = SpriteLibrary.MakeText(root, "Hits", Layout.ElementFontSizePerUnit, Layout.Sorting.ElementText);
+            body = SpriteLibrary.MakeSliced(root, "Body", SpriteLibrary.Art.HardPixel, Color.white, Layout.Sorting.Board);
+            bodyShadow = SpriteLibrary.MakeShadow(body, Layout.Sorting.BoardShadow);
+            label = SpriteLibrary.MakeNumberText(root, "Hits", Layout.ElementFontSizePerUnit, Layout.Sorting.ElementText);
             root.gameObject.SetActive(false);
         }
 
@@ -31,56 +38,74 @@ namespace LoopBlast.Runtime
         public bool IsShown => root.gameObject.activeSelf;
 
         /// <summary>
-        /// Shows the element centred at <paramref name="center"/>, covering
+        /// Shows a Hard Pixel centred at <paramref name="center"/>, covering
         /// <paramref name="widthCells"/> x <paramref name="heightCells"/> cells of
-        /// <paramref name="cellSize"/>, with <paramref name="hitsLeft"/> on it.
+        /// <paramref name="cellSize"/>, tinted <paramref name="color"/>, with <paramref name="hitsLeft"/> on it.
         /// </summary>
         public void Show(Vector2 center, int widthCells, int heightCells, float cellSize, Color color, int hitsLeft)
         {
-            body.sortingOrder = Layout.Sorting.Board;
-            root.localPosition = center;
-            root.localScale = new Vector3(cellSize, cellSize, 1f);
-            var gap = 1f - Layout.CubeCellFraction;
-            body.transform.localScale = new Vector3(widthCells - gap, heightCells - gap, 1f);
-            body.color = new Color(color.r * Layout.ElementColorDarken, color.g * Layout.ElementColorDarken, color.b * Layout.ElementColorDarken, color.a);
+            Place(center, cellSize);
+            var gap = 1f - Layout.CubeFillFraction;
+            ShowBody(SpriteLibrary.Art.HardPixel, new Vector2(widthCells - gap, heightCells - gap), color, Layout.Sorting.Board, true);
+            HideWallCells(0);
             SetHits(hitsLeft);
             root.gameObject.SetActive(true);
         }
 
         /// <summary>
-        /// Shows a plain block without a number, filled with <paramref name="color"/>
-        /// as given (a Wall, D39), centred and sized like <see cref="Show"/>.
+        /// Shows a Wall (D39): one wall sprite per Cell at <see cref="Layout.TrimmedFillFraction"/>,
+        /// untinted, without a number, centred and sized like <see cref="Show"/>.
         /// </summary>
-        public void ShowBlock(Vector2 center, int widthCells, int heightCells, float cellSize, Color color)
+        public void ShowWall(Vector2 center, int widthCells, int heightCells, float cellSize)
         {
-            body.sortingOrder = Layout.Sorting.Board;
-            root.localPosition = center;
-            root.localScale = new Vector3(cellSize, cellSize, 1f);
-            var gap = 1f - Layout.CubeCellFraction;
-            body.transform.localScale = new Vector3(widthCells - gap, heightCells - gap, 1f);
-            body.color = color;
+            Place(center, cellSize);
+            body.gameObject.SetActive(false);
+            var count = widthCells * heightCells;
+            var wall = SpriteLibrary.Art.Wall;
+            while (wallCells.Count < count)
+            {
+                var cellRenderer = SpriteLibrary.MakeSprite(root, "WallCell", wall, Color.white, Layout.Sorting.Board);
+                wallCells.Add(cellRenderer);
+                wallShadows.Add(SpriteLibrary.MakeShadow(cellRenderer, Layout.Sorting.BoardShadow));
+            }
+
+            var scale = SpriteLibrary.FitScale(wall, Layout.TrimmedFillFraction, Layout.TrimmedFillFraction);
+            for (var i = 0; i < count; i++)
+            {
+                // Cell (i % width, i / width) of the rectangle, row 0 at the top, relative to its centre.
+                var x = i % widthCells - (widthCells - 1) * 0.5f;
+                var y = (heightCells - 1) * 0.5f - i / widthCells;
+                var cell = wallCells[i];
+                cell.transform.localPosition = new Vector3(x, y, 0f);
+                cell.transform.localScale = scale;
+                SpriteLibrary.SyncShadow(wallShadows[i], cell);
+                cell.gameObject.SetActive(true);
+            }
+
+            HideWallCells(count);
             ClearHits();
             root.gameObject.SetActive(true);
         }
 
         /// <summary>
-        /// Shows an unbroken Ice Block (D42): an opaque <see cref="Layout.IceColor"/>
-        /// block over the full Cells it covers, above the Cubes, with
-        /// <paramref name="count"/> on it.
+        /// Shows an unbroken Ice Block (D42): the ice sprite sliced over the full
+        /// Cells it covers, opaque, above the Cubes, with <paramref name="count"/> on it.
         /// </summary>
         public void ShowIce(Vector2 center, int widthCells, int heightCells, float cellSize, int count)
         {
-            body.sortingOrder = Layout.Sorting.Ice;
-            root.localPosition = center;
-            root.localScale = new Vector3(cellSize, cellSize, 1f);
-            body.transform.localScale = new Vector3(widthCells, heightCells, 1f);
-            body.color = Layout.IceColor;
+            Place(center, cellSize);
+            ShowBody(SpriteLibrary.Art.Ice, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Ice, false);
+            HideWallCells(0);
             SetHits(count);
             root.gameObject.SetActive(true);
         }
 
-        /// <summary>Recolours the shown block as given (an Ice Block's shatter fade).</summary>
-        public void SetBodyColor(Color color) => body.color = color;
+        /// <summary>Retints the shown body (an Ice Block's shatter fade).</summary>
+        public void SetBodyColor(Color color)
+        {
+            body.color = color;
+            bodyShadow.color = new Color(0f, 0f, 0f, Layout.ShadowAlpha * color.a);
+        }
 
         /// <summary>Removes the number from the shown block.</summary>
         public void ClearHits()
@@ -103,5 +128,42 @@ namespace LoopBlast.Runtime
 
         /// <summary>Hides the element; it stays in the pool.</summary>
         public void Hide() => root.gameObject.SetActive(false);
+
+        private void Place(Vector2 center, float cellSize)
+        {
+            root.localPosition = center;
+            root.localScale = new Vector3(cellSize, cellSize, 1f);
+        }
+
+        // The sliced body at size cells; its border keeps its share of a cell because the root is one cell. A
+        // tinted sprite (Hard Pixel) draws with the tinted material, a fixed one (Ice) with the plain one.
+        private void ShowBody(Sprite sprite, Vector2 size, Color color, int sortingOrder, bool isTinted)
+        {
+            if (body.sprite != sprite)
+            {
+                body.sprite = sprite;
+            }
+
+            var material = isTinted ? SpriteLibrary.TintedMaterial : SpriteLibrary.SpriteMaterial;
+            if (body.sharedMaterial != material)
+            {
+                body.sharedMaterial = material;
+            }
+
+            body.size = size;
+            body.color = color;
+            bodyShadow.color = new Color(0f, 0f, 0f, Layout.ShadowAlpha);
+            body.sortingOrder = sortingOrder;
+            SpriteLibrary.SyncShadow(bodyShadow, body);
+            body.gameObject.SetActive(true);
+        }
+
+        private void HideWallCells(int from)
+        {
+            for (var i = from; i < wallCells.Count; i++)
+            {
+                wallCells[i].gameObject.SetActive(false);
+            }
+        }
     }
 }

@@ -22,6 +22,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private SimConfig simConfig;
         [SerializeField] private string levelName = "level_001";
         [SerializeField] private Material spriteMaterial;
+        [SerializeField] private GameplaySprites gameplaySprites;
 
         private SimConfigData config;
         private LevelData level;
@@ -67,15 +68,13 @@ namespace LoopBlast.Runtime
             viewCamera.orthographic = true;
             viewCamera.clearFlags = CameraClearFlags.SolidColor;
             viewCamera.backgroundColor = Layout.BackgroundColor;
-            var cameraTransform = viewCamera.transform;
-            cameraTransform.position = new Vector3(0f, 0f, cameraTransform.position.z);
-            viewCamera.orthographicSize = Layout.OrthographicSize(viewCamera.aspect);
+            FrameForLevelList();
 
             // Layout is in world units around the origin, and the view is built under this object.
             transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             transform.localScale = Vector3.one;
 
-            SpriteLibrary.Initialize(spriteMaterial);
+            SpriteLibrary.Initialize(spriteMaterial, gameplaySprites);
 
             if (IsPickerActive())
             {
@@ -194,12 +193,29 @@ namespace LoopBlast.Runtime
             picker.Show(false);
         }
 
+        // The level list keeps the plain contain framing around the origin.
+        private void FrameForLevelList()
+        {
+            viewCamera.orthographicSize = Layout.OrthographicSize(viewCamera.aspect);
+            SetCameraPosition(Vector2.zero);
+        }
+
+        private void SetCameraPosition(Vector2 position)
+        {
+            var cameraTransform = viewCamera.transform;
+            var current = cameraTransform.position;
+            if (current.x != position.x || current.y != position.y)
+            {
+                cameraTransform.position = new Vector3(position.x, position.y, current.z);
+            }
+        }
+
         private void Update()
         {
             if (view == null)
             {
                 // Only the level list is up; without a picker there is never a frame with no level.
-                viewCamera.orthographicSize = Layout.OrthographicSize(viewCamera.aspect);
+                FrameForLevelList();
                 var picked = picker.Poll(viewCamera);
                 if (picked >= 0)
                 {
@@ -209,9 +225,11 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            // Keeps the reference area visible when the window or device rotates;
+            // Keeps the reference area inside the safe area when the window or device rotates;
             // pulled back slightly during the Super Shooter colour pick.
-            viewCamera.orthographicSize = Layout.OrthographicSize(viewCamera.aspect) * view.CameraZoom;
+            var framing = Layout.CameraFraming(new Vector2(Screen.width, Screen.height), Screen.safeArea);
+            viewCamera.orthographicSize = framing.OrthographicSize * view.CameraZoom;
+            SetCameraPosition(framing.CameraPosition);
 
             view.BeginFrame();
 

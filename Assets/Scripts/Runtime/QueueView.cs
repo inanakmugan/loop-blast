@@ -11,23 +11,23 @@ namespace LoopBlast.Runtime
     /// <see cref="QueueEntry.Id"/>). Normally the front row is bright, the row
     /// behind it dimmed and deeper rows hidden behind the booster bar; in Hand
     /// mode the area grows, every row is bright, entries pulse and the Queue
-    /// scrolls. Hidden entries are grey "?" until revealed, link bars join
-    /// linked members, Shuffle moves lerp, a refused Hand pick shakes and an
-    /// entry at 0 Ammo flashes when it vanishes (D40; it shows "0", or "?" while
-    /// hidden, until then). Locked entries show a padlock placeholder
-    /// without Color or Ammo, never pulse, and flash once when their Lock opens.
-    /// A Shooter Tube is its shown Bot, full size, standing in a sleeve (a pocket
-    /// in front of its lower part) that carries "x{n}" for the Shooters still
-    /// inside and, under its rim, a strip in the colour of the next one; on
-    /// TubeAdvanced the next Shooter slides up out of the sleeve, and once the
-    /// last is out the sleeve fades (D41). Only the shown Bot of a Tube pulses in
+    /// scrolls. Hidden entries are the grey "?" Bot until revealed, connector
+    /// bars join linked members, Shuffle moves lerp, a refused Hand pick shakes
+    /// and an entry at 0 Ammo flashes when it vanishes (D40; it shows "0", or "?"
+    /// while hidden, until then). Locked entries show the Lock sprite without
+    /// Color or Ammo, never pulse, and when their Lock opens show their own Colour
+    /// at once with a fading white silhouette behind. A Shooter Tube is its shown
+    /// Bot, full size, in a dark pocket whose lower lip carries "x{n}" for the
+    /// Shooters still inside; on TubeAdvanced the next Shooter rises and fades
+    /// in, and once the last is out the pocket fades
+    /// (D41, D49). Only the shown Bot of a Tube pulses in
     /// Hand mode. Launchability is the simulation's call.
     /// </summary>
     public sealed class QueueView
     {
         private readonly Transform root;
         private readonly List<BotView> botPool = new List<BotView>();
-        private readonly List<SpriteRenderer> barPool = new List<SpriteRenderer>();
+        private readonly List<LinkConnectorView> barPool = new List<LinkConnectorView>();
 
         // Per entry id, created the first time that entry is drawn as a Tube.
         private readonly List<SleeveView> sleeves = new List<SleeveView>();
@@ -43,7 +43,7 @@ namespace LoopBlast.Runtime
 
         // Per entry id.
         private Vector2[] shownPosition = new Vector2[0];
-        private float[] shownAlpha = new float[0];
+        private float[] shownDarken = new float[0];
         private bool[] isPresent = new bool[0];
         private bool[] isShown = new bool[0];
         private bool[] isLerping = new bool[0];
@@ -86,7 +86,7 @@ namespace LoopBlast.Runtime
             }
 
             shownPosition = new Vector2[count];
-            shownAlpha = new float[count];
+            shownDarken = new float[count];
             isPresent = new bool[count];
             isShown = new bool[count];
             isLerping = new bool[count];
@@ -148,8 +148,7 @@ namespace LoopBlast.Runtime
 
             while (barPool.Count < bars.Count)
             {
-                barPool.Add(SpriteLibrary.MakeSquare(
-                    root, "LinkBar" + barPool.Count, Layout.LinkBarColor, Vector2.one, Layout.Sorting.LinkBar));
+                barPool.Add(new LinkConnectorView(root, "LinkConnector" + barPool.Count));
             }
 
             scrollOffset = QueueScroll.Clamp(scrollOffset, MaxScroll());
@@ -226,7 +225,7 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// TubeAdvanced: the Tube's newly shown Shooter slides up out of its sleeve
+        /// TubeAdvanced: the Tube's newly shown Shooter rises out of its pocket and fades in
         /// over <see cref="Layout.TubeSlideSeconds"/>. When <paramref name="remainingInside"/>
         /// is 0 the sleeve, count and strip then fade out over <see cref="Layout.TubeFadeSeconds"/>.
         /// </summary>
@@ -415,9 +414,11 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
-                var alpha = isHandMode || entry.Row == 0 ? 1f : Layout.QueueBackRowAlpha;
+                // Back rows are drawn opaque and mixed toward the background; alpha is only for the Tube fades.
+                const float alpha = 1f;
+                var darken = isHandMode || entry.Row == 0 ? 0f : Layout.QueueBackRowDarken;
                 shownPosition[id] = position;
-                shownAlpha[id] = alpha;
+                shownDarken[id] = darken;
                 var shooter = entry.Shooter;
                 var size = Layout.QueueBotSize;
                 bot.SetHandLayer(isHandMode);
@@ -427,27 +428,26 @@ namespace LoopBlast.Runtime
                 {
                     // 1 while the Tube still holds Shooters or the last one slides out, then down to 0 over the fade.
                     var sleeveLevel = entry.IsTube || slideLeft[id] > 0f ? 1f : Mathf.Clamp01(fadeLeft[id] / Layout.TubeFadeSeconds);
-                    var sleeveBottom = position.y - size / 2f;
-                    var sleeveTop = sleeveBottom + size * Layout.TubeSleeveHeightFraction;
-                    ShowSleeve(id, position, sleeveBottom, sleeveTop, alpha * sleeveLevel, entry.IsTube ? entry.InsideCount : -1, NextColor(entry));
+                    ShowSleeve(id, position, alpha * sleeveLevel, darken, entry.IsTube ? entry.InsideCount : -1);
 
+                    // The next Shooter rises out of the pocket and fades in; the sleeve is behind it, so nothing clips it.
                     var botPosition = position;
+                    var botAlpha = alpha;
                     if (slideLeft[id] > 0f)
                     {
                         var t = Mathf.SmoothStep(0f, 1f, 1f - slideLeft[id] / Layout.TubeSlideSeconds);
                         botPosition.y -= size * Layout.TubeSlideStartFraction * (1f - t);
+                        botAlpha *= t;
                     }
 
-                    // While the emptied sleeve fades, the label moves back to the centre of an ordinary Shooter.
-                    var labelOffset = size * Layout.TubeShownLabelOffsetFraction * sleeveLevel;
-                    bot.ShowTubeCell(botPosition, SpriteLibrary.ParseHex(palette[shooter.Color].Hex), entry.Ammo, alpha, size, labelOffset, sleeveBottom, sleeveTop);
+                    bot.ShowQueueCell(botPosition, SpriteLibrary.ParseHex(palette[shooter.Color].Hex), entry.Ammo, false, botAlpha, darken, size);
                 }
                 else
                 {
                     HideSleeve(id);
                     if (entry.IsLocked)
                     {
-                        bot.ShowLockedCell(position, alpha, size);
+                        bot.ShowLockedCell(position, alpha, darken, size);
                     }
                     else
                     {
@@ -457,17 +457,16 @@ namespace LoopBlast.Runtime
                             entry.Ammo,
                             !entry.IsRevealed,
                             alpha,
+                            darken,
                             size);
                     }
                 }
 
-                if (openFlashLeft[id] > 0f)
-                {
-                    bot.ShowFlash(Layout.LockOpenFlashColor);
-                }
-
-                // Locked entries cannot be picked (D29), so they do not pulse.
-                bot.SetOutline(isHandMode && !entry.IsLocked ? outlineAlpha : 0f);
+                // Locked entries cannot be picked (D29), so they do not pulse. A Lock that just opened shows a fading
+                // white silhouette behind the Bot, which keeps its own Colour throughout.
+                var handAlpha = isHandMode && !entry.IsLocked ? outlineAlpha : 0f;
+                var openAlpha = QueueFlash.OpenFlashAlpha(openFlashLeft[id], Layout.LockOpenFlashSeconds);
+                bot.SetOutline(Mathf.Max(handAlpha, openAlpha));
             }
 
             for (var id = 0; id < isPresent.Length; id++)
@@ -497,27 +496,11 @@ namespace LoopBlast.Runtime
             LayOutBars();
         }
 
-        // The colour of the Shooter that comes out next: the first one inside with
-        // Ammo, since those at 0 are skipped without being shown (D45); null when none.
-        private Color? NextColor(QueueEntry entry)
-        {
-            for (var k = 0; k < entry.InsideCount; k++)
-            {
-                if (entry.InsideAmmo(k) > 0)
-                {
-                    return SpriteLibrary.ParseHex(palette[entry.InsideShooter(k).Color].Hex);
-                }
-            }
-
-            return null;
-        }
-
-        // The sleeve over the lower part of the cell (bottom at the Bot's bottom
-        // edge, so it never reaches the next row), its rim along the top, the
-        // next-colour strip under the rim and "x{n}" on the front. Created for
-        // this entry on first use. insideCount -1 keeps the last count (an emptied
-        // sleeve fading out); the text is rewritten only when the number changes.
-        private void ShowSleeve(int id, Vector2 position, float bottom, float top, float alpha, int insideCount, Color? nextColor)
+        // A Tube's pocket behind its shown Bot (a dark rounded rectangle with a lighter rim, as in the reference)
+        // and the "x{n}" count on a light pill over its lower edge, all mixed toward the background in a back row.
+        // Created for this entry on first use. insideCount -1 keeps the last count (an emptied Tube fading out);
+        // the text is rewritten only when it changes.
+        private void ShowSleeve(int id, Vector2 position, float alpha, float darken, int insideCount)
         {
             while (sleeves.Count <= id)
             {
@@ -525,32 +508,38 @@ namespace LoopBlast.Runtime
             }
 
             var view = sleeves[id];
+            var rimOrder = isHandMode ? Layout.Sorting.HandTubePocketRim : Layout.Sorting.TubePocketRim;
+            var pocketOrder = isHandMode ? Layout.Sorting.HandTubePocket : Layout.Sorting.TubePocket;
+            var labelRimOrder = isHandMode ? Layout.Sorting.HandTubeLabelRim : Layout.Sorting.TubeLabelRim;
+            var labelOrder = isHandMode ? Layout.Sorting.HandTubeLabel : Layout.Sorting.TubeLabel;
+            var textOrder = isHandMode ? Layout.Sorting.HandTubeCount : Layout.Sorting.TubeCount;
+
+            // The pocket: a little wider than the Bot, from just above its centre to below its cell, so its lower
+            // lip shows under the Bot's treads and carries the count.
             var size = Layout.QueueBotSize;
-            var width = size * Layout.TubeSleeveWidthFraction;
-            var rimHeight = size * Layout.TubeSleeveRimFraction;
-            var stripHeight = size * Layout.TubeStripFraction;
-            var sleeveOrder = isHandMode ? Layout.Sorting.HandTubeSleeve : Layout.Sorting.TubeSleeve;
-            var detailOrder = isHandMode ? Layout.Sorting.HandTubeSleeveDetail : Layout.Sorting.TubeSleeveDetail;
+            var width = size * Layout.TubePocketWidthFraction;
+            var top = position.y + size * Layout.TubePocketTopFraction;
+            var bottom = position.y - size * 0.5f - Layout.TubePocketDrop;
+            var center = new Vector2(position.x, (top + bottom) * 0.5f);
+            var inset = 2f * Layout.TubePocketRimWidth;
+            view.Rim.transform.localPosition = center;
+            SpriteLibrary.SetRoundedRect(view.Rim, new Vector2(width, top - bottom), Layout.TubePocketCornerRadius);
+            Paint(view.Rim, Layout.TubePocketRimColor, alpha, darken, rimOrder);
+            view.Pocket.transform.localPosition = center;
+            SpriteLibrary.SetRoundedRect(
+                view.Pocket, new Vector2(width - inset, top - bottom - inset), Mathf.Max(0f, Layout.TubePocketCornerRadius - Layout.TubePocketRimWidth));
+            Paint(view.Pocket, Layout.TubePocketColor, alpha, darken, pocketOrder);
 
-            view.Body.size = new Vector2(width, top - bottom);
-            view.Body.transform.localPosition = new Vector2(position.x, (bottom + top) / 2f);
-            Paint(view.Body, Layout.TubeSleeveColor, alpha, sleeveOrder);
-
-            view.Rim.transform.localScale = new Vector3(width, rimHeight, 1f);
-            view.Rim.transform.localPosition = new Vector2(position.x, top - rimHeight / 2f);
-            Paint(view.Rim, Layout.TubeSleeveRimColor, alpha, detailOrder);
-
-            var stripTop = top - rimHeight;
-            if (nextColor.HasValue)
-            {
-                view.Strip.transform.localScale = new Vector3(width, stripHeight, 1f);
-                view.Strip.transform.localPosition = new Vector2(position.x, stripTop - stripHeight / 2f);
-                Paint(view.Strip, nextColor.Value, alpha, detailOrder);
-            }
-            else if (view.Strip.gameObject.activeSelf)
-            {
-                view.Strip.gameObject.SetActive(false);
-            }
+            // The count on a light pill over the pocket's lower edge, so it reads at a glance.
+            var labelCenter = new Vector2(position.x, bottom + Layout.TubeLabelLift);
+            var labelSize = new Vector2(Layout.TubeLabelWidth, Layout.TubeLabelHeight);
+            var labelInset = 2f * Layout.TubeLabelRimWidth;
+            view.LabelRim.transform.localPosition = labelCenter;
+            SpriteLibrary.SetRoundedRect(view.LabelRim, labelSize, Layout.TubeLabelHeight * 0.5f);
+            Paint(view.LabelRim, Layout.TubeLabelRimColor, alpha, darken, labelRimOrder);
+            view.Label.transform.localPosition = labelCenter;
+            SpriteLibrary.SetRoundedRect(view.Label, labelSize - new Vector2(labelInset, labelInset), (Layout.TubeLabelHeight - labelInset) * 0.5f);
+            Paint(view.Label, Layout.TubeLabelColor, alpha, darken, labelOrder);
 
             if (insideCount >= 0 && view.ShownCount != insideCount)
             {
@@ -558,19 +547,18 @@ namespace LoopBlast.Runtime
                 view.Count.SetText("x{0}", insideCount);
             }
 
-            view.Count.alpha = alpha;
-            view.Count.sortingOrder = detailOrder;
-            view.Count.transform.localPosition = new Vector2(position.x, (bottom + stripTop - stripHeight) / 2f);
+            view.Count.color = BotView.Darkened(Layout.TubeLabelTextColor, darken, alpha);
+            view.Count.sortingOrder = textOrder;
+            view.Count.transform.localPosition = labelCenter;
             if (!view.Count.gameObject.activeSelf)
             {
                 view.Count.gameObject.SetActive(true);
             }
         }
 
-        private static void Paint(SpriteRenderer renderer, Color color, float alpha, int sortingOrder)
+        private static void Paint(SpriteRenderer renderer, Color color, float alpha, float darken, int sortingOrder)
         {
-            color.a = alpha;
-            renderer.color = color;
+            renderer.color = BotView.Darkened(color, darken, alpha);
             renderer.sortingOrder = sortingOrder;
             if (!renderer.gameObject.activeSelf)
             {
@@ -586,30 +574,32 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // One Tube's sleeve: the pocket, its rim, the next-colour strip and the count.
+        // One Tube's pocket: its rim, its dark inside, the label pill and its count.
         private sealed class SleeveView
         {
-            public readonly SpriteRenderer Body;
             public readonly SpriteRenderer Rim;
-            public readonly SpriteRenderer Strip;
+            public readonly SpriteRenderer Pocket;
+            public readonly SpriteRenderer LabelRim;
+            public readonly SpriteRenderer Label;
             public readonly TextMeshPro Count;
             public int ShownCount = -1;
 
             public SleeveView(Transform parent, int index)
             {
-                Body = SpriteLibrary.MakeSleeve(parent, "TubeSleeve" + index, Layout.TubeSleeveColor, Vector2.one, Layout.Sorting.TubeSleeve);
-                Rim = SpriteLibrary.MakeSquare(parent, "TubeRim" + index, Layout.TubeSleeveRimColor, Vector2.one, Layout.Sorting.TubeSleeveDetail);
-                Strip = SpriteLibrary.MakeSquare(parent, "TubeStrip" + index, Color.white, Vector2.one, Layout.Sorting.TubeSleeveDetail);
-                Count = SpriteLibrary.MakeText(
-                    parent, "TubeCount" + index, Layout.BotFontSizePerUnit * Layout.QueueBotSize * Layout.TubeCountFontFraction, Layout.Sorting.TubeSleeveDetail);
+                Rim = SpriteLibrary.MakeRounded(parent, "TubePocketRim" + index, Layout.TubePocketRimColor, Layout.Sorting.TubePocketRim);
+                Pocket = SpriteLibrary.MakeRounded(parent, "TubePocket" + index, Layout.TubePocketColor, Layout.Sorting.TubePocket);
+                LabelRim = SpriteLibrary.MakeRounded(parent, "TubeLabelRim" + index, Layout.TubeLabelRimColor, Layout.Sorting.TubeLabelRim);
+                Label = SpriteLibrary.MakeRounded(parent, "TubeLabel" + index, Layout.TubeLabelColor, Layout.Sorting.TubeLabel);
+                Count = SpriteLibrary.MakeNumberText(parent, "TubeCount" + index, Layout.TubeLabelFontSize, Layout.Sorting.TubeCount);
                 Hide();
             }
 
             public void Hide()
             {
-                SetActive(Body.gameObject, false);
                 SetActive(Rim.gameObject, false);
-                SetActive(Strip.gameObject, false);
+                SetActive(Pocket.gameObject, false);
+                SetActive(LabelRim.gameObject, false);
+                SetActive(Label.gameObject, false);
                 SetActive(Count.gameObject, false);
             }
 
@@ -624,27 +614,18 @@ namespace LoopBlast.Runtime
 
         private void LayOutBars()
         {
+            var bodyHalf = Layout.QueueBotSize * Layout.BotSpriteScale * SpriteLibrary.Art.BotBodyWidthFraction * 0.5f;
             for (var i = 0; i < barPool.Count; i++)
             {
                 var bar = barPool[i];
                 if (i >= bars.Count || !isShown[bars[i].From] || !isShown[bars[i].To])
                 {
-                    bar.gameObject.SetActive(false);
+                    bar.Hide();
                     continue;
                 }
 
-                var a = shownPosition[bars[i].From];
-                var b = shownPosition[bars[i].To];
-                var delta = b - a;
-                var t = bar.transform;
-                t.localPosition = (a + b) / 2f;
-                t.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
-                t.localScale = new Vector3(delta.magnitude, Layout.LinkBarThickness, 1f);
-                var color = Layout.LinkBarColor;
-                color.a = Mathf.Min(shownAlpha[bars[i].From], shownAlpha[bars[i].To]);
-                bar.color = color;
-                bar.sortingOrder = isHandMode ? Layout.Sorting.HandOutline : Layout.Sorting.LinkBar;
-                bar.gameObject.SetActive(true);
+                var darken = Mathf.Max(shownDarken[bars[i].From], shownDarken[bars[i].To]);
+                bar.Show(shownPosition[bars[i].From], shownPosition[bars[i].To], bodyHalf, darken, isHandMode);
             }
         }
     }

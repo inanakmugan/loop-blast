@@ -216,3 +216,65 @@ Plain text: files created and modified, the processed sprite list with
 sizes and borders, cleanup thresholds, how the belt scrolls, how the
 Snake strip is built, named constants added, draw call counts, test
 count, owner steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: processed sprites in Assets/Art/Sprites, one
+  GameplaySprites asset reached through SpriteLibrary.Art, a Sprite
+  Atlas V2 for the sprites and Repeat textures for the strips; Conveyor
+  Bots turn smoothly through corners; the Tube label crop (option b);
+  a 20x20 measure moves to Module 24.
+- Fix found in play: Setup Game Scene loaded GameplaySprites before
+  opening the scene, and opening the scene unloaded the unreferenced
+  asset, so the compare saw None against a destroyed object and saved
+  nothing. Assets now load after the scene opens; SaveScene's result
+  and the scene file on disk are checked. Build Gameplay Sprites ends
+  with SaveAssets and Refresh; atlas sprites import uncompressed.
+- Restyle after the first playtest (D51): lighter background with a
+  vertical gradient, darker board panel with an inner shadow; the
+  belt and corner sprites replaced by a code-drawn rounded track with
+  chevrons moving at the view-side speed (eased, Finale speed-up, stop
+  on Won or Lost); Bots and chevrons follow a view-only rounded path
+  mapped from the lap (column and row boundaries keep their position,
+  so firing alignment holds); the "FINALE" label removed; "Level N" in
+  bold; booster bar as a light strip with round code-drawn buttons and
+  count badges (names removed).
+- Sizes: Queue Bots 2.25, Slot Bots 2.0, Conveyor Bots 2.0 on a wider
+  lane (ConveyorWidth 1.89, ConveyorOuterSize 17.6) with Trays at 1.1
+  of the lane; the play area raised 0.865 so Queue row 2 peeks 0.4
+  above the strip; the camera fits the 18 x 32 reference area inside
+  the safe area (CameraFraming); booster buttons 2.1, centred in the
+  strip with 0.4 margins.
+- Bots face the Board on the Conveyor (front perpendicular to the lane),
+  screen and Ammo text upright; Fredoka Bold (Assets/Fonts) as a static
+  TMP font asset for every number.
+- Colour: in Linear space mesh vertex colours are converted explicitly
+  (ViewColor.ForVertex), so the Snake strip matches its Colour; nest
+  and Door housing undarkened. Tinted sprites use one shader (tint x
+  shade, mixed toward white by a gloss channel) and one material;
+  drop shadows under Board elements and Bots.
+- Lit height field (D51): Cube, Hard Pixel and Pipe generated from code
+  by LitShapes, a C# port of Claude outputs/lit-art/lit_reference.py,
+  matching the reference dumps exactly; Wall, Ice, Door, Snake, Bots,
+  Tray, Key and Lock keep their ChatGPT images (relighting washed out
+  their painted shading). The Wall was tried lit and reverted.
+- Slot: its own sprite, not the Tray: a code-drawn, lit metal pad with a
+  lilac frame #8E94CF and a light steel floor #C4C9DC
+  (slot_clean.py); hazard stripes and weathering were tried and
+  dropped as off-style.
+- Snake: one strip with continuous scales around corners, neckless head
+  turned to the path, tapering into the nest; the lone nest hides the
+  head. Door bar enters the slot over the housing with a dark fade.
+- Tube: a dark pocket behind the shown Bot with an "xN" pill.
+- Linked groups: a rigid connector bar in the Queue, on the Conveyor
+  and in the Slots; on the Conveyor followers keep a fixed straight
+  distance (view only); TrayGapUnits 150 (D50) so Trays keep a gap.
+- Lock open: the Bot keeps its Colour; a white silhouette glow fades
+  behind it. Queue back rows are darkened toward the background (0.35),
+  not made transparent.
+- Gate: Tray stack and Conveyor Trays tinted TrayTint #A8AEC0; counter
+  in Fredoka at 6.5.
+- Draw calls: no before figure was taken; batching kept by one atlas
+  and one tinted material; measured on the device in Module 24.
+- Tests: 1507 at the end (estimated by Claude Code, run green by the
+  owner at each round).

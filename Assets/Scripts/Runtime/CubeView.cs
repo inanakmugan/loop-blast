@@ -3,26 +3,31 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// One pooled Cube square. Color goes through SpriteRenderer.color (per
-    /// vertex), so every Cube shares the one sprite material and batches.
+    /// One pooled Cube: the Cube sprite drawn by the tinted material (shade
+    /// map and gloss, D49), with a soft drop shadow. Color goes through
+    /// SpriteRenderer.color (per vertex), so every Cube shares the atlas and the
+    /// one tinted material and batches; the shadows batch on their own layer.
     /// </summary>
     public sealed class CubeView
     {
         private readonly SpriteRenderer renderer;
+        private readonly SpriteRenderer shadow;
 
-        /// <summary>Creates an inactive Cube square under <paramref name="parent"/>.</summary>
+        /// <summary>Creates an inactive Cube under <paramref name="parent"/>.</summary>
         public CubeView(Transform parent)
         {
-            renderer = SpriteLibrary.MakeSquare(parent, "Cube", Color.white, Vector2.one, Layout.Sorting.Board);
+            renderer = SpriteLibrary.MakeTinted(parent, "Cube", SpriteLibrary.Art.Cube, Color.white, Layout.Sorting.Board);
+            shadow = SpriteLibrary.MakeShadow(renderer, Layout.Sorting.BoardShadow);
             renderer.gameObject.SetActive(false);
         }
 
-        /// <summary>Places, sizes, colors and shows the Cube.</summary>
+        /// <summary>Places, sizes (a square of <paramref name="size"/>), colors and shows the Cube.</summary>
         public void Show(Vector2 position, float size, Color color)
         {
             var t = renderer.transform;
             t.localPosition = position;
-            t.localScale = new Vector3(size, size, 1f);
+            t.localScale = SpriteLibrary.FitScale(renderer.sprite, size, size);
+            SpriteLibrary.SyncShadow(shadow, renderer);
             renderer.color = color;
             renderer.gameObject.SetActive(true);
         }

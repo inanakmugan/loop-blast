@@ -15,12 +15,11 @@ namespace LoopBlast.Runtime
     /// </summary>
     public sealed class GameView
     {
-        private const string SuperShooterLabel = "S";
-
         private readonly Camera camera;
         private readonly Transform botRoot;
         private readonly List<BotView> bots = new List<BotView>();
         private readonly List<float> removedFlashLeft = new List<float>();
+        private readonly List<LinkConnectorView> links = new List<LinkConnectorView>();
         private readonly BoosterCounts boosterCounts = new BoosterCounts();
         private readonly BoosterModeState mode = new BoosterModeState();
         private readonly SuperShooterSweep sweep = new SuperShooterSweep();
@@ -30,7 +29,10 @@ namespace LoopBlast.Runtime
         private readonly BotView superShooterBot;
         private DevBoosterCounts initialCounts = new DevBoosterCounts();
         private Palette palette;
-        private ConveyorPath path;
+        private ConveyorVisualPath visualPath;
+
+        // Arc length of each launched Shooter on the visual path this frame, by Shooter id.
+        private readonly List<float> arcs = new List<float>();
         private float botSize;
         private int boardWidth;
         private SimState state;
@@ -39,7 +41,7 @@ namespace LoopBlast.Runtime
         /// <summary>The Board's cubes and flashes.</summary>
         public BoardRenderer Board { get; }
 
-        /// <summary>The Conveyor band and gate.</summary>
+        /// <summary>The code-drawn track with its moving chevrons, the Board panel and the gate Trays.</summary>
         public ConveyorView Conveyor { get; }
 
         /// <summary>The Slot frames.</summary>
@@ -48,7 +50,7 @@ namespace LoopBlast.Runtime
         /// <summary>The Queue.</summary>
         public QueueView Queue { get; }
 
-        /// <summary>Level label, tray counter and phase label.</summary>
+        /// <summary>Level label and tray counter.</summary>
         public HudView Hud { get; }
 
         /// <summary>The win and loss overlay.</summary>
@@ -73,6 +75,9 @@ namespace LoopBlast.Runtime
         public GameView(Transform parent, Camera camera)
         {
             this.camera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
+            // A subtle vertical gradient behind everything, large enough for any aspect.
+            var background = SpriteLibrary.MakeSprite(parent, "Background", SpriteLibrary.BackgroundGradient, Color.white, Layout.Sorting.BackgroundGradient);
+            background.transform.localScale = SpriteLibrary.FitScale(background.sprite, Layout.BackgroundGradientWidth, Layout.BackgroundGradientHeight);
             Conveyor = new ConveyorView(parent);
             Board = new BoardRenderer(parent);
             Slots = new SlotsView(parent);
@@ -99,7 +104,7 @@ namespace LoopBlast.Runtime
             palette = level.Palette;
             initialCounts = counts ?? throw new ArgumentNullException(nameof(counts));
             boardWidth = level.Board.Width;
-            botSize = Layout.CellSize(level.Board.Width, level.Board.Height) * Layout.BotCells;
+            botSize = Layout.ConveyorBotSize(SpriteLibrary.Art.BotBodyWidthFraction);
             Board.Build(level);
             Queue.Build(level);
             Hud.SetLevel(level);
@@ -108,19 +113,22 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Shows <paramref name="newState"/> from scratch: all Cubes it has, no
-        /// launched Bots, its Queue, no warning, no Finale label, no overlay, no
+        /// launched Bots, its Queue, no warning, no overlay, no
         /// booster mode, booster counts back to their starting values. Used at
         /// start and on restart; reuses every pooled object.
         /// </summary>
         public void Rebuild(SimState newState)
         {
             state = newState ?? throw new ArgumentNullException(nameof(newState));
-            path = ConveyorPath.ForLevel(state.Lap);
+            visualPath = new ConveyorVisualPath(ConveyorPath.ForLevel(state.Lap), state.Lap, Layout.TrackCenterlineRadius, Layout.ExitStubLength);
+            Conveyor.SetPath(visualPath);
+            Conveyor.SnapSpeed(BeltSpeed());
             Board.ResetFrom(state.BoardView);
             for (var i = 0; i < bots.Count; i++)
             {
                 bots[i].Hide();
                 removedFlashLeft[i] = 0f;
+                links[i].Hide();
             }
 
             boosterCounts.Reset(initialCounts);
@@ -132,7 +140,6 @@ namespace LoopBlast.Runtime
             Queue.Reset(state.Queue);
             Slots.Build(state.SlotCount);
             Slots.SetWarning(state.SlotsFullWarningActive);
-            Hud.SetFinale(state.Phase == SimPhase.Finale);
             Hud.RefreshTrays(state);
             Overlay.Hide();
             shownMode = BoosterMode.None;
@@ -235,8 +242,7 @@ namespace LoopBlast.Runtime
                     break;
                 case SuperShooterUsed _:
                     sweep.Begin(boardWidth, Layout.SuperSweepSeconds);
-                    superShooterBot.ShowMarker(
-                        Layout.SuperShooterBotPosition, Layout.SuperShooterBotColor, SuperShooterLabel, Layout.QueueBotSize);
+                    superShooterBot.ShowSuper(Layout.SuperShooterBotPosition, Layout.QueueBotSize);
                     break;
                 case ShooterRemoved removed:
                     if (removed.EntryId >= 0)
@@ -276,9 +282,6 @@ namespace LoopBlast.Runtime
                 case SlotsFullWarning warning:
                     Slots.SetWarning(warning.Active);
                     break;
-                case FinaleEntered _:
-                    Hud.SetFinale(true);
-                    break;
                 case Won _:
                     mode.Reset();
                     Overlay.ShowWon(camera);
@@ -294,7 +297,7 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Advances the view-only animations by <paramref name="deltaSeconds"/>:
-        /// the Super Shooter sweep, removal flashes, Door and refill animations,
+        /// the belt scroll, the Super Shooter sweep, removal flashes, Door and refill animations,
         /// Shuffle lerps, the refusal shake and the Hand-mode pulse. Never touches the simulation.
         /// </summary>
         public void Animate(float deltaSeconds)
@@ -331,6 +334,7 @@ namespace LoopBlast.Runtime
                 }
             }
 
+            Conveyor.Animate(BeltSpeed(), deltaSeconds);
             Board.AnimateKeys(deltaSeconds);
             Board.AnimateDoors(deltaSeconds);
             Board.AnimateSnakes(deltaSeconds);
@@ -351,16 +355,29 @@ namespace LoopBlast.Runtime
             EnsureBots(shooters.Count);
             var lapOffset = alpha * state.Speed;
             var wrapLap = state.Phase == SimPhase.Finale;
+            var gap = state.Config.TrayGapUnits * visualPath.WorldPerUnitOnEdges;
             for (var i = 0; i < shooters.Count; i++)
             {
+                var shooter = shooters[i];
+                if (shooter.Location == ShooterLocation.OnConveyor)
+                {
+                    // A linked follower rides rigidly behind the member ahead (view only); everyone else maps its lap position.
+                    var isFollower = i > 0 && shooters[i - 1].GroupId == shooter.GroupId && shooters[i - 1].Location == ShooterLocation.OnConveyor;
+                    arcs[i] = isFollower
+                        ? RigidGroup.FollowerArc(visualPath, arcs[i - 1], gap, wrapLap)
+                        : visualPath.ArcAt(shooter.Position + lapOffset, wrapLap);
+                }
+
                 if (removedFlashLeft[i] > 0f)
                 {
                     bots[i].ShowFlash(Layout.RemovedFlashColor);
                     continue;
                 }
 
-                bots[i].Apply(shooters[i], palette, path, Slots, lapOffset, wrapLap, botSize);
+                bots[i].Apply(shooter, palette, visualPath, arcs[i], wrapLap, Slots, botSize);
             }
+
+            RefreshLinks(shooters);
 
             // Flights follow simulation time: the last completed tick plus alpha, so a Key lands on its ArrivalTick.
             var now = state.Tick - 1 + alpha;
@@ -479,6 +496,10 @@ namespace LoopBlast.Runtime
 
         private bool IsLevelOver => state == null || state.Phase == SimPhase.Won || state.Phase == SimPhase.Lost;
 
+        // The track's target speed in lap units per second: the simulation's lap speed while the level
+        // runs (doubled in the Finale), 0 once it is won or lost.
+        private float BeltSpeed() => IsLevelOver ? 0f : state.Speed * state.Config.TicksPerSecond;
+
         private bool CanPress(BoosterKind kind) =>
             mode.Mode == BoosterMode.None && !IsLevelOver && boosterCounts.Available(kind) > 0;
 
@@ -510,9 +531,36 @@ namespace LoopBlast.Runtime
         {
             while (bots.Count < count)
             {
-                bots.Add(new BotView(botRoot, "Bot" + bots.Count));
+                var bot = new BotView(botRoot, "Bot" + bots.Count);
+                bot.DrawAsOneUnit();
+                bots.Add(bot);
                 removedFlashLeft.Add(0f);
+                arcs.Add(0f);
+                links.Add(new LinkConnectorView(botRoot, "LinkConnector" + links.Count));
             }
         }
+
+        // A connector between each pair of launched members of one group (consecutive Ids, launched together)
+        // while both ride the Conveyor or both are parked; connector i joins Shooters i and i + 1.
+        private void RefreshLinks(IReadOnlyList<ShooterInstance> shooters)
+        {
+            var art = SpriteLibrary.Art;
+            for (var i = 0; i < links.Count; i++)
+            {
+                if (i + 1 >= shooters.Count || !AreJoined(shooters[i], shooters[i + 1]) || removedFlashLeft[i] > 0f || removedFlashLeft[i + 1] > 0f)
+                {
+                    links[i].Hide();
+                    continue;
+                }
+
+                var size = shooters[i].Location == ShooterLocation.Parked ? Layout.SlotBotSize : botSize;
+                var bodyHalf = size * Layout.BotSpriteScale * art.BotBodyWidthFraction * 0.5f;
+                links[i].Show(bots[i].Position, bots[i + 1].Position, bodyHalf, 0f, false);
+            }
+        }
+
+        private static bool AreJoined(ShooterInstance a, ShooterInstance b) =>
+            a.GroupId == b.GroupId && a.Location == b.Location &&
+            (a.Location == ShooterLocation.OnConveyor || a.Location == ShooterLocation.Parked);
     }
 }

@@ -1,0 +1,1157 @@
+fileFormatVersion: 2
+guid: 79b5c3db4dacda34a9de4a9294b73b94
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4627237888887971554
+    second: snake_nest_0
+  - first:
+      213: -7304288492144041852
+    second: snake_nest_1
+  - first:
+      213: -5749166346225754660
+    second: snake_nest_2
+  - first:
+      213: -8848331796277183353
+    second: snake_nest_3
+  - first:
+      213: -7365784511738550614
+    second: snake_nest_4
+  - first:
+      213: 6240740492484191131
+    second: snake_nest_5
+  - first:
+      213: 6547210298591138585
+    second: snake_nest_6
+  - first:
+      213: -4091681805847347523
+    second: snake_nest_7
+  - first:
+      213: 2610372051813430667
+    second: snake_nest_8
+  - first:
+      213: -4628090858148250636
+    second: snake_nest_9
+  - first:
+      213: -7179827846619242822
+    second: snake_nest_10
+  - first:
+      213: -3060606602702184471
+    second: snake_nest_11
+  - first:
+      213: 2417253888817311487
+    second: snake_nest_12
+  - first:
+      213: 4907049420913855078
+    second: snake_nest_13
+  - first:
+      213: 3302461881784528704
+    second: snake_nest_14
+  - first:
+      213: -8291297968969687079
+    second: snake_nest_15
+  - first:
+      213: 8073387795039581720
+    second: snake_nest_16
+  - first:
+      213: -5149855831389387471
+    second: snake_nest_17
+  - first:
+      213: -4226299441540223979
+    second: snake_nest_18
+  - first:
+      213: -664450262879077900
+    second: snake_nest_19
+  - first:
+      213: -2337791791092878555
+    second: snake_nest_20
+  - first:
+      213: 3823346118555658576
+    second: snake_nest_21
+  - first:
+      213: -4440207734150797119
+    second: snake_nest_22
+  - first:
+      213: -4973759543761479742
+    second: snake_nest_23
+  - first:
+      213: -8726904340976518953
+    second: snake_nest_24
+  - first:
+      213: 4716328153027873097
+    second: snake_nest_25
+  - first:
+      213: -7127043055575204922
+    second: snake_nest_26
+  - first:
+      213: -8906935459745315169
+    second: snake_nest_27
+  - first:
+      213: -7274024722283013912
+    second: snake_nest_28
+  - first:
+      213: -3111035106981308559
+    second: snake_nest_29
+  - first:
+      213: 1047151778873455449
+    second: snake_nest_30
+  - first:
+      213: 9167594761514553699
+    second: snake_nest_31
+  - first:
+      213: -6866706979609803882
+    second: snake_nest_32
+  - first:
+      213: -2247105081227648635
+    second: snake_nest_33
+  - first:
+      213: 730039560470815353
+    second: snake_nest_34
+  - first:
+      213: -8343293608372136850
+    second: snake_nest_35
+  - first:
+      213: 7491391582318886790
+    second: snake_nest_36
+  - first:
+      213: 5613280013311888114
+    second: snake_nest_37
+  - first:
+      213: -368048595514943261
+    second: snake_nest_38
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: snake_nest_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1245
+        height: 1187
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e11aa9df7afb8cfb0800000000000000
+      internalID: -4627237888887971554
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_1
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 1199
+        width: 11
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 480e7c0f054f1aa90800000000000000
+      internalID: -7304288492144041852
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_2
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 1185
+        width: 124
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cdd55922babd630b0800000000000000
+      internalID: -5749166346225754660
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_3
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 1191
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78cba1c9c19643580800000000000000
+      internalID: -8848331796277183353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_4
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 1219
+        width: 58
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa6efbd130a77c990800000000000000
+      internalID: -7365784511738550614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_5
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 1189
+        width: 25
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b93aaedb9609b9650800000000000000
+      internalID: 6240740492484191131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_6
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 1203
+        width: 18
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 913dd45f31d5cda50800000000000000
+      internalID: 6547210298591138585
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_7
+      rect:
+        serializedVersion: 2
+        x: 516
+        y: 1186
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbe3a84831d6737c0800000000000000
+      internalID: -4091681805847347523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_8
+      rect:
+        serializedVersion: 2
+        x: 545
+        y: 1187
+        width: 31
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8572fffc87e93420800000000000000
+      internalID: 2610372051813430667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_9
+      rect:
+        serializedVersion: 2
+        x: 617
+        y: 1181
+        width: 27
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fb37db92e7b5cfb0800000000000000
+      internalID: -4628090858148250636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_10
+      rect:
+        serializedVersion: 2
+        x: 644
+        y: 1187
+        width: 26
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abe5dc52d902c5c90800000000000000
+      internalID: -7179827846619242822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_11
+      rect:
+        serializedVersion: 2
+        x: 701
+        y: 1203
+        width: 46
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ef98b8b28a8685d0800000000000000
+      internalID: -3060606602702184471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_12
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 1175
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffe23eeca9fcb8120800000000000000
+      internalID: 2417253888817311487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_13
+      rect:
+        serializedVersion: 2
+        x: 770
+        y: 1190
+        width: 13
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66a4bdc1377591440800000000000000
+      internalID: 4907049420913855078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_14
+      rect:
+        serializedVersion: 2
+        x: 808
+        y: 1204
+        width: 39
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04fe8049593b4dd20800000000000000
+      internalID: 3302461881784528704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_15
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 1188
+        width: 17
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9dfd4a82d646fec80800000000000000
+      internalID: -8291297968969687079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_16
+      rect:
+        serializedVersion: 2
+        x: 850
+        y: 1193
+        width: 33
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 816fe49cc6f6a0070800000000000000
+      internalID: 8073387795039581720
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_17
+      rect:
+        serializedVersion: 2
+        x: 886
+        y: 1184
+        width: 50
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 135cf8d08690888b0800000000000000
+      internalID: -5149855831389387471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_18
+      rect:
+        serializedVersion: 2
+        x: 1001
+        y: 1177
+        width: 25
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51c2090cc0b2955c0800000000000000
+      internalID: -4226299441540223979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_19
+      rect:
+        serializedVersion: 2
+        x: 1222
+        y: 849
+        width: 32
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f97d2e910667c6f0800000000000000
+      internalID: -664450262879077900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_20
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 783
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 523b51d80ce7e8fd0800000000000000
+      internalID: -2337791791092878555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_21
+      rect:
+        serializedVersion: 2
+        x: 1238
+        y: 549
+        width: 16
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 059e0e1b9014f0530800000000000000
+      internalID: 3823346118555658576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_22
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 250
+        width: 19
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c8effc47963162c0800000000000000
+      internalID: -4440207734150797119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_23
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 154
+        width: 23
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c753eb0c08a9fab0800000000000000
+      internalID: -4973759543761479742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_24
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 140
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d8b74f2dbec3e680800000000000000
+      internalID: -8726904340976518953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_25
+      rect:
+        serializedVersion: 2
+        x: 121
+        y: 15
+        width: 33
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 949866d8773c37140800000000000000
+      internalID: 4716328153027873097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_26
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 0
+        width: 97
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6cb76850a18a71d90800000000000000
+      internalID: -7127043055575204922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_27
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 29
+        width: 27
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f96cc8ce365346480800000000000000
+      internalID: -8906935459745315169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_28
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 31
+        width: 25
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e859e4fd097d0b90800000000000000
+      internalID: -7274024722283013912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_29
+      rect:
+        serializedVersion: 2
+        x: 423
+        y: 31
+        width: 26
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1771c9c9d0263d4d0800000000000000
+      internalID: -3111035106981308559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_30
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 21
+        width: 13
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 953bbadaefa388e00800000000000000
+      internalID: 1047151778873455449
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_31
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 33
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3619ec41dd6d93f70800000000000000
+      internalID: 9167594761514553699
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_32
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 21
+        width: 68
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69389a7226e84b0a0800000000000000
+      internalID: -6866706979609803882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_33
+      rect:
+        serializedVersion: 2
+        x: 593
+        y: 35
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 581637495dda0d0e0800000000000000
+      internalID: -2247105081227648635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_34
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 26
+        width: 61
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97268d1cc1f912a00800000000000000
+      internalID: 730039560470815353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_35
+      rect:
+        serializedVersion: 2
+        x: 679
+        y: 33
+        width: 19
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e641138faaaa63c80800000000000000
+      internalID: -8343293608372136850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_36
+      rect:
+        serializedVersion: 2
+        x: 747
+        y: 25
+        width: 24
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68ff779f3f4c6f760800000000000000
+      internalID: 7491391582318886790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_37
+      rect:
+        serializedVersion: 2
+        x: 778
+        y: 18
+        width: 117
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fa41428e6066ed40800000000000000
+      internalID: 5613280013311888114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: snake_nest_38
+      rect:
+        serializedVersion: 2
+        x: 920
+        y: 39
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e8104c90cd64eaf0800000000000000
+      internalID: -368048595514943261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      snake_nest_0: -4627237888887971554
+      snake_nest_1: -7304288492144041852
+      snake_nest_10: -7179827846619242822
+      snake_nest_11: -3060606602702184471
+      snake_nest_12: 2417253888817311487
+      snake_nest_13: 4907049420913855078
+      snake_nest_14: 3302461881784528704
+      snake_nest_15: -8291297968969687079
+      snake_nest_16: 8073387795039581720
+      snake_nest_17: -5149855831389387471
+      snake_nest_18: -4226299441540223979
+      snake_nest_19: -664450262879077900
+      snake_nest_2: -5749166346225754660
+      snake_nest_20: -2337791791092878555
+      snake_nest_21: 3823346118555658576
+      snake_nest_22: -4440207734150797119
+      snake_nest_23: -4973759543761479742
+      snake_nest_24: -8726904340976518953
+      snake_nest_25: 4716328153027873097
+      snake_nest_26: -7127043055575204922
+      snake_nest_27: -8906935459745315169
+      snake_nest_28: -7274024722283013912
+      snake_nest_29: -3111035106981308559
+      snake_nest_3: -8848331796277183353
+      snake_nest_30: 1047151778873455449
+      snake_nest_31: 9167594761514553699
+      snake_nest_32: -6866706979609803882
+      snake_nest_33: -2247105081227648635
+      snake_nest_34: 730039560470815353
+      snake_nest_35: -8343293608372136850
+      snake_nest_36: 7491391582318886790
+      snake_nest_37: 5613280013311888114
+      snake_nest_38: -368048595514943261
+      snake_nest_4: -7365784511738550614
+      snake_nest_5: 6240740492484191131
+      snake_nest_6: 6547210298591138585
+      snake_nest_7: -4091681805847347523
+      snake_nest_8: 2610372051813430667
+      snake_nest_9: -4628090858148250636
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

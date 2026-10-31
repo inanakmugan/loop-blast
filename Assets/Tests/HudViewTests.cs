@@ -19,5 +19,13 @@ namespace LoopBlast.Tests
         {
             Assert.AreEqual("Sandbox", HudView.LevelLabel("sandbox", "Sandbox"));
         }
+
+        // Regression: dev levels have no number in their id and often an empty name, which left the label blank.
+        [TestCase("")]
+        [TestCase(null)]
+        public void LevelLabel_NoTrailingDigitsAndNoName_ShowsTheId(string name)
+        {
+            Assert.AreEqual("dev_keys", HudView.LevelLabel("dev_keys", name));
+        }
     }
 }

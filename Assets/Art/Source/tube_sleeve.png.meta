@@ -1,0 +1,897 @@
+fileFormatVersion: 2
+guid: 5df26639e1733474489995b52388a3ed
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4595939266001596081
+    second: tube_sleeve_0
+  - first:
+      213: -2424928558591349698
+    second: tube_sleeve_1
+  - first:
+      213: 6905004318755759854
+    second: tube_sleeve_2
+  - first:
+      213: -2806123339086853367
+    second: tube_sleeve_3
+  - first:
+      213: -6126820077615402997
+    second: tube_sleeve_4
+  - first:
+      213: -761109870231349690
+    second: tube_sleeve_5
+  - first:
+      213: -8465532585856776871
+    second: tube_sleeve_6
+  - first:
+      213: -8362921808967212533
+    second: tube_sleeve_7
+  - first:
+      213: 2231415436598449330
+    second: tube_sleeve_8
+  - first:
+      213: 119139235259654218
+    second: tube_sleeve_9
+  - first:
+      213: -71575797114112952
+    second: tube_sleeve_10
+  - first:
+      213: 7445624849876961126
+    second: tube_sleeve_11
+  - first:
+      213: -4534803210708848445
+    second: tube_sleeve_12
+  - first:
+      213: 5524619921110013371
+    second: tube_sleeve_13
+  - first:
+      213: 640272196285492504
+    second: tube_sleeve_14
+  - first:
+      213: -3173683070341436412
+    second: tube_sleeve_15
+  - first:
+      213: 4581768203481646288
+    second: tube_sleeve_16
+  - first:
+      213: 6525733338056194246
+    second: tube_sleeve_17
+  - first:
+      213: -4487854451921526120
+    second: tube_sleeve_18
+  - first:
+      213: -9113641885624882002
+    second: tube_sleeve_19
+  - first:
+      213: -2939257520435204739
+    second: tube_sleeve_20
+  - first:
+      213: -5493154628858180696
+    second: tube_sleeve_21
+  - first:
+      213: 4222244303933471853
+    second: tube_sleeve_22
+  - first:
+      213: 501642243013845959
+    second: tube_sleeve_23
+  - first:
+      213: -6462912052694927072
+    second: tube_sleeve_24
+  - first:
+      213: -2574895172481354194
+    second: tube_sleeve_25
+  - first:
+      213: 1694949031973812279
+    second: tube_sleeve_26
+  - first:
+      213: 3683398787867049544
+    second: tube_sleeve_27
+  - first:
+      213: -2067623533041612565
+    second: tube_sleeve_28
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: tube_sleeve_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1022
+        height: 1536
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1be6b4f796e08cf30800000000000000
+      internalID: 4595939266001596081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_1
+      rect:
+        serializedVersion: 2
+        x: 463
+        y: 1526
+        width: 22
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3c6673e25ce85ed0800000000000000
+      internalID: -2424928558591349698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_2
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 1505
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee6a9f7f7d083df50800000000000000
+      internalID: 6905004318755759854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_3
+      rect:
+        serializedVersion: 2
+        x: 608
+        y: 1505
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90b8bc9c0b5ae09d0800000000000000
+      internalID: -2806123339086853367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_4
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 1470
+        width: 19
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b00b007c99929faa0800000000000000
+      internalID: -6126820077615402997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_5
+      rect:
+        serializedVersion: 2
+        x: 502
+        y: 1478
+        width: 27
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64611d50b9eff65f0800000000000000
+      internalID: -761109870231349690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_6
+      rect:
+        serializedVersion: 2
+        x: 1008
+        y: 1137
+        width: 9
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 955438927f2648a80800000000000000
+      internalID: -8465532585856776871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_7
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 1111
+        width: 23
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0264246ceee0fb80800000000000000
+      internalID: -8362921808967212533
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_8
+      rect:
+        serializedVersion: 2
+        x: 929
+        y: 1082
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b416cc548497fe10800000000000000
+      internalID: 2231415436598449330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_9
+      rect:
+        serializedVersion: 2
+        x: 106
+        y: 1015
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a40a674d08447a100800000000000000
+      internalID: 119139235259654218
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_10
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 945
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8447f761136b10ff0800000000000000
+      internalID: -71575797114112952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_11
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 669
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 667ccb33a5c245760800000000000000
+      internalID: 7445624849876961126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_12
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 655
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c0f56b91842111c0800000000000000
+      internalID: -4534803210708848445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_13
+      rect:
+        serializedVersion: 2
+        x: 900
+        y: 623
+        width: 31
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb51fcc2c846bac40800000000000000
+      internalID: 5524619921110013371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_14
+      rect:
+        serializedVersion: 2
+        x: 920
+        y: 573
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81de7239b24b2e800800000000000000
+      internalID: 640272196285492504
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_15
+      rect:
+        serializedVersion: 2
+        x: 986
+        y: 585
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40ca0aaff00d4f3d0800000000000000
+      internalID: -3173683070341436412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_16
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 569
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d404b3e7e5b59f30800000000000000
+      internalID: 4581768203481646288
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_17
+      rect:
+        serializedVersion: 2
+        x: 920
+        y: 561
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c873c965ef009a50800000000000000
+      internalID: 6525733338056194246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_18
+      rect:
+        serializedVersion: 2
+        x: 909
+        y: 518
+        width: 18
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 892ef855720f7b1c0800000000000000
+      internalID: -4487854451921526120
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_19
+      rect:
+        serializedVersion: 2
+        x: 904
+        y: 501
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eac253dbdf6d58180800000000000000
+      internalID: -9113641885624882002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_20
+      rect:
+        serializedVersion: 2
+        x: 974
+        y: 494
+        width: 14
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7d6017abd8a537d0800000000000000
+      internalID: -2939257520435204739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_21
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 485
+        width: 17
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ab8d9218f464c3b0800000000000000
+      internalID: -5493154628858180696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_22
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 455
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6cfed2f2dc689a30800000000000000
+      internalID: 4222244303933471853
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_23
+      rect:
+        serializedVersion: 2
+        x: 919
+        y: 430
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c3ab2356f036f600800000000000000
+      internalID: 501642243013845959
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_24
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 191
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0293784eabf1f46a0800000000000000
+      internalID: -6462912052694927072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_25
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 181
+        width: 12
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e267166ab72244cd0800000000000000
+      internalID: -2574895172481354194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_26
+      rect:
+        serializedVersion: 2
+        x: 73
+        y: 139
+        width: 6
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 738f0331a2ba58710800000000000000
+      internalID: 1694949031973812279
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_27
+      rect:
+        serializedVersion: 2
+        x: 920
+        y: 99
+        width: 9
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84e7bec9eaf0e1330800000000000000
+      internalID: 3683398787867049544
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tube_sleeve_28
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 7
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be801d7f9535e43e0800000000000000
+      internalID: -2067623533041612565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      tube_sleeve_0: 4595939266001596081
+      tube_sleeve_1: -2424928558591349698
+      tube_sleeve_10: -71575797114112952
+      tube_sleeve_11: 7445624849876961126
+      tube_sleeve_12: -4534803210708848445
+      tube_sleeve_13: 5524619921110013371
+      tube_sleeve_14: 640272196285492504
+      tube_sleeve_15: -3173683070341436412
+      tube_sleeve_16: 4581768203481646288
+      tube_sleeve_17: 6525733338056194246
+      tube_sleeve_18: -4487854451921526120
+      tube_sleeve_19: -9113641885624882002
+      tube_sleeve_2: 6905004318755759854
+      tube_sleeve_20: -2939257520435204739
+      tube_sleeve_21: -5493154628858180696
+      tube_sleeve_22: 4222244303933471853
+      tube_sleeve_23: 501642243013845959
+      tube_sleeve_24: -6462912052694927072
+      tube_sleeve_25: -2574895172481354194
+      tube_sleeve_26: 1694949031973812279
+      tube_sleeve_27: 3683398787867049544
+      tube_sleeve_28: -2067623533041612565
+      tube_sleeve_3: -2806123339086853367
+      tube_sleeve_4: -6126820077615402997
+      tube_sleeve_5: -761109870231349690
+      tube_sleeve_6: -8465532585856776871
+      tube_sleeve_7: -8362921808967212533
+      tube_sleeve_8: 2231415436598449330
+      tube_sleeve_9: 119139235259654218
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

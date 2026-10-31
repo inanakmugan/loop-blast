@@ -777,3 +777,40 @@ recognise it by its housing.
 
 **Rejected.** Using the Door bar as the Snake body (the two read as the
 same element); striped Door bars; separate Slot art.
+
+## D50: Linked Tray gap is 150 lap units
+
+**Decision.** SimConfig's default TrayGapUnits goes from 100 to 150 (15
+ticks). The rule is unchanged: linked members ride one Tray length
+apart; the value now matches the Tray as drawn since Module 21, plus a
+small visible gap.
+
+**Rationale.** With the larger Trays of Module 21 a gap of 100 left
+linked Trays overlapping, while the reference shows them at a fixed
+distance. At 150 every shipped linked level shows at least 0.25 world
+units between Trays and square boards about 0.5. Validate All Levels is
+unchanged; the Solver Report changes only on dev_keys and dev_links (2
+to 6 ticks longer per run, every run still Won).
+
+**Rejected.** 140 (dev_keys nearly touching); spacing the Trays in the
+view only (Bots would fire away from their column).
+
+## D51: Gameplay visual direction
+
+**Decision.** The game keeps a bright, toy-like look on a light purple
+scene: a vertical background gradient, a darker board panel, a
+code-drawn rounded track with moving chevrons, large Bots, a light
+booster strip with round buttons. Plain geometric Board pieces (Cube,
+Hard Pixel, Pipe) and the Slot pad are generated from code with the lit
+height-field model of Gate Rush (D80 there); detailed pieces keep their
+ChatGPT images. Industrial or gritty styling is not used.
+
+**Rationale.** The first version read flat and grey and its metal belt
+clashed with the toy Bots. The lit model gives the simple shapes volume
+from a few physical values; on the ChatGPT images it washed out shading
+they already have. The target studios make bright casual games, and the
+pixel pictures on the Board need a friendly scene.
+
+**Rejected.** Relighting every sprite; a metal and rust theme with
+machine guns; hazard-striped, weathered Slots; the Tray image as the
+Slot.

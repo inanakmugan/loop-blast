@@ -82,6 +82,7 @@ namespace LoopBlast.Runtime
 
                 lengths[i] = length;
             }
+
         }
 
         /// <summary>The path for a level's lap with the board placed by <see cref="Layout"/>.</summary>

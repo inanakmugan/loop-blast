@@ -45,10 +45,12 @@ namespace LoopBlast.Simulation
         public const double DefaultGateWeightCells = 1.0;
 
         /// <summary>
-        /// Default for <see cref="TrayGapUnits"/>: the distance ten ticks cover at
-        /// normal speed, the spacing linked members had before it became a distance.
+        /// Default for <see cref="TrayGapUnits"/>: the distance fifteen ticks cover at
+        /// normal speed, so the drawn Trays of linked members (Module 21) keep a
+        /// small visible gap on the firing edges of every shipped board, as in the
+        /// reference; a tuning value, not a rule change.
         /// </summary>
-        public const int DefaultTrayGapUnits = 10 * LapGeometry.UnitsPerTick;
+        public const int DefaultTrayGapUnits = 15 * LapGeometry.UnitsPerTick;
 
         /// <summary>Default for <see cref="StallCheckLaps"/>.</summary>
         public const double DefaultStallCheckLaps = 1.0;

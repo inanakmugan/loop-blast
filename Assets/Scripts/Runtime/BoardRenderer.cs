@@ -9,10 +9,11 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// Draws the Board: one pooled <see cref="CubeView"/> per Cube, one pooled
     /// <see cref="ElementView"/> per Board Element, and a one-frame flash where a
-    /// Cube is destroyed or an element is hit. Keys, Doors and Pipes have their
-    /// own pooled views, and so do Snakes; Walls are plain dark blocks. Ice is an
-    /// opaque light blue block that hides the Cubes under it until IceBroken. A
-    /// hidden Surprise Cube is grey with a pooled "?" until SurpriseRevealed. It
+    /// Cube is destroyed or an element is hit, all drawn with the gameplay
+    /// sprites (D49). Keys, Doors and Pipes have their own pooled views, and so
+    /// do Snakes; Walls are one wall sprite per Cell. Ice is an opaque slab that
+    /// hides the Cubes under it until IceBroken. A hidden Surprise Cube is the
+    /// Cube tinted grey with a pooled "?" until SurpriseRevealed. It
     /// never decides what is hit; it only shows what CubeDestroyed, CubeRefilled,
     /// ElementHit, DoorRetracted, SnakeRetracted, SurpriseRevealed,
     /// IceCountChanged and IceBroken name.
@@ -352,7 +353,7 @@ namespace LoopBlast.Runtime
                 if (element.Type == ElementType.Wall)
                 {
                     // Never hit and never removed (D39).
-                    elementPool[i].ShowBlock(ElementCenter(element), element.Width, element.Height, cellSize, Layout.WallColor);
+                    elementPool[i].ShowWall(ElementCenter(element), element.Width, element.Height, cellSize);
                     continue;
                 }
 
@@ -395,12 +396,12 @@ namespace LoopBlast.Runtime
             var color = board[x, y];
             if (color.HasValue && board.IsHidden(x, y))
             {
-                view.Show(CellToWorld(x, y), cellSize * Layout.CubeCellFraction, Layout.SurpriseHiddenColor);
+                view.Show(CellToWorld(x, y), cellSize * Layout.CubeFillFraction, Layout.SurpriseColor);
                 ShowMark(x, y);
             }
             else if (color.HasValue)
             {
-                view.Show(CellToWorld(x, y), cellSize * Layout.CubeCellFraction, SpriteLibrary.ParseHex(palette[color.Value].Hex));
+                view.Show(CellToWorld(x, y), cellSize * Layout.CubeFillFraction, SpriteLibrary.ParseHex(palette[color.Value].Hex));
             }
             else
             {
@@ -568,7 +569,7 @@ namespace LoopBlast.Runtime
             }
             else
             {
-                mark = SpriteLibrary.MakeText(root, "SurpriseMark", Layout.SurpriseMarkFontSizePerUnit, Layout.Sorting.SurpriseMark);
+                mark = SpriteLibrary.MakeNumberText(root, "SurpriseMark", Layout.SurpriseMarkFontSizePerUnit, Layout.Sorting.SurpriseMark);
                 mark.SetText(SurpriseMarkText);
                 markPool.Add(mark);
             }
@@ -595,7 +596,7 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// A Pipe put the Cube at <paramref name="cell"/> back (CubeRefilled): the
         /// Pipe shows <paramref name="totalLeft"/>, or hides at 0, and a small
-        /// Cube flies from the centre of that Pipe to the Cell, where the Cube
+        /// Cube flies from the hole of that Pipe to the Cell, where the Cube
         /// shows on landing.
         /// </summary>
         public void RefillCube(Coord cell, ColorId color, int pipeElementId, int totalLeft)
@@ -611,7 +612,8 @@ namespace LoopBlast.Runtime
             }
 
             cubeAt[cell.X, cell.Y]?.Hide();
-            flightFrom[cell.X, cell.Y] = ElementCenter(elements[pipeElementId]);
+            var pipeElement = elements[pipeElementId];
+            flightFrom[cell.X, cell.Y] = ElementCenter(pipeElement) + PipeView.HoleOffset(pipeElement.Width, pipeElement.Height) * cellSize;
             flightColor[cell.X, cell.Y] = SpriteLibrary.ParseHex(palette[color].Hex);
             flights.Start(cell);
         }
@@ -642,15 +644,15 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < landedFlights.Count; i++)
             {
                 var cell = landedFlights[i];
-                cubeAt[cell.X, cell.Y]?.Show(CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeCellFraction, flightColor[cell.X, cell.Y]);
+                cubeAt[cell.X, cell.Y]?.Show(CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeFillFraction, flightColor[cell.X, cell.Y]);
             }
 
             while (flightSprites.Count < flights.Count)
             {
-                flightSprites.Add(SpriteLibrary.MakeSquare(root, "RefillFlight", Color.white, Vector2.one, Layout.Sorting.RefillFlight));
+                flightSprites.Add(SpriteLibrary.MakeTinted(root, "RefillFlight", SpriteLibrary.Art.Cube, Color.white, Layout.Sorting.RefillFlight));
             }
 
-            var size = cellSize * Layout.CubeCellFraction * Layout.PipeFlightCubeScale;
+            var size = cellSize * Layout.CubeFillFraction * Layout.PipeFlightCubeScale;
             for (var i = 0; i < flightSprites.Count; i++)
             {
                 var sprite = flightSprites[i];
@@ -662,7 +664,7 @@ namespace LoopBlast.Runtime
 
                 var cell = flights.CellAt(i);
                 sprite.transform.localPosition = Vector2.Lerp(flightFrom[cell.X, cell.Y], CellToWorld(cell.X, cell.Y), flights.Progress(i));
-                sprite.transform.localScale = new Vector3(size, size, 1f);
+                sprite.transform.localScale = SpriteLibrary.FitScale(sprite.sprite, size, size);
                 sprite.color = flightColor[cell.X, cell.Y];
                 sprite.gameObject.SetActive(true);
             }

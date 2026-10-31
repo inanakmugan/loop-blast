@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 608c866e538dd7a49a97a9d333483f6e, type: 3}
+  m_Name: GameplaySprites
+  m_EditorClassIdentifier: LoopBlast.Runtime::LoopBlast.Runtime.GameplaySprites
+  botBody: {fileID: 21300000, guid: d211a23c3a1c6134398f1229b8ac1b3b, type: 3}
+  botHidden: {fileID: 21300000, guid: 2cf83e89088ff8046ad8e59c98896b55, type: 3}
+  botSuper: {fileID: 21300000, guid: a15f1c1abc573c241b871cb1d7bf741d, type: 3}
+  botSilhouette: {fileID: 21300000, guid: 8c6703ee9a0642148b4fd5a82ed95272, type: 3}
+  cube: {fileID: 21300000, guid: cb13f319e5efa524cb81400ba3fbc0d3, type: 3}
+  hardPixel: {fileID: 21300000, guid: 9dffa23be5549334bb2480f60a2b09c6, type: 3}
+  wall: {fileID: 21300000, guid: 889fba5129ada4d46aeec089dc7fa9cf, type: 3}
+  ice: {fileID: 21300000, guid: 580123298d26e07429490f70f1876b8f, type: 3}
+  pipe: {fileID: 21300000, guid: 747e8c267d110c0489c2f58e2ab9e974, type: 3}
+  doorBar: {fileID: 21300000, guid: 2f0ecbd7479bccf479ed74b2a50201a4, type: 3}
+  doorHousing: {fileID: 21300000, guid: a4ab4fd6e8471f7499158894d690e00a, type: 3}
+  snakeHead: {fileID: 21300000, guid: ba2578edb4ba87143b4330c2c6cb5f80, type: 3}
+  snakeNest: {fileID: 21300000, guid: 4602c622176fd7c4798b930a96162100, type: 3}
+  key: {fileID: 21300000, guid: 6c3b6872d0638264cba40963ac3e2b56, type: 3}
+  lockSprite: {fileID: 21300000, guid: 4cd1a16d400be9e4e89c7044663dea42, type: 3}
+  tray: {fileID: 21300000, guid: edd1573a426665542bdb02141a1f2b53, type: 3}
+  slot: {fileID: 21300000, guid: 0ecb6b35203627549a70d489731e4a3c, type: 3}
+  boosterAddTray: {fileID: 21300000, guid: 0eb70c430f8c2ce42a370e82ab74fe33, type: 3}
+  boosterHand: {fileID: 21300000, guid: a2f67aca0b2ef904984763e23b792785, type: 3}
+  boosterShuffle: {fileID: 21300000, guid: 7392ed95c2d87ee4b996cb207d318412, type: 3}
+  boosterSuper: {fileID: 21300000, guid: b0b418e7bc24a29479070b5fdf193b89, type: 3}
+  snakeBody: {fileID: 2800000, guid: dd8ec1247dac0c743bed040233b92f14, type: 3}
+  botBodyWidthFraction: 0.796875
+  pipeHoleCenter: {x: 0.5, y: 0.5}
+  numberFont: {fileID: 11400000, guid: ff5322ae0bca56649a86b210074b5324, type: 2}
+  tintedMaterial: {fileID: 2100000, guid: 9489bbcaf7442004c9c6828a5e721ae2, type: 2}
+  snakeNestHoleCenter: {x: 0.484375, y: 0.4919355}
+  doorHousingSlotCenter: {x: 0.89453125, y: 0.491453}
+  snakeHeadBackFraction: 0.7089552
