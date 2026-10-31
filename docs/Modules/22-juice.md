@@ -101,6 +101,9 @@ any rule, timing or event change; the Level Editor canvas.
     a flat tint.
 15. Tube: the next Shooter rises out of the pocket with a small
     overshoot.
+16. Add Tray (owner addition): a Tray flies from the Add Tray button to
+    the Gate stack, lands with a squash, and the counter updates and
+    punches on landing (view only, capped).
 
 ## Performance
 
@@ -134,3 +137,44 @@ Plain text: files created and modified, the EffectsConfig fields with
 their defaults, pool kinds and caps, how tweens are killed on teardown,
 batch counts, test count, owner steps in order, deviations with
 reasons.
+
+## Resolved during implementation
+
+- Pass 1 plan answers: element flashes removed too; an element's last
+  hit hides on landing; Super Shooter pops without projectiles in pass
+  1; the Tray of a vanishing Bot leaves at once; antenna LEDs glow
+  while on the Conveyor and pulse per shot; antenna and front points in
+  Layout; glows outside the Bot groups (one draw event); one
+  DebrisCount; DOTween use in Runtime by convention, not asmdef.
+- Built on a ProgressTween per effect owner (cached delegates, one
+  DOTween.To per event, recyclable, level id plus target), pure helpers
+  (EffectCurves, ProjectilePath, DebrisPattern, BotSquash,
+  PendingCubeHits, PendingRetracts, PendingTrays, ResultReveal,
+  SuperFlyover, FinaleWave) and capped pools in ShotEffects. Restart
+  and teardown call DOTween.Kill(level id) and reset every view.
+- A Cube stays drawn while projectiles fly to it (count per Cell); the
+  pop is a separate pooled sprite so the Cell is free for a refill.
+  Door and Snake steps play on their projectile's landing, in order.
+- Playtest tuning: projectile with a near-white core, saturated halo
+  and a 3-copy trail, flight 0.15 s; owner-tuned in play to size 0.7
+  Cell, core 0.55; antenna LEDs with a near-white core, owner-tuned to
+  size 0.45 of a Bot, alpha 1, core 0.6; debris 0.35 Cell, 0.8 Cell
+  out; low-saturation Colours keep their own halo colour.
+- The Won and Lost overlays wait for shots in flight and pops (cap
+  0.5 s), and for a Super Shooter flyover (its remaining time plus
+  0.5 s). The Add Tray counter holds back the new Tray until its
+  flight lands (cap 0.6 s).
+- Pass 2: Ice shatters into a 3x2 grid of pieces cut from the Ice
+  sprite; Lock body and shackle cut from the Lock sprite (no effect in
+  Hand mode); Surprise Cubes flip; Pipe stage changes flash and punch;
+  Door and Snake ease out; Finale wave around the track; Super Shooter
+  flyover in an arc with column-by-column pops and an eased camera
+  pull-back; Slots pulse red; Tube rise overshoots; every white flash
+  removed.
+- Loop Blast > Effects > Apply Effects Config Defaults writes the code
+  defaults into the asset after listing the fields that differ.
+- Frame Debugger: about 25 draw events without Bots, 42 during heavy
+  firing (each Conveyor Bot draws as its own sorting group), 25 during
+  a Super Shooter flyover. Stats "Batches" (about 330) counts SRP
+  Batcher draws one by one and is not the measure.
+- 1633 tests green; WebGL checked.
