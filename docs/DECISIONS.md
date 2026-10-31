@@ -752,3 +752,28 @@ check reports.
 
 **Rejected.** Draining only the current stage (D47 as first written);
 rejecting Super Shooter when a later stage holds the Colour.
+
+## D49: Gameplay art
+
+**Decision.** Gameplay sprites come from ChatGPT images in a soft,
+glossy, top-down toy style (D26), stored untouched in Assets/Art/Source
+and processed by an editor command into game sprites. Anything that
+takes a Shooter or element Colour is drawn white and grey and tinted in
+the engine; Walls, Ice, Keys, Locks, Trays, the Tube sleeve, the
+Conveyor, the hidden and Super Bots and the booster icons keep their own
+colours. Code draws the Bot screen and Ammo text, every number and
+"?", the link cable, the board panel and background, and the Tube
+stripe and counter. Cubes fill 0.96 of a Cell. Slots reuse the Tray
+image tinted darker. The Door bar stays plain, without the reference's
+stripes. A Snake is one textured strip along its path whose corners bend
+the straight body texture inside one Cell, with a separate head and a
+nest tinted darker.
+
+**Rationale.** One tinted image per element keeps the palette free and
+the board batching; code-drawn numbers stay sharp at any size. A corner
+image could not turn within one Cell, and a strip keeps the scales
+continuous as the Snake retracts. The plain Door bar is enough to
+recognise it by its housing.
+
+**Rejected.** Using the Door bar as the Snake body (the two read as the
+same element); striped Door bars; separate Slot art.
