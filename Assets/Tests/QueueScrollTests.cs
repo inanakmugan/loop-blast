@@ -42,14 +42,14 @@ namespace LoopBlast.Tests
             Assert.IsFalse(QueueScroll.IsVisible(-13f, -5f, -12f));
         }
 
-        // With the shipped layout, a 4-row Queue fits and a 6-row one scrolls.
+        // With the shipped layout (Queue Bots 2.25 since the Module 21 restyle), a 3-row Queue fits and a 4-row one scrolls.
         [Test]
-        public void MaxOffset_ShippedLayout_FourRowsFitSixScroll()
+        public void MaxOffset_ShippedLayout_ThreeRowsFitFourScroll()
         {
             var span = Layout.HandQueueFrontRowY - Layout.HandQueueBottomY;
 
-            Assert.AreEqual(0f, QueueScroll.MaxOffset(4, Layout.QueueRowPitch, span));
-            Assert.Greater(QueueScroll.MaxOffset(6, Layout.QueueRowPitch, span), 0f);
+            Assert.AreEqual(0f, QueueScroll.MaxOffset(3, Layout.QueueRowPitch, span));
+            Assert.Greater(QueueScroll.MaxOffset(4, Layout.QueueRowPitch, span), 0f);
         }
     }
 }
