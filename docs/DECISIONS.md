@@ -814,3 +814,23 @@ pixel pictures on the Board need a friendly scene.
 **Rejected.** Relighting every sprite; a metal and rust theme with
 machine guns; hazard-striped, weathered Slots; the Tray image as the
 Slot.
+
+## D52: Effects with DOTween and pooled sprites
+
+**Decision.** Module 22's effects use DOTween (free) from Runtime only,
+on pooled sprites created at level build with a cap per kind; nothing
+is instantiated during play and an exhausted pool skips the effect.
+Glow is a soft round sprite, not bloom. No Particle System, no
+post-processing, no render textures. Every timing and size lives in an
+EffectsConfig asset. Effects follow events and never change outcome; a
+Cube stays drawn until its projectile lands, a view-only delay no
+longer than the flight.
+
+**Rationale.** DOTween is the standard tween library at the target
+studios and the owner used it in Gate Rush. Gate Rush showed that a
+few pooled sprites moved by tweens give enough feel on WebGL while
+particles and post-processing cost frame time on phones. Tunables in
+one asset let the owner tune feel in play.
+
+**Rejected.** A hand-written tween helper (less familiar to reviewers);
+Unity's Particle System; URP bloom for the glow.
