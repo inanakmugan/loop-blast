@@ -15,7 +15,7 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(1.5, config.CornerWeightCells);
             Assert.AreEqual(1.0, config.GateWeightCells);
-            Assert.AreEqual(100, config.TrayGapUnits, "ten ticks at normal speed");
+            Assert.AreEqual(150, config.TrayGapUnits, "fifteen ticks at normal speed");
             Assert.AreEqual(1.0, config.StallCheckLaps);
         }
 

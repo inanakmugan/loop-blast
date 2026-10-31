@@ -350,9 +350,11 @@ namespace LoopBlast.Tests
         [Test]
         public void Finale_FollowerEntryAfterOvershoot_EntersExactlyOneGapBehind()
         {
+            // Pinned to a gap of 100 so the leader overshoots it (to 105) as the arithmetic below expects.
+            const int gap = 100;
             var sim = new Sim(
                 PairLevel(trays: 4, linked: true),
-                ConfigWith(finaleTrigger: FinaleTriggerRule.QueueEmpty, finaleSpeedMultiplier: 1.5));
+                ConfigWith(finaleTrigger: FinaleTriggerRule.QueueEmpty, finaleSpeedMultiplier: 1.5, trayGapUnits: gap));
             StepWith(sim, SimInput.LaunchFromQueue(0));
             StepWith(sim);
             StepWith(sim, SimInput.LaunchFromQueue(0), SimInput.LaunchFromQueue(1));
@@ -363,7 +365,7 @@ namespace LoopBlast.Tests
             // Leader at 30, 45, 60, 75, 90, 105: the follower enters at 5 and moves 15.
             Assert.AreEqual(1, OfType<ShooterEntered>(events).Count);
             Assert.AreEqual(5 + sim.State.Speed, sim.State.Shooters[1].Position);
-            Assert.AreEqual(Config.TrayGapUnits, sim.State.Shooters[0].Position - sim.State.Shooters[1].Position);
+            Assert.AreEqual(gap, sim.State.Shooters[0].Position - sim.State.Shooters[1].Position);
         }
 
         // I3: the winning hit and Won land in the same tick.
