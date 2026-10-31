@@ -13,12 +13,19 @@ namespace LoopBlast.Runtime
     /// the path the Bots ride, so they turn smoothly through the corners, and they
     /// move at the Bots' world speed from the view-side belt speed, which eases to each new simulation speed over
     /// <see cref="Layout.BeltSpeedTweenSeconds"/> (Finale, and a stop on Won or
-    /// Lost). Bots are drawn by <see cref="BotView"/>.
+    /// Lost). Bots are drawn by <see cref="BotView"/>. Module 22: when the Finale
+    /// starts a light wave runs once around the track, and an Add Tray flight
+    /// landing squashes the top gate Tray.
     /// </summary>
     public sealed class ConveyorView
     {
         private readonly Transform root;
         private readonly List<SpriteRenderer> chevrons = new List<SpriteRenderer>();
+        private readonly SpriteRenderer[] gateTrays = new SpriteRenderer[Layout.GateTrayStackCount];
+        private readonly EffectsConfig config;
+        private readonly ProgressTween wave;
+        private readonly ProgressTween traySquash;
+        private Vector3 gateTrayScale;
         private ConveyorVisualPath path;
         private int chevronCount;
         private float chevronSpacing;
@@ -31,9 +38,15 @@ namespace LoopBlast.Runtime
         /// <summary>Where the tray counter text sits: below the gate Tray stack.</summary>
         public Vector2 TrayCounterAnchor { get; }
 
-        /// <summary>Creates the track under <paramref name="parent"/>; the chevrons come with <see cref="SetPath"/>.</summary>
-        public ConveyorView(Transform parent)
+        /// <summary>
+        /// Creates the track under <paramref name="parent"/>; the chevrons come with
+        /// <see cref="SetPath"/>. Its wave and squash tweens carry <paramref name="levelId"/>.
+        /// </summary>
+        public ConveyorView(Transform parent, EffectsConfig config, object levelId)
         {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            wave = new ProgressTween(levelId, ColorChevrons, ColorChevrons);
+            traySquash = new ProgressTween(levelId, ApplyTraySquash, ApplyTraySquash);
             root = new GameObject("Conveyor").transform;
             root.SetParent(parent, false);
 
@@ -50,9 +63,58 @@ namespace LoopBlast.Runtime
                 var tray = SpriteLibrary.MakeTinted(root, "GateTray" + i, SpriteLibrary.Art.Tray, Layout.TrayTint, Layout.Sorting.GateTrays);
                 tray.transform.localPosition = Layout.GatePosition + Layout.GateTrayStackStep * i;
                 tray.transform.localScale = SpriteLibrary.FitScale(tray.sprite, traySize, traySize);
+                gateTrays[i] = tray;
             }
 
+            gateTrayScale = gateTrays.Length > 0 ? gateTrays[0].transform.localScale : Vector3.one;
             TrayCounterAnchor = Layout.GatePosition + Layout.TrayCounterOffset;
+        }
+
+        /// <summary>Where the top Tray of the Gate stack sits: an Add Tray flight lands there.</summary>
+        public Vector2 TopGateTrayPosition => Layout.GatePosition + Layout.GateTrayStackStep * (Layout.GateTrayStackCount - 1);
+
+        /// <summary>FinaleEntered: a light wave runs once around the track from the Gate (Module 22).</summary>
+        public void BeginFinaleWave()
+        {
+            wave.Start(config.FinaleWaveSeconds);
+            ColorChevrons();
+        }
+
+        /// <summary>An Add Tray flight landed: the top gate Tray squashes and settles.</summary>
+        public void SquashTopTray() => traySquash.Start(config.AddTrayLandSeconds);
+
+        /// <summary>Ends the wave and the squash at once, chevrons and Trays back as drawn (restart).</summary>
+        public void ResetEffects()
+        {
+            wave.Stop();
+            traySquash.Stop();
+            ColorChevrons();
+            ApplyTraySquash();
+        }
+
+        // Each chevron mixed toward the wave colour by its brightness under the wave's head; plain once it has passed.
+        private void ColorChevrons()
+        {
+            var isRunning = wave.IsRunning && path != null && path.Length > 0f;
+            for (var i = 0; i < chevronCount; i++)
+            {
+                var brightness = isRunning
+                    ? FinaleWave.Brightness((i * chevronSpacing + offset) / path.Length, wave.Value, config.FinaleWaveWidth)
+                    : 0f;
+                chevrons[i].color = Color.Lerp(Layout.ChevronColor, config.FinaleWaveColor, brightness);
+            }
+        }
+
+        private void ApplyTraySquash()
+        {
+            if (gateTrays.Length == 0)
+            {
+                return;
+            }
+
+            var top = gateTrays[gateTrays.Length - 1];
+            var squash = traySquash.IsRunning ? EffectCurves.LandSquash(traySquash.Elapsed, traySquash.Seconds, config.AddTrayLandSquash) : Vector2.one;
+            top.transform.localScale = new Vector3(gateTrayScale.x * squash.x, gateTrayScale.y * squash.y, 1f);
         }
 
         /// <summary>

@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb4393e78517f0c47baa58cfb8a5630c, type: 3}
+  m_Name: EffectsConfig
+  m_EditorClassIdentifier: LoopBlast.Runtime::LoopBlast.Runtime.EffectsConfig
+  projectileSeconds: 0.15
+  projectileSizeCells: 0.7
+  projectileAlpha: 0.95
+  projectileCoreColor: {r: 1, g: 1, b: 0.94, a: 1}
+  projectileCoreFraction: 0.55
+  projectileTrailLength: 0.6
+  projectileTrailCount: 3
+  projectileTrailEndScale: 0.5
+  maxProjectileTrail: 4
+  haloMinSaturation: 0.15
+  muzzleFlashSeconds: 0.08
+  muzzleFlashSizeBots: 0.35
+  muzzleFlashAlpha: 0.9
+  botRecoilDistance: 0.08
+  botRecoilSeconds: 0.1
+  glowLighten: 0.45
+  cubePopScale: 1.15
+  cubePopGrowSeconds: 0.05
+  cubePopShrinkSeconds: 0.12
+  debrisCount: 4
+  debrisSizeCells: 0.35
+  debrisDistanceCells: 0.8
+  debrisSeconds: 0.25
+  refillPopInSeconds: 0.1
+  elementHitPunch: 0.12
+  elementHitPunchSeconds: 0.1
+  elementDebrisCount: 2
+  launchStretch: {x: 0.9, y: 1.15}
+  launchStretchSeconds: 0.1
+  landSquash: {x: 1.1, y: 0.9}
+  landSquashSeconds: 0.1
+  settleSeconds: 0.1
+  slotDropDistance: 0.3
+  slotDropSeconds: 0.1
+  vanishSeconds: 0.15
+  vanishPuffSeconds: 0.2
+  vanishPuffScale: 1.6
+  vanishPuffColor: {r: 1, g: 1, b: 1, a: 0.6}
+  ledGlowAlpha: 1
+  ledGlowSizeBots: 0.45
+  ledCoreColor: {r: 1, g: 1, b: 0.94, a: 1}
+  ledCoreFraction: 0.6
+  ledPulseAlpha: 1
+  ledPulseScale: 1.8
+  ledPulseSeconds: 0.1
+  queueShiftSeconds: 0.12
+  winRevealMaxDelaySeconds: 0.5
+  iceShatterSeconds: 0.35
+  iceShardColumns: 3
+  iceShardRows: 2
+  iceShardDistanceCells: 0.6
+  iceShardSpinDegrees: 90
+  maxIceShards: 6
+  iceShatterPoolCap: 4
+  keyTrailCount: 3
+  maxKeyTrail: 4
+  keyTrailSpacing: 0.06
+  keyTrailSizeFraction: 0.6
+  keyTrailColor: {r: 1, g: 0.92, b: 0.55, a: 0.55}
+  lockOpenSeconds: 0.35
+  lockOpenPunch: 0.2
+  lockShackleLift: 0.18
+  lockShackleTurnDegrees: 25
+  lockOpenPoolCap: 4
+  surpriseFlipSeconds: 0.2
+  pipeStageFlashSeconds: 0.2
+  pipeStageFlashColor: {r: 1, g: 1, b: 1, a: 1}
+  pipeStagePunch: 0.15
+  doorRetractSeconds: 0.15
+  snakeRetractSeconds: 0.1
+  finaleWaveSeconds: 0.8
+  finaleWaveWidth: 0.12
+  finaleWaveColor: {r: 1, g: 1, b: 1, a: 1}
+  superApproachSeconds: 0.3
+  superFlightSeconds: 1.6
+  superExitSeconds: 0.25
+  superArcHeightCells: 2
+  superSweepCubeDelay: 0.015
+  cameraPullSeconds: 0.3
+  slotWarnPulseSeconds: 0.6
+  slotWarnColor: {r: 1, g: 0.3019608, b: 0.3019608, a: 1}
+  slotWarnMinMix: 0.35
+  tubeRiseSeconds: 0.2
+  tubeRiseOvershoot: 0.12
+  addTrayFlySeconds: 0.45
+  addTrayArcHeight: 1.2
+  addTrayFlyPeakScale: 1.25
+  addTrayLandSquash: {x: 1.15, y: 0.85}
+  addTrayLandSeconds: 0.15
+  trayCounterPunch: 0.25
+  trayCounterPunchSeconds: 0.15
+  addTrayCounterMaxDelaySeconds: 0.6
+  trayFlightPoolCap: 2
+  projectilePoolCap: 32
+  popPoolCap: 48
+  puffPoolCap: 16
+  maxDebrisPerPop: 6
+  tweenCapacity: 256

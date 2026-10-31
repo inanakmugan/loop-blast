@@ -17,6 +17,12 @@ namespace LoopBlast.Runtime
     /// ShooterInstance through <see cref="Apply"/>; Queue Bots are placed by
     /// QueueView. Text is only rewritten when the shown value changes, and the
     /// pose only when it changes.
+    /// Module 22 motion: an upright motion transform carries the body, screen
+    /// and number (not the Tray) and applies the launch stretch, the landing
+    /// squash, the vanish shrink and the shot recoil, defined in the Bot's own
+    /// axes and turned by <see cref="BotSquash"/>; it never moves the root, so
+    /// positions, linked spacing and connectors are untouched. Queue Bots never
+    /// start a motion, so theirs stays identity.
     /// </summary>
     public sealed class BotView
     {
@@ -24,7 +30,18 @@ namespace LoopBlast.Runtime
         public const string HiddenLabel = "?";
 
         private readonly Transform root;
+        private readonly Transform trayFacing;
+        private readonly Transform motion;
         private readonly Transform facing;
+        private readonly Transform antennaLeft;
+        private readonly Transform antennaRight;
+        private readonly Transform front;
+        private readonly EffectsConfig config;
+        private readonly ProgressTween motionTween;
+        private readonly ProgressTween kickTween;
+        private MotionKind motionKind;
+        private float dropDistance;
+        private float recoilDistance;
         private readonly SpriteRenderer tray;
         private readonly SpriteRenderer body;
         private readonly SpriteRenderer shadow;
@@ -47,29 +64,192 @@ namespace LoopBlast.Runtime
             Super
         }
 
-        /// <summary>Creates an inactive Bot under <paramref name="parent"/>.</summary>
-        public BotView(Transform parent, string name)
+        // The Module 22 motion running on the motion transform.
+        private enum MotionKind
         {
+            None,
+            Launch,
+            Park,
+            Vanish
+        }
+
+        /// <summary>
+        /// Creates an inactive Bot under <paramref name="parent"/>. Its motion
+        /// tweens carry <paramref name="levelId"/>, so a restart or teardown kills them.
+        /// </summary>
+        public BotView(Transform parent, string name, EffectsConfig config, object levelId)
+        {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            motionTween = new ProgressTween(levelId, null, EndMotion);
+            kickTween = new ProgressTween(levelId, null, null);
             var art = SpriteLibrary.Art;
             root = new GameObject(name).transform;
             root.SetParent(parent, false);
             outline = SpriteLibrary.MakeSprite(root, "Outline", art.BotSilhouette, Layout.HandOutlineColor, Layout.Sorting.BotOutline);
             outline.gameObject.SetActive(false);
-            facing = new GameObject("Facing").transform;
-            facing.SetParent(root, false);
-            tray = SpriteLibrary.MakeTinted(facing, "Tray", art.Tray, Layout.TrayTint, Layout.Sorting.BeltTray);
+
+            // The Tray turns with the Bot but never squashes or recoils, so it has its own facing.
+            trayFacing = new GameObject("TrayFacing").transform;
+            trayFacing.SetParent(root, false);
+            tray = SpriteLibrary.MakeTinted(trayFacing, "Tray", art.Tray, Layout.TrayTint, Layout.Sorting.BeltTray);
             var traySize = Layout.TrayOnBeltFraction * Layout.ConveyorWidth;
             tray.transform.localScale = SpriteLibrary.FitScale(tray.sprite, traySize, traySize);
             tray.gameObject.SetActive(false);
+
+            motion = new GameObject("Motion").transform;
+            motion.SetParent(root, false);
+            facing = new GameObject("Facing").transform;
+            facing.SetParent(motion, false);
             body = SpriteLibrary.MakeTinted(facing, "Body", art.BotBody, Color.white, Layout.Sorting.Bots);
             shadow = SpriteLibrary.MakeShadow(body, Layout.Sorting.BotShadow);
-            screen = SpriteLibrary.MakeRounded(root, "Screen", Layout.BotScreenColor, Layout.Sorting.BotScreen);
-            label = SpriteLibrary.MakeNumberText(root, "Ammo", Layout.BotFontSizePerUnit, Layout.Sorting.BotText);
+            antennaLeft = MakeAnchor("AntennaLeft");
+            antennaRight = MakeAnchor("AntennaRight");
+            front = MakeAnchor("Front");
+            screen = SpriteLibrary.MakeRounded(motion, "Screen", Layout.BotScreenColor, Layout.Sorting.BotScreen);
+            label = SpriteLibrary.MakeNumberText(motion, "Ammo", Layout.BotFontSizePerUnit, Layout.Sorting.BotText);
             root.gameObject.SetActive(false);
         }
 
-        /// <summary>Current world position; where a removal flash is shown.</summary>
+        /// <summary>Current world position; where a vanish puff is shown.</summary>
         public Vector2 Position => root.localPosition;
+
+        /// <summary>True while the Bot is drawn.</summary>
+        public bool IsShown => root.gameObject.activeSelf;
+
+        /// <summary>The Bot's current size in world units (Conveyor, Slot or Queue).</summary>
+        public float Size => shownSize;
+
+        /// <summary>True while a spent Bot shrinks away (<see cref="BeginVanish"/>); GameView then leaves it where it is.</summary>
+        public bool IsVanishing => motionKind == MotionKind.Vanish;
+
+        /// <summary>World position of the left antenna ball, with the Bot's turn, squash and recoil.</summary>
+        public Vector2 AntennaLeft => antennaLeft.position;
+
+        /// <summary>World position of the right antenna ball.</summary>
+        public Vector2 AntennaRight => antennaRight.position;
+
+        /// <summary>World position of the Bot's front, where projectiles and the muzzle flash start.</summary>
+        public Vector2 Front => front.position;
+
+        /// <summary>Seconds since the Bot's last shot while its kick runs; -1 otherwise (no flash, no pulse).</summary>
+        public float KickElapsed => kickTween.IsRunning ? kickTween.Elapsed : -1f;
+
+        /// <summary>
+        /// The Bot came onto the Conveyor (ShooterEntered), from the Queue, a
+        /// Slot or a Hand pick: it stretches out, then squashes onto its Tray and settles.
+        /// </summary>
+        public void BeginLaunch() => BeginMotion(MotionKind.Launch, config.LaunchSeconds);
+
+        /// <summary>The Bot parked (ShooterParked): it drops <paramref name="distance"/> world units into its Slot, squashes and settles.</summary>
+        public void BeginPark(float distance)
+        {
+            dropDistance = distance;
+            BeginMotion(MotionKind.Park, config.ParkSeconds);
+        }
+
+        /// <summary>
+        /// The Bot's Shooter vanished at 0 Ammo (ShooterVanished): its Tray goes at
+        /// once, as before, and the Bot shrinks to nothing where it is, then hides.
+        /// False, and nothing happens, when the Bot is not on screen.
+        /// </summary>
+        public bool BeginVanish()
+        {
+            if (!IsShown)
+            {
+                return false;
+            }
+
+            tray.gameObject.SetActive(false);
+            kickTween.Stop();
+            BeginMotion(MotionKind.Vanish, config.VanishSeconds);
+            return true;
+        }
+
+        /// <summary>The Bot fired a hit: its body kicks back <paramref name="distance"/> world units from the Board and returns.</summary>
+        public void Kick(float distance)
+        {
+            recoilDistance = distance;
+            kickTween.Start(config.ShotKickSeconds);
+        }
+
+        /// <summary>Stops every motion and puts the body back in shape (restart).</summary>
+        public void ResetMotion()
+        {
+            motionTween.Stop();
+            kickTween.Stop();
+            motionKind = MotionKind.None;
+            motion.localScale = Vector3.one;
+            motion.localPosition = Vector3.zero;
+            SpriteLibrary.SyncShadow(shadow, body);
+        }
+
+        /// <summary>
+        /// Writes the current squash, stretch, drop, shrink and recoil onto the
+        /// motion transform for the Bot's current turn. Apply calls it; GameView
+        /// calls it for a vanishing Bot it no longer applies.
+        /// </summary>
+        public void RefreshMotion()
+        {
+            var scale = Vector2.one;
+            var along = 0f;
+            var elapsed = motionTween.Elapsed;
+            switch (motionKind)
+            {
+                case MotionKind.Launch:
+                    scale = EffectCurves.SquashScale(
+                        elapsed, config.LaunchStretch, config.LaunchStretchSeconds, config.LandSquash, config.LandSquashSeconds, config.SettleSeconds);
+                    break;
+                case MotionKind.Park:
+                    scale = EffectCurves.SquashScale(
+                        elapsed, Vector2.one, config.SlotDropSeconds, config.LandSquash, config.LandSquashSeconds, config.SettleSeconds);
+                    along = EffectCurves.DropOffset(elapsed, config.SlotDropSeconds, dropDistance);
+                    break;
+                case MotionKind.Vanish:
+                    var shrink = EffectCurves.VanishScale(elapsed, config.VanishSeconds);
+                    scale = new Vector2(shrink, shrink);
+                    break;
+            }
+
+            if (kickTween.IsRunning)
+            {
+                along -= EffectCurves.Recoil(kickTween.Elapsed, config.BotRecoilSeconds, recoilDistance);
+            }
+
+            var angle = float.IsNaN(shownAngle) ? 0f : shownAngle;
+            var worldScale = BotSquash.WorldAxisScale(angle, scale);
+            var offset = BotSquash.WorldOffset(angle, new Vector2(0f, along));
+            motion.localScale = new Vector3(worldScale.x, worldScale.y, 1f);
+            motion.localPosition = new Vector3(offset.x, offset.y, 0f);
+        }
+
+        private void BeginMotion(MotionKind kind, float seconds)
+        {
+            motionKind = kind;
+            motionTween.Start(seconds);
+        }
+
+        // The motion tween reached its end: a vanished Bot hides, any other is back in shape.
+        private void EndMotion()
+        {
+            var wasVanishing = motionKind == MotionKind.Vanish;
+            motionKind = MotionKind.None;
+            motion.localScale = Vector3.one;
+            motion.localPosition = Vector3.zero;
+
+            // A turn during the squash synced the shadow under the squash; back in shape, it is synced again.
+            SpriteLibrary.SyncShadow(shadow, body);
+            if (wasVanishing)
+            {
+                Hide();
+            }
+        }
+
+        private Transform MakeAnchor(string name)
+        {
+            var anchor = new GameObject(name).transform;
+            anchor.SetParent(facing, false);
+            return anchor;
+        }
 
         /// <summary>
         /// Draws the Bot above the Hand-mode panel (true) or at the normal Bot
@@ -105,7 +285,7 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Shows the Bot's silhouette, slightly larger, behind it at <paramref name="alpha"/>
-        /// (the Hand-mode pulse and the Lock-open flash); 0 or less hides it.
+        /// (the Hand-mode pulse); 0 or less hides it.
         /// </summary>
         public void SetOutline(float alpha)
         {
@@ -127,20 +307,20 @@ namespace LoopBlast.Runtime
             outline.transform.localScale = SpriteLibrary.FitScale(outline.sprite, size, size);
         }
 
-        /// <summary>Shows the Bot where it was last drawn, its body tinted <paramref name="color"/> (the removal flash).</summary>
-        public void ShowFlash(Color color)
-        {
-            body.color = color;
-            if (!root.gameObject.activeSelf)
-            {
-                root.gameObject.SetActive(true);
-            }
-        }
-
         /// <summary>Shows the gold Super Shooter Bot at <paramref name="position"/>, facing up, without a number.</summary>
         public void ShowSuper(Vector2 position, float size)
         {
             Show(position, Look.Super, Color.white, 0, 1f, size, 0f, false);
+        }
+
+        /// <summary>
+        /// Shows the gold Super Shooter Bot on its flyover (Module 22): at
+        /// <paramref name="position"/>, turned <paramref name="angle"/> degrees, at
+        /// <paramref name="alpha"/> as it fades out over the exit.
+        /// </summary>
+        public void ShowSuper(Vector2 position, float size, float angle, float alpha)
+        {
+            Show(position, Look.Super, Color.white, 0, alpha, size, angle, false);
         }
 
         /// <summary>
@@ -180,6 +360,7 @@ namespace LoopBlast.Runtime
             // Further along the path is closer to the camera, so a touching linked member ahead covers the one behind.
             var depth = isOnBelt ? -arc * Layout.BotDepthPerWorldUnit : 0f;
             root.localPosition = new Vector3(position.x, position.y, depth);
+            RefreshMotion();
         }
 
         /// <summary>
@@ -290,6 +471,9 @@ namespace LoopBlast.Runtime
             // Only the Colour Bot is a tinted sprite; the hidden and Super Bots and the Lock are fixed art.
             body.sharedMaterial = look == Look.Colored ? SpriteLibrary.TintedMaterial : SpriteLibrary.SpriteMaterial;
             SpriteLibrary.SyncShadow(shadow, body);
+            PlaceAnchor(antennaLeft, Layout.BotAntennaLeft, canvas);
+            PlaceAnchor(antennaRight, Layout.BotAntennaRight, canvas);
+            PlaceAnchor(front, Layout.BotFront, canvas);
 
             var isScreenShown = look == Look.Colored;
             if (screen.gameObject.activeSelf != isScreenShown)
@@ -312,10 +496,15 @@ namespace LoopBlast.Runtime
 
         // Turns the body and its Tray; the screen and number stay upright, ride along with the body's
         // screen area and shrink so the upright screen stays inside the turned one.
+        // An anchor at a point of the canvas given in fractions from its top-left corner, in the body's turned frame.
+        private static void PlaceAnchor(Transform anchor, Vector2 fraction, float canvas) =>
+            anchor.localPosition = new Vector3((fraction.x - 0.5f) * canvas, (0.5f - fraction.y) * canvas, 0f);
+
         private void SetAngle(float angle)
         {
             shownAngle = angle;
             facing.localRotation = Quaternion.Euler(0f, 0f, angle);
+            trayFacing.localRotation = facing.localRotation;
             SpriteLibrary.SyncShadow(shadow, body);
             var canvas = shownSize * Layout.BotSpriteScale;
             var rect = Layout.BotScreenRect;

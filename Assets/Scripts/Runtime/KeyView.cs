@@ -7,12 +7,16 @@ namespace LoopBlast.Runtime
     /// Cell until KeyReleased, bobs while the Key waits, flies along an arc to
     /// its Lock's Queue cell and fades when discarded. The flight is driven by
     /// the simulation tick (<see cref="RefreshFlight"/>), so it lands exactly on
-    /// the arrival tick; only the bob and the fade use frame time.
+    /// the arrival tick; only the bob and the fade use frame time. While it
+    /// flies, soft glow copies trail it at earlier points of the same arc
+    /// (Module 22), so the trail follows the tick-driven flight exactly.
     /// </summary>
     public sealed class KeyView
     {
         private readonly Transform root;
         private readonly SpriteRenderer body;
+        private readonly EffectsConfig config;
+        private readonly SpriteRenderer[] trail;
         private Phase phase = Phase.Hidden;
         private Vector2 home;
         private Vector2 flightFrom;
@@ -32,14 +36,23 @@ namespace LoopBlast.Runtime
             Fading
         }
 
-        /// <summary>Creates an inactive Key view under <paramref name="parent"/>.</summary>
-        public KeyView(Transform parent)
+        /// <summary>Creates an inactive Key view, with its hidden trail glows, under <paramref name="parent"/>.</summary>
+        public KeyView(Transform parent, EffectsConfig config)
         {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
             root = new GameObject("Key").transform;
             root.SetParent(parent, false);
             body = SpriteLibrary.MakeSprite(root, "Body", SpriteLibrary.Art.Key, Color.white, Layout.Sorting.Keys);
             body.transform.localScale = SpriteLibrary.FitInside(body.sprite, 1f);
             root.gameObject.SetActive(false);
+
+            // Beside the Key, not under its scaled root; drawn with every other glow (Module 22, shared order).
+            trail = new SpriteRenderer[config.MaxKeyTrail];
+            for (var i = 0; i < trail.Length; i++)
+            {
+                trail[i] = SpriteLibrary.MakeSprite(parent, "KeyTrail" + i, SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlow);
+                trail[i].gameObject.SetActive(false);
+            }
         }
 
         /// <summary>The Queue column the Key flies to, or -1 unless it is flying.</summary>
@@ -66,6 +79,7 @@ namespace LoopBlast.Runtime
             home = root.localPosition;
             bobTime = 0f;
             phase = Phase.Waiting;
+            HideTrail();
         }
 
         /// <summary>
@@ -96,13 +110,15 @@ namespace LoopBlast.Runtime
 
             fadeLeft = Layout.KeyFadeSeconds;
             phase = Phase.Fading;
+            HideTrail();
         }
 
-        /// <summary>LockOpened or a restart: the Key is gone.</summary>
+        /// <summary>LockOpened or a restart: the Key and its trail are gone.</summary>
         public void Hide()
         {
             phase = Phase.Hidden;
             root.gameObject.SetActive(false);
+            HideTrail();
         }
 
         /// <summary>Advances the bob and the fade by <paramref name="deltaSeconds"/>.</summary>
@@ -144,9 +160,48 @@ namespace LoopBlast.Runtime
 
             var span = Mathf.Max(1, flightArrivalTick - flightStartTick);
             var t = Mathf.Clamp01((now - flightStartTick) / span);
-            var position = Vector2.Lerp(flightFrom, target, t) + new Vector2(0f, Mathf.Sin(Mathf.PI * t) * Layout.KeyArcHeight);
-            var size = Mathf.Lerp(boardSize, Layout.QueueBotSize * Layout.KeyFlightSizeFraction, t);
-            SetPose(position, size, 1f);
+            SetPose(FlightPoint(t, target), FlightSize(t), 1f);
+
+            // Trail copy k sits k spacings back along the same arc, fading and shrinking; none before the start.
+            var count = Mathf.Min(config.KeyTrailCount, trail.Length);
+            for (var i = 0; i < trail.Length; i++)
+            {
+                var back = t - (i + 1) * config.KeyTrailSpacing;
+                var isShown = i < count && back > 0f;
+                if (isShown)
+                {
+                    var fade = EffectCurves.TrailFade(i + 1, count);
+                    var size = FlightSize(back) * config.KeyTrailSizeFraction * fade;
+                    var color = config.KeyTrailColor;
+                    color.a *= fade;
+                    var glow = trail[i];
+                    glow.transform.localPosition = FlightPoint(back, target);
+                    glow.transform.localScale = new Vector3(size, size, 1f);
+                    glow.color = color;
+                }
+
+                if (trail[i].gameObject.activeSelf != isShown)
+                {
+                    trail[i].gameObject.SetActive(isShown);
+                }
+            }
+        }
+
+        // The point and size t (0..1) of the way along the flight arc to target.
+        private Vector2 FlightPoint(float t, Vector2 target) =>
+            Vector2.Lerp(flightFrom, target, t) + new Vector2(0f, Mathf.Sin(Mathf.PI * t) * Layout.KeyArcHeight);
+
+        private float FlightSize(float t) => Mathf.Lerp(boardSize, Layout.QueueBotSize * Layout.KeyFlightSizeFraction, t);
+
+        private void HideTrail()
+        {
+            for (var i = 0; i < trail.Length; i++)
+            {
+                if (trail[i].gameObject.activeSelf)
+                {
+                    trail[i].gameObject.SetActive(false);
+                }
+            }
         }
 
         private void SetPose(Vector2 position, float size, float alpha)

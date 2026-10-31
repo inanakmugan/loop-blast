@@ -15,7 +15,7 @@ namespace LoopBlast.Runtime
     /// and body cast soft drop shadows; all tinted parts use the tinted material.
     /// The length always comes from the simulation (start, restart,
     /// SnakeRetracted); the head then moves along the path over
-    /// <see cref="Layout.SnakeRetractSeconds"/> and the strip is rebuilt only
+    /// EffectsConfig.SnakeRetractSeconds, easing out, and the strip is rebuilt only
     /// while it moves. No hit number is shown (Module 17 plan answer).
     /// </summary>
     public sealed class SnakeView
@@ -43,10 +43,19 @@ namespace LoopBlast.Runtime
         private float toDistance;
         private float retractElapsed;
         private Color32 color;
+        private readonly ProgressTween punch;
+        private readonly EffectsConfig config;
+        private Transform punched;
+        private Vector3 punchedScale;
+        private Vector3 headScale;
+        private Vector3 nestScale;
+        private float punchAmount;
 
-        /// <summary>Creates an inactive Snake view under <paramref name="parent"/>.</summary>
-        public SnakeView(Transform parent)
+        /// <summary>Creates an inactive Snake view under <paramref name="parent"/>; its hit squash carries <paramref name="levelId"/>.</summary>
+        public SnakeView(Transform parent, EffectsConfig config, object levelId)
         {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            punch = new ProgressTween(levelId, ApplyPunch, null);
             root = new GameObject("Snake").transform;
             root.SetParent(parent, false);
             mesh = SpriteLibrary.MakeMesh(root, "Body", SpriteLibrary.SnakeMaterial, Layout.Sorting.SnakeBody, out _);
@@ -71,6 +80,8 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void Show(IReadOnlyList<Vector2> path, int length, float cellSize, Color snakeColor)
         {
+            // Before the head and nest are sized, so the stop cannot write an old scale back over the new one.
+            StopPunch();
             this.cellSize = cellSize;
             cellCount = path.Count;
             // Mesh colours are not converted to linear like SpriteRenderer.color, so the strip gets them converted here.
@@ -80,7 +91,7 @@ namespace LoopBlast.Runtime
             strip.SetPath(path, cellSize);
             headIndex = cellCount - length;
             headDistance = strip.CellDistance(headIndex);
-            retractElapsed = Layout.SnakeRetractSeconds;
+            retractElapsed = config.SnakeRetractSeconds;
 
             // The nest's opening (its left side) faces the Cell before it, and its measured hole sits exactly on
             // the last Cell's centre, where the body's centreline ends.
@@ -100,6 +111,8 @@ namespace LoopBlast.Runtime
             headLength = cellSize * Layout.SnakeHeadLengthCells;
             head.transform.localScale = SpriteLibrary.FitScale(head.sprite, headLength, headHeight);
             head.color = snakeColor;
+            headScale = head.transform.localScale;
+            nestScale = nest.transform.localScale;
 
             root.gameObject.SetActive(true);
             ShowHeadUnlessOnlyNest();
@@ -126,22 +139,64 @@ namespace LoopBlast.Runtime
             retractElapsed = 0f;
         }
 
-        /// <summary>Advances the head's movement by <paramref name="deltaSeconds"/>, rebuilding the strip while it moves.</summary>
+        /// <summary>Advances the head's movement by <paramref name="deltaSeconds"/>, easing out (Module 22), rebuilding the strip while it moves.</summary>
         public void Animate(float deltaSeconds)
         {
-            if (!IsShown || retractElapsed >= Layout.SnakeRetractSeconds)
+            if (!IsShown || retractElapsed >= config.SnakeRetractSeconds)
             {
                 return;
             }
 
             retractElapsed += deltaSeconds;
-            var t = Mathf.Clamp01(retractElapsed / Layout.SnakeRetractSeconds);
+            var t = EffectCurves.EaseOut(retractElapsed / config.SnakeRetractSeconds);
             headDistance = Mathf.Lerp(fromDistance, toDistance, t);
             Rebuild();
         }
 
-        /// <summary>Hides the Snake; it stays in the pool.</summary>
-        public void Hide() => root.gameObject.SetActive(false);
+        /// <summary>
+        /// A hit landed (Module 22): the head (or the nest, once only the nest is
+        /// left) swells by <paramref name="amount"/> and back over <paramref name="seconds"/>;
+        /// the body strip, which follows every Cell of the path, stays as it is.
+        /// Nothing for a hidden Snake.
+        /// </summary>
+        public void Punch(float amount, float seconds)
+        {
+            if (!IsShown)
+            {
+                return;
+            }
+
+            StopPunch();
+            punchAmount = amount;
+            punched = head.gameObject.activeSelf ? head.transform : nest.transform;
+            punchedScale = punched == head.transform ? headScale : nestScale;
+            punch.Start(seconds);
+        }
+
+        /// <summary>Hides the Snake; it stays in the pool, and a running squash stops.</summary>
+        public void Hide()
+        {
+            StopPunch();
+            root.gameObject.SetActive(false);
+        }
+
+        private void ApplyPunch()
+        {
+            if (punched != null)
+            {
+                punched.localScale = punchedScale * EffectCurves.Punch(punch.Elapsed, punch.Seconds, punchAmount);
+            }
+        }
+
+        private void StopPunch()
+        {
+            punch.Stop();
+            if (punched != null)
+            {
+                punched.localScale = punchedScale;
+                punched = null;
+            }
+        }
 
         // The head sprite on the head, turned to the strip's tangent there so it continues the body, and the
         // strip from under the head's faded back edge to the nest, so no body shows anywhere else under the head.

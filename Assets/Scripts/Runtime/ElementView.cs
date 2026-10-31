@@ -11,11 +11,15 @@ namespace LoopBlast.Runtime
     /// left as a number; a Wall is one wall sprite per Cell; an Ice Block is the
     /// ice sprite sliced over its full Cells with its count. The root is scaled
     /// to one board cell, so sizes and the font are in cell units. Text is only
-    /// rewritten when the shown value changes.
+    /// rewritten when the shown value changes. A hit squashes the block about
+    /// its centre (<see cref="Punch"/>, Module 22).
     /// </summary>
     public sealed class ElementView
     {
         private readonly Transform root;
+        private readonly ProgressTween punch;
+        private float cellSize = 1f;
+        private float punchAmount;
         private readonly SpriteRenderer body;
         private readonly SpriteRenderer bodyShadow;
         private readonly List<SpriteRenderer> wallShadows = new List<SpriteRenderer>();
@@ -23,9 +27,10 @@ namespace LoopBlast.Runtime
         private readonly TextMeshPro label;
         private int shownHits = int.MinValue;
 
-        /// <summary>Creates an inactive element view under <paramref name="parent"/>.</summary>
-        public ElementView(Transform parent)
+        /// <summary>Creates an inactive element view under <paramref name="parent"/>; its hit squash carries <paramref name="levelId"/>.</summary>
+        public ElementView(Transform parent, object levelId)
         {
+            punch = new ProgressTween(levelId, ApplyPunch, null);
             root = new GameObject("Element").transform;
             root.SetParent(parent, false);
             body = SpriteLibrary.MakeSliced(root, "Body", SpriteLibrary.Art.HardPixel, Color.white, Layout.Sorting.Board);
@@ -100,13 +105,6 @@ namespace LoopBlast.Runtime
             root.gameObject.SetActive(true);
         }
 
-        /// <summary>Retints the shown body (an Ice Block's shatter fade).</summary>
-        public void SetBodyColor(Color color)
-        {
-            body.color = color;
-            bodyShadow.color = new Color(0f, 0f, 0f, Layout.ShadowAlpha * color.a);
-        }
-
         /// <summary>Removes the number from the shown block.</summary>
         public void ClearHits()
         {
@@ -126,13 +124,49 @@ namespace LoopBlast.Runtime
             label.SetText(hitsLeft.ToString(CultureInfo.InvariantCulture));
         }
 
-        /// <summary>Hides the element; it stays in the pool.</summary>
-        public void Hide() => root.gameObject.SetActive(false);
-
-        private void Place(Vector2 center, float cellSize)
+        /// <summary>
+        /// A hit landed (Module 22): the shown block swells by <paramref name="amount"/>
+        /// about its centre and back over <paramref name="seconds"/>. Nothing for a hidden one.
+        /// </summary>
+        public void Punch(float amount, float seconds)
         {
+            if (!IsShown)
+            {
+                return;
+            }
+
+            punchAmount = amount;
+            punch.Start(seconds);
+        }
+
+        /// <summary>Hides the element; it stays in the pool, and a running squash stops.</summary>
+        public void Hide()
+        {
+            StopPunch();
+            root.gameObject.SetActive(false);
+        }
+
+        private void Place(Vector2 center, float size)
+        {
+            StopPunch();
+            cellSize = size;
             root.localPosition = center;
-            root.localScale = new Vector3(cellSize, cellSize, 1f);
+            root.localScale = new Vector3(size, size, 1f);
+        }
+
+        private void ApplyPunch()
+        {
+            var scale = cellSize * EffectCurves.Punch(punch.Elapsed, punch.Seconds, punchAmount);
+            root.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        private void StopPunch()
+        {
+            if (punch.IsRunning)
+            {
+                punch.Stop();
+                root.localScale = new Vector3(cellSize, cellSize, 1f);
+            }
         }
 
         // The sliced body at size cells; its border keeps its share of a cell because the root is one cell. A

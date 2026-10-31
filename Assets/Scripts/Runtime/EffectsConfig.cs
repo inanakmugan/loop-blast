@@ -1,0 +1,611 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace LoopBlast.Runtime
+{
+    /// <summary>
+    /// Every duration, distance, scale, count and colour of the Module 22
+    /// effects (D52), so feel can be tuned in play without touching code. The
+    /// defaults are the spec's (docs/Modules/22-juice.md, pass 1). Read only by
+    /// the view; the simulation never sees it. Lives at
+    /// Assets/Resources/EffectsConfig.asset, created and assigned by Loop Blast
+    /// > Setup Game Scene. Sizes named "Cells" are fractions of a board Cell,
+    /// "Bots" of the Bot size.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Loop Blast/Effects Config", fileName = "EffectsConfig")]
+    public sealed class EffectsConfig : ScriptableObject
+    {
+        [Header("Shot")]
+        [SerializeField] private float projectileSeconds = 0.15f;
+        [SerializeField] private float projectileSizeCells = 0.7f;
+        [SerializeField] private float projectileAlpha = 0.95f;
+        [SerializeField] private Color projectileCoreColor = new Color(1f, 1f, 0.94f, 1f);
+        [SerializeField] private float projectileCoreFraction = 0.55f;
+        [SerializeField] private float projectileTrailLength = 0.6f;
+        [SerializeField] private int projectileTrailCount = 3;
+        [SerializeField] private float projectileTrailEndScale = 0.5f;
+        [SerializeField] private int maxProjectileTrail = 4;
+        [SerializeField] private float haloMinSaturation = 0.15f;
+        [SerializeField] private float muzzleFlashSeconds = 0.08f;
+        [SerializeField] private float muzzleFlashSizeBots = 0.35f;
+        [SerializeField] private float muzzleFlashAlpha = 0.9f;
+        [SerializeField] private float botRecoilDistance = 0.08f;
+        [SerializeField] private float botRecoilSeconds = 0.1f;
+        [SerializeField] private float glowLighten = 0.45f;
+
+        [Header("Cube pop")]
+        [SerializeField] private float cubePopScale = 1.15f;
+        [SerializeField] private float cubePopGrowSeconds = 0.05f;
+        [SerializeField] private float cubePopShrinkSeconds = 0.12f;
+        [SerializeField] private int debrisCount = 4;
+        [SerializeField] private float debrisSizeCells = 0.35f;
+        [SerializeField] private float debrisDistanceCells = 0.8f;
+        [SerializeField] private float debrisSeconds = 0.25f;
+        [SerializeField] private float refillPopInSeconds = 0.1f;
+
+        [Header("Element hit")]
+        [SerializeField] private float elementHitPunch = 0.12f;
+        [SerializeField] private float elementHitPunchSeconds = 0.1f;
+        [SerializeField] private int elementDebrisCount = 2;
+
+        [Header("Bot motion")]
+        [SerializeField] private Vector2 launchStretch = new Vector2(0.9f, 1.15f);
+        [SerializeField] private float launchStretchSeconds = 0.1f;
+        [SerializeField] private Vector2 landSquash = new Vector2(1.1f, 0.9f);
+        [SerializeField] private float landSquashSeconds = 0.1f;
+        [SerializeField] private float settleSeconds = 0.1f;
+        [SerializeField] private float slotDropDistance = 0.3f;
+        [SerializeField] private float slotDropSeconds = 0.1f;
+        [SerializeField] private float vanishSeconds = 0.15f;
+        [SerializeField] private float vanishPuffSeconds = 0.2f;
+        [SerializeField] private float vanishPuffScale = 1.6f;
+        [SerializeField] private Color vanishPuffColor = new Color(1f, 1f, 1f, 0.6f);
+
+        [Header("Antenna LEDs")]
+        [SerializeField] private float ledGlowAlpha = 1f;
+        [SerializeField] private float ledGlowSizeBots = 0.45f;
+        [SerializeField] private Color ledCoreColor = new Color(1f, 1f, 0.94f, 1f);
+        [SerializeField] private float ledCoreFraction = 0.6f;
+        [SerializeField] private float ledPulseAlpha = 1f;
+        [SerializeField] private float ledPulseScale = 1.8f;
+        [SerializeField] private float ledPulseSeconds = 0.1f;
+
+        [Header("Queue")]
+        [SerializeField] private float queueShiftSeconds = 0.12f;
+
+        [Header("Result")]
+        [SerializeField] private float winRevealMaxDelaySeconds = 0.5f;
+
+        [Header("Ice break")]
+        [SerializeField] private float iceShatterSeconds = 0.35f;
+        [SerializeField] private int iceShardColumns = 3;
+        [SerializeField] private int iceShardRows = 2;
+        [SerializeField] private float iceShardDistanceCells = 0.6f;
+        [SerializeField] private float iceShardSpinDegrees = 90f;
+        [SerializeField] private int maxIceShards = 6;
+        [SerializeField] private int iceShatterPoolCap = 4;
+
+        [Header("Key and Lock")]
+        [SerializeField] private int keyTrailCount = 3;
+        [SerializeField] private int maxKeyTrail = 4;
+        [SerializeField] private float keyTrailSpacing = 0.06f;
+        [SerializeField] private float keyTrailSizeFraction = 0.6f;
+        [SerializeField] private Color keyTrailColor = new Color(1f, 0.92f, 0.55f, 0.55f);
+        [SerializeField] private float lockOpenSeconds = 0.35f;
+        [SerializeField] private float lockOpenPunch = 0.2f;
+        [SerializeField] private float lockShackleLift = 0.18f;
+        [SerializeField] private float lockShackleTurnDegrees = 25f;
+        [SerializeField] private int lockOpenPoolCap = 4;
+
+        [Header("Surprise, Pipe, Door, Snake")]
+        [SerializeField] private float surpriseFlipSeconds = 0.2f;
+        [SerializeField] private float pipeStageFlashSeconds = 0.2f;
+        [SerializeField] private Color pipeStageFlashColor = Color.white;
+        [SerializeField] private float pipeStagePunch = 0.15f;
+        [SerializeField] private float doorRetractSeconds = 0.15f;
+        [SerializeField] private float snakeRetractSeconds = 0.1f;
+
+        [Header("Finale")]
+        [SerializeField] private float finaleWaveSeconds = 0.8f;
+        [SerializeField] private float finaleWaveWidth = 0.12f;
+        [SerializeField] private Color finaleWaveColor = Color.white;
+
+        [Header("Super Shooter")]
+        [SerializeField] private float superApproachSeconds = 0.3f;
+        [SerializeField] private float superFlightSeconds = 1.6f;
+        [SerializeField] private float superExitSeconds = 0.25f;
+        [SerializeField] private float superArcHeightCells = 2f;
+        [SerializeField] private float superSweepCubeDelay = 0.015f;
+        [SerializeField] private float cameraPullSeconds = 0.3f;
+
+        [Header("Slots and Tube")]
+        [SerializeField] private float slotWarnPulseSeconds = 0.6f;
+        [SerializeField] private Color slotWarnColor = new Color32(0xFF, 0x4D, 0x4D, 0xFF);
+        [SerializeField] private float slotWarnMinMix = 0.35f;
+        [SerializeField] private float tubeRiseSeconds = 0.2f;
+        [SerializeField] private float tubeRiseOvershoot = 0.12f;
+
+        [Header("Add Tray")]
+        [SerializeField] private float addTrayFlySeconds = 0.45f;
+        [SerializeField] private float addTrayArcHeight = 1.2f;
+        [SerializeField] private float addTrayFlyPeakScale = 1.25f;
+        [SerializeField] private Vector2 addTrayLandSquash = new Vector2(1.15f, 0.85f);
+        [SerializeField] private float addTrayLandSeconds = 0.15f;
+        [SerializeField] private float trayCounterPunch = 0.25f;
+        [SerializeField] private float trayCounterPunchSeconds = 0.15f;
+        [SerializeField] private float addTrayCounterMaxDelaySeconds = 0.6f;
+        [SerializeField] private int trayFlightPoolCap = 2;
+
+        [Header("Pools")]
+        [SerializeField] private int projectilePoolCap = 32;
+        [SerializeField] private int popPoolCap = 48;
+        [SerializeField] private int puffPoolCap = 16;
+        [SerializeField] private int maxDebrisPerPop = 6;
+        [SerializeField] private int tweenCapacity = 256;
+
+        /// <summary>Seconds a projectile flies from the Bot's front to the hit Cell (MECHANICS 11); the longest a Cube stays drawn after its hit.</summary>
+        public float ProjectileSeconds => projectileSeconds;
+
+        /// <summary>Projectile halo diameter, in Cells.</summary>
+        public float ProjectileSizeCells => projectileSizeCells;
+
+        /// <summary>Opacity of the projectile's coloured halo (the head of its trail).</summary>
+        public float ProjectileAlpha => projectileAlpha;
+
+        /// <summary>Colour of the projectile's bright core, near white so it reads on every board and Colour.</summary>
+        public Color ProjectileCoreColor => projectileCoreColor;
+
+        /// <summary>Core diameter as a share of the halo's.</summary>
+        public float ProjectileCoreFraction => projectileCoreFraction;
+
+        /// <summary>How far the trail reaches behind the projectile, in Cells (never behind the Bot's front).</summary>
+        public float ProjectileTrailLength => projectileTrailLength;
+
+        /// <summary>Fading halo copies spread along the trail; 0 draws no trail.</summary>
+        public int ProjectileTrailCount => projectileTrailCount;
+
+        /// <summary>Size of the last trail copy as a share of the halo; the copies shrink toward it.</summary>
+        public float ProjectileTrailEndScale => projectileTrailEndScale;
+
+        /// <summary>Trail sprites built into each pooled projectile; ProjectileTrailCount may not exceed it.</summary>
+        public int MaxProjectileTrail => maxProjectileTrail;
+
+        /// <summary>
+        /// A Shooter Colour at least this saturated is drawn at full saturation in the
+        /// projectile and LED halos; a greyer one (white, grey, black) keeps its own, so it never gets a made-up hue.
+        /// </summary>
+        public float HaloMinSaturation => haloMinSaturation;
+
+        /// <summary>Seconds the muzzle flash at the Bot's front lasts.</summary>
+        public float MuzzleFlashSeconds => muzzleFlashSeconds;
+
+        /// <summary>Muzzle flash diameter, in Bot sizes.</summary>
+        public float MuzzleFlashSizeBots => muzzleFlashSizeBots;
+
+        /// <summary>Opacity of the muzzle flash when it starts.</summary>
+        public float MuzzleFlashAlpha => muzzleFlashAlpha;
+
+        /// <summary>How far a shot kicks the Bot body back from the Board, in Cells.</summary>
+        public float BotRecoilDistance => botRecoilDistance;
+
+        /// <summary>Seconds the Bot body takes to return from the recoil.</summary>
+        public float BotRecoilSeconds => botRecoilSeconds;
+
+        /// <summary>How far every glow colour is mixed from the Shooter's Colour toward white (the additive look, D52).</summary>
+        public float GlowLighten => glowLighten;
+
+        /// <summary>Peak scale of a popping Cube.</summary>
+        public float CubePopScale => cubePopScale;
+
+        /// <summary>Seconds a popping Cube takes to grow to its peak.</summary>
+        public float CubePopGrowSeconds => cubePopGrowSeconds;
+
+        /// <summary>Seconds a popping Cube takes to shrink from its peak to nothing.</summary>
+        public float CubePopShrinkSeconds => cubePopShrinkSeconds;
+
+        /// <summary>Debris squares thrown by a Cube pop.</summary>
+        public int DebrisCount => debrisCount;
+
+        /// <summary>Debris square side, in Cells.</summary>
+        public float DebrisSizeCells => debrisSizeCells;
+
+        /// <summary>How far debris flies from the Cell centre, in Cells.</summary>
+        public float DebrisDistanceCells => debrisDistanceCells;
+
+        /// <summary>Seconds debris flies and fades.</summary>
+        public float DebrisSeconds => debrisSeconds;
+
+        /// <summary>Seconds a refilled Cube takes to scale from 0 to full when its flight from the Pipe lands.</summary>
+        public float RefillPopInSeconds => refillPopInSeconds;
+
+        /// <summary>Scale added at the peak of an element's hit squash (Hard Pixel, Door, Snake).</summary>
+        public float ElementHitPunch => elementHitPunch;
+
+        /// <summary>Seconds an element's hit squash lasts.</summary>
+        public float ElementHitPunchSeconds => elementHitPunchSeconds;
+
+        /// <summary>Debris squares thrown by an element hit.</summary>
+        public int ElementDebrisCount => elementDebrisCount;
+
+        /// <summary>The Bot's scale (across, toward the Board) at the peak of its launch stretch.</summary>
+        public Vector2 LaunchStretch => launchStretch;
+
+        /// <summary>Seconds of the launch stretch.</summary>
+        public float LaunchStretchSeconds => launchStretchSeconds;
+
+        /// <summary>The Bot's scale (across, toward the Board) at the bottom of its squash on landing on a Tray or in a Slot.</summary>
+        public Vector2 LandSquash => landSquash;
+
+        /// <summary>Seconds the Bot takes to squash.</summary>
+        public float LandSquashSeconds => landSquashSeconds;
+
+        /// <summary>Seconds the Bot takes to settle from the squash back to its shape.</summary>
+        public float SettleSeconds => settleSeconds;
+
+        /// <summary>Height a parking Bot drops from into its Slot, in Slot Bot sizes.</summary>
+        public float SlotDropDistance => slotDropDistance;
+
+        /// <summary>Seconds of the drop into the Slot.</summary>
+        public float SlotDropSeconds => slotDropSeconds;
+
+        /// <summary>Seconds a spent Bot takes to shrink to nothing.</summary>
+        public float VanishSeconds => vanishSeconds;
+
+        /// <summary>Seconds the vanish puff expands and fades.</summary>
+        public float VanishPuffSeconds => vanishPuffSeconds;
+
+        /// <summary>Final puff diameter, in Bot sizes.</summary>
+        public float VanishPuffScale => vanishPuffScale;
+
+        /// <summary>Colour and starting opacity of the vanish puff.</summary>
+        public Color VanishPuffColor => vanishPuffColor;
+
+        /// <summary>Opacity of the antenna LED glow on a Conveyor Bot between shots.</summary>
+        public float LedGlowAlpha => ledGlowAlpha;
+
+        /// <summary>LED halo diameter, in Bot sizes.</summary>
+        public float LedGlowSizeBots => ledGlowSizeBots;
+
+        /// <summary>Colour of each LED's bright core, near white.</summary>
+        public Color LedCoreColor => ledCoreColor;
+
+        /// <summary>LED core diameter as a share of its halo's.</summary>
+        public float LedCoreFraction => ledCoreFraction;
+
+        /// <summary>Opacity of the LED glow at the start of a shot's pulse.</summary>
+        public float LedPulseAlpha => ledPulseAlpha;
+
+        /// <summary>LED glow size multiplier at the start of a shot's pulse.</summary>
+        public float LedPulseScale => ledPulseScale;
+
+        /// <summary>Seconds a shot's LED pulse takes to fade back.</summary>
+        public float LedPulseSeconds => ledPulseSeconds;
+
+        /// <summary>Seconds a Queue Bot takes to slide up to its new row when its column advances.</summary>
+        public float QueueShiftSeconds => queueShiftSeconds;
+
+        /// <summary>
+        /// Longest the Won or Lost overlay waits for the last projectiles and pops
+        /// to finish after the level ends (view only; the simulation's result is
+        /// unchanged). 0 shows it at once.
+        /// </summary>
+        public float WinRevealMaxDelaySeconds => winRevealMaxDelaySeconds;
+
+        /// <summary>Seconds a broken Ice Block's shards fly apart, spin and fade (IceBroken).</summary>
+        public float IceShatterSeconds => iceShatterSeconds;
+
+        /// <summary>Columns of the grid the Ice sprite is cut into for its shards.</summary>
+        public int IceShardColumns => iceShardColumns;
+
+        /// <summary>Rows of the grid the Ice sprite is cut into for its shards.</summary>
+        public int IceShardRows => iceShardRows;
+
+        /// <summary>How far each shard flies out from the block centre, in Cells.</summary>
+        public float IceShardDistanceCells => iceShardDistanceCells;
+
+        /// <summary>How far each shard turns over the shatter, in degrees (alternating direction).</summary>
+        public float IceShardSpinDegrees => iceShardSpinDegrees;
+
+        /// <summary>Shard sprites built into each pooled shatter; columns x rows may not exceed it.</summary>
+        public int MaxIceShards => maxIceShards;
+
+        /// <summary>Ice shatters playing at once; beyond it the slab just disappears.</summary>
+        public int IceShatterPoolCap => iceShatterPoolCap;
+
+        /// <summary>Glow copies trailing a flying Key; 0 draws no trail.</summary>
+        public int KeyTrailCount => keyTrailCount;
+
+        /// <summary>Trail sprites built into each Key; KeyTrailCount may not exceed it.</summary>
+        public int MaxKeyTrail => maxKeyTrail;
+
+        /// <summary>How far back along the flight each trail copy sits, as a share of the whole flight.</summary>
+        public float KeyTrailSpacing => keyTrailSpacing;
+
+        /// <summary>Trail copy size as a share of the Key's size at that point.</summary>
+        public float KeyTrailSizeFraction => keyTrailSizeFraction;
+
+        /// <summary>Colour and opacity of the first trail copy; later ones fade.</summary>
+        public Color KeyTrailColor => keyTrailColor;
+
+        /// <summary>Seconds the opened Lock punches, opens its shackle and fades (LockOpened).</summary>
+        public float LockOpenSeconds => lockOpenSeconds;
+
+        /// <summary>Scale added to the Lock at the peak of its punch.</summary>
+        public float LockOpenPunch => lockOpenPunch;
+
+        /// <summary>How far the shackle lifts as it opens, as a share of the Lock's size.</summary>
+        public float LockShackleLift => lockShackleLift;
+
+        /// <summary>How far the shackle turns as it opens, in degrees.</summary>
+        public float LockShackleTurnDegrees => lockShackleTurnDegrees;
+
+        /// <summary>Lock-open effects at once; beyond it a Lock just disappears.</summary>
+        public int LockOpenPoolCap => lockOpenPoolCap;
+
+        /// <summary>Seconds a Surprise Cube takes to flip and show its Colour (SurpriseRevealed).</summary>
+        public float SurpriseFlipSeconds => surpriseFlipSeconds;
+
+        /// <summary>Seconds a Pipe takes to fade from the flash colour to its new stage Colour (PipeStageChanged, D47).</summary>
+        public float PipeStageFlashSeconds => pipeStageFlashSeconds;
+
+        /// <summary>The colour a Pipe flashes to when its stage Colour changes.</summary>
+        public Color PipeStageFlashColor => pipeStageFlashColor;
+
+        /// <summary>Scale added to the Pipe at the peak of its stage-change punch.</summary>
+        public float PipeStagePunch => pipeStagePunch;
+
+        /// <summary>Seconds a Door bar takes to ease into its new length once its projectile lands.</summary>
+        public float DoorRetractSeconds => doorRetractSeconds;
+
+        /// <summary>Seconds a Snake head takes to ease to its new Cell once its projectile lands.</summary>
+        public float SnakeRetractSeconds => snakeRetractSeconds;
+
+        /// <summary>Seconds the Finale's light wave takes to run once around the track.</summary>
+        public float FinaleWaveSeconds => finaleWaveSeconds;
+
+        /// <summary>Half width of the light wave, as a share of the lap.</summary>
+        public float FinaleWaveWidth => finaleWaveWidth;
+
+        /// <summary>The colour chevrons brighten to as the wave passes.</summary>
+        public Color FinaleWaveColor => finaleWaveColor;
+
+        /// <summary>Seconds the gold Bot takes from its launcher to the Board's left side.</summary>
+        public float SuperApproachSeconds => superApproachSeconds;
+
+        /// <summary>Seconds the gold Bot takes to fly across the Board.</summary>
+        public float SuperFlightSeconds => superFlightSeconds;
+
+        /// <summary>Seconds the gold Bot takes to leave past the Board's right side, shrinking and fading.</summary>
+        public float SuperExitSeconds => superExitSeconds;
+
+        /// <summary>How far above the Board's top the flight arc's control point lies, in Cells.</summary>
+        public float SuperArcHeightCells => superArcHeightCells;
+
+        /// <summary>Delay between consecutive Cube pops down one column under the flying Bot.</summary>
+        public float SuperSweepCubeDelay => superSweepCubeDelay;
+
+        /// <summary>Seconds the camera takes to ease into or out of its Super Shooter pull-back.</summary>
+        public float CameraPullSeconds => cameraPullSeconds;
+
+        /// <summary>Seconds of one pulse of the Slots-full warning.</summary>
+        public float SlotWarnPulseSeconds => slotWarnPulseSeconds;
+
+        /// <summary>The red the Slot frames pulse to while the Slots are full.</summary>
+        public Color SlotWarnColor => slotWarnColor;
+
+        /// <summary>The weakest the red gets between pulses (0 white, 1 full red).</summary>
+        public float SlotWarnMinMix => slotWarnMinMix;
+
+        /// <summary>Seconds a Tube's next Shooter takes to rise out of the pocket.</summary>
+        public float TubeRiseSeconds => tubeRiseSeconds;
+
+        /// <summary>How far the rising Shooter overshoots its place before settling, in Bot sizes.</summary>
+        public float TubeRiseOvershoot => tubeRiseOvershoot;
+
+        /// <summary>Seconds the Add Tray flight takes from the booster button to the Gate stack.</summary>
+        public float AddTrayFlySeconds => addTrayFlySeconds;
+
+        /// <summary>Height of the Add Tray flight's arc above the straight line, in world units.</summary>
+        public float AddTrayArcHeight => addTrayArcHeight;
+
+        /// <summary>The flying Tray's scale at mid-flight.</summary>
+        public float AddTrayFlyPeakScale => addTrayFlyPeakScale;
+
+        /// <summary>The top gate Tray's scale (across, up) at the bottom of its landing squash.</summary>
+        public Vector2 AddTrayLandSquash => addTrayLandSquash;
+
+        /// <summary>Seconds the top gate Tray squashes and settles when the flight lands.</summary>
+        public float AddTrayLandSeconds => addTrayLandSeconds;
+
+        /// <summary>Scale added to the tray counter at the peak of its landing punch.</summary>
+        public float TrayCounterPunch => trayCounterPunch;
+
+        /// <summary>Seconds of the tray counter's punch.</summary>
+        public float TrayCounterPunchSeconds => trayCounterPunchSeconds;
+
+        /// <summary>Longest the counter keeps showing the old Tray count after Add Tray (view only).</summary>
+        public float AddTrayCounterMaxDelaySeconds => addTrayCounterMaxDelaySeconds;
+
+        /// <summary>Tray flights at once; beyond it the counter updates without one.</summary>
+        public int TrayFlightPoolCap => trayFlightPoolCap;
+
+        /// <summary>Seconds of the whole Super Shooter flyover: approach, across, exit.</summary>
+        public float SuperFlyoverSeconds => superApproachSeconds + superFlightSeconds + superExitSeconds;
+
+        /// <summary>Projectiles in flight at once; beyond it a shot lands without one.</summary>
+        public int ProjectilePoolCap => projectilePoolCap;
+
+        /// <summary>Pops (Cube pop with debris, or element-hit debris) at once; beyond it the pop is skipped.</summary>
+        public int PopPoolCap => popPoolCap;
+
+        /// <summary>Vanish puffs at once; beyond it the puff is skipped.</summary>
+        public int PuffPoolCap => puffPoolCap;
+
+        /// <summary>Debris sprites built into each pooled pop; the debris counts may not exceed it.</summary>
+        public int MaxDebrisPerPop => maxDebrisPerPop;
+
+        /// <summary>Tweeners DOTween keeps room for, set at start so it never grows during play.</summary>
+        public int TweenCapacity => tweenCapacity;
+
+        /// <summary>Seconds one shot's kick on its Bot lasts: the longest of the recoil, muzzle flash and LED pulse.</summary>
+        public float ShotKickSeconds => Mathf.Max(botRecoilSeconds, Mathf.Max(muzzleFlashSeconds, ledPulseSeconds));
+
+        /// <summary>Seconds a pop lasts: the Cube's grow and shrink, or the debris flight if that is longer.</summary>
+        public float PopSeconds => Mathf.Max(cubePopGrowSeconds + cubePopShrinkSeconds, debrisSeconds);
+
+        /// <summary>Seconds of a launch: stretch, squash, settle.</summary>
+        public float LaunchSeconds => launchStretchSeconds + landSquashSeconds + settleSeconds;
+
+        /// <summary>Seconds of a landing in a Slot: drop, squash, settle.</summary>
+        public float ParkSeconds => slotDropSeconds + landSquashSeconds + settleSeconds;
+
+        /// <summary>
+        /// Every value that would break an effect: durations and sizes that are
+        /// not positive, opacities outside 0..1, counts outside 0..MaxDebrisPerPop,
+        /// caps below 1. Empty when the asset is usable.
+        /// </summary>
+        public IReadOnlyList<string> Validate()
+        {
+            var errors = new List<string>();
+            Positive(errors, nameof(projectileSeconds), projectileSeconds);
+            Positive(errors, nameof(projectileSizeCells), projectileSizeCells);
+            Unit(errors, nameof(projectileAlpha), projectileAlpha);
+            Unit(errors, nameof(projectileCoreColor) + ".a", projectileCoreColor.a);
+            Positive(errors, nameof(projectileCoreFraction), projectileCoreFraction);
+            NotNegative(errors, nameof(projectileTrailLength), projectileTrailLength);
+            CountWithin(errors, nameof(projectileTrailCount), projectileTrailCount, nameof(maxProjectileTrail), maxProjectileTrail);
+            Positive(errors, nameof(projectileTrailEndScale), projectileTrailEndScale);
+            NotNegative(errors, nameof(maxProjectileTrail), maxProjectileTrail);
+            Unit(errors, nameof(haloMinSaturation), haloMinSaturation);
+            Positive(errors, nameof(muzzleFlashSeconds), muzzleFlashSeconds);
+            Positive(errors, nameof(muzzleFlashSizeBots), muzzleFlashSizeBots);
+            Unit(errors, nameof(muzzleFlashAlpha), muzzleFlashAlpha);
+            NotNegative(errors, nameof(botRecoilDistance), botRecoilDistance);
+            Positive(errors, nameof(botRecoilSeconds), botRecoilSeconds);
+            Unit(errors, nameof(glowLighten), glowLighten);
+            Positive(errors, nameof(cubePopScale), cubePopScale);
+            Positive(errors, nameof(cubePopGrowSeconds), cubePopGrowSeconds);
+            Positive(errors, nameof(cubePopShrinkSeconds), cubePopShrinkSeconds);
+            Count(errors, nameof(debrisCount), debrisCount, maxDebrisPerPop);
+            Positive(errors, nameof(debrisSizeCells), debrisSizeCells);
+            NotNegative(errors, nameof(debrisDistanceCells), debrisDistanceCells);
+            Positive(errors, nameof(debrisSeconds), debrisSeconds);
+            Positive(errors, nameof(refillPopInSeconds), refillPopInSeconds);
+            NotNegative(errors, nameof(elementHitPunch), elementHitPunch);
+            Positive(errors, nameof(elementHitPunchSeconds), elementHitPunchSeconds);
+            Count(errors, nameof(elementDebrisCount), elementDebrisCount, maxDebrisPerPop);
+            Positive(errors, nameof(launchStretch) + ".x", launchStretch.x);
+            Positive(errors, nameof(launchStretch) + ".y", launchStretch.y);
+            Positive(errors, nameof(launchStretchSeconds), launchStretchSeconds);
+            Positive(errors, nameof(landSquash) + ".x", landSquash.x);
+            Positive(errors, nameof(landSquash) + ".y", landSquash.y);
+            Positive(errors, nameof(landSquashSeconds), landSquashSeconds);
+            Positive(errors, nameof(settleSeconds), settleSeconds);
+            NotNegative(errors, nameof(slotDropDistance), slotDropDistance);
+            Positive(errors, nameof(slotDropSeconds), slotDropSeconds);
+            Positive(errors, nameof(vanishSeconds), vanishSeconds);
+            Positive(errors, nameof(vanishPuffSeconds), vanishPuffSeconds);
+            Positive(errors, nameof(vanishPuffScale), vanishPuffScale);
+            Unit(errors, nameof(vanishPuffColor) + ".a", vanishPuffColor.a);
+            Unit(errors, nameof(ledGlowAlpha), ledGlowAlpha);
+            Positive(errors, nameof(ledGlowSizeBots), ledGlowSizeBots);
+            Unit(errors, nameof(ledCoreColor) + ".a", ledCoreColor.a);
+            Positive(errors, nameof(ledCoreFraction), ledCoreFraction);
+            Unit(errors, nameof(ledPulseAlpha), ledPulseAlpha);
+            Positive(errors, nameof(ledPulseScale), ledPulseScale);
+            Positive(errors, nameof(ledPulseSeconds), ledPulseSeconds);
+            Positive(errors, nameof(queueShiftSeconds), queueShiftSeconds);
+            NotNegative(errors, nameof(winRevealMaxDelaySeconds), winRevealMaxDelaySeconds);
+            Positive(errors, nameof(iceShatterSeconds), iceShatterSeconds);
+            AtLeastOne(errors, nameof(iceShardColumns), iceShardColumns);
+            AtLeastOne(errors, nameof(iceShardRows), iceShardRows);
+            CountWithin(errors, "iceShardColumns x iceShardRows", iceShardColumns * iceShardRows, nameof(maxIceShards), maxIceShards);
+            NotNegative(errors, nameof(iceShardDistanceCells), iceShardDistanceCells);
+            AtLeastOne(errors, nameof(iceShatterPoolCap), iceShatterPoolCap);
+            CountWithin(errors, nameof(keyTrailCount), keyTrailCount, nameof(maxKeyTrail), maxKeyTrail);
+            Positive(errors, nameof(keyTrailSpacing), keyTrailSpacing);
+            Positive(errors, nameof(keyTrailSizeFraction), keyTrailSizeFraction);
+            Unit(errors, nameof(keyTrailColor) + ".a", keyTrailColor.a);
+            Positive(errors, nameof(lockOpenSeconds), lockOpenSeconds);
+            NotNegative(errors, nameof(lockOpenPunch), lockOpenPunch);
+            NotNegative(errors, nameof(lockShackleLift), lockShackleLift);
+            AtLeastOne(errors, nameof(lockOpenPoolCap), lockOpenPoolCap);
+            Positive(errors, nameof(surpriseFlipSeconds), surpriseFlipSeconds);
+            Positive(errors, nameof(pipeStageFlashSeconds), pipeStageFlashSeconds);
+            NotNegative(errors, nameof(pipeStagePunch), pipeStagePunch);
+            Positive(errors, nameof(doorRetractSeconds), doorRetractSeconds);
+            Positive(errors, nameof(snakeRetractSeconds), snakeRetractSeconds);
+            Positive(errors, nameof(finaleWaveSeconds), finaleWaveSeconds);
+            Positive(errors, nameof(finaleWaveWidth), finaleWaveWidth);
+            Positive(errors, nameof(superApproachSeconds), superApproachSeconds);
+            Positive(errors, nameof(superFlightSeconds), superFlightSeconds);
+            Positive(errors, nameof(superExitSeconds), superExitSeconds);
+            NotNegative(errors, nameof(superArcHeightCells), superArcHeightCells);
+            NotNegative(errors, nameof(superSweepCubeDelay), superSweepCubeDelay);
+            Positive(errors, nameof(cameraPullSeconds), cameraPullSeconds);
+            Positive(errors, nameof(slotWarnPulseSeconds), slotWarnPulseSeconds);
+            Unit(errors, nameof(slotWarnMinMix), slotWarnMinMix);
+            Positive(errors, nameof(tubeRiseSeconds), tubeRiseSeconds);
+            NotNegative(errors, nameof(tubeRiseOvershoot), tubeRiseOvershoot);
+            Positive(errors, nameof(addTrayFlySeconds), addTrayFlySeconds);
+            NotNegative(errors, nameof(addTrayArcHeight), addTrayArcHeight);
+            Positive(errors, nameof(addTrayFlyPeakScale), addTrayFlyPeakScale);
+            Positive(errors, nameof(addTrayLandSquash) + ".x", addTrayLandSquash.x);
+            Positive(errors, nameof(addTrayLandSquash) + ".y", addTrayLandSquash.y);
+            Positive(errors, nameof(addTrayLandSeconds), addTrayLandSeconds);
+            NotNegative(errors, nameof(trayCounterPunch), trayCounterPunch);
+            Positive(errors, nameof(trayCounterPunchSeconds), trayCounterPunchSeconds);
+            NotNegative(errors, nameof(addTrayCounterMaxDelaySeconds), addTrayCounterMaxDelaySeconds);
+            AtLeastOne(errors, nameof(trayFlightPoolCap), trayFlightPoolCap);
+            AtLeastOne(errors, nameof(projectilePoolCap), projectilePoolCap);
+            AtLeastOne(errors, nameof(popPoolCap), popPoolCap);
+            AtLeastOne(errors, nameof(puffPoolCap), puffPoolCap);
+            AtLeastOne(errors, nameof(maxDebrisPerPop), maxDebrisPerPop);
+            AtLeastOne(errors, nameof(tweenCapacity), tweenCapacity);
+            return errors;
+        }
+
+        private static void Positive(List<string> errors, string name, float value)
+        {
+            if (!(value > 0f))
+            {
+                errors.Add($"{name} must be above 0 (is {value}).");
+            }
+        }
+
+        private static void NotNegative(List<string> errors, string name, float value)
+        {
+            if (!(value >= 0f))
+            {
+                errors.Add($"{name} must not be negative (is {value}).");
+            }
+        }
+
+        private static void Unit(List<string> errors, string name, float value)
+        {
+            if (!(value >= 0f && value <= 1f))
+            {
+                errors.Add($"{name} must be between 0 and 1 (is {value}).");
+            }
+        }
+
+        private static void Count(List<string> errors, string name, int value, int cap) =>
+            CountWithin(errors, name, value, nameof(maxDebrisPerPop), cap);
+
+        private static void CountWithin(List<string> errors, string name, int value, string capName, int cap)
+        {
+            if (value < 0 || value > cap)
+            {
+                errors.Add($"{name} must be between 0 and {capName} {cap} (is {value}).");
+            }
+        }
+
+        private static void AtLeastOne(List<string> errors, string name, int value)
+        {
+            if (value < 1)
+            {
+                errors.Add($"{name} must be at least 1 (is {value}).");
+            }
+        }
+    }
+}

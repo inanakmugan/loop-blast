@@ -8,7 +8,7 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// The only object in the Game scene. Loads the level and configuration,
     /// builds the whole view from code, and owns the simulation driver and the
-    /// restart cycle. Per frame: end flashes, read the tap and turn it into a
+    /// restart cycle. Per frame: read the tap and turn it into a
     /// SimInput (boosters through GameView, which owns their counts), step the
     /// simulation, animate and refresh the continuous view.
     /// In a Development Build (or the Editor on request) it starts on the level
@@ -23,6 +23,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private string levelName = "level_001";
         [SerializeField] private Material spriteMaterial;
         [SerializeField] private GameplaySprites gameplaySprites;
+        [SerializeField] private EffectsConfig effectsConfig;
 
         private SimConfigData config;
         private LevelData level;
@@ -59,6 +60,24 @@ namespace LoopBlast.Runtime
 
             config = simConfig.ToData();
 
+            if (effectsConfig == null)
+            {
+                throw new InvalidOperationException(
+                    "GameBootstrap has no Effects Config; run Loop Blast > Setup Game Scene to create and assign Assets/Resources/EffectsConfig.asset.");
+            }
+
+            var effectsErrors = effectsConfig.Validate();
+            if (effectsErrors.Count > 0)
+            {
+                throw new InvalidOperationException($"EffectsConfig is invalid: {string.Join(" ", effectsErrors)}");
+            }
+
+            // DOTween starts from Resources/DOTweenSettings first (a second Init does nothing), then gets room for
+            // every effect tween up front, while none runs, so it never grows its lists during play.
+            DG.Tweening.DOTween.Init();
+            DG.Tweening.DOTween.SetTweensCapacity(
+                effectsConfig.TweenCapacity, Math.Min(DG.Tweening.DOTween.sequencesCapacity, effectsConfig.TweenCapacity));
+
             viewCamera = Camera.main;
             if (viewCamera == null)
             {
@@ -75,6 +94,7 @@ namespace LoopBlast.Runtime
             transform.localScale = Vector3.one;
 
             SpriteLibrary.Initialize(spriteMaterial, gameplaySprites);
+            SpriteLibrary.CutEffectSprites(effectsConfig.IceShardColumns, effectsConfig.IceShardRows);
 
             if (IsPickerActive())
             {
@@ -131,7 +151,7 @@ namespace LoopBlast.Runtime
             gameRoot.SetParent(transform, false);
             try
             {
-                view = new GameView(gameRoot, viewCamera);
+                view = new GameView(gameRoot, viewCamera, effectsConfig);
                 view.Build(level, simConfig.BoosterCounts);
                 driver = new SimDriver(view);
                 tapInput = new TapInput(
@@ -151,10 +171,12 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Tears the level down: every pooled view object lives under the "Game"
         /// object, and the view, driver and input hold no subscriptions, so
-        /// destroying it and dropping the references releases everything.
+        /// destroying it and dropping the references releases everything. The
+        /// view's effect tweens are killed first, so none outlives its target.
         /// </summary>
         private void DestroyGame()
         {
+            view?.Dispose();
             if (gameRoot != null)
             {
                 // Destroy runs at the end of the frame; inactive now, so nothing renders or is hit-tested meanwhile.
@@ -231,8 +253,6 @@ namespace LoopBlast.Runtime
             viewCamera.orthographicSize = framing.OrthographicSize * view.CameraZoom;
             SetCameraPosition(framing.CameraPosition);
 
-            view.BeginFrame();
-
             var tap = tapInput.Poll(view.Mode);
             view.Queue.Scroll(tapInput.ScrollDelta);
             SimInput input;
@@ -281,7 +301,11 @@ namespace LoopBlast.Runtime
             view.RefreshContinuous(driver.Alpha);
         }
 
-        private void OnDestroy() => SpriteLibrary.Release();
+        private void OnDestroy()
+        {
+            view?.Dispose();
+            SpriteLibrary.Release();
+        }
 
         /// <summary>
         /// Starts the level over: a fresh Sim from the same LevelData, every view

@@ -10,8 +10,8 @@ namespace LoopBlast.Runtime
     /// capacity left over all its stages as a number in its hole. The root is
     /// scaled to one board cell, so sizes and the font are in cell units.
     /// Colour and number always come from the simulation (start, restart,
-    /// CubeRefilled, PipeStageChanged); a change of Colour flashes for
-    /// <see cref="Layout.PipeStageFlashSeconds"/>.
+    /// CubeRefilled, PipeStageChanged); a change of Colour flashes from
+    /// PipeStageFlashColor to the new Colour while the Pipe punches (Module 22).
     /// </summary>
     public sealed class PipeView
     {
@@ -19,13 +19,17 @@ namespace LoopBlast.Runtime
         private readonly SpriteRenderer body;
         private readonly SpriteRenderer shadow;
         private readonly TextMeshPro label;
+        private readonly EffectsConfig config;
+        private readonly ProgressTween stageChange;
         private int shownCapacity = int.MinValue;
         private Color color;
-        private float flashLeft;
+        private float cellSize = 1f;
 
-        /// <summary>Creates an inactive Pipe view under <paramref name="parent"/>.</summary>
-        public PipeView(Transform parent)
+        /// <summary>Creates an inactive Pipe view under <paramref name="parent"/>; its stage-change tween carries <paramref name="levelId"/>.</summary>
+        public PipeView(Transform parent, EffectsConfig config, object levelId)
         {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            stageChange = new ProgressTween(levelId, ApplyStageChange, null);
             root = new GameObject("Pipe").transform;
             root.SetParent(parent, false);
             body = SpriteLibrary.MakeTinted(root, "Body", SpriteLibrary.Art.Pipe, Color.white, Layout.Sorting.Board);
@@ -57,6 +61,8 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void Show(Vector2 center, int widthCells, int heightCells, float cellSize, Color stageColor, int capacity)
         {
+            stageChange.Stop();
+            this.cellSize = cellSize;
             root.localPosition = center;
             root.localScale = new Vector3(cellSize, cellSize, 1f);
             var gap = 1f - Layout.CubeFillFraction;
@@ -64,7 +70,6 @@ namespace LoopBlast.Runtime
             SpriteLibrary.SyncShadow(shadow, body);
             label.transform.localPosition = HoleOffset(widthCells, heightCells);
             color = stageColor;
-            flashLeft = 0f;
             body.color = color;
             SetCapacity(capacity);
             root.gameObject.SetActive(true);
@@ -85,7 +90,7 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// The Pipe moved to a later stage (PipeStageChanged): it shows
         /// <paramref name="capacity"/> and, when <paramref name="stageColor"/>
-        /// differs from the shown one, flashes and settles on it.
+        /// differs from the shown one, flashes, punches and settles on it.
         /// </summary>
         public void SetStage(Color stageColor, int capacity)
         {
@@ -96,27 +101,40 @@ namespace LoopBlast.Runtime
             }
 
             color = stageColor;
-            flashLeft = Layout.PipeStageFlashSeconds;
-            body.color = Layout.PipeStageFlashColor;
-        }
-
-        /// <summary>Advances the stage-change flash by <paramref name="deltaSeconds"/>.</summary>
-        public void Animate(float deltaSeconds)
-        {
-            if (flashLeft <= 0f)
+            if (!IsShown)
             {
+                body.color = color;
                 return;
             }
 
-            flashLeft = Mathf.Max(0f, flashLeft - deltaSeconds);
-            body.color = Color.Lerp(color, Layout.PipeStageFlashColor, flashLeft / Layout.PipeStageFlashSeconds);
+            stageChange.Start(config.PipeStageFlashSeconds);
+            ApplyStageChange();
         }
 
-        /// <summary>Hides the Pipe; it stays in the pool.</summary>
+        /// <summary>Hides the Pipe; it stays in the pool, and a running stage change stops.</summary>
         public void Hide()
         {
-            flashLeft = 0f;
+            StopStageChange();
             root.gameObject.SetActive(false);
+        }
+
+        // From the flash colour to the stage Colour, swelling and settling back to one cell per cell.
+        private void ApplyStageChange()
+        {
+            var progress = stageChange.IsRunning ? stageChange.Value : 1f;
+            body.color = Color.Lerp(config.PipeStageFlashColor, color, progress);
+            var scale = cellSize * EffectCurves.Punch(stageChange.Elapsed, stageChange.Seconds, config.PipeStagePunch);
+            root.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        private void StopStageChange()
+        {
+            if (stageChange.IsRunning)
+            {
+                stageChange.Stop();
+                body.color = color;
+                root.localScale = new Vector3(cellSize, cellSize, 1f);
+            }
         }
     }
 }
