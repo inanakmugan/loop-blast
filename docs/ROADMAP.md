@@ -118,7 +118,9 @@ when its exit check passes in the Unity Editor.
   animations, Finale wave, Super Shooter flyover with sequential bursts,
   Slots-full pulse, Tube rise, Add Tray flight. DOTween on pooled
   sprites, no particles or post-processing.
-- Module 23, audio: sound effects and music for gameplay.
+- Module 23, audio (D53): 19 sound cues on events and Module 22 view
+  moments through a pooled, rate-limited SoundPlayer; one music loop;
+  mute button; PCM import for short clips (WebGL padding).
 - Module 24, haptics and performance: haptics on Android; profiling on a
   mid-range Android device (owner's Galaxy A72): 60 fps with a 20x20
   board.
