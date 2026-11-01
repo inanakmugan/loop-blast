@@ -169,3 +169,33 @@ Plain text: files created and modified, the SoundConfig fields with
 their defaults, where each cue is triggered (class and method), voice
 count and stealing rule, import settings applied, test count, owner
 steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: Lock dropped from element_hit (Locks are never shot,
+  unlock covers them); a Door or Snake last hit plays element_hit, only
+  a Hard Pixel removal plays cube_pop; ShooterRemoved also plays
+  vanish; park plays at the ShooterParked event; development level list
+  picks play ui_tap.
+- Priorities: shot 0; cube_pop, refill, element_hit 1; other cues 2;
+  win and loss 3. A play never steals a higher-priority voice.
+- Win and loss minimum interval 0.05 s (every interval must be
+  positive).
+- SoundConfig values are read on every play and every frame, so they
+  tune live in Play mode; voiceCount only at bootstrap.
+- refill and the flyover cube_pop play once per frame however many
+  Cubes landed that frame.
+- Sfx platform overrides are cleared so every platform uses the PCM
+  defaults; music is Vorbis 0.6 with the same Android override.
+  Preload is set through the sample settings (the importer property is
+  deprecated in 6000.3). The normalize flag is left as imported.
+- Mute button at (7.6, 14.9), size 1.6, with code-drawn Speaker and
+  SpeakerMuted sprites; mute through AudioListener.volume.
+- Music starts on the first level start; on WebGL it waits for the
+  first press.
+- 1690 tests green; WebGL checked.
+- Later (Phase 8 or 9): a separate menu music track and possibly a
+  few gameplay tracks in rotation; the music choice may change. The
+  WebGL page shows the portrait game in the default landscape canvas;
+  a custom template and the itch.io embed size come with the release
+  (Phase 9).

@@ -118,7 +118,7 @@ when its exit check passes in the Unity Editor.
   animations, Finale wave, Super Shooter flyover with sequential bursts,
   Slots-full pulse, Tube rise, Add Tray flight. DOTween on pooled
   sprites, no particles or post-processing.
-- Module 23, audio (D53): 19 sound cues on events and Module 22 view
+- Module 23, audio (Done, D53): 19 sound cues on events and Module 22 view
   moments through a pooled, rate-limited SoundPlayer; one music loop;
   mute button; PCM import for short clips (WebGL padding).
 - Module 24, haptics and performance: haptics on Android; profiling on a
@@ -134,7 +134,8 @@ when its exit check passes in the Unity Editor.
   representative shop and leaderboard, daily rewards.
 - Event framework with Pixel Pass and Win Streak; Pixel Race last and
   optional. One streak-loss warning, one reward queue.
-- Art prompts for menus, shop and avatars (D26).
+- Art prompts for menus, shop and avatars (D26). Menu music separate
+  from gameplay music (Module 23, Later).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists.
 - Exit: full session loop from main menu through several levels.
 
@@ -142,6 +143,7 @@ when its exit check passes in the Unity Editor.
 
 - 30-40 authored levels (50 at most) on the D27 unlock schedule, with a
   difficulty curve measured by Pressure.
-- WebGL build on itch.io; Android development APK.
+- WebGL build on itch.io with a custom portrait page template; Android
+  development APK.
 - README with play link, gameplay video, editor screenshots.
 - Exit: public link live; portfolio material ready.
