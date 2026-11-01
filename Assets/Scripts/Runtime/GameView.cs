@@ -27,6 +27,7 @@ namespace LoopBlast.Runtime
         private readonly Camera camera;
         private readonly Transform botRoot;
         private readonly EffectsConfig effectsConfig;
+        private readonly SoundPlayer sound;
         private readonly ShotEffects effects;
         private readonly List<ShotRequest> shots = new List<ShotRequest>();
         private readonly List<BotGlowView> glows = new List<BotGlowView>();
@@ -86,6 +87,9 @@ namespace LoopBlast.Runtime
         /// <summary>The "Pick a color" banner.</summary>
         public ModeBannerView PickBanner { get; }
 
+        /// <summary>The mute button at the top right of the HUD (Module 23).</summary>
+        public MuteButtonView MuteButton { get; }
+
         /// <summary>The booster mode the player is in.</summary>
         public BoosterMode Mode => mode.Mode;
 
@@ -99,11 +103,13 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Creates every sub-view under <paramref name="parent"/>, with the shot
         /// effect pools sized by <paramref name="effectsConfig"/>; nothing shows until <see cref="Build"/>.
+        /// Cues play through <paramref name="sound"/>, which outlives this view (Module 23).
         /// </summary>
-        public GameView(Transform parent, Camera camera, EffectsConfig effectsConfig)
+        public GameView(Transform parent, Camera camera, EffectsConfig effectsConfig, SoundPlayer sound)
         {
             this.camera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
             this.effectsConfig = effectsConfig != null ? effectsConfig : throw new ArgumentNullException(nameof(effectsConfig));
+            this.sound = sound ?? throw new ArgumentNullException(nameof(sound));
 
             // One id object per level view: every tween of this level carries it.
             var levelId = new object();
@@ -125,6 +131,8 @@ namespace LoopBlast.Runtime
             HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, Layout.HandBannerY, true);
             PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, Layout.PickBannerY, false);
             Overlay = new OverlayView(parent);
+            MuteButton = new MuteButtonView(parent);
+            MuteButton.SetMuted(sound.IsMuted);
         }
 
         /// <summary>
@@ -210,11 +218,16 @@ namespace LoopBlast.Runtime
             shots.Clear();
         }
 
-        /// <summary>Routes one event to the sub-view that shows it, and to the booster counts and mode.</summary>
+        /// <summary>
+        /// Routes one event to the sub-view that shows it, and to the booster
+        /// counts and mode; plays the event's cue (<see cref="SoundCues.ForEvent"/>),
+        /// whose picture starts in the same call.
+        /// </summary>
         public void Handle(SimEvent simEvent)
         {
             boosterCounts.Handle(simEvent);
             var isRefusedPick = mode.Handle(simEvent);
+            sound.Play(SoundCues.ForEvent(simEvent));
 
             switch (simEvent)
             {
@@ -337,7 +350,9 @@ namespace LoopBlast.Runtime
                     var button = Layout.BoosterButtonCenter((int)BoosterKind.AddTray, BoosterKinds.Count);
                     if (!effects.FlyTray(button, Conveyor.TopGateTrayPosition, token))
                     {
+                        // No flight to wait for: the Tray counts, and sounds, at once.
                         pendingTrays.Land(token);
+                        sound.Play(SoundCue.TrayAdded);
                     }
 
                     break;
@@ -415,6 +430,12 @@ namespace LoopBlast.Runtime
                 Board.SweepCube(dueCubes[i]);
             }
 
+            if (dueCubes.Count > 0)
+            {
+                // The flyover's pops sound like hit pops, through the same rate limit.
+                sound.Play(SoundCue.CubePop);
+            }
+
             if (sweep.IsActive)
             {
                 PlaceSuperShooterBot();
@@ -448,7 +469,11 @@ namespace LoopBlast.Runtime
             Board.AnimateDoors(deltaSeconds);
             Board.AnimateSnakes(deltaSeconds);
             Board.AnimateFlips();
-            Board.AnimateRefills(deltaSeconds);
+            if (Board.AnimateRefills(deltaSeconds) > 0)
+            {
+                sound.Play(SoundCue.Refill);
+            }
+
             Board.AnimateShake(deltaSeconds);
             Queue.Animate(deltaSeconds);
 
@@ -464,6 +489,10 @@ namespace LoopBlast.Runtime
                 {
                     Overlay.ShowLost(camera, revealLossReason);
                 }
+
+                // The jingle comes with the overlay, over ducked music, which returns at the next start or restart.
+                sound.Play(isRevealWon ? SoundCue.Win : SoundCue.Loss);
+                sound.DuckMusic();
             }
         }
 
@@ -689,6 +718,7 @@ namespace LoopBlast.Runtime
                 {
                     var bot = bots[shot.ShooterId];
                     bot.Kick(effectsConfig.BotRecoilDistance * cellSize);
+                    sound.Play(SoundCue.Shot);
                     var color = SpriteLibrary.ParseHex(palette[state.Shooters[shot.ShooterId].Color].Hex);
                     isFlying = effects.Fire(effects.ToParentSpace(bot.Front), target, color, cellSize, shot.Cell, shot.ElementId);
                 }
@@ -751,6 +781,7 @@ namespace LoopBlast.Runtime
             pendingTrays.Land(token);
             Conveyor.SquashTopTray();
             Hud.PunchTrays();
+            sound.Play(SoundCue.TrayAdded);
             if (state != null)
             {
                 Hud.RefreshTrays(state, pendingTrays.Count);
@@ -762,10 +793,13 @@ namespace LoopBlast.Runtime
             if (landing.ElementId < 0)
             {
                 Board.LandCubeHit(landing.Cell);
+                sound.Play(SoundCue.CubePop);
             }
             else
             {
-                Board.LandElementHit(landing.ElementId, landing.Cell);
+                // A Hard Pixel's removal pops like a Cube; every other element landing is a hit (Door and Snake last hits too).
+                var isHardPixelRemoved = Board.LandElementHit(landing.ElementId, landing.Cell);
+                sound.Play(isHardPixelRemoved ? SoundCue.CubePop : SoundCue.ElementHit);
             }
         }
 

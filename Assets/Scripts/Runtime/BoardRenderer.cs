@@ -747,12 +747,14 @@ namespace LoopBlast.Runtime
         /// Advances the refill flights by
         /// <paramref name="deltaSeconds"/> and shows each Cube that landed,
         /// scaling in; a Cell whose hit is still in flight keeps its Cube and is
-        /// settled when the projectile lands.
+        /// settled when the projectile lands. Returns how many refilled Cubes
+        /// popped in this call (the refill sound, Module 23).
         /// </summary>
-        public void AnimateRefills(float deltaSeconds)
+        public int AnimateRefills(float deltaSeconds)
         {
             landedFlights.Clear();
             flights.Advance(deltaSeconds, landedFlights);
+            var poppedIn = 0;
             for (var i = 0; i < landedFlights.Count; i++)
             {
                 var cell = landedFlights[i];
@@ -760,6 +762,7 @@ namespace LoopBlast.Runtime
                 {
                     cubeAt[cell.X, cell.Y]?.PopIn(
                         CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeFillFraction, flightColor[cell.X, cell.Y], effects.Config.RefillPopInSeconds);
+                    poppedIn++;
                 }
             }
 
@@ -784,6 +787,8 @@ namespace LoopBlast.Runtime
                 sprite.color = flightColor[cell.X, cell.Y];
                 sprite.gameObject.SetActive(true);
             }
+
+            return poppedIn;
         }
 
         /// <summary>
@@ -804,12 +809,14 @@ namespace LoopBlast.Runtime
         /// The projectile aimed at element <paramref name="elementId"/> landed on
         /// <paramref name="cell"/>: the element squashes and throws debris in its
         /// Colour; after its last hit, once nothing more is flying to it, it hides.
+        /// Returns true when this landing removed a Hard Pixel (it sounds like a
+        /// Cube pop; every other element landing sounds as a hit, Module 23).
         /// </summary>
-        public void LandElementHit(int elementId, Coord cell)
+        public bool LandElementHit(int elementId, Coord cell)
         {
             if (elementId < 0 || elementId >= elementShotsInFlight.Length)
             {
-                return;
+                return false;
             }
 
             if (elementShotsInFlight[elementId] > 0)
@@ -850,7 +857,10 @@ namespace LoopBlast.Runtime
             {
                 isHiddenOnLanding[elementId] = false;
                 HideElement(elementId);
+                return element.Type == ElementType.HardPixel;
             }
+
+            return false;
         }
 
         /// <summary>

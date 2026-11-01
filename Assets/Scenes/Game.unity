@@ -290,6 +290,7 @@ MonoBehaviour:
   spriteMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   gameplaySprites: {fileID: 11400000, guid: 4d76ae8ef575a1c438f57c99f1a1f976, type: 2}
   effectsConfig: {fileID: 11400000, guid: 3f9e3b50ff205ea47b83a7bd64a0a6b2, type: 2}
+  soundConfig: {fileID: 11400000, guid: 8e400ab235b5b9b4c84137d5c4b9ac4d, type: 2}
 --- !u!4 &1581781793
 Transform:
   m_ObjectHideFlags: 0

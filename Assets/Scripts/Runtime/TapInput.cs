@@ -31,7 +31,10 @@ namespace LoopBlast.Runtime
         CloseMode,
 
         /// <summary>The development "Levels" button: leave the level for the level list.</summary>
-        Levels
+        Levels,
+
+        /// <summary>The mute button: toggle music and sounds together (Module 23).</summary>
+        Mute
     }
 
     /// <summary>The result of one <see cref="TapInput.Poll"/>.</summary>
@@ -62,7 +65,8 @@ namespace LoopBlast.Runtime
     /// Turns this frame's pointer input (mouse or touch, through the Input
     /// System) into at most one <see cref="Tap"/>, routed by the booster mode:
     /// - first, in every mode and over the overlay: the development "Levels"
-    ///   button when it exists, so its press never reaches the game;
+    ///   button when it exists, then the mute button, so their presses never
+    ///   reach the game;
     /// - overlay up: only its button;
     /// - colour pick: the close button, then board cells;
     /// - Hand: Queue entries at any visible row first, then the close button; a
@@ -82,6 +86,7 @@ namespace LoopBlast.Runtime
         private readonly ModeBannerView pickBanner;
         private readonly BoardRenderer board;
         private readonly LevelsButtonView levelsButton;
+        private readonly MuteButtonView muteButton;
         private bool isHandPress;
         private bool isDragging;
         private Vector2 pressWorld;
@@ -104,9 +109,11 @@ namespace LoopBlast.Runtime
             ModeBannerView handBanner,
             ModeBannerView pickBanner,
             BoardRenderer board,
+            MuteButtonView muteButton,
             LevelsButtonView levelsButton = null)
         {
             this.levelsButton = levelsButton;
+            this.muteButton = muteButton;
             this.camera = camera;
             this.overlay = overlay;
             this.slots = slots;
@@ -132,6 +139,12 @@ namespace LoopBlast.Runtime
             {
                 isHandPress = false;
                 return new Tap(TapKind.Levels, 0);
+            }
+
+            if (muteButton != null && pointer.press.wasPressedThisFrame && muteButton.HitTest(world))
+            {
+                isHandPress = false;
+                return new Tap(TapKind.Mute, 0);
             }
 
             if (overlay.IsVisible)
