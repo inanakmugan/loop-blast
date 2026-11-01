@@ -220,6 +220,9 @@ namespace LoopBlast.Tests
         /// <summary>The Module 20 Pipe colour chain test level, Resources/Levels/dev_pipe_chain.json.</summary>
         public static LevelData DevPipeChain() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_pipe_chain")));
 
+        /// <summary>The Module 24 WebGL performance level, Resources/Levels/dev_perf.json.</summary>
+        public static LevelData DevPerf() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_perf")));
+
         /// <summary>A Snake along <paramref name="path"/>, head first, nest last (D44).</summary>
         public static BoardElement Snake(int id, ColorId color, params (int X, int Y)[] path)
         {
