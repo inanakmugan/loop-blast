@@ -882,3 +882,36 @@ D3 named for Android.
 device work for an audience that will not install it); dropping the
 performance check altogether (the dense boards and per-shot effects
 are the riskiest part of the WebGL frame).
+
+## D55: WebGL performance baseline (Module 24)
+
+**Decision.** The Phase 7 performance targets are met and recorded as
+the baseline; no structural change is made. Measured on dev_perf (20x20,
+387 Cubes, 6 Colours, a Pipe and two Hard Pixels) with the development
+autoplay keeping every Tray busy:
+- Frame Debugger (Editor): 37 draw events idle, 62 during heavy firing
+  (development readout and Auto button included).
+- Desktop Chrome, development build: steady 60 fps, worst frame 17.0 ms
+  at 10, 30 and 60 s, through the autoplay restarts; PlayerLoop about
+  2.9 ms.
+- Galaxy A72, Chrome, development build from a draft itch.io page:
+  about 60 fps, worst frame 18-19 ms in play; one 220 ms frame when the
+  first level is built and about 50 ms when a level is rebuilt on
+  restart.
+- GC: view code allocates nothing per frame after the round 1 fix (Pipe,
+  Hard Pixel and Door counts through TMP format arguments). The
+  simulation allocates its SimEvent records, about 84 B per frame during
+  firing; accepted.
+- Release build (Brotli, Runtime Speed, Decompression Fallback): build
+  folder 15.1 MB on disk, not zipped.
+
+**Rationale.** The game runs at the display rate on a mid-range phone
+browser with headroom (about 3 ms of a 16.7 ms frame on desktop). The
+event records are part of the simulation's design; making them structs
+or pooled would touch every view and the determinism tests for a few KB
+a second with no visible effect. The rebuild hitch falls on a level
+transition, not in play.
+
+**Rejected.** Pooling or struct events (cost far above the gain);
+reusing Board and effect pools across restarts now (a 50 ms frame at a
+transition; revisit if a level start ever feels slow).

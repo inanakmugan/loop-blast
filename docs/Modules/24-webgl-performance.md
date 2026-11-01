@@ -114,3 +114,30 @@ count, Colours, elements, solver result), where the readout and Auto
 button sit, the autoplay rule, test count, owner steps in order,
 deviations with reasons. After the measurement round: each number, each
 proposed fix with its cause.
+
+## Resolved during implementation
+
+- Plan answers: the autoplay restarts a finished level after the result
+  overlay has shown for AutoRestartDelaySeconds (1.0) and stays on; the
+  player's Restart and the level list turn it off. Greedy means
+  GreedyExposed; FrontFirst times out on dev_perf, accepted. In the
+  Editor the readout and Auto are hidden unless Loop Blast > Dev > Show
+  Perf Tools is checked (EditorPrefs); development builds always show
+  them, release builds create neither. Overlap of Auto with long dev
+  level names accepted (development only).
+- dev_perf: a house under a sun, 387 Cubes, a yellow single-stage Pipe
+  of 22 as the sun, two sky Hard Pixels of 5 and 6 as windows, 21
+  Shooters in 5 columns; won by GreedyExposed, Patient and Random.
+- The worst frame is the worst of the last four 0.5 s blocks.
+- The WebGL Profiler connection was unreliable and a browser tab in the
+  background is throttled; GC was measured in the Editor with Deep
+  Profile, speed in the browser with the readout.
+- Fix round 1: PipeView, ElementView (Hard Pixel) and DoorView counts set
+  through SetText("{0}", value) instead of int.ToString. BotView's
+  allocation in the Editor is TMP's Editor-only text copy; no fix.
+- Measured numbers in D55. 1713 tests green.
+- Later (Phase 8): tall screens (20:9 phones) show empty bands above and
+  below the 9:16 reference area; pin the top row to the top safe edge,
+  the booster strip to the bottom one, and give the extra height to the
+  Queue. Move the development Levels and Auto buttons off the level
+  title row.

@@ -109,7 +109,7 @@ when its exit check passes in the Unity Editor.
 - Carried over: an editor pass for painting under Ice (Module 19,
   Later), to be scheduled with the next editor work.
 
-## Phase 7 - Feel and performance
+## Phase 7 - Feel and performance (Done)
 
 - Module 21, gameplay art (Done): sprites, lit Board pieces, track,
   layout and booster bar (D18, D26, D49, D50, D51).
@@ -121,7 +121,7 @@ when its exit check passes in the Unity Editor.
 - Module 23, audio (Done, D53): 19 sound cues on events and Module 22 view
   moments through a pooled, rate-limited SoundPlayer; one music loop;
   mute button; PCM import for short clips (WebGL padding).
-- Module 24, WebGL performance check (D54): a dense 20x20 dev level;
+- Module 24, WebGL performance check (Done, D54, D55): a dense 20x20 dev level;
   Profiler on a desktop WebGL development build and an FPS readout in
   the phone browser (owner's Galaxy A72, Chrome); 60 fps during heavy
   firing, no GC allocations in play. Haptics and Android builds are
@@ -131,6 +131,10 @@ when its exit check passes in the Unity Editor.
 
 ## Phase 8 - Meta and menus
 
+- First: a tall-screen layout (Module 24, Later): top row pinned to the
+  top safe edge, booster strip to the bottom one, extra height to the
+  Queue; development buttons off the level title row. Menus follow the
+  same anchoring.
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25),
   level map with difficulty tiers, tutorials and intro cards, settings,
   representative shop and leaderboard, daily rewards.
