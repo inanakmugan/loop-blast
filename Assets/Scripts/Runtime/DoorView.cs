@@ -1,4 +1,3 @@
-using System.Globalization;
 using TMPro;
 using UnityEngine;
 
@@ -123,7 +122,7 @@ namespace LoopBlast.Runtime
             }
 
             shownHits = hitsLeft;
-            label.SetText(hitsLeft.ToString(CultureInfo.InvariantCulture));
+            label.SetText("{0}", hitsLeft);
         }
 
         /// <summary>Starts shrinking the bar from its shown length to <paramref name="newLength"/> (DoorRetracted).</summary>
