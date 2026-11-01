@@ -1,7 +1,7 @@
 # Loop Blast - Architecture
 
 Unity 6000.3.25f1 LTS (same editor as Gate Rush), URP 2D, C#.
-Targets: WebGL (itch.io) and Android.
+Targets: WebGL (itch.io); Android deferred until a studio asks (D54).
 Second portfolio project after Gate Rush; inherits its layering discipline
 and changes what the game needs changed. See DECISIONS D4 for the
 reasoning.
@@ -179,7 +179,7 @@ proven playable it is too hard for a player, which is itself the answer.
 Interfaces in Platform, implementations per target:
 - `ISaveStore` : PlayerPrefs/JSON on WebGL, file on Android.
 - `IAds` : stub on WebGL, placeholder/mediation-ready on Android.
-- `IHaptics` : no-op on WebGL, vibration on Android.
+- `IHaptics` : no-op on WebGL, vibration on Android (deferred, D54).
 - `IAnalytics` : log-only.
 - `IClock`.
 
@@ -254,9 +254,10 @@ Live panel (updates on every edit):
 
 - WebGL: itch.io build, main public link. Compression Brotli, 2D
   renderer, no threads.
-- Android: development build for feel and haptics from the start; store
-  readiness only if a studio asks. Min API per Unity default, portrait
-  locked, 60 fps target on mid-range devices.
+- Android: deferred (D54); built, with haptics and on-device profiling,
+  only if a studio asks. Min API per Unity default, portrait locked,
+  60 fps target on mid-range devices. Until then feel and performance
+  on phones are checked in the phone browser.
 - Aspect handling: 9:16 reference, safe-area aware HUD, board scaled to
   fit the conveyor's inner rect on any aspect.
 

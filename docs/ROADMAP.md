@@ -121,10 +121,12 @@ when its exit check passes in the Unity Editor.
 - Module 23, audio (Done, D53): 19 sound cues on events and Module 22 view
   moments through a pooled, rate-limited SoundPlayer; one music loop;
   mute button; PCM import for short clips (WebGL padding).
-- Module 24, haptics and performance: haptics on Android; profiling on a
-  mid-range Android device (owner's Galaxy A72): 60 fps with a 20x20
-  board.
-- Exit: owner signs off on feel against the reference; profiler numbers
+- Module 24, WebGL performance check (D54): a dense 20x20 dev level;
+  Profiler on a desktop WebGL development build and an FPS readout in
+  the phone browser (owner's Galaxy A72, Chrome); 60 fps during heavy
+  firing, no GC allocations in play. Haptics and Android builds are
+  deferred (D54).
+- Exit: owner signs off on feel against the reference; measured numbers
   recorded in DECISIONS.
 
 ## Phase 8 - Meta and menus
@@ -143,7 +145,7 @@ when its exit check passes in the Unity Editor.
 
 - 30-40 authored levels (50 at most) on the D27 unlock schedule, with a
   difficulty curve measured by Pressure.
-- WebGL build on itch.io with a custom portrait page template; Android
-  development APK.
+- WebGL build on itch.io with a custom portrait page template. An
+  Android build only if a studio asks (D54).
 - README with play link, gameplay video, editor screenshots.
 - Exit: public link live; portfolio material ready.

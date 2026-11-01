@@ -861,3 +861,24 @@ weapon sounds.
 **Rejected.** Laser and gun shots; a Finale whoosh (owner: no sound);
 an AudioMixer with groups (one master toggle is enough until the Phase
 8 settings); trimming the padding in the Editor at play time.
+
+## D54: WebGL only for now; Android deferred (amends D3)
+
+**Decision.** WebGL on itch.io is the only build target. The Android
+development build, haptics and on-device profiling are deferred until a
+studio asks for a phone build; then they get their own module. Module
+24 becomes a WebGL performance check: a dense 20x20 dev level, the
+Profiler on a desktop WebGL development build, and an FPS readout in the
+phone browser (Galaxy A72, Chrome). Code already written for Android
+(audio pause with the app, D53) stays.
+
+**Rationale.** The project is a portfolio piece and reviewers open the
+itch.io link, on a desktop or in a phone browser. Gate Rush made the
+same call and lost nothing. Checking the game in the phone browser
+still covers tap feel and performance on a mid-range phone, the reason
+D3 named for Android.
+
+**Rejected.** Building and profiling an Android APK now (setup and
+device work for an audience that will not install it); dropping the
+performance check altogether (the dense boards and per-shot effects
+are the riskiest part of the WebGL frame).
