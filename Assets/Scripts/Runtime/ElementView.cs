@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Globalization;
 using TMPro;
 using UnityEngine;
 
@@ -121,7 +120,7 @@ namespace LoopBlast.Runtime
             }
 
             shownHits = hitsLeft;
-            label.SetText(hitsLeft.ToString(CultureInfo.InvariantCulture));
+            label.SetText("{0}", hitsLeft);
         }
 
         /// <summary>

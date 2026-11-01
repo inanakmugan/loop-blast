@@ -478,5 +478,61 @@ namespace LoopBlast.Tests
 
             CollectionAssert.AreEqual(direct.Events, viaFacade.Events);
         }
+
+        // Module 24 spec: dev_perf is a dense 20x20 picture (at least 340 Cubes) with 6 Colours, 5 Queue columns,
+        // one Pixel Pipe and two Hard Pixels, and it validates: I1 per Colour through the shared Hit Demand
+        // function (D21) and Queue Ammo in multiples of 10 (I1a).
+        [Test]
+        public void DevPerf_Validates_DenseBoardWithPipeAndTwoHardPixels()
+        {
+            var level = DevPerf();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            Assert.AreEqual(20, level.Board.Width);
+            Assert.AreEqual(20, level.Board.Height);
+            Assert.AreEqual(6, level.Palette.Count);
+            Assert.AreEqual(5, level.Queue.ColumnCount);
+            var cubes = 0;
+            for (var c = 0; c < level.Palette.Count; c++)
+            {
+                cubes += level.Board.CubeCount(new ColorId(c));
+            }
+
+            Assert.GreaterOrEqual(cubes, 340);
+            var pipes = 0;
+            var hardPixels = 0;
+            foreach (var element in level.Elements)
+            {
+                pipes += element.Type == ElementType.Pipe ? 1 : 0;
+                hardPixels += element.Type == ElementType.HardPixel ? 1 : 0;
+            }
+
+            Assert.AreEqual(1, pipes);
+            Assert.AreEqual(2, hardPixels);
+            var demand = HitDemand.PerColor(level);
+            var ammo = new int[level.Palette.Count];
+            foreach (var cell in level.Queue.Cells)
+            {
+                Assert.AreEqual(0, cell.Shooter.Ammo % 10, $"Queue Ammo at ({cell.Column}, {cell.Row}) is a multiple of 10 (I1a)");
+                ammo[cell.Shooter.Color.Value] += cell.Shooter.Ammo;
+            }
+
+            CollectionAssert.AreEqual(demand, ammo, "Ammo per Colour equals Hit Demand per Colour (I1)");
+        }
+
+        // Module 24 spec: dev_perf plays to Won under Greedy (GreedyExposed), every hit accounted for (D21).
+        // FrontFirst times out on it; the spec asks only for Greedy (plan answer 3).
+        [Test]
+        public void Playable_DevPerf_WonUnderGreedyWithHitDemandMatch()
+        {
+            var level = DevPerf();
+
+            var result = LevelSolver.Playable(level, Config, new GreedyExposedPolicy());
+
+            TestContext.WriteLine($"{result.PolicyName}: {result.Outcome} at tick {result.WonTick}, hits {result.Hits}");
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(level), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+        }
     }
 }

@@ -652,6 +652,47 @@ namespace LoopBlast.Runtime
         /// <summary>Speaker icon colour on the mute button's light disc.</summary>
         public static readonly Color MuteIconColor = new Color32(0x3C, 0x4A, 0x8C, 0xFF);
 
+        /// <summary>
+        /// Centre of the development "Auto" button (Module 24): right of the "Levels" button with a 0.3 gap, left of
+        /// the centred level label. Long development level names may reach it; development builds only.
+        /// </summary>
+        public static readonly Vector2 AutoButtonPosition = new Vector2(-4.4f, 14.9f);
+
+        /// <summary>Size of the "Auto" button.</summary>
+        public static readonly Vector2 AutoButtonSize = new Vector2(2.2f, 1.2f);
+
+        /// <summary>"Auto" button fill while autoplay is on; off it uses <see cref="LevelsButtonColor"/>.</summary>
+        public static readonly Color AutoButtonOnColor = new Color32(0x3F, 0xA3, 0x4D, 0xFF);
+
+        /// <summary>
+        /// Left edge of the development FPS readout (Module 24), lined up with the "Levels" button's left edge.
+        /// </summary>
+        public const float PerfReadoutLeftX = -8.6f;
+
+        /// <summary>
+        /// Vertical centre of the FPS readout: in the strip between the "Levels" button's bottom (y 14.3) and the
+        /// Conveyor's outer top (y 13.17).
+        /// </summary>
+        public const float PerfReadoutY = 13.75f;
+
+        /// <summary>Text box of the FPS readout; the text is left-aligned inside it.</summary>
+        public static readonly Vector2 PerfReadoutBoxSize = new Vector2(7f, 0.8f);
+
+        /// <summary>Font size of the FPS readout.</summary>
+        public const float PerfReadoutFontSize = 3.5f;
+
+        /// <summary>Seconds of frames averaged into one FPS value; the readout text changes at most once per block.</summary>
+        public const float PerfBlockSeconds = 0.5f;
+
+        /// <summary>Completed blocks the worst frame time is taken over: 4 x 0.5 s, the last 2 s.</summary>
+        public const int PerfWorstBlocks = 4;
+
+        /// <summary>
+        /// Seconds the win or loss overlay stays up before autoplay restarts the level and keeps playing
+        /// (Module 24 plan answer).
+        /// </summary>
+        public const float AutoRestartDelaySeconds = 1f;
+
         /// <summary>Where the Super Shooter Bot appears: the bottom centre of the Conveyor.</summary>
         public static Vector2 SuperShooterBotPosition => new Vector2(ConveyorCenterline.center.x, ConveyorCenterline.yMin);
 
@@ -906,6 +947,15 @@ namespace LoopBlast.Runtime
 
             /// <summary>The mute button's speaker icon.</summary>
             public const int MuteButtonIcon = 105;
+
+            /// <summary>The development "Auto" button, above the overlay like the "Levels" button.</summary>
+            public const int AutoButton = 103;
+
+            /// <summary>The "Auto" button label.</summary>
+            public const int AutoButtonText = 104;
+
+            /// <summary>The development FPS readout, above the overlay so it reads on the win and loss screens.</summary>
+            public const int PerfReadout = 104;
 
             /// <summary>Level list rows (no game view exists while the list shows).</summary>
             public const int PickerRow = 30;

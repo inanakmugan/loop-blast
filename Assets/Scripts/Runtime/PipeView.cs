@@ -1,4 +1,3 @@
-using System.Globalization;
 using TMPro;
 using UnityEngine;
 
@@ -84,7 +83,7 @@ namespace LoopBlast.Runtime
             }
 
             shownCapacity = capacity;
-            label.SetText(capacity.ToString(CultureInfo.InvariantCulture));
+            label.SetText("{0}", capacity);
         }
 
         /// <summary>

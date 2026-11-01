@@ -128,3 +128,13 @@ file keeps the reasons.
 - Shell edits by the coding agent (sed, heredoc splices) failed
   silently twice, once making a report count tests that never ran.
   File edits go through the edit tools (CLAUDE.md rule 8).
+- TMP SetText with format arguments allocates nothing in a player; in
+  the Editor it copies the text into a string for the Inspector, so an
+  Editor profile shows allocations a build does not have. int.ToString
+  passed to SetText allocates everywhere.
+- The WebGL Profiler connection is unreliable and a background browser
+  tab is throttled. Measure GC in the Editor with Deep Profile and speed
+  in the browser with an on-screen readout.
+- Phones taller than 9:16 (20:9) show the camera's reference area with
+  empty bands; check the layout on a real phone, not only the 9:16 Game
+  view.

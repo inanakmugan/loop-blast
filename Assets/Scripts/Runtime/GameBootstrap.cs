@@ -19,6 +19,13 @@ namespace LoopBlast.Runtime
     /// the button cues, stops the effects on restart and on the way back to
     /// the list, starts the music (on WebGL at the first tap) and pauses audio
     /// with the application on Android.
+    /// Module 24: in development builds and the Editor it also owns the FPS
+    /// readout and the "Auto" button (shown per <see cref="PerfTools"/>). While
+    /// Auto is on, <see cref="AutoplayRule"/> picks an ordinary SimInput each
+    /// tick and it goes through the same driver call as a tap; a Won or Lost
+    /// level restarts after its overlay has shown for
+    /// <see cref="Layout.AutoRestartDelaySeconds"/> and Auto stays on. A tap on
+    /// Auto, the player's restart and the way back to the list turn it off.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -43,6 +50,13 @@ namespace LoopBlast.Runtime
         // Both null unless the level list is active; never created in a release build.
         private LevelPickerView picker;
         private LevelsButtonView levelsButton;
+
+        // All three null in a release build: the Module 24 performance tools exist only when Debug.isDebugBuild.
+        private FpsReadoutView fpsReadout;
+        private AutoButtonView autoButton;
+        private AutoplayRule autoplay;
+        private bool isAutoOn;
+        private float autoRestartSeconds;
 
         private void Awake()
         {
@@ -119,6 +133,14 @@ namespace LoopBlast.Runtime
             // list. Browsers block audio until the first user gesture, so on WebGL the music waits for the first tap.
             sound = new SoundPlayer(transform, soundConfig, Application.platform == RuntimePlatform.WebGLPlayer);
 
+            if (PerfTools.IsCreated(Debug.isDebugBuild))
+            {
+                // Under this object like the Levels button, so they outlive restarts; hidden until a level starts.
+                fpsReadout = new FpsReadoutView(transform);
+                autoButton = new AutoButtonView(transform);
+                autoplay = new AutoplayRule();
+            }
+
             if (IsPickerActive())
             {
                 picker = new LevelPickerView(transform, RuntimeLevelCatalog.List());
@@ -162,6 +184,71 @@ namespace LoopBlast.Runtime
 #endif
         }
 
+        // Read at every level start, so toggling Loop Blast > Dev > Show Perf Tools applies from the next level.
+        private static bool ArePerfToolsShown()
+        {
+#if UNITY_EDITOR
+            var editorShow = UnityEditor.EditorPrefs.GetBool(PerfTools.EditorShowKey, false);
+            return PerfTools.IsShown(Application.isEditor, Debug.isDebugBuild, editorShow);
+#else
+            return PerfTools.IsShown(Application.isEditor, Debug.isDebugBuild, false);
+#endif
+        }
+
+        private void ShowPerfTools(bool isVisible)
+        {
+            fpsReadout?.Show(isVisible);
+            autoButton?.Show(isVisible);
+        }
+
+        // Every way autoplay is switched; the rule forgets its round-robin position each time.
+        private void SetAuto(bool isOn)
+        {
+            isAutoOn = isOn && autoButton != null && autoButton.IsVisible;
+            autoButton?.SetOn(isAutoOn);
+            autoplay?.Reset();
+            autoRestartSeconds = 0f;
+        }
+
+        /// <summary>
+        /// One frame of autoplay, before the driver advances. Returns true when it
+        /// restarted the level, which ends the frame like a restart tap.
+        /// </summary>
+        private bool UpdateAutoplay()
+        {
+            if (!isAutoOn)
+            {
+                return false;
+            }
+
+            if (driver.IsRunning)
+            {
+                autoRestartSeconds = 0f;
+                // No input while a booster mode is open: taps on the Queue and Slots do not reach the game then either.
+                if (view.Mode == BoosterMode.None && !view.Overlay.IsVisible && autoplay.TryChoose(driver.Sim.State, out var autoInput))
+                {
+                    driver.Enqueue(autoInput);
+                }
+
+                return false;
+            }
+
+            if (!view.Overlay.IsVisible)
+            {
+                // Won or Lost, but the overlay still waits for shots in flight.
+                return false;
+            }
+
+            autoRestartSeconds += Time.unscaledDeltaTime;
+            if (autoRestartSeconds < Layout.AutoRestartDelaySeconds)
+            {
+                return false;
+            }
+
+            RestartRun();
+            return true;
+        }
+
         /// <summary>
         /// Loads level <paramref name="levelToLoad"/> and builds its view, driver
         /// and input under a fresh "Game" object, then starts it. Throws like
@@ -179,7 +266,8 @@ namespace LoopBlast.Runtime
                 driver = new SimDriver(view);
                 tapInput = new TapInput(
                     viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board,
-                    view.MuteButton, levelsButton);
+                    view.MuteButton, levelsButton, autoButton);
+                ShowPerfTools(ArePerfToolsShown());
                 Restart();
             }
             catch
@@ -221,6 +309,8 @@ namespace LoopBlast.Runtime
         {
             DestroyGame();
             sound.StopEffects();
+            SetAuto(false);
+            ShowPerfTools(false);
             levelsButton.Show(false);
             picker.Show(true);
         }
@@ -235,6 +325,7 @@ namespace LoopBlast.Runtime
             {
                 // The row shows one line; the console keeps every validator line.
                 Debug.LogException(exception);
+                ShowPerfTools(false);
                 picker.ShowError(index, exception.Message);
                 return;
             }
@@ -269,6 +360,7 @@ namespace LoopBlast.Runtime
             }
 
             sound.Update(Time.unscaledDeltaTime);
+            fpsReadout?.AddFrame(Time.unscaledDeltaTime);
 
             if (view == null)
             {
@@ -313,6 +405,10 @@ namespace LoopBlast.Runtime
                     }
 
                     break;
+                case TapKind.Auto:
+                    // Development only, and silent: Module 24 changes no audio.
+                    SetAuto(!isAutoOn);
+                    break;
                 case TapKind.Slot:
                     driver.Enqueue(SimInput.LaunchFromSlot(tap.Index));
                     break;
@@ -353,6 +449,11 @@ namespace LoopBlast.Runtime
                     break;
             }
 
+            if (UpdateAutoplay())
+            {
+                return;
+            }
+
             driver.Advance(Time.deltaTime);
             view.Animate(Time.deltaTime);
             view.RefreshContinuous(driver.Alpha);
@@ -385,10 +486,20 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Starts the level over: a fresh Sim from the same LevelData, every view
         /// reset from its state, its initial events applied, the driver resumed.
-        /// Reuses all pooled view objects.
+        /// Reuses all pooled view objects. This is the player's restart, so it
+        /// also turns development autoplay off (Module 24).
         /// </summary>
         public void Restart()
         {
+            SetAuto(false);
+            RestartRun();
+        }
+
+        // The restart itself; autoplay's own restart after a Won or Lost overlay calls it directly and stays on.
+        private void RestartRun()
+        {
+            autoplay?.Reset();
+            autoRestartSeconds = 0f;
             // Every sound of the old run stops; the music keeps playing and comes back from a win or loss duck.
             sound.StopEffects();
             sound.RestoreMusic();
