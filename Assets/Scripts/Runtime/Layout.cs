@@ -637,6 +637,21 @@ namespace LoopBlast.Runtime
         /// <summary>"Levels" button fill.</summary>
         public static readonly Color LevelsButtonColor = new Color32(0x5B, 0x6C, 0xD9, 0xFF);
 
+        /// <summary>
+        /// Centre of the mute button (Module 23): top right, mirroring the "Levels" button, clear of the centred
+        /// level label, the Conveyor top (y 13.17) and the reference area's edges (x 9, y 16).
+        /// </summary>
+        public static readonly Vector2 MuteButtonPosition = new Vector2(7.6f, 14.9f);
+
+        /// <summary>Diameter of the mute button.</summary>
+        public const float MuteButtonSize = 1.6f;
+
+        /// <summary>Speaker icon size inside the mute button, as a fraction of <see cref="MuteButtonSize"/>.</summary>
+        public const float MuteIconFraction = 0.7f;
+
+        /// <summary>Speaker icon colour on the mute button's light disc.</summary>
+        public static readonly Color MuteIconColor = new Color32(0x3C, 0x4A, 0x8C, 0xFF);
+
         /// <summary>Where the Super Shooter Bot appears: the bottom centre of the Conveyor.</summary>
         public static Vector2 SuperShooterBotPosition => new Vector2(ConveyorCenterline.center.x, ConveyorCenterline.yMin);
 
@@ -882,6 +897,15 @@ namespace LoopBlast.Runtime
 
             /// <summary>The "Levels" button label.</summary>
             public const int LevelsButtonText = 104;
+
+            /// <summary>The mute button's rim, above the overlay so sound can be switched on the win and loss screens.</summary>
+            public const int MuteButton = 103;
+
+            /// <summary>The mute button's disc.</summary>
+            public const int MuteButtonDisc = 104;
+
+            /// <summary>The mute button's speaker icon.</summary>
+            public const int MuteButtonIcon = 105;
 
             /// <summary>Level list rows (no game view exists while the list shows).</summary>
             public const int PickerRow = 30;

@@ -30,6 +30,12 @@ namespace LoopBlast.EditorTools
         /// <summary>The EffectsConfig asset GameBootstrap reads (Module 22); created with its defaults when missing.</summary>
         public const string EffectsConfigPath = "Assets/Resources/EffectsConfig.asset";
 
+        /// <summary>The SoundConfig asset GameBootstrap reads (Module 23); created with its defaults when missing.</summary>
+        public const string SoundConfigPath = "Assets/Resources/SoundConfig.asset";
+
+        /// <summary>The music loop assigned to SoundConfig.</summary>
+        public const string MusicClipPath = AudioImportSettings.MusicFolder + "/music_once_upon_a_time.wav";
+
         /// <summary>URP 17.3.0 ships this material in its Runtime/Materials folder.</summary>
         public const string SpriteMaterialPath =
             "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
@@ -47,7 +53,14 @@ namespace LoopBlast.EditorTools
         private const string SpriteMaterialField = "spriteMaterial";
         private const string GameplaySpritesField = "gameplaySprites";
         private const string EffectsConfigField = "effectsConfig";
+        private const string SoundConfigField = "soundConfig";
         private const string LevelNameField = "levelName";
+
+        // Serialized field names of SoundConfig the clips are written to.
+        private const string SoundCuesField = "cues";
+        private const string SoundCueClipField = "clip";
+        private const string SoundMusicClipField = "musicClip";
+        private const string SfxExtension = ".wav";
 
         private const string CommandName = "Setup Game Scene";
         private const string ExitPlayModeMessage = "Exit Play mode first.";
@@ -74,9 +87,10 @@ namespace LoopBlast.EditorTools
                 return;
             }
 
-            // The one asset this command owns: created with its defaults when missing, never rewritten.
+            // The assets this command owns: created with their defaults when missing, never rewritten (only
+            // SoundConfig's clips are kept assigned).
             var assetChanges = new List<string>();
-            if (!EnsureEffectsConfigAsset(assetChanges))
+            if (!EnsureEffectsConfigAsset(assetChanges) || !EnsureSoundConfigAsset(assetChanges))
             {
                 return;
             }
@@ -91,16 +105,24 @@ namespace LoopBlast.EditorTools
             var spriteMaterial = AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath);
             var gameplaySprites = AssetDatabase.LoadAssetAtPath<GameplaySprites>(Art.BuildGameplaySprites.AssetPath);
             var effectsConfig = AssetDatabase.LoadAssetAtPath<EffectsConfig>(EffectsConfigPath);
-            if (simConfig == null || spriteMaterial == null || gameplaySprites == null || effectsConfig == null)
+            var soundConfig = AssetDatabase.LoadAssetAtPath<SoundConfig>(SoundConfigPath);
+            if (simConfig == null || spriteMaterial == null || gameplaySprites == null || effectsConfig == null || soundConfig == null)
             {
                 FailLoudly("An asset found before opening the scene could not be loaded after it. Nothing was saved.");
                 return;
             }
 
+            // The clips load after the scene opened too, for the same reason.
+            if (!EnsureSoundClips(soundConfig, assetChanges))
+            {
+                return;
+            }
+
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(gameplaySprites, out var spritesGuid, out long _);
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(effectsConfig, out var effectsGuid, out long _);
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(soundConfig, out var soundGuid, out long _);
             EnsureCamera(scene, sceneChanges);
-            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, effectsConfig, sceneChanges);
+            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, effectsConfig, soundConfig, sceneChanges);
 
             if (sceneChanges.Count > 0)
             {
@@ -116,7 +138,8 @@ namespace LoopBlast.EditorTools
             // The saved file must reference the assets; a value held only in memory passes the checks above,
             // so a file without one is saved again from the open scene, which does hold it.
             if (!EnsureSceneFileReferences(scene, GameplaySpritesField, spritesGuid, Art.BuildGameplaySprites.AssetPath, sceneChanges) ||
-                !EnsureSceneFileReferences(scene, EffectsConfigField, effectsGuid, EffectsConfigPath, sceneChanges))
+                !EnsureSceneFileReferences(scene, EffectsConfigField, effectsGuid, EffectsConfigPath, sceneChanges) ||
+                !EnsureSceneFileReferences(scene, SoundConfigField, soundGuid, SoundConfigPath, sceneChanges))
             {
                 return;
             }
@@ -262,7 +285,7 @@ namespace LoopBlast.EditorTools
 
         private static void EnsureBootstrap(
             Scene scene, SimConfig simConfig, Material spriteMaterial, GameplaySprites gameplaySprites, EffectsConfig effectsConfig,
-            List<string> changes)
+            SoundConfig soundConfig, List<string> changes)
         {
             var bootstrapObject = FindBootstrapObject(scene);
             if (bootstrapObject == null)
@@ -321,6 +344,13 @@ namespace LoopBlast.EditorTools
             {
                 effectsProperty.objectReferenceValue = effectsConfig;
                 changes.Add($"GameBootstrap.{EffectsConfigField} set to {EffectsConfigPath}");
+            }
+
+            var soundProperty = RequireProperty(serialized, SoundConfigField);
+            if (soundProperty.objectReferenceValue != soundConfig)
+            {
+                soundProperty.objectReferenceValue = soundConfig;
+                changes.Add($"GameBootstrap.{SoundConfigField} set to {SoundConfigPath}");
             }
 
             var levelNameProperty = RequireProperty(serialized, LevelNameField);
@@ -387,6 +417,102 @@ namespace LoopBlast.EditorTools
             }
 
             changes.Add($"created {EffectsConfigPath} with the Module 22 defaults");
+            return true;
+        }
+
+        // Creates SoundConfig.asset with the spec defaults when it is missing; an existing one keeps its tuned values.
+        // False (and a dialog) when it could not be created.
+        private static bool EnsureSoundConfigAsset(List<string> changes)
+        {
+            if (AssetDatabase.LoadAssetAtPath<SoundConfig>(SoundConfigPath) != null)
+            {
+                return true;
+            }
+
+            if (File.Exists(SoundConfigPath))
+            {
+                FailLoudly($"{SoundConfigPath} exists but is not a SoundConfig. Nothing was changed.");
+                return false;
+            }
+
+            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<SoundConfig>(), SoundConfigPath);
+            AssetDatabase.SaveAssets();
+            if (AssetDatabase.LoadAssetAtPath<SoundConfig>(SoundConfigPath) == null || !File.Exists(SoundConfigPath))
+            {
+                FailLoudly($"Creating {SoundConfigPath} failed. Nothing else was changed.");
+                return false;
+            }
+
+            changes.Add($"created {SoundConfigPath} with the Module 23 defaults");
+            return true;
+        }
+
+        // Assigns each cue its clip by file name (Assets/Audio/Sfx/<cue>.wav) and the music clip, comparing first, then
+        // checks the saved asset file references every clip. Call after the scene opened (clips load here).
+        // False (and a dialog) when a clip is missing, the cue table is malformed or the save did not reach the disk.
+        private static bool EnsureSoundClips(SoundConfig soundConfig, List<string> changes)
+        {
+            var serialized = new SerializedObject(soundConfig);
+            var cues = serialized.FindProperty(SoundCuesField);
+            if (cues == null || !cues.isArray || cues.arraySize != SoundCues.Count)
+            {
+                FailLoudly($"{SoundConfigPath} has no complete cue table ({SoundCues.Count} entries). Run Loop Blast > Audio > Apply Sound Config Defaults, then this command again.");
+                return false;
+            }
+
+            var guids = new List<string>();
+            var clipChanges = new List<string>();
+            for (var i = 0; i < SoundCues.Count; i++)
+            {
+                var path = $"{AudioImportSettings.SfxFolder}/{SoundCues.FileName((SoundCue)i)}{SfxExtension}";
+                if (!AssignClip(cues.GetArrayElementAtIndex(i).FindPropertyRelative(SoundCueClipField), path, $"cues[{i}].clip", guids, clipChanges))
+                {
+                    return false;
+                }
+            }
+
+            if (!AssignClip(serialized.FindProperty(SoundMusicClipField), MusicClipPath, SoundMusicClipField, guids, clipChanges))
+            {
+                return false;
+            }
+
+            if (clipChanges.Count > 0)
+            {
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(soundConfig);
+                AssetDatabase.SaveAssetIfDirty(soundConfig);
+            }
+
+            // The file on disk must hold every clip; a value held only in memory would pass the compare above.
+            var text = File.Exists(SoundConfigPath) ? File.ReadAllText(SoundConfigPath) : string.Empty;
+            var missing = guids.FindAll(guid => !text.Contains("guid: " + guid));
+            if (missing.Count > 0)
+            {
+                FailLoudly($"{SoundConfigPath} on disk does not reference {missing.Count} of its clips after saving. Nothing else was changed.");
+                return false;
+            }
+
+            changes.AddRange(clipChanges);
+            return true;
+        }
+
+        private static bool AssignClip(SerializedProperty property, string path, string fieldName, List<string> guids, List<string> changes)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (clip == null || property == null)
+            {
+                FailLoudly(clip == null ? $"Audio clip not found: {path}. Nothing else was changed." : $"SoundConfig has no field {fieldName}.");
+                return false;
+            }
+
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(clip, out var guid, out long _);
+            guids.Add(guid);
+            if (property.objectReferenceValue != clip)
+            {
+                property.objectReferenceValue = clip;
+                changes.Add($"SoundConfig.{fieldName} set to {path}");
+            }
+
             return true;
         }
 

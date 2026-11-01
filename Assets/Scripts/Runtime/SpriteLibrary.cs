@@ -37,6 +37,21 @@ namespace LoopBlast.Runtime
         private const float ChevronReach = 0.3f;
         private const float ChevronSpread = 0.21f;
 
+        // The speaker icons (mute button, Module 23): side in pixels; the box and cone corners, the sound arcs'
+        // centre, radii and half stroke, and the muted cross's centre, half size and half stroke, as fractions of the side.
+        private const int SpeakerTextureSize = 96;
+        private const float SpeakerBoxLeft = 0.14f;
+        private const float SpeakerBoxRight = 0.32f;
+        private const float SpeakerBoxHalfHeight = 0.12f;
+        private const float SpeakerConeRight = 0.52f;
+        private const float SpeakerConeHalfHeight = 0.3f;
+        private const float SpeakerArcCenterX = 0.5f;
+        private const float SpeakerInnerArcRadius = 0.16f;
+        private const float SpeakerOuterArcRadius = 0.3f;
+        private const float SpeakerHalfStroke = 0.04f;
+        private const float SpeakerCrossCenterX = 0.76f;
+        private const float SpeakerCrossHalfSize = 0.11f;
+
         // The background gradient texture's height in pixels (one column).
         private const int GradientTextureHeight = 128;
 
@@ -53,6 +68,8 @@ namespace LoopBlast.Runtime
         private static Texture2D fadeTexture;
         private static Texture2D gradientTexture;
         private static Texture2D glowTexture;
+        private static Texture2D speakerTexture;
+        private static Texture2D speakerMutedTexture;
         private static Sprite[] iceShards = new Sprite[0];
 
         // The fade ramp's width in pixels: opaque at its left end, clear at its right.
@@ -71,6 +88,12 @@ namespace LoopBlast.Runtime
 
         /// <summary>A white chevron pointing right (+x), 1 world unit across (the track's arrows).</summary>
         public static Sprite Chevron { get; private set; }
+
+        /// <summary>A white speaker with two sound arcs, 1 world unit across: the mute button with sound on.</summary>
+        public static Sprite Speaker { get; private set; }
+
+        /// <summary>The white speaker with a cross instead of the arcs: the mute button with sound off.</summary>
+        public static Sprite SpeakerMuted { get; private set; }
 
         /// <summary>The sprite material (Sprite-Unlit-Default) assigned on GameBootstrap.</summary>
         public static Material SpriteMaterial { get; private set; }
@@ -187,6 +210,16 @@ namespace LoopBlast.Runtime
                 chevronTexture, new Rect(0f, 0f, ChevronTextureSize, ChevronTextureSize), new Vector2(0.5f, 0.5f), ChevronTextureSize);
             Chevron.name = "LoopBlastChevron";
 
+            speakerTexture = MakeShapeTexture("LoopBlastSpeaker", SpeakerTextureSize, SpeakerDistance);
+            Speaker = Sprite.Create(
+                speakerTexture, new Rect(0f, 0f, SpeakerTextureSize, SpeakerTextureSize), new Vector2(0.5f, 0.5f), SpeakerTextureSize);
+            Speaker.name = "LoopBlastSpeaker";
+
+            speakerMutedTexture = MakeShapeTexture("LoopBlastSpeakerMuted", SpeakerTextureSize, SpeakerMutedDistance);
+            SpeakerMuted = Sprite.Create(
+                speakerMutedTexture, new Rect(0f, 0f, SpeakerTextureSize, SpeakerTextureSize), new Vector2(0.5f, 0.5f), SpeakerTextureSize);
+            SpeakerMuted.name = "LoopBlastSpeakerMuted";
+
             fadeTexture = MakeFadeTexture();
             FadeRamp = Sprite.Create(fadeTexture, new Rect(0f, 0f, FadeTextureWidth, 1f), new Vector2(0.5f, 0.5f), FadeTextureWidth);
             FadeRamp.name = "LoopBlastFadeRamp";
@@ -215,6 +248,10 @@ namespace LoopBlast.Runtime
             DestroyIfAny(circleTexture);
             DestroyIfAny(Chevron);
             DestroyIfAny(chevronTexture);
+            DestroyIfAny(Speaker);
+            DestroyIfAny(speakerTexture);
+            DestroyIfAny(SpeakerMuted);
+            DestroyIfAny(speakerMutedTexture);
             DestroyIfAny(FadeRamp);
             DestroyIfAny(fadeTexture);
             DestroyIfAny(BackgroundGradient);
@@ -234,6 +271,10 @@ namespace LoopBlast.Runtime
             circleTexture = null;
             Chevron = null;
             chevronTexture = null;
+            Speaker = null;
+            speakerTexture = null;
+            SpeakerMuted = null;
+            speakerMutedTexture = null;
             FadeRamp = null;
             fadeTexture = null;
             BackgroundGradient = null;
@@ -596,6 +637,54 @@ namespace LoopBlast.Runtime
             var point = new Vector2(u, v);
             var nearest = Mathf.Min(SegmentDistance(point, upper, tip), SegmentDistance(point, lower, tip));
             return (nearest - ChevronHalfStroke) * size;
+        }
+
+        // A speaker facing right: the box and cone, and two sound arcs within 45 degrees of the horizontal.
+        private static float SpeakerDistance(float u, float v, int size)
+        {
+            var point = new Vector2(u, v);
+            var arcs = Mathf.Min(
+                ArcDistance(point, SpeakerInnerArcRadius),
+                ArcDistance(point, SpeakerOuterArcRadius));
+            return Mathf.Min(SpeakerBodyDistance(point), arcs) * size;
+        }
+
+        // The speaker with a cross where the arcs were.
+        private static float SpeakerMutedDistance(float u, float v, int size)
+        {
+            var point = new Vector2(u, v);
+            var center = new Vector2(SpeakerCrossCenterX, 0.5f);
+            var reach = new Vector2(SpeakerCrossHalfSize, SpeakerCrossHalfSize);
+            var flipped = new Vector2(SpeakerCrossHalfSize, -SpeakerCrossHalfSize);
+            var cross = Mathf.Min(
+                SegmentDistance(point, center - reach, center + reach),
+                SegmentDistance(point, center - flipped, center + flipped)) - SpeakerHalfStroke;
+            return Mathf.Min(SpeakerBodyDistance(point), cross) * size;
+        }
+
+        // Signed distance (in side fractions) to the union of the box and the cone, each a convex polygon.
+        private static float SpeakerBodyDistance(Vector2 point)
+        {
+            var box = Mathf.Max(
+                Mathf.Max(SpeakerBoxLeft - point.x, point.x - SpeakerBoxRight),
+                Mathf.Abs(point.y - 0.5f) - SpeakerBoxHalfHeight);
+
+            // The cone widens from the box's half height at its right side to SpeakerConeHalfHeight at SpeakerConeRight.
+            var slope = new Vector2(SpeakerConeHalfHeight - SpeakerBoxHalfHeight, -(SpeakerConeRight - SpeakerBoxRight)).normalized;
+            var fromNarrowEnd = new Vector2(point.x - SpeakerBoxRight, Mathf.Abs(point.y - 0.5f) - SpeakerBoxHalfHeight);
+            var cone = Mathf.Max(
+                Mathf.Max(SpeakerBoxRight - point.x, point.x - SpeakerConeRight),
+                -Vector2.Dot(fromNarrowEnd, slope));
+            return Mathf.Min(box, cone);
+        }
+
+        // Signed distance to a sound arc of the given radius around the arc centre, cut to 45 degrees either side.
+        private static float ArcDistance(Vector2 point, float radius)
+        {
+            var offset = point - new Vector2(SpeakerArcCenterX, 0.5f);
+            var ring = Mathf.Abs(offset.magnitude - radius) - SpeakerHalfStroke;
+            var wedge = (Mathf.Abs(offset.y) - offset.x) * 0.70710678f;
+            return Mathf.Max(ring, wedge);
         }
 
         private static float SegmentDistance(Vector2 point, Vector2 a, Vector2 b)

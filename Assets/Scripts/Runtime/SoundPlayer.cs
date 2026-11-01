@@ -1,0 +1,195 @@
+using System;
+using UnityEngine;
+
+namespace LoopBlast.Runtime
+{
+    /// <summary>
+    /// Plays the game's sound (Module 23, D53): short cues through a fixed pool
+    /// of AudioSources and one looping music source, all on one GameObject
+    /// created at bootstrap that outlives every level, restart and the level
+    /// list; nothing is created during play. A cue starts with clip + Play (not
+    /// PlayOneShot), so voices can be counted and stopped; <see cref="SoundLimiter"/>
+    /// picks the voice or drops the play. Cue settings and music volumes are
+    /// read from <see cref="SoundConfig"/> at play time, so Inspector changes
+    /// in Play mode are heard on the next play. Random pitch comes from this
+    /// player's own System.Random; audio never reads or changes simulation state.
+    /// The mute toggle is AudioListener.volume, so it silences every source at once.
+    /// </summary>
+    public sealed class SoundPlayer
+    {
+        // Unity's AudioSource priority: 0 is the highest, so the music is never the voice the mixer drops.
+        private const int MusicSourcePriority = 0;
+
+        private readonly SoundConfig config;
+        private readonly GameObject root;
+        private readonly AudioSource[] voices;
+        private readonly AudioSource music;
+        private readonly SoundLimiter limiter;
+        private readonly MusicDuck duck = new MusicDuck();
+        private readonly System.Random random = new System.Random();
+        private readonly bool needsGestureForMusic;
+        private bool isMusicWanted;
+        private bool hasGesture;
+        private bool isMuted;
+
+        /// <summary>
+        /// Creates the voice pool (<see cref="SoundConfig.VoiceCount"/> sources) and
+        /// the music source under <paramref name="parent"/>. With
+        /// <paramref name="needsGestureForMusic"/> (WebGL, where browsers block
+        /// audio until the first user gesture) the music waits for
+        /// <see cref="OnUserGesture"/>. Every launch starts with sound on.
+        /// </summary>
+        public SoundPlayer(Transform parent, SoundConfig config, bool needsGestureForMusic)
+        {
+            this.config = config != null ? config : throw new ArgumentNullException(nameof(config));
+            this.needsGestureForMusic = needsGestureForMusic;
+            root = new GameObject("Sound");
+            root.transform.SetParent(parent, false);
+
+            limiter = new SoundLimiter(config.VoiceCount);
+            voices = new AudioSource[config.VoiceCount];
+            for (var i = 0; i < voices.Length; i++)
+            {
+                voices[i] = MakeSource(false);
+            }
+
+            music = MakeSource(true);
+            music.priority = MusicSourcePriority;
+
+            // Not saved until the Phase 8 save system: sound is on at every launch, also after a Play session muted it.
+            AudioListener.volume = 1f;
+            AudioListener.pause = false;
+        }
+
+        /// <summary>True while the game is muted.</summary>
+        public bool IsMuted => isMuted;
+
+        /// <summary>
+        /// Starts <paramref name="cue"/> on a voice, with its volume and a random
+        /// pitch within its spread; dropped when the limiter refuses it (too soon,
+        /// too many voices of the cue, or only higher-priority voices to steal).
+        /// None does nothing.
+        /// </summary>
+        public void Play(SoundCue cue)
+        {
+            if (cue == SoundCue.None)
+            {
+                return;
+            }
+
+            var settings = config.Cue(cue);
+            var clip = settings.Clip;
+            if (clip == null)
+            {
+                return;
+            }
+
+            var spread = settings.PitchSpread;
+            var pitch = 1f + spread * (float)(2.0 * random.NextDouble() - 1.0);
+            var duration = clip.length / Mathf.Max(pitch, Mathf.Epsilon);
+            if (!limiter.TryStart(
+                    cue, Time.unscaledTimeAsDouble, duration, settings.MinIntervalSeconds, settings.MaxVoices, settings.Priority, out var voice))
+            {
+                return;
+            }
+
+            var source = voices[voice];
+            source.clip = clip;
+            source.volume = settings.Volume;
+            source.pitch = pitch;
+            source.Play();
+        }
+
+        /// <summary>Stops every sound-effect voice; the music keeps playing (restart, back to the level list).</summary>
+        public void StopEffects()
+        {
+            for (var i = 0; i < voices.Length; i++)
+            {
+                voices[i].Stop();
+            }
+
+            limiter.StopAll();
+        }
+
+        /// <summary>
+        /// Starts the music loop if it is not playing yet: at once, or on WebGL
+        /// at the first user gesture. It then runs for the whole session.
+        /// </summary>
+        public void StartMusic()
+        {
+            isMusicWanted = true;
+            TryStartMusic();
+        }
+
+        /// <summary>A pointer press happened: on WebGL the browser now allows audio, so waiting music starts.</summary>
+        public void OnUserGesture()
+        {
+            hasGesture = true;
+            TryStartMusic();
+        }
+
+        /// <summary>The win or loss jingle started: the music ducks over MusicDuckSeconds.</summary>
+        public void DuckMusic() => duck.RampTo(1f, config.MusicDuckSeconds);
+
+        /// <summary>A level or restart started: ducked music returns over MusicRestoreSeconds.</summary>
+        public void RestoreMusic()
+        {
+            if (duck.Target > 0f)
+            {
+                duck.RampTo(0f, config.MusicRestoreSeconds);
+            }
+        }
+
+        /// <summary>Advances the duck ramp and applies the music volume from the current config.</summary>
+        public void Update(float unscaledDeltaSeconds)
+        {
+            var mix = duck.Advance(unscaledDeltaSeconds);
+            music.volume = Mathf.Lerp(config.MusicVolume, config.MusicDuckVolume, mix);
+        }
+
+        /// <summary>Mutes or unmutes music and sounds together; returns the new muted state.</summary>
+        public bool ToggleMute()
+        {
+            isMuted = !isMuted;
+            AudioListener.volume = isMuted ? 0f : 1f;
+            return isMuted;
+        }
+
+        /// <summary>Pauses or resumes all audio (Android application pause and focus).</summary>
+        public void SetPaused(bool isPaused) => AudioListener.pause = isPaused;
+
+        /// <summary>Stops everything and puts the listener back to full volume (bootstrap destroyed).</summary>
+        public void Dispose()
+        {
+            StopEffects();
+            if (music != null)
+            {
+                music.Stop();
+            }
+
+            AudioListener.volume = 1f;
+            AudioListener.pause = false;
+        }
+
+        private void TryStartMusic()
+        {
+            if (!isMusicWanted || (needsGestureForMusic && !hasGesture) || music.isPlaying || config.MusicClip == null)
+            {
+                return;
+            }
+
+            music.clip = config.MusicClip;
+            music.volume = Mathf.Lerp(config.MusicVolume, config.MusicDuckVolume, duck.Mix);
+            music.Play();
+        }
+
+        private AudioSource MakeSource(bool isLooping)
+        {
+            var source = root.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = isLooping;
+            source.spatialBlend = 0f;
+            return source;
+        }
+    }
+}

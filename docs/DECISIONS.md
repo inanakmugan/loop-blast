@@ -834,3 +834,30 @@ one asset let the owner tune feel in play.
 
 **Rejected.** A hand-written tween helper (less familiar to reviewers);
 Unity's Particle System; URP bloom for the glow.
+
+## D53: Audio
+
+**Decision.** Module 23 adds 19 sound cues and one looping music track.
+Short clips are prepared outside Unity as WAV with 1024 samples of
+leading silence, at least 100 ms, levels balanced by RMS, imported as
+PCM; music is Vorbis on Android. A Runtime SoundPlayer plays cues
+through a fixed pool of voices with per-cue volume, random pitch
+spread, a minimum interval and a voice cap; dropped plays are not
+queued. Sounds follow events or the Module 22 view moments (a pop
+sounds when its projectile lands), never the reverse. The Finale has
+no sound. Music runs across restarts and ducks under the win and loss
+jingles. One mute button for everything, not saved until the Phase 8
+save system. All clips are CC0 (Kenney, one OpenGameArt track) or made
+for the project; sources in CREDITS.md.
+
+**Rationale.** Gate Rush showed that Web builds turn clips to AAC and
+lose the first 1024 samples, so short cues need padding; the 23 ms it
+adds is below what a player notices. A Bot can fire up to about 20
+shots a second (MECHANICS 11), so without rate limits and pitch
+spread the shot and pop cues turn into noise.
+Simple mobile UI sounds fit the toy look of D51 better than laser or
+weapon sounds.
+
+**Rejected.** Laser and gun shots; a Finale whoosh (owner: no sound);
+an AudioMixer with groups (one master toggle is enough until the Phase
+8 settings); trimming the padding in the Editor at play time.

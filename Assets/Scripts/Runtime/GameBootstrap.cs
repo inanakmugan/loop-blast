@@ -2,6 +2,7 @@ using System;
 using LoopBlast.Core;
 using LoopBlast.Simulation;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace LoopBlast.Runtime
 {
@@ -14,6 +15,10 @@ namespace LoopBlast.Runtime
     /// In a Development Build (or the Editor on request) it starts on the level
     /// list instead; each level is built under its own "Game" object and torn
     /// down by destroying it when the player returns to the list.
+    /// Module 23: it owns the SoundPlayer, which outlives every level, plays
+    /// the button cues, stops the effects on restart and on the way back to
+    /// the list, starts the music (on WebGL at the first tap) and pauses audio
+    /// with the application on Android.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -24,8 +29,10 @@ namespace LoopBlast.Runtime
         [SerializeField] private Material spriteMaterial;
         [SerializeField] private GameplaySprites gameplaySprites;
         [SerializeField] private EffectsConfig effectsConfig;
+        [SerializeField] private SoundConfig soundConfig;
 
         private SimConfigData config;
+        private SoundPlayer sound;
         private LevelData level;
         private Camera viewCamera;
         private Transform gameRoot;
@@ -72,6 +79,18 @@ namespace LoopBlast.Runtime
                 throw new InvalidOperationException($"EffectsConfig is invalid: {string.Join(" ", effectsErrors)}");
             }
 
+            if (soundConfig == null)
+            {
+                throw new InvalidOperationException(
+                    "GameBootstrap has no Sound Config; run Loop Blast > Setup Game Scene to create and assign Assets/Resources/SoundConfig.asset.");
+            }
+
+            var soundErrors = soundConfig.Validate();
+            if (soundErrors.Count > 0)
+            {
+                throw new InvalidOperationException($"SoundConfig is invalid: {string.Join(" ", soundErrors)}");
+            }
+
             // DOTween starts from Resources/DOTweenSettings first (a second Init does nothing), then gets room for
             // every effect tween up front, while none runs, so it never grows its lists during play.
             DG.Tweening.DOTween.Init();
@@ -95,6 +114,10 @@ namespace LoopBlast.Runtime
 
             SpriteLibrary.Initialize(spriteMaterial, gameplaySprites);
             SpriteLibrary.CutEffectSprites(effectsConfig.IceShardColumns, effectsConfig.IceShardRows);
+
+            // Under this object, not under a level's "Game" object, so voices and music outlive restarts and the level
+            // list. Browsers block audio until the first user gesture, so on WebGL the music waits for the first tap.
+            sound = new SoundPlayer(transform, soundConfig, Application.platform == RuntimePlatform.WebGLPlayer);
 
             if (IsPickerActive())
             {
@@ -151,12 +174,12 @@ namespace LoopBlast.Runtime
             gameRoot.SetParent(transform, false);
             try
             {
-                view = new GameView(gameRoot, viewCamera, effectsConfig);
+                view = new GameView(gameRoot, viewCamera, effectsConfig, sound);
                 view.Build(level, simConfig.BoosterCounts);
                 driver = new SimDriver(view);
                 tapInput = new TapInput(
                     viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board,
-                    levelsButton);
+                    view.MuteButton, levelsButton);
                 Restart();
             }
             catch
@@ -164,6 +187,9 @@ namespace LoopBlast.Runtime
                 DestroyGame();
                 throw;
             }
+
+            // From the first level start the music loops for the whole session (on WebGL from the first tap).
+            sound.StartMusic();
 
             levelsButton?.Show(true);
         }
@@ -194,6 +220,7 @@ namespace LoopBlast.Runtime
         private void ReturnToList()
         {
             DestroyGame();
+            sound.StopEffects();
             levelsButton.Show(false);
             picker.Show(true);
         }
@@ -234,6 +261,15 @@ namespace LoopBlast.Runtime
 
         private void Update()
         {
+            var pointer = Pointer.current;
+            if (pointer != null && pointer.press.wasPressedThisFrame)
+            {
+                // The first gesture lets a browser play audio: music waiting for it starts now (WebGL).
+                sound.OnUserGesture();
+            }
+
+            sound.Update(Time.unscaledDeltaTime);
+
             if (view == null)
             {
                 // Only the level list is up; without a picker there is never a frame with no level.
@@ -242,6 +278,7 @@ namespace LoopBlast.Runtime
                 if (picked >= 0)
                 {
                     StartFromList(picked);
+                    sound.Play(SoundCue.UiTap);
                 }
 
                 return;
@@ -259,11 +296,23 @@ namespace LoopBlast.Runtime
             switch (tap.Kind)
             {
                 case TapKind.Levels:
+                    // After the voices stopped, so the tap itself is heard.
                     ReturnToList();
+                    sound.Play(SoundCue.UiTap);
                     return;
                 case TapKind.Restart:
                     Restart();
+                    sound.Play(SoundCue.UiTap);
                     return;
+                case TapKind.Mute:
+                    var isMuted = sound.ToggleMute();
+                    view.MuteButton.SetMuted(isMuted);
+                    if (!isMuted)
+                    {
+                        sound.Play(SoundCue.UiTap);
+                    }
+
+                    break;
                 case TapKind.Slot:
                     driver.Enqueue(SimInput.LaunchFromSlot(tap.Index));
                     break;
@@ -271,9 +320,16 @@ namespace LoopBlast.Runtime
                     driver.Enqueue(SimInput.LaunchFromQueue(tap.Index));
                     break;
                 case TapKind.Booster:
+                    var modeBefore = view.Mode;
                     if (driver.IsRunning && view.TryPressBooster((BoosterKind)tap.Index, out input))
                     {
                         driver.Enqueue(input);
+                    }
+
+                    // Hand and Super Shooter open a mode; Add Tray and Shuffle sound when their use lands.
+                    if (view.Mode != modeBefore)
+                    {
+                        sound.Play(SoundCue.UiTap);
                     }
 
                     break;
@@ -293,6 +349,7 @@ namespace LoopBlast.Runtime
                     break;
                 case TapKind.CloseMode:
                     view.CloseMode();
+                    sound.Play(SoundCue.UiTap);
                     break;
             }
 
@@ -301,9 +358,27 @@ namespace LoopBlast.Runtime
             view.RefreshContinuous(driver.Alpha);
         }
 
+        private void OnApplicationPause(bool isPaused)
+        {
+            // Android: silence everything while the app is in the background.
+            if (sound != null && Application.platform == RuntimePlatform.Android)
+            {
+                sound.SetPaused(isPaused);
+            }
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (sound != null && hasFocus && Application.platform == RuntimePlatform.Android)
+            {
+                sound.SetPaused(false);
+            }
+        }
+
         private void OnDestroy()
         {
             view?.Dispose();
+            sound?.Dispose();
             SpriteLibrary.Release();
         }
 
@@ -314,6 +389,9 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void Restart()
         {
+            // Every sound of the old run stops; the music keeps playing and comes back from a win or loss duck.
+            sound.StopEffects();
+            sound.RestoreMusic();
             var sim = new Sim(level, config);
             driver.Reset(sim);
             view.Rebuild(sim.State);

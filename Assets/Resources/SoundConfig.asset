@@ -1,0 +1,154 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad801ad2a1aa5964dac1af67075c6eec, type: 3}
+  m_Name: SoundConfig
+  m_EditorClassIdentifier: LoopBlast.Runtime::LoopBlast.Runtime.SoundConfig
+  cues:
+  - cue: 0
+    clip: {fileID: 8300000, guid: dc3af83787d407f429e4eb100ddcf82d, type: 3}
+    volume: 0.5
+    pitchSpread: 0.06
+    minIntervalSeconds: 0.045
+    maxVoices: 3
+    priority: 0
+  - cue: 1
+    clip: {fileID: 8300000, guid: 6fe5eb156f18a5a4d9d5f3b74a79c6e1, type: 3}
+    volume: 0.6
+    pitchSpread: 0.08
+    minIntervalSeconds: 0.04
+    maxVoices: 3
+    priority: 1
+  - cue: 2
+    clip: {fileID: 8300000, guid: 508d1405153bd72448cbcfcfc64180e8, type: 3}
+    volume: 0.6
+    pitchSpread: 0.06
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 1
+  - cue: 3
+    clip: {fileID: 8300000, guid: 5814edc8d8005d54985f8a23c9f307a5, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 4
+    clip: {fileID: 8300000, guid: 5a583e11fa23efb40981d2c4609de30f, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 5
+    clip: {fileID: 8300000, guid: 69834dc01186d094f9b048dd837a5471, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 6
+    clip: {fileID: 8300000, guid: fbae3c6154b2c1a448dacffb90dadd6c, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 7
+    clip: {fileID: 8300000, guid: 4a09ae19d2514254488039f79f0d19c8, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 8
+    clip: {fileID: 8300000, guid: 15852ef808a57934eae886d44c9910a3, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 9
+    clip: {fileID: 8300000, guid: ceaa81f6f5bd05e4991b8e59f5479b02, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 10
+    clip: {fileID: 8300000, guid: c7da6c4c084b37943a26bf979b45abbb, type: 3}
+    volume: 0.5
+    pitchSpread: 0.06
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 1
+  - cue: 11
+    clip: {fileID: 8300000, guid: fc3de115bd7e8614682acbef62431bb9, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 12
+    clip: {fileID: 8300000, guid: 8c2a8fd153d5bba4890fe021102c50d5, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 13
+    clip: {fileID: 8300000, guid: ac01319f1ab724b4bbaa1ac0ee193538, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 14
+    clip: {fileID: 8300000, guid: 055dd66f57958634c94d7105ffa83e0b, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 15
+    clip: {fileID: 8300000, guid: ccb93d475ee974a429d90a6ef5f6b9a3, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 16
+    clip: {fileID: 8300000, guid: 48f95061af6d0814fa7aa81f196e379e, type: 3}
+    volume: 0.7
+    pitchSpread: 0.04
+    minIntervalSeconds: 0.05
+    maxVoices: 2
+    priority: 2
+  - cue: 17
+    clip: {fileID: 8300000, guid: f36a56bde312d504d912b8c3e54f0f64, type: 3}
+    volume: 0.9
+    pitchSpread: 0
+    minIntervalSeconds: 0.05
+    maxVoices: 1
+    priority: 3
+  - cue: 18
+    clip: {fileID: 8300000, guid: b4921cc9ae435a84a9197b4e6b5305c6, type: 3}
+    volume: 0.9
+    pitchSpread: 0
+    minIntervalSeconds: 0.05
+    maxVoices: 1
+    priority: 3
+  voiceCount: 8
+  musicClip: {fileID: 8300000, guid: 0762e9ea0317b2740aa10a1b362a16d6, type: 3}
+  musicVolume: 0.35
+  musicDuckVolume: 0.1
+  musicDuckSeconds: 0.2
+  musicRestoreSeconds: 0.5
