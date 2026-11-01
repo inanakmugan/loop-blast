@@ -91,6 +91,32 @@ namespace LoopBlast.EditorTools
             }
         }
 
+        private const string ShowPerfToolsMenu = "Loop Blast/Dev/Show Perf Tools";
+
+        /// <summary>
+        /// Toggles the Module 24 FPS readout and "Auto" button in the Editor
+        /// (hidden by default, so they stay out of screenshots). Stored in
+        /// EditorPrefs and read when a level starts; development player builds
+        /// always show them. Writes only the one flag, so it is safe to run any
+        /// number of times.
+        /// </summary>
+        [MenuItem(ShowPerfToolsMenu)]
+        private static void ToggleShowPerfTools()
+        {
+            var isShown = !EditorPrefs.GetBool(PerfTools.EditorShowKey, false);
+            EditorPrefs.SetBool(PerfTools.EditorShowKey, isShown);
+            Menu.SetChecked(ShowPerfToolsMenu, isShown);
+            Debug.Log($"Dev: perf tools {(isShown ? "shown" : "hidden")} in the Editor from the next level start.");
+        }
+
+        // Keeps the check mark in step with the stored flag every time the menu opens.
+        [MenuItem(ShowPerfToolsMenu, true)]
+        private static bool ToggleShowPerfToolsValidate()
+        {
+            Menu.SetChecked(ShowPerfToolsMenu, EditorPrefs.GetBool(PerfTools.EditorShowKey, false));
+            return true;
+        }
+
         /// <summary>
         /// LevelLoader's parsing path without its throw on validation: parse with
         /// LevelJson and LevelMapper, then run LevelValidator. Returns false with

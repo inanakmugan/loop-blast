@@ -34,7 +34,10 @@ namespace LoopBlast.Runtime
         Levels,
 
         /// <summary>The mute button: toggle music and sounds together (Module 23).</summary>
-        Mute
+        Mute,
+
+        /// <summary>The development "Auto" button: toggle autoplay (Module 24).</summary>
+        Auto
     }
 
     /// <summary>The result of one <see cref="TapInput.Poll"/>.</summary>
@@ -65,8 +68,8 @@ namespace LoopBlast.Runtime
     /// Turns this frame's pointer input (mouse or touch, through the Input
     /// System) into at most one <see cref="Tap"/>, routed by the booster mode:
     /// - first, in every mode and over the overlay: the development "Levels"
-    ///   button when it exists, then the mute button, so their presses never
-    ///   reach the game;
+    ///   button when it exists, the development "Auto" button when it shows,
+    ///   then the mute button, so their presses never reach the game;
     /// - overlay up: only its button;
     /// - colour pick: the close button, then board cells;
     /// - Hand: Queue entries at any visible row first, then the close button; a
@@ -87,6 +90,7 @@ namespace LoopBlast.Runtime
         private readonly BoardRenderer board;
         private readonly LevelsButtonView levelsButton;
         private readonly MuteButtonView muteButton;
+        private readonly AutoButtonView autoButton;
         private bool isHandPress;
         private bool isDragging;
         private Vector2 pressWorld;
@@ -98,7 +102,8 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Creates the input reader for the given camera and tappable views.
         /// <paramref name="levelsButton"/> is null unless the development level
-        /// list is active.
+        /// list is active; <paramref name="autoButton"/> is null in a release
+        /// build (Module 24).
         /// </summary>
         public TapInput(
             Camera camera,
@@ -110,9 +115,11 @@ namespace LoopBlast.Runtime
             ModeBannerView pickBanner,
             BoardRenderer board,
             MuteButtonView muteButton,
-            LevelsButtonView levelsButton = null)
+            LevelsButtonView levelsButton = null,
+            AutoButtonView autoButton = null)
         {
             this.levelsButton = levelsButton;
+            this.autoButton = autoButton;
             this.muteButton = muteButton;
             this.camera = camera;
             this.overlay = overlay;
@@ -139,6 +146,12 @@ namespace LoopBlast.Runtime
             {
                 isHandPress = false;
                 return new Tap(TapKind.Levels, 0);
+            }
+
+            if (autoButton != null && pointer.press.wasPressedThisFrame && autoButton.HitTest(world))
+            {
+                isHandPress = false;
+                return new Tap(TapKind.Auto, 0);
             }
 
             if (muteButton != null && pointer.press.wasPressedThisFrame && muteButton.HitTest(world))
