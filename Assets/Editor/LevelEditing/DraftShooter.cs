@@ -4,8 +4,9 @@ using System.Collections.Generic;
 namespace LoopBlast.EditorTools.LevelEditing
 {
     /// <summary>
-    /// One Queue cell of a <see cref="LevelDraft"/>: a Shooter, or a Shooter
-    /// Tube (D41, D45) whose members are in <see cref="TubeMembers"/>. Immutable
+    /// One Queue cell of a <see cref="LevelDraft"/>: a Shooter, a Shooter
+    /// Tube (D41, D45) whose members are in <see cref="TubeMembers"/>, or a
+    /// Hammer (D56, <see cref="IsHammer"/>). Immutable
     /// and unchecked: a draft may hold values the Core model rejects, which
     /// <see cref="LevelDraft.TryBuild"/> reports instead of throwing.
     /// </summary>
@@ -39,12 +40,41 @@ namespace LoopBlast.EditorTools.LevelEditing
         public bool IsTube => TubeMembers.Count > 0;
 
         /// <summary>
-        /// Creates a Shooter. With a non-empty <paramref name="tubeMembers"/> it is
-        /// a Tube (the list is copied) and Color and Ammo come from its first member.
+        /// True when the cell holds a Hammer (D56) instead of a Shooter. A Hammer
+        /// has no Color (<see cref="ColorIndex"/> is <see cref="HammerColorIndex"/>)
+        /// and no Ammo; the editor never makes one Hidden, Locked, linked or a
+        /// Tube, but a loaded file may, and the validator reports it.
+        /// </summary>
+        public bool IsHammer { get; }
+
+        /// <summary>The <see cref="ColorIndex"/> of a Hammer: never a palette index.</summary>
+        public const int HammerColorIndex = -1;
+
+        /// <summary>A plain Hammer: no Color, no Ammo, no flags.</summary>
+        public static DraftShooter Hammer() => new DraftShooter(HammerColorIndex, 0, isHammer: true);
+
+        /// <summary>
+        /// Creates a Shooter, or a Hammer when <paramref name="isHammer"/> (Color
+        /// and Ammo are then ignored and stored as <see cref="HammerColorIndex"/>
+        /// and 0, unless it is a Tube). With a non-empty <paramref name="tubeMembers"/>
+        /// it is a Tube (the list is copied) and Color and Ammo come from its first member.
         /// </summary>
         public DraftShooter(
-            int colorIndex, int ammo, bool hidden = false, int? linkId = null, bool isLocked = false, IReadOnlyList<DraftTubeMember> tubeMembers = null)
+            int colorIndex,
+            int ammo,
+            bool hidden = false,
+            int? linkId = null,
+            bool isLocked = false,
+            IReadOnlyList<DraftTubeMember> tubeMembers = null,
+            bool isHammer = false)
         {
+            IsHammer = isHammer;
+            if (isHammer)
+            {
+                colorIndex = HammerColorIndex;
+                ammo = 0;
+            }
+
             if (tubeMembers != null && tubeMembers.Count > 0)
             {
                 var copy = new DraftTubeMember[tubeMembers.Count];
@@ -72,33 +102,34 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>A copy with another Color; on a Tube, the shown member's.</summary>
         public DraftShooter WithColor(int colorIndex) => IsTube
             ? WithTube(Replace(0, TubeMembers[0].WithColor(colorIndex)))
-            : new DraftShooter(colorIndex, Ammo, Hidden, LinkId, IsLocked);
+            : new DraftShooter(colorIndex, Ammo, Hidden, LinkId, IsLocked, null, IsHammer);
 
         /// <summary>A copy with another Ammo; on a Tube, the shown member's.</summary>
         public DraftShooter WithAmmo(int ammo) => IsTube
             ? WithTube(Replace(0, TubeMembers[0].WithAmmo(ammo)))
-            : new DraftShooter(ColorIndex, ammo, Hidden, LinkId, IsLocked);
+            : new DraftShooter(ColorIndex, ammo, Hidden, LinkId, IsLocked, null, IsHammer);
 
         /// <summary>A copy with another hidden flag.</summary>
-        public DraftShooter WithHidden(bool hidden) => new DraftShooter(ColorIndex, Ammo, hidden, LinkId, IsLocked, TubeMembers);
+        public DraftShooter WithHidden(bool hidden) => new DraftShooter(ColorIndex, Ammo, hidden, LinkId, IsLocked, TubeMembers, IsHammer);
 
         /// <summary>A copy with another link id (null unlinks).</summary>
-        public DraftShooter WithLinkId(int? linkId) => new DraftShooter(ColorIndex, Ammo, Hidden, linkId, IsLocked, TubeMembers);
+        public DraftShooter WithLinkId(int? linkId) => new DraftShooter(ColorIndex, Ammo, Hidden, linkId, IsLocked, TubeMembers, IsHammer);
 
         /// <summary>A copy with another lock flag.</summary>
-        public DraftShooter WithLocked(bool isLocked) => new DraftShooter(ColorIndex, Ammo, Hidden, LinkId, isLocked, TubeMembers);
+        public DraftShooter WithLocked(bool isLocked) => new DraftShooter(ColorIndex, Ammo, Hidden, LinkId, isLocked, TubeMembers, IsHammer);
 
         /// <summary>
         /// A copy with other Tube members; an empty list makes an ordinary cell
         /// with the current Color and Ammo.
         /// </summary>
-        public DraftShooter WithTube(IReadOnlyList<DraftTubeMember> tubeMembers) => new DraftShooter(ColorIndex, Ammo, Hidden, LinkId, IsLocked, tubeMembers);
+        public DraftShooter WithTube(IReadOnlyList<DraftTubeMember> tubeMembers) =>
+            new DraftShooter(ColorIndex, Ammo, Hidden, LinkId, IsLocked, tubeMembers, IsHammer);
 
         /// <summary>True when every field is equal, Tube members included.</summary>
         public bool ContentEquals(DraftShooter other)
         {
             if (other == null || ColorIndex != other.ColorIndex || Ammo != other.Ammo || Hidden != other.Hidden || LinkId != other.LinkId ||
-                IsLocked != other.IsLocked || TubeMembers.Count != other.TubeMembers.Count)
+                IsLocked != other.IsLocked || IsHammer != other.IsHammer || TubeMembers.Count != other.TubeMembers.Count)
             {
                 return false;
             }

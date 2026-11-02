@@ -36,6 +36,10 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         // Placeholder mark on a Tube cell (Module 18); the number inside is drawn below the Ammo.
         private const string TubeMark = "T";
+
+        // Placeholder look of a Hammer cell (Module 25): wooden brown with the mark centred, no Ammo.
+        private const string HammerMark = "H";
+        private static readonly Color HammerCellColor = new Color(0.55f, 0.35f, 0.17f);
         private const float TubeMemberButtonWidth = 24f;
         private const float TubeMemberAmmoWidth = 48f;
 
@@ -297,6 +301,13 @@ namespace LoopBlast.EditorTools.LevelEditing
         private void OpenEditPopup(LevelDraft draft, int column, int row, Rect cellRect)
         {
             var shooter = draft.Column(column)[row];
+            if (shooter.IsHammer)
+            {
+                // D56: nothing to edit; the side panel's Hammer toggle turns it back into a Shooter.
+                session.SetMessage("A Hammer has no Color or Ammo; clear Hammer in the panel or the right-click menu to make it a Shooter.", false);
+                return;
+            }
+
             // A Tube cannot be Locked (D45): its popup edits the shown Shooter without the toggle.
             var model = new ShooterPopupModel(draft.Palette.Count, shooter.ColorIndex, shooter.Ammo, shooter.IsTube ? (bool?)null : shooter.IsLocked);
             PopupWindow.Show(cellRect, new ShooterPopup($"Edit column {column}, row {row}", PaletteColors(draft), PaletteTooltips(draft), model, (color, ammo) =>
@@ -330,8 +341,8 @@ namespace LoopBlast.EditorTools.LevelEditing
             var shooter = draft.Column(column)[row];
             var menu = new GenericMenu();
             menu.AddItem(new GUIContent("Delete"), false, () => DeleteShooters(selection.Shooters(session.Current)));
-            // D45: a Tube is never hidden, Locked or linked.
-            if (shooter.IsTube)
+            // D45: a Tube is never hidden, Locked or linked. D56: neither is a Hammer, and a Tube cannot be one.
+            if (shooter.IsTube || shooter.IsHammer)
             {
                 menu.AddDisabledItem(new GUIContent("Hidden"));
                 menu.AddDisabledItem(new GUIContent("Locked"));
@@ -348,6 +359,16 @@ namespace LoopBlast.EditorTools.LevelEditing
                     ApplyWithNote("Make Tube", d => QueueTools.MakeTube(d, column, row));
                     selection.Select((column, row));
                 });
+            }
+
+            if (shooter.IsTube)
+            {
+                menu.AddDisabledItem(new GUIContent("Hammer"));
+            }
+            else
+            {
+                menu.AddItem(new GUIContent("Hammer"), shooter.IsHammer, () =>
+                    ApplyWithNote("Set Hammer", d => QueueTools.SetHammer(d, column, row, !shooter.IsHammer)));
             }
 
             if (shooter.LinkId.HasValue)
@@ -492,6 +513,31 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         private void DrawShooterCell(Rect rect, DraftShooter shooter, Color[] colors, float alpha)
         {
+            // D56: a Hammer is a brown cell with its mark and no Ammo; flags a loaded file set are still marked.
+            if (shooter.IsHammer && !shooter.IsTube)
+            {
+                var hammerFill = HammerCellColor;
+                hammerFill.a = alpha;
+                EditorGUI.DrawRect(rect, hammerFill);
+                var before = GUI.contentColor;
+                var hammerText = TextColorOn(hammerFill);
+                hammerText.a = alpha;
+                GUI.contentColor = hammerText;
+                GUI.Label(rect, new GUIContent(HammerMark, "Hammer: leaves by itself at the front and lowers the Plank's count when it lands (D56)"), CenteredLabel);
+                if (shooter.Hidden)
+                {
+                    GUI.Label(new Rect(rect.xMax - HiddenMarkSize, rect.y, HiddenMarkSize, HiddenMarkSize), HiddenMark, CenteredLabel);
+                }
+
+                if (shooter.IsLocked)
+                {
+                    GUI.Label(new Rect(rect.x, rect.y, HiddenMarkSize, HiddenMarkSize), LockedMark, CenteredLabel);
+                }
+
+                GUI.contentColor = before;
+                return;
+            }
+
             var color = shooter.ColorIndex >= 0 && shooter.ColorIndex < colors.Length ? colors[shooter.ColorIndex] : EmptyCellColor;
             color.a = alpha;
             EditorGUI.DrawRect(rect, color);
@@ -568,22 +614,35 @@ namespace LoopBlast.EditorTools.LevelEditing
             var shooter = draft.Column(column)[row];
             EditorGUILayout.LabelField($"Column {column}, row {row}" + (shooter.LinkId.HasValue ? $", link {shooter.LinkId.Value}" : string.Empty));
             var names = PaletteNames(draft);
-            if (names.Length > 0)
+            // D56: a Hammer has no Color or Ammo and is never Hidden, Locked, linked or a Tube.
+            using (new EditorGUI.DisabledScope(shooter.IsHammer))
             {
-                var color = EditorGUILayout.Popup("Color", shooter.ColorIndex, names);
-                if (color != shooter.ColorIndex)
+                if (names.Length > 0 && !shooter.IsHammer)
                 {
-                    session.Apply("Set Shooter color", d => QueueTools.SetColor(d, column, row, color));
+                    var color = EditorGUILayout.Popup("Color", shooter.ColorIndex, names);
+                    if (color != shooter.ColorIndex)
+                    {
+                        session.Apply("Set Shooter color", d => QueueTools.SetColor(d, column, row, color));
+                    }
+                }
+
+                var ammo = EditorGUILayout.DelayedIntField("Ammo", shooter.Ammo);
+                if (ammo != shooter.Ammo && !shooter.IsHammer)
+                {
+                    session.Apply("Set Ammo", d => QueueTools.SetAmmo(d, column, row, ammo));
                 }
             }
 
-            var ammo = EditorGUILayout.DelayedIntField("Ammo", shooter.Ammo);
-            if (ammo != shooter.Ammo)
+            using (new EditorGUI.DisabledScope(shooter.IsTube))
             {
-                session.Apply("Set Ammo", d => QueueTools.SetAmmo(d, column, row, ammo));
+                var isHammer = EditorGUILayout.Toggle("Hammer", shooter.IsHammer);
+                if (isHammer != shooter.IsHammer)
+                {
+                    ApplyWithNote("Set Hammer", d => QueueTools.SetHammer(d, column, row, isHammer));
+                }
             }
 
-            using (new EditorGUI.DisabledScope(shooter.IsTube))
+            using (new EditorGUI.DisabledScope(shooter.IsTube || shooter.IsHammer))
             {
                 var hidden = EditorGUILayout.Toggle("Hidden", shooter.Hidden);
                 if (hidden != shooter.Hidden)

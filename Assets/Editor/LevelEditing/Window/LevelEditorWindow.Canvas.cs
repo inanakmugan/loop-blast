@@ -46,6 +46,12 @@ namespace LoopBlast.EditorTools.LevelEditing
         private static readonly Color IceLabelColor = new Color(0.08f, 0.2f, 0.3f);
         private const float IceBorderWidth = 1f;
 
+        // The Plank (D56) is a translucent brown sheet over the Cubes with the same thin border and its count
+        // in dark brown (Module 25); the game draws it opaque.
+        private static readonly Color PlankFillColor = new Color(0.55f, 0.35f, 0.17f, 0.45f);
+        private static readonly Color PlankBorderColor = new Color(0.4f, 0.24f, 0.1f);
+        private static readonly Color PlankLabelColor = new Color(0.22f, 0.12f, 0.04f);
+
         // A Surprise Cube keeps its Color with this mark on top; a Surprise stroke previews in this color.
         private const string SurpriseLabel = "?";
         private static readonly Color SurprisePreviewColor = new Color(0.85f, 0.85f, 0.9f);
@@ -434,7 +440,11 @@ namespace LoopBlast.EditorTools.LevelEditing
                 // Ice is any rectangle without a Color over the Cubes, which stay, a click is 1x1 (D46).
                 var isIce = type == ElementType.Ice;
                 var iceCount = newIceCount;
-                var label = isKey ? "Create Key" : isDoor ? "Create Door" : isPipe ? "Create Pipe" : isWall ? "Create Wall" : isIce ? "Create Ice" : "Create element";
+                // A Plank is the same over the Cubes, at most one per level (D56).
+                var isPlank = type == ElementType.Plank;
+                var plankCount = newPlankCount;
+                var label = isKey ? "Create Key" : isDoor ? "Create Door" : isPipe ? "Create Pipe" : isWall ? "Create Wall"
+                    : isIce ? "Create Ice" : isPlank ? "Create Plank" : "Create element";
                 if (session.Apply(label, d => created = isKey
                         ? ElementTools.CreateKey(d, start.X, start.Y)
                         : isDoor
@@ -445,7 +455,9 @@ namespace LoopBlast.EditorTools.LevelEditing
                                     ? ElementTools.CreateWall(d, start.X, start.Y, end.X, end.Y)
                                     : isIce
                                         ? ElementTools.CreateIce(d, start.X, start.Y, end.X, end.Y, iceCount)
-                                        : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
+                                        : isPlank
+                                            ? ElementTools.CreatePlank(d, start.X, start.Y, end.X, end.Y, plankCount)
+                                            : ElementTools.Create(d, type, color, start.X, start.Y, end.X, end.Y, hitCount)).IsSuccess)
                 {
                     boardSelection.SelectElement(session.Current, created);
                 }
@@ -517,7 +529,13 @@ namespace LoopBlast.EditorTools.LevelEditing
             var rect = ElementRect(layout, element.X, element.Y, element.Width, element.Height);
             if (element.Type == ElementType.Ice)
             {
-                DrawIce(layout, rect, element, isSelected);
+                DrawOverlay(layout, rect, element, isSelected, IceFillColor, IceBorderColor, IceLabelColor);
+                return;
+            }
+
+            if (element.Type == ElementType.Plank)
+            {
+                DrawOverlay(layout, rect, element, isSelected, PlankFillColor, PlankBorderColor, PlankLabelColor);
                 return;
             }
 
@@ -580,19 +598,19 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
         }
 
-        // Ice (D42) as a translucent light blue sheet over the Cubes, so the picture stays visible, with a thin
-        // border and its count centred.
-        private void DrawIce(BoardCanvasLayout layout, Rect rect, DraftElement element, bool isSelected)
+        // Ice (D42) as a translucent light blue sheet and the Plank (D56) as a translucent brown one over the
+        // Cubes, so the picture stays visible, with a thin border and the count centred.
+        private void DrawOverlay(BoardCanvasLayout layout, Rect rect, DraftElement element, bool isSelected, Color fill, Color border, Color label)
         {
-            EditorGUI.DrawRect(rect, IceFillColor);
-            EditorGUI.DrawRect(new Rect(rect.x, rect.y, rect.width, IceBorderWidth), IceBorderColor);
-            EditorGUI.DrawRect(new Rect(rect.x, rect.yMax - IceBorderWidth, rect.width, IceBorderWidth), IceBorderColor);
-            EditorGUI.DrawRect(new Rect(rect.x, rect.y, IceBorderWidth, rect.height), IceBorderColor);
-            EditorGUI.DrawRect(new Rect(rect.xMax - IceBorderWidth, rect.y, IceBorderWidth, rect.height), IceBorderColor);
+            EditorGUI.DrawRect(rect, fill);
+            EditorGUI.DrawRect(new Rect(rect.x, rect.y, rect.width, IceBorderWidth), border);
+            EditorGUI.DrawRect(new Rect(rect.x, rect.yMax - IceBorderWidth, rect.width, IceBorderWidth), border);
+            EditorGUI.DrawRect(new Rect(rect.x, rect.y, IceBorderWidth, rect.height), border);
+            EditorGUI.DrawRect(new Rect(rect.xMax - IceBorderWidth, rect.y, IceBorderWidth, rect.height), border);
             if (layout.CellSize >= ElementLabelMinCellPixels)
             {
                 EnsureElementLabelStyle();
-                elementLabelStyle.normal.textColor = IceLabelColor;
+                elementLabelStyle.normal.textColor = label;
                 GUI.Label(rect, element.HitCount.ToString(System.Globalization.CultureInfo.InvariantCulture), elementLabelStyle);
             }
 
@@ -708,6 +726,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var previewColor = stroke.Tool == BoardTool.Surprise ? SurprisePreviewColor
                     : stroke.Tool == BoardTool.Element && elementType == ElementType.Wall ? WallFillColor
                     : stroke.Tool == BoardTool.Element && elementType == ElementType.Ice ? IceBorderColor
+                    : stroke.Tool == BoardTool.Element && elementType == ElementType.Plank ? PlankBorderColor
                     : stroke.IsErase || currentColor >= colors.Length ? EmptyCellColor : colors[currentColor];
                 previewColor.a = PreviewAlpha;
                 if (stroke.Tool == BoardTool.Element && !isRightStroke && elementType == ElementType.Snake)

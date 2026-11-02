@@ -131,10 +131,66 @@ namespace LoopBlast.EditorTools.LevelEditing
             NormalizeLinks(draft);
         }
 
+        /// <summary>Palette index a Hammer turned back into a Shooter gets (Module 25).</summary>
+        public const int UnhammeredColor = 0;
+
+        /// <summary>Ammo a Hammer turned back into a Shooter gets (Module 25): one Ammo unit.</summary>
+        public const int UnhammeredAmmo = LevelValidator.AmmoUnit;
+
+        /// <summary>
+        /// Turns the cell at (column, row) into a Hammer (D56) or back into a
+        /// Shooter. A Hammer has no Color or Ammo and is never Hidden, Locked or
+        /// linked, so those are cleared in the same step (a link left with one
+        /// member dissolves); a Tube cannot become a Hammer. Turning a Hammer back
+        /// gives palette Color <see cref="UnhammeredColor"/> with
+        /// <see cref="UnhammeredAmmo"/>. Returns a note naming what was cleared, or
+        /// null. A no-op when the cell already is what was asked.
+        /// </summary>
+        public static string SetHammer(LevelDraft draft, int column, int row, bool isHammer)
+        {
+            RequireCell(draft, column, row);
+            var shooter = draft.ColumnList[column][row];
+            if (shooter.IsHammer == isHammer)
+            {
+                return null;
+            }
+
+            if (!isHammer)
+            {
+                RequireColor(draft, UnhammeredColor);
+                draft.ColumnList[column][row] = new DraftShooter(UnhammeredColor, UnhammeredAmmo);
+                return null;
+            }
+
+            RequireNotTube(draft, column, row, "Hammer");
+            var cleared = new List<string>();
+            if (shooter.Hidden)
+            {
+                cleared.Add("Hidden");
+            }
+
+            if (shooter.IsLocked)
+            {
+                cleared.Add("Locked");
+            }
+
+            if (shooter.LinkId.HasValue)
+            {
+                cleared.Add("link");
+            }
+
+            draft.ColumnList[column][row] = DraftShooter.Hammer();
+            NormalizeLinks(draft);
+            return cleared.Count == 0
+                ? null
+                : $"Hammer: {string.Join(" and ", cleared)} cleared (a Hammer cannot be hidden, locked or linked).";
+        }
+
         /// <summary>Changes the Color of the Shooter at (column, row).</summary>
         public static void SetColor(LevelDraft draft, int column, int row, int color)
         {
             RequireCell(draft, column, row);
+            RequireNotHammer(draft, column, row, "Color");
             RequireColor(draft, color);
             draft.ColumnList[column][row] = draft.ColumnList[column][row].WithColor(color);
         }
@@ -146,6 +202,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         public static void SetAmmo(LevelDraft draft, int column, int row, int ammo)
         {
             RequireCell(draft, column, row);
+            RequireNotHammer(draft, column, row, "Ammo");
             RequireAmmo(ammo);
             draft.ColumnList[column][row] = draft.ColumnList[column][row].WithAmmo(ammo);
         }
@@ -162,6 +219,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             if (hidden)
             {
                 RequireNotTube(draft, column, row, "Hidden");
+                RequireNotHammer(draft, column, row, "Hidden");
             }
 
             var shooter = draft.ColumnList[column][row];
@@ -189,6 +247,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             if (isLocked)
             {
                 RequireNotTube(draft, column, row, "Locked");
+                RequireNotHammer(draft, column, row, "Locked");
             }
 
             var shooter = draft.ColumnList[column][row];
@@ -237,6 +296,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 RequireCell(draft, cell.Column, cell.Row);
                 RequireNotTube(draft, cell.Column, cell.Row, "Link");
+                RequireNotHammer(draft, cell.Column, cell.Row, "Link");
                 distinct.Add((cell.Column, cell.Row));
             }
 
@@ -321,6 +381,8 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 throw new InvalidOperationException($"Column {column}, row {row} is already a Tube.");
             }
+
+            RequireNotHammer(draft, column, row, "Make Tube");
 
             var cleared = new List<string>();
             if (shooter.Hidden)
@@ -458,8 +520,13 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var shooters = new List<DraftShooter>();
                 foreach (var shooter in column)
                 {
-                    RequireColor(draft, shooter.ColorIndex);
-                    RequireAmmo(shooter.Ammo);
+                    // A Hammer has no Color or Ammo to check (D56).
+                    if (!shooter.IsHammer)
+                    {
+                        RequireColor(draft, shooter.ColorIndex);
+                        RequireAmmo(shooter.Ammo);
+                    }
+
                     shooters.Add(shooter);
                 }
 
@@ -548,6 +615,17 @@ namespace LoopBlast.EditorTools.LevelEditing
             if (draft.ColumnList[column][row].IsTube)
             {
                 throw new InvalidOperationException($"{action}: column {column}, row {row} is a Tube; a Tube cannot be hidden, locked or linked.");
+            }
+        }
+
+        // D56: a Hammer has no Color or Ammo and is never hidden, Locked, linked or a Tube; the window disables
+        // those actions on a Hammer, and the tools refuse them so the draft never gets there.
+        private static void RequireNotHammer(LevelDraft draft, int column, int row, string action)
+        {
+            if (draft.ColumnList[column][row].IsHammer)
+            {
+                throw new InvalidOperationException(
+                    $"{action}: column {column}, row {row} is a Hammer; a Hammer has no Color or Ammo and cannot be hidden, locked, linked or a Tube.");
             }
         }
 

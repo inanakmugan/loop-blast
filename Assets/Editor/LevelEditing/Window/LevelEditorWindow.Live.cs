@@ -93,6 +93,12 @@ namespace LoopBlast.EditorTools.LevelEditing
                 DrawProblems();
                 DrawDemand(rowWidth);
                 EditorGUILayout.LabelField(live.KeysAndLocksLine, live.KeyCount == live.LockCount ? EditorStyles.label : AmberBold);
+                if (live.HasHammersLine)
+                {
+                    // D56: the validator reports a difference as HammerCountMismatch.
+                    EditorGUILayout.LabelField(live.HammersLine, live.AreHammersMatched ? EditorStyles.label : AmberBold);
+                }
+
                 EditorGUILayout.Space();
                 DrawSolver(rowWidth);
             }

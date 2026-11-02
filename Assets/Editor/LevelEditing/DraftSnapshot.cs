@@ -75,7 +75,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                         hasLink = shooter.LinkId.HasValue,
                         link = shooter.LinkId ?? 0,
                         locked = shooter.IsLocked,
-                        tube = tube
+                        tube = tube,
+                        hammer = shooter.IsHammer
                     };
                 }
 
@@ -198,7 +199,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                     }
 
                     shooters.Add(new DraftShooter(
-                        shooter.color, shooter.ammo, shooter.hidden, shooter.hasLink ? shooter.link : (int?)null, shooter.locked, tube));
+                        shooter.color, shooter.ammo, shooter.hidden, shooter.hasLink ? shooter.link : (int?)null, shooter.locked, tube, shooter.hammer));
                 }
 
                 draft.ColumnList.Add(shooters);
@@ -377,6 +378,9 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>A Tube's members, the shown one first; empty for an ordinary cell and absent in older snapshots.</summary>
         public DraftTubeMemberDto[] tube;
+
+        /// <summary>A Hammer (D56); absent (false) in snapshots written before Hammers existed.</summary>
+        public bool hammer;
     }
 
     /// <summary>One Shooter inside a Tube of a <see cref="DraftShooterDto"/>.</summary>

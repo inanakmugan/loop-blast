@@ -164,6 +164,14 @@ namespace LoopBlast.EditorTools.LevelEditing
                             "Drag a rectangle over Cubes and empty cells; a click makes a 1x1 Ice. The Cubes under it stay. Ice cannot cover or cross an element.",
                             EditorStyles.wordWrappedMiniLabel);
                     }
+                    else if (elementType == ElementType.Plank)
+                    {
+                        // A Plank has no Color; each Hammer that lands lowers its count by 1 (D56).
+                        newPlankCount = EditorGUILayout.IntField("New count", newPlankCount);
+                        EditorGUILayout.LabelField(
+                            "Drag a rectangle over Cubes and empty cells; a click makes a 1x1 Plank. The Cubes under it stay. A Plank cannot cover or cross an element or Ice, and a level has at most one. Put as many Hammers in the Queue as its count.",
+                            EditorStyles.wordWrappedMiniLabel);
+                    }
                     else if (ElementRules.HasStoredHitCount(elementType))
                     {
                         newElementHitCount = EditorGUILayout.IntField("New hit count", newElementHitCount);
@@ -468,8 +476,8 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             if (element.HasHitCount && !element.IsPipe)
             {
-                // An Ice Block's hit count is its count (D42).
-                var hitCountLabel = element.Type == ElementType.Ice ? "Count" : "Hit count";
+                // An Ice Block's or the Plank's hit count is its count (D42, D56).
+                var hitCountLabel = ElementRules.SharesCellsWithCubes(element.Type) ? "Count" : "Hit count";
                 var hitCount = EditorGUILayout.DelayedIntField(hitCountLabel, element.HitCount);
                 if (hitCount != element.HitCount)
                 {
