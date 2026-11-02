@@ -1,0 +1,155 @@
+{
+    "formatVersion": 1,
+    "id": "level_009",
+    "name": "Umbrella",
+    "palette": [
+        {
+            "id": 0,
+            "name": "red",
+            "symbol": "R",
+            "hex": "#F2473F"
+        },
+        {
+            "id": 1,
+            "name": "yellow",
+            "symbol": "Y",
+            "hex": "#FFD93D"
+        },
+        {
+            "id": 2,
+            "name": "blue",
+            "symbol": "B",
+            "hex": "#3FA2F7"
+        },
+        {
+            "id": 3,
+            "name": "brown",
+            "symbol": "N",
+            "hex": "#B9733F"
+        }
+    ],
+    "board": {
+        "width": 16,
+        "height": 15,
+        "rows": [
+            ".......NN.......",
+            ".......BB.......",
+            "..RYYYBBBBYYYR..",
+            "..RYYYBBBBYYYR..",
+            ".RRYYYBBBBYYYRR.",
+            ".RRYYYBBBBYYYRR.",
+            "RRRYYYBBBBYYYRRR",
+            "RRRYYYBBBBYYYRRR",
+            "RRRYY.BBBB.YYRRR",
+            ".......NN.......",
+            ".......NN.......",
+            ".......NN.......",
+            ".......NN.......",
+            "..NNN..NN.......",
+            "...NNNNN........"
+        ]
+    },
+    "queue": {
+        "columnCount": 3,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 2,
+                "ammo": 10,
+                "hidden": true,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 4,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": 0
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": 0
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": 1
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": 1
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5
+}

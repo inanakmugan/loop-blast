@@ -1,0 +1,164 @@
+{
+    "formatVersion": 1,
+    "id": "level_006",
+    "name": "Ice Cream",
+    "palette": [
+        {
+            "id": 0,
+            "name": "red",
+            "symbol": "R",
+            "hex": "#F2473F"
+        },
+        {
+            "id": 1,
+            "name": "pink",
+            "symbol": "P",
+            "hex": "#FF7EC7"
+        },
+        {
+            "id": 2,
+            "name": "cyan",
+            "symbol": "C",
+            "hex": "#4FD8F0"
+        },
+        {
+            "id": 3,
+            "name": "brown",
+            "symbol": "N",
+            "hex": "#B9733F"
+        }
+    ],
+    "board": {
+        "width": 14,
+        "height": 16,
+        "rows": [
+            ".....RRR......",
+            "....RRRRR.....",
+            "....PRRPPP....",
+            "...PPPPPPPP...",
+            "..PPPPPPPPPP..",
+            "..PPPPPPPPPP..",
+            "..CPPPPPPPPC..",
+            "CCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCC",
+            "..CCCCCCCCCC..",
+            ".NNNNNNNNNNNN.",
+            "...NNNNNNNN...",
+            "...NNNNNNNN...",
+            "....NNNNNN....",
+            ".....NNNN.....",
+            "......NN......"
+        ]
+    },
+    "queue": {
+        "columnCount": 3,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 4,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 3,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5
+}
