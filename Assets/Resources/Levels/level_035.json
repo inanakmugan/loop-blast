@@ -1,0 +1,341 @@
+{
+    "formatVersion": 1,
+    "id": "level_035",
+    "name": "Cactus Pot",
+    "palette": [
+        {
+            "id": 0,
+            "name": "lilac wall",
+            "symbol": "V",
+            "hex": "#B39DDB"
+        },
+        {
+            "id": 1,
+            "name": "cactus green",
+            "symbol": "G",
+            "hex": "#43A047"
+        },
+        {
+            "id": 2,
+            "name": "flower pink",
+            "symbol": "P",
+            "hex": "#F06292"
+        },
+        {
+            "id": 3,
+            "name": "pot terracotta",
+            "symbol": "T",
+            "hex": "#E65100"
+        },
+        {
+            "id": 4,
+            "name": "rim yellow",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        },
+        {
+            "id": 5,
+            "name": "soil brown",
+            "symbol": "B",
+            "hex": "#8D6E63"
+        }
+    ],
+    "board": {
+        "width": 20,
+        "height": 20,
+        "rows": [
+            "VVVVVVVVVPPVVVVVVVVV",
+            "VVVVVVVVVPPVVVVVVVVV",
+            "VVVVPPVVGGGGVVVVVVVV",
+            "VVVVPPVVVGGGVVPPVVVV",
+            "VVVVGGVVGGGGVVGGVVVV",
+            "VVVVGGVGGGGGGVGGVVVV",
+            "VVVVGGVGGGGGGVGGVVVV",
+            "VVVVGGVGGGGGGVGGVVVV",
+            "VVVVGGVGGGGGGGGGVVVV",
+            "VVVVGGGGGGGGGGGGVVVV",
+            "VVVVGGGGGGGGVVVVVVVV",
+            "VVVVVVVVGGGGVVVVVVVV",
+            "VVVVVBBBBBBBBBBVVVVV",
+            "VVVVVYYYYYYYYYYVVVVV",
+            "VVVVVYYYYYYYYYYVVVVV",
+            "VVVVVVTTTTTTTTVVVVVV",
+            "VVVVVTTTTTTTTTTVVVVV",
+            "VVVVVTTTTTTTTTVVVVVV",
+            "VVVVVVVTTTTTTVVVVVVV",
+            "VVVVVVTTTTTTTVVVVVVV"
+        ]
+    },
+    "queue": {
+        "columnCount": 5,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 1,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": -1,
+                "ammo": 0,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": true
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 1,
+                "row": 4,
+                "color": 4,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [
+                    {
+                        "color": 1,
+                        "ammo": 20
+                    },
+                    {
+                        "color": 0,
+                        "ammo": 30
+                    }
+                ],
+                "hammer": false
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 5,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 3,
+                "row": 1,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 3,
+                "row": 2,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 3,
+                "row": 3,
+                "color": -1,
+                "ammo": 0,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": true
+            },
+            {
+                "column": 3,
+                "row": 4,
+                "color": 3,
+                "ammo": 20,
+                "hidden": true,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 4,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 4,
+                "row": 1,
+                "color": -1,
+                "ammo": 0,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": true
+            },
+            {
+                "column": 4,
+                "row": 2,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 4,
+                "row": 3,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            },
+            {
+                "column": 4,
+                "row": 4,
+                "color": 3,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [],
+                "hammer": false
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "plank",
+            "color": -1,
+            "x": 6,
+            "y": 15,
+            "width": 8,
+            "height": 3,
+            "hitCount": 3,
+            "housingAtStart": false,
+            "path": [],
+            "stages": []
+        }
+    ]
+}
