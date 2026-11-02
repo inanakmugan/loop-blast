@@ -157,3 +157,26 @@ beyond the range, and stop when the range is delivered.
 2. Loop Blast > Dev > Validate All Levels and Solver Report All Levels.
 3. Play every level; tune in the Level Editor; save (the editor's save
    format is the reference).
+
+## Revision pass (D58)
+
+A second pass reworks the drafts on main with the D58 bands. It follows
+everything above, with these changes:
+- Bands, Random policy over seeds 1 to 50: Normal 40% to 80%, Hard 10%
+  to 30%, Very Hard 2% to 10%. Feature intro levels may stay above 80%.
+  GreedyExposed and Patient must still win.
+- Keep each level's picture, theme, features and tier; change the
+  Queue (order, sizes, links, hidden Shooters, Locks) first, and the
+  Board only where the picture allows. Build Hard and Very Hard levels
+  on the MECHANICS section 13 patterns on purpose and name the pattern
+  used in the report.
+- Clean up stray Cells left by rounding Colour totals (most visible on
+  032, 034, 036 and 040); every Colour total stays a multiple of 10.
+- Level 028: give the Wall intro a clearer role and a less uniform
+  Queue. Level 025: let the Snake show earlier.
+- Edit the existing level files in place (same ids, names and files);
+  never touch their .meta files. Up to six design rounds per level.
+- Report folder: Claude outputs/level-drafts/revision-<range>/ with a
+  REPORT.md and new previews; the report lists every level with its old
+  and new Random rate, the pattern used and what changed.
+- Commit messages: "feat(levels): revise level_NNN <name>".

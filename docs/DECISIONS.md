@@ -981,3 +981,30 @@ iteration) while menus are built locally.
 **Rejected.** More than 40 levels (each needs a play-test); one cloud
 session for all levels (slower, and themes and difficulty drift less
 when ranges are fixed up front).
+
+## D58: Tighter difficulty bands for the level drafts (amends D57)
+
+**Decision.** The first drafts play too easy: the owner cleared nearly
+every level on the first try, and only level 40 felt hard. The bands of
+Module 26 are tightened, measured with the Random policy over seeds 1
+to 50, while GreedyExposed and Patient must still win:
+- Normal: 40% to 80%.
+- Hard: 10% to 30%.
+- Very Hard: 2% to 10%.
+Feature intro levels and levels 2-9 may stay above 80%. Hard and Very
+Hard levels are built on the level design patterns of MECHANICS
+section 13 on purpose (remainder trap, link blocking, lock gating,
+refill pressure, a misleading front row), so that the order of play
+matters, not only the amount of play. A revision pass in two cloud
+sessions (levels 10-25 and 26-40) reworks the drafts on main.
+
+**Rationale.** The Random policy plays far worse than a person, so a
+level it wins half the time is easy for a player. Tighter bands move the
+measure closer to what the owner felt; the patterns make difficulty
+come from decisions, as in the reference. A stronger lookahead policy
+in the solver would measure better but is its own module and does not
+fit before the cloud credit expires.
+
+**Rejected.** Keeping the bands and tuning by hand only (40 levels, too
+slow); making levels harder through length or Shooter count alone
+(tedious, not hard).
