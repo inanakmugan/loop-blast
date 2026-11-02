@@ -175,6 +175,17 @@ Demand.
   cannot be hit. Every Cube destroyed anywhere lowers every Ice count
   by 1 (Level 201: two Blocks of 60 dropped together to 20); at 0 the
   Ice breaks and its Cubes are ordinary. VERIFIED. Rules: D42.
+- Plank and Hammer (Level 230, Turkish card "Tahtalar ve Cekicler": push
+  the hammers to the front row to break the wooden blocks). A wooden
+  Plank covers a rectangle of Cubes and shows a count; the Cubes under
+  it are hidden and cannot be hit. Hammers sit in Queue cells between
+  the Shooters; when a Hammer reaches the front row it flies to the
+  Plank and hits it, count -1, and its column moves up. The number of
+  Hammers always equals the count; when the last one lands the Plank
+  breaks and its Cubes are ordinary. Only one Plank per level was seen.
+  VERIFIED by the owner (no screenshot of a level yet). Like Ice, but
+  opened by bringing Hammers forward instead of destroying Cubes. Rules:
+  D56.
 - Wall (Level 120, "Blocks the shooters' view."). Indestructible; no
   Color; blocks every ray; never removed. VERIFIED. Hit Demand 0. It is
   a design tool that restricts the angles from which a region can be
@@ -550,6 +561,7 @@ Reference only; the Loop Blast unlock schedule is D27.
   front egg does not block the egg behind it, and of two eggs of the
   same Colour in line the back one is hit first). Recorded only; not in
   Loop Blast (D33).
+- L230: Plank and Hammer.
 - Map previews at 23, 71, 76 not yet matched to a feature.
 
 ## 13. Level Design Patterns

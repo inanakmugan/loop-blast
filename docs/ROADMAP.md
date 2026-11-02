@@ -131,6 +131,9 @@ when its exit check passes in the Unity Editor.
 
 ## Phase 8 - Meta and menus
 
+- Before the phase: Module 25, Plank and Hammer (D56), an element
+  module in the Phase 6 pattern, added so the cloud level drafts can
+  use it.
 - First: a tall-screen layout (Module 24, Later): top row pinned to the
   top safe edge, booster strip to the bottom one, extra height to the
   Queue; development buttons off the level title row. Menus follow the

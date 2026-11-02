@@ -915,3 +915,39 @@ transition, not in play.
 **Rejected.** Pooling or struct events (cost far above the gain);
 reusing Board and effect pools across restarts now (a 50 ms frame at a
 transition; revisit if a level start ever feels slow).
+
+## D56: Plank and Hammer
+
+**Decision.** A new element pair, added after Phase 7 (Module 25).
+- A Plank is a Board rectangle over Cubes and empty Cells with a count.
+  Like Ice it shares its Cells with the Cubes under it: while unbroken
+  it blocks every ray, Key release and Surprise reveal, accepts none,
+  has Hit Demand 0, and the Cubes under it cannot be hit, add nothing to
+  exposure and are not swept by Super Shooter. No element may lie under
+  or across it, and it may not overlap Ice.
+- A Hammer is a Queue entry with no Colour or Ammo. On the tick a
+  Hammer is at the front of its column it leaves the Queue (the column
+  moves up) and flies to the Plank; it lands a fixed flight time later
+  (SimConfig, same default as the Key flight) and the count drops by 1.
+  A Hammer behind it reaches the front and leaves on the next tick. When
+  the count reaches 0 the Plank breaks in that tick and its Cells open
+  before Key release and Surprise reveal.
+- At most one Plank per level, and the Hammers in the Queue equal its
+  count; the validator rejects anything else. A Hammer is never
+  Hidden, Linked, Locked or inside a Tube.
+- Hand can pick a Hammer anywhere in the Queue; it leaves at once and
+  flies. Shuffle leaves Hammers in their cells. Hammers are not
+  Shooters: they need no Tray and do not count for the Finale trigger.
+- The stall check treats a Hammer at the front as leaving by itself;
+  the Plank's count follows from the Hammers that have left.
+
+**Rationale.** Owner's description of Level 230 of the reference. It
+turns the Queue order into the key to part of the picture: the player
+plans which columns to advance, and reading the rows behind the front
+becomes part of the game. It reuses the Ice overlay, the Key flight and
+the Lock and Tube Queue cells, so it is one element module.
+
+**Rejected.** Several Planks with a pairing rule (never seen); Hammers
+hitting a Plank when they are tapped (the reference sends them by
+themselves); Hammers moved by Shuffle (they are the plan the player
+reads).
