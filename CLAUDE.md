@@ -37,9 +37,9 @@ to understand. Module specifications live in `docs/Modules/` once written.
    `git diff`, `git log`). The owner commits manually through GitHub
    Desktop. Do not stage, commit, branch, or push. You may suggest a commit
    message; you may not execute one.
-   **Exception, cloud sessions only:** a session running in the cloud on a
-   task that names a `cloud/...` branch may create that one branch from
-   main, commit to it and push it. It never touches main or any other
+   **Exception, cloud sessions only:** a session running in the cloud may
+   commit to its own session branch (the `claude/...` branch the platform
+   created for it) and push it. It never touches main or any other
    branch, never merges, rebases or force-pushes. On the owner's computer
    rule 5 applies unchanged.
 6. **Never edit files in `docs/`** unless explicitly asked. Those files are the
