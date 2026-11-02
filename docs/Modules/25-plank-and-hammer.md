@@ -206,3 +206,10 @@ constants, test count, owner steps in order, deviations with reasons.
 - Later: final Plank (9-slice) and Hammer art through the D26
   pipeline; the Plank count is drawn too small and needs the size of
   the other element numbers.
+- Follow-up, final art: plank.png and hammer.png (ChatGPT, D26) go
+  through Build Gameplay Sprites into the atlas. The Plank is a sliced
+  sprite, border 0.28 of the shorter side (71 px), 2 Cells at natural
+  size; a 1x1 Plank is scaled down by ElementView so the corners fit.
+  Its count scales with the Plank up to 2x (PlankCountMaxScale). The
+  hammer art is already tilted (tilt 0, size 0.75 of a Bot). The
+  code-drawn placeholders are removed. 1800 tests green.

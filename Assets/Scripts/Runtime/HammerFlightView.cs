@@ -3,7 +3,7 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// One pooled Hammer in flight (D56, placeholder art): from its Queue cell to
+    /// One pooled Hammer in flight (D56, hammer.png): from its Queue cell to
     /// the Plank's centre along an arc, turning as it goes, shrinking from its
     /// Queue size to <see cref="Layout.HammerFlightEndFraction"/>. Like the Key
     /// flight (<see cref="KeyView"/>), it is driven by the simulation tick
@@ -27,7 +27,7 @@ namespace LoopBlast.Runtime
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
             root = new GameObject("HammerFlight").transform;
             root.SetParent(parent, false);
-            body = SpriteLibrary.MakeSprite(root, "Body", SpriteLibrary.Hammer, Color.white, Layout.Sorting.HammerFlight);
+            body = SpriteLibrary.MakeSprite(root, "Body", SpriteLibrary.Art.Hammer,Color.white, Layout.Sorting.HammerFlight);
             body.transform.localScale = SpriteLibrary.FitInside(body.sprite, 1f);
             root.gameObject.SetActive(false);
         }

@@ -9,7 +9,7 @@ namespace LoopBlast.Runtime
     /// hard_pixel sprite sliced over its Cells (inset like Cubes) with its hits
     /// left as a number; a Wall is one wall sprite per Cell; an Ice Block is the
     /// ice sprite sliced over its full Cells with its count; the Plank (D56) is
-    /// the code-drawn wooden slab the same way. The root is scaled
+    /// the plank sprite the same way, its count larger on a larger Plank. The root is scaled
     /// to one board cell, so sizes and the font are in cell units. Text is only
     /// rewritten when the shown value changes. A hit squashes the block about
     /// its centre (<see cref="Punch"/>, Module 22).
@@ -53,6 +53,7 @@ namespace LoopBlast.Runtime
             var gap = 1f - Layout.CubeFillFraction;
             ShowBody(SpriteLibrary.Art.HardPixel, new Vector2(widthCells - gap, heightCells - gap), color, Layout.Sorting.Board, true);
             HideWallCells(0);
+            SetLabelScale(1f);
             SetHits(hitsLeft);
             root.gameObject.SetActive(true);
         }
@@ -101,19 +102,22 @@ namespace LoopBlast.Runtime
             Place(center, cellSize);
             ShowBody(SpriteLibrary.Art.Ice, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Ice, false);
             HideWallCells(0);
+            SetLabelScale(1f);
             SetHits(count);
             root.gameObject.SetActive(true);
         }
 
         /// <summary>
-        /// Shows the unbroken Plank (D56): the code-drawn wooden slab sliced over
-        /// the full Cells it covers, opaque, above the Cubes, with <paramref name="count"/> on it.
+        /// Shows the unbroken Plank (D56): the plank sprite sliced over the full
+        /// Cells it covers, opaque, above the Cubes, with <paramref name="count"/>
+        /// on it, grown with the Plank's shorter side up to <see cref="Layout.PlankCountMaxScale"/>.
         /// </summary>
         public void ShowPlank(Vector2 center, int widthCells, int heightCells, float cellSize, int count)
         {
             Place(center, cellSize);
-            ShowBody(SpriteLibrary.Plank, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Plank, false);
+            ShowBody(SpriteLibrary.Art.Plank, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Plank, false);
             HideWallCells(0);
+            SetLabelScale(Mathf.Min(Mathf.Min(widthCells, heightCells), Layout.PlankCountMaxScale));
             SetHits(count);
             root.gameObject.SetActive(true);
         }
@@ -197,12 +201,30 @@ namespace LoopBlast.Runtime
                 body.sharedMaterial = material;
             }
 
-            body.size = size;
+            // A body smaller than its two borders (a 1x1 Plank) is drawn scaled down, so its corners shrink to fit
+            // instead of overlapping; otherwise at scale 1 with SpriteRenderer.size in cells.
+            var border = sprite.border / sprite.pixelsPerUnit;
+            var fit = Mathf.Min(1f, FitBorders(size.x, border.x + border.z), FitBorders(size.y, border.y + border.w));
+            body.transform.localScale = new Vector3(fit, fit, 1f);
+            body.size = size / fit;
             body.color = color;
             bodyShadow.color = new Color(0f, 0f, 0f, Layout.ShadowAlpha);
             body.sortingOrder = sortingOrder;
             SpriteLibrary.SyncShadow(bodyShadow, body);
             body.gameObject.SetActive(true);
+        }
+
+        // The scale at which a side of the given length fits its two borders; 1 when it already does.
+        private static float FitBorders(float length, float borders) => borders > length ? length / borders : 1f;
+
+        // The number at scale times the element number size (Hard Pixel and Door size at 1).
+        private void SetLabelScale(float scale)
+        {
+            var fontSize = Layout.ElementFontSizePerUnit * scale;
+            if (!Mathf.Approximately(label.fontSize, fontSize))
+            {
+                label.fontSize = fontSize;
+            }
         }
 
         private void HideWallCells(int from)
