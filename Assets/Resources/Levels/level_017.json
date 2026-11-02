@@ -1,0 +1,267 @@
+{
+    "formatVersion": 1,
+    "id": "level_017",
+    "name": "Turtle",
+    "palette": [
+        {
+            "id": 0,
+            "name": "blue",
+            "symbol": "B",
+            "hex": "#1E88E5"
+        },
+        {
+            "id": 1,
+            "name": "orange",
+            "symbol": "O",
+            "hex": "#FB8C00"
+        },
+        {
+            "id": 2,
+            "name": "yellow",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        },
+        {
+            "id": 3,
+            "name": "green",
+            "symbol": "G",
+            "hex": "#43A047"
+        },
+        {
+            "id": 4,
+            "name": "pink",
+            "symbol": "P",
+            "hex": "#F063B0"
+        }
+    ],
+    "board": {
+        "width": 19,
+        "height": 19,
+        "rows": [
+            ".BBBBBBBGGGBBBBBBB.",
+            ".BBBBBBGGGGGBBBBBB.",
+            ".BBBBBBGYGYGBBBBBB.",
+            ".BBBBBBBGGGBBBBBBB.",
+            ".BBGGBBOOOOOBBGGBB.",
+            ".BGGGOOOYYYOOOGGGB.",
+            ".BGGOOYYYOYYYOOGGB.",
+            ".BBOOYYYOYOYYYOOBB.",
+            ".BBOYYYOOYOOYYYOBB.",
+            ".BBOOOOOYYYOOOOOBB.",
+            ".BBOYYYOOYOOYYYOBB.",
+            ".BBOOYYYOOOYYYOOBB.",
+            ".BBGOOYYYOYYYOOGBB.",
+            ".BGGGOOOYYYOOOGGGB.",
+            ".BGGBBOOOOOOOBBGGB.",
+            ".BBBBBBBGOGBBBBBBB.",
+            ".BBBBBBBBGBBBBBBBB.",
+            ".BBBBBBBBBBBBBBBBB.",
+            ".BBBBBBBBBBBBBBBBB."
+        ]
+    },
+    "queue": {
+        "columnCount": 4,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 3,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 1,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 4,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 5,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 4,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 4,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 3,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 3,
+                "color": 2,
+                "ammo": 10,
+                "hidden": true,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 4,
+                "color": 4,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 5,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 3,
+                "row": 1,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 3,
+                "row": 2,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 3,
+                "row": 3,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 3,
+                "row": 4,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "door",
+            "color": 3,
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 19,
+            "hitCount": 17,
+            "housingAtStart": true
+        },
+        {
+            "type": "door",
+            "color": 4,
+            "x": 18,
+            "y": 0,
+            "width": 1,
+            "height": 19,
+            "hitCount": 30,
+            "housingAtStart": false
+        }
+    ]
+}

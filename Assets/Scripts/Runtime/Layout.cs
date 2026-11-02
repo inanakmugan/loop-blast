@@ -583,26 +583,18 @@ namespace LoopBlast.Runtime
         /// <summary>Seconds a discarded Key takes to fade out.</summary>
         public const float KeyFadeSeconds = 0.4f;
 
-        /// <summary>The Plank's wood (D56, placeholder art): the boards, opaque over the Cubes it hides.</summary>
-        public static readonly Color PlankColor = new Color(0.66f, 0.44f, 0.22f);
-
-        /// <summary>The Plank's two seams between its boards.</summary>
-        public static readonly Color PlankSeamColor = new Color(0.45f, 0.28f, 0.12f);
-
-        /// <summary>The Plank's darker frame.</summary>
-        public static readonly Color PlankFrameColor = new Color(0.36f, 0.21f, 0.08f);
-
-        /// <summary>A Hammer's head (placeholder art).</summary>
-        public static readonly Color HammerHeadColor = new Color(0.62f, 0.65f, 0.7f);
-
-        /// <summary>A Hammer's handle (placeholder art).</summary>
-        public static readonly Color HammerHandleColor = new Color(0.6f, 0.38f, 0.18f);
+        /// <summary>
+        /// Largest multiple of <see cref="ElementFontSizePerUnit"/> the Plank's count is drawn at (D56): the count
+        /// grows with the Plank's shorter side in Cells up to this, so it reads on a large slab; a 1-wide Plank
+        /// keeps the Hard Pixel and Door size.
+        /// </summary>
+        public const float PlankCountMaxScale = 2f;
 
         /// <summary>A Hammer's icon in its Queue cell, as a fraction of <see cref="QueueBotSize"/>.</summary>
         public const float HammerIconFraction = 0.75f;
 
-        /// <summary>The Hammer icon's tilt in the Queue, degrees (counter-clockwise), so it reads as a hammer at a glance.</summary>
-        public const float HammerIconTiltDegrees = 30f;
+        /// <summary>The Hammer's extra tilt in the Queue and at the start of its flight, degrees (counter-clockwise); 0 because hammer.png is drawn tilted.</summary>
+        public const float HammerIconTiltDegrees = 0f;
 
         /// <summary>How much a pickable Hammer swells at the top of the Hand-mode pulse, as a fraction of its size.</summary>
         public const float HammerHandPulseScale = 0.08f;
