@@ -218,6 +218,16 @@ namespace LoopBlast.Serialization
         /// writes it on every cell, empty for ordinary ones.
         /// </summary>
         public TubeMemberDto[] tube;
+
+        /// <summary>
+        /// True when the cell holds a Hammer (D56) instead of a Shooter: color is
+        /// written as LevelMapper.NoColor and ammo as 0, and both are ignored on
+        /// read; hidden, locked, linkId and tube are read so the validator can
+        /// report them (HammerFlagsInvalid). Absent means false; a level without
+        /// Hammers or a Plank is written without this key on any cell, a level
+        /// with either writes the full shape, this key on every cell.
+        /// </summary>
+        public bool hammer;
     }
 
     /// <summary>JSON shape of one Shooter inside a Tube.</summary>

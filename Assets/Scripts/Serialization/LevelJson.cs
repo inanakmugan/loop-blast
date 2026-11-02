@@ -23,7 +23,9 @@ namespace LoopBlast.Serialization
         /// a Tube writes the full shape instead: "locked" and "tube" on every
         /// cell, every element key but "stages", and "elements" even when empty.
         /// "stages" is written only by a level with a Pipe chain (D47), which
-        /// writes the full shape too, "stages" on every element. Files
+        /// writes the full shape too, "stages" on every element. "hammer" is
+        /// written only by a level with a Plank or a Hammer (D56), which writes
+        /// every queue and element key and "elements" even when empty. Files
         /// written before those fields existed stay byte-identical. The last
         /// key, "surprise", is written only when the list is not empty: the
         /// body of a one-field wrapper written by JsonUtility is spliced in
@@ -53,6 +55,24 @@ namespace LoopBlast.Serialization
 
         private static string WriteWithoutSurprise(LevelDto dto)
         {
+            if (HasHammers(dto.queue) || (dto.elements != null && HasType(dto.elements, LevelMapper.PlankTypeName)))
+            {
+                // Module 25: the full shape, every queue key with "hammer" and every element key with "stages".
+                var full = new LevelFullDto
+                {
+                    formatVersion = dto.formatVersion,
+                    id = dto.id,
+                    name = dto.name,
+                    palette = dto.palette,
+                    board = dto.board,
+                    queue = dto.queue,
+                    trayCount = dto.trayCount,
+                    slotCount = dto.slotCount,
+                    elements = dto.elements ?? Array.Empty<ElementDto>()
+                };
+                return JsonUtility.ToJson(full, true);
+            }
+
             if (HasChains(dto.elements))
             {
                 // Module 20: the full shape, every queue and element key, like a Tube level.
@@ -63,7 +83,7 @@ namespace LoopBlast.Serialization
                     name = dto.name,
                     palette = dto.palette,
                     board = dto.board,
-                    queue = dto.queue,
+                    queue = WithoutHammer(dto.queue),
                     trayCount = dto.trayCount,
                     slotCount = dto.slotCount,
                     elements = dto.elements
@@ -81,7 +101,7 @@ namespace LoopBlast.Serialization
                     name = dto.name,
                     palette = dto.palette,
                     board = dto.board,
-                    queue = dto.queue,
+                    queue = WithoutHammer(dto.queue),
                     trayCount = dto.trayCount,
                     slotCount = dto.slotCount,
                     elements = WithoutStages(dto.elements ?? Array.Empty<ElementDto>())
@@ -297,6 +317,57 @@ namespace LoopBlast.Serialization
             }
 
             return false;
+        }
+
+        private static bool HasHammers(QueueDto queue)
+        {
+            if (queue?.cells == null)
+            {
+                return false;
+            }
+
+            foreach (var cell in queue.cells)
+            {
+                if (cell != null && cell.hammer)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static QueueWithoutHammerDto WithoutHammer(QueueDto queue)
+        {
+            if (queue == null)
+            {
+                return null;
+            }
+
+            QueueCellWithoutHammerDto[] cells = null;
+            if (queue.cells != null)
+            {
+                cells = new QueueCellWithoutHammerDto[queue.cells.Length];
+                for (var i = 0; i < cells.Length; i++)
+                {
+                    var cell = queue.cells[i];
+                    cells[i] = cell == null
+                        ? null
+                        : new QueueCellWithoutHammerDto
+                        {
+                            column = cell.column,
+                            row = cell.row,
+                            color = cell.color,
+                            ammo = cell.ammo,
+                            hidden = cell.hidden,
+                            linkId = cell.linkId,
+                            locked = cell.locked,
+                            tube = cell.tube
+                        };
+                }
+            }
+
+            return new QueueWithoutHammerDto { columnCount = queue.columnCount, cells = cells };
         }
 
         private static QueueWithoutTubeDto WithoutTube(QueueDto queue)
@@ -652,7 +723,7 @@ namespace LoopBlast.Serialization
             public string name;
             public PaletteEntryDto[] palette;
             public BoardDto board;
-            public QueueDto queue;
+            public QueueWithoutHammerDto queue;
             public int trayCount;
             public int slotCount;
             public ElementWithoutStagesDto[] elements;
@@ -671,10 +742,51 @@ namespace LoopBlast.Serialization
             public string name;
             public PaletteEntryDto[] palette;
             public BoardDto board;
+            public QueueWithoutHammerDto queue;
+            public int trayCount;
+            public int slotCount;
+            public ElementDto[] elements;
+        }
+
+        /// <summary>
+        /// <see cref="LevelDto"/> without its surprise field and with every queue
+        /// and element key; written for every level with a Plank or a Hammer
+        /// (Module 25).
+        /// </summary>
+        [Serializable]
+        internal sealed class LevelFullDto
+        {
+            public int formatVersion;
+            public string id;
+            public string name;
+            public PaletteEntryDto[] palette;
+            public BoardDto board;
             public QueueDto queue;
             public int trayCount;
             public int slotCount;
             public ElementDto[] elements;
+        }
+
+        /// <summary><see cref="QueueDto"/> with cells that have no hammer field.</summary>
+        [Serializable]
+        internal sealed class QueueWithoutHammerDto
+        {
+            public int columnCount;
+            public QueueCellWithoutHammerDto[] cells;
+        }
+
+        /// <summary><see cref="QueueCellDto"/> without its hammer field; used by Tube and chain levels (Modules 18, 20).</summary>
+        [Serializable]
+        internal sealed class QueueCellWithoutHammerDto
+        {
+            public int column;
+            public int row;
+            public int color;
+            public int ammo;
+            public bool hidden;
+            public int linkId;
+            public bool locked;
+            public TubeMemberDto[] tube;
         }
 
         /// <summary><see cref="QueueDto"/> with cells that have no tube field.</summary>

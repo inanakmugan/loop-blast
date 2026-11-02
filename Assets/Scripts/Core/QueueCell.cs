@@ -38,6 +38,9 @@ namespace LoopBlast.Core
         /// <summary>True when the cell is a Tube.</summary>
         public bool IsTube => TubeContents.Count > 0;
 
+        /// <summary>True when the cell holds a Hammer (D56) rather than a Shooter: <see cref="ShooterDef.IsHammer"/> of the shown entry.</summary>
+        public bool IsHammer => Shooter.IsHammer;
+
         /// <summary>Creates an ordinary queue cell; throws for a negative column, row or link id.</summary>
         public QueueCell(int column, int row, ShooterDef shooter, int? linkId)
         {

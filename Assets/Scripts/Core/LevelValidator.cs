@@ -113,6 +113,28 @@ namespace LoopBlast.Core
         /// <summary>An Ice Block covers no Cube (Module 19): it would stay on the Board after the win.</summary>
         public const string IceWithoutCubes = "IceWithoutCubes";
 
+        /// <summary>
+        /// A Board Element lies under or across the Plank, or the Plank overlaps
+        /// Ice (D56); reported once, on the Plank. Cubes, Surprise Cubes
+        /// included, may lie under it.
+        /// </summary>
+        public const string PlankOverElement = "PlankOverElement";
+
+        /// <summary>The Plank covers no Cube (D56): it would stay on the Board after the win.</summary>
+        public const string PlankWithoutCubes = "PlankWithoutCubes";
+
+        /// <summary>More than <see cref="MaxPlankCount"/> Plank on the Board (D56); reported on each extra one.</summary>
+        public const string TooManyPlanks = "TooManyPlanks";
+
+        /// <summary>The Hammers in the Queue differ from the Plank's count, or there are Hammers and no Plank (D56).</summary>
+        public const string HammerCountMismatch = "HammerCountMismatch";
+
+        /// <summary>A Hammer is Hidden, Locked, Linked or inside a Tube (D56).</summary>
+        public const string HammerFlagsInvalid = "HammerFlagsInvalid";
+
+        /// <summary>Most Planks a level may have (D56).</summary>
+        public const int MaxPlankCount = 1;
+
         /// <summary>A Cell carries the Surprise flag but holds no Cube (D39).</summary>
         public const string SurpriseOnEmpty = "SurpriseOnEmpty";
 
@@ -317,12 +339,15 @@ namespace LoopBlast.Core
             AddSurpriseErrors(level, errors);
             AddWallErrors(level, errors);
             AddIceErrors(level, errors);
+            AddPlankErrors(level, errors);
+            AddHammerErrors(level, errors);
             return errors.AsReadOnly();
         }
 
         // D46: Ice covers Cubes and empty Cells only, covers at least one Cube,
         // and can break: Blocks sorted by count (ties by id), the running total
-        // starts at the Cubes outside all Ice plus every Pipe's capacity (its
+        // starts at the Cubes outside all Ice (Cubes under a Plank included:
+        // Hammers open it without any destruction, Module 25) plus every Pipe's capacity (its
         // HitCount, the total over its stages, D47), and
         // each Block that reaches its count adds the Cubes under it. A Block that
         // cannot is reported and adds nothing. Cells off the board are left to
@@ -351,8 +376,9 @@ namespace LoopBlast.Core
                 Coord underCell = default;
                 foreach (var other in elements)
                 {
-                    // Of two overlapping Ice Blocks only the later one is reported.
-                    if (other.Id == block.Id || (other.Type == ElementType.Ice && other.Id > block.Id))
+                    // Of two overlapping Ice Blocks only the later one is reported; Ice
+                    // and a Plank overlapping are PlankOverElement (D56).
+                    if (other.Id == block.Id || (other.Type == ElementType.Ice && other.Id > block.Id) || other.Type == ElementType.Plank)
                     {
                         continue;
                     }
@@ -613,8 +639,8 @@ namespace LoopBlast.Core
 
             foreach (var element in level.Elements)
             {
-                // Ice is never hit; the Cubes under it are checked one by one above.
-                if (element.Type == ElementType.Wall || element.Type == ElementType.Pipe || element.Type == ElementType.Ice)
+                // Ice and a Plank are never hit; the Cubes under them are checked one by one above.
+                if (element.Type == ElementType.Wall || element.Type == ElementType.Pipe || ElementRules.SharesCellsWithCubes(element.Type))
                 {
                     continue;
                 }
@@ -769,10 +795,11 @@ namespace LoopBlast.Core
                     Invariant($"The board has {keyCount} keys but the queue has {lockCount} locked shooters; they must be equal.")));
             }
 
+            // A Hammer's flags are HammerFlagsInvalid (D56).
             for (var i = 0; i < cells.Count; i++)
             {
                 var cell = cells[i];
-                if (cell.Shooter.IsLocked && cell.Shooter.Hidden)
+                if (!cell.IsHammer && cell.Shooter.IsLocked && cell.Shooter.Hidden)
                 {
                     errors.Add(new ValidationError(LockedHidden,
                         Invariant($"Queue cell (column {cell.Column}, row {cell.Row}) is both locked and hidden; a locked shooter cannot be a surprise shooter."),
@@ -783,7 +810,7 @@ namespace LoopBlast.Core
             for (var i = 0; i < cells.Count; i++)
             {
                 var cell = cells[i];
-                if (cell.Shooter.IsLocked && cell.LinkId.HasValue)
+                if (!cell.IsHammer && cell.Shooter.IsLocked && cell.LinkId.HasValue)
                 {
                     errors.Add(new ValidationError(LockedLinked,
                         Invariant($"Queue cell (column {cell.Column}, row {cell.Row}) is locked and in link {cell.LinkId.Value}; a locked shooter cannot be linked."),
@@ -860,7 +887,180 @@ namespace LoopBlast.Core
         }
 
         // The Shooters of a cell: a Tube's members in order, or the one Shooter.
-        private static IReadOnlyList<ShooterDef> ShootersOf(QueueCell cell) => cell.IsTube ? cell.TubeContents : new[] { cell.Shooter };
+        // Hammers are not Shooters (D56): they carry no Ammo and their Color 0 is
+        // a placeholder, so they never count for I1, I1a, Locks or a used Color.
+        private static IReadOnlyList<ShooterDef> ShootersOf(QueueCell cell)
+        {
+            if (!cell.IsTube)
+            {
+                return cell.IsHammer ? Array.Empty<ShooterDef>() : new[] { cell.Shooter };
+            }
+
+            var tube = cell.TubeContents;
+            var hasHammer = false;
+            for (var k = 0; k < tube.Count; k++)
+            {
+                hasHammer |= tube[k].IsHammer;
+            }
+
+            if (!hasHammer)
+            {
+                return tube;
+            }
+
+            var shooters = new List<ShooterDef>(tube.Count);
+            for (var k = 0; k < tube.Count; k++)
+            {
+                if (!tube[k].IsHammer)
+                {
+                    shooters.Add(tube[k]);
+                }
+            }
+
+            return shooters;
+        }
+
+        // D56: at most one Plank; it covers Cubes and empty Cells only, never an
+        // element or Ice, and at least one Cube. One error per Plank and rule.
+        private static void AddPlankErrors(LevelData level, List<ValidationError> errors)
+        {
+            var board = level.Board;
+            var elements = level.Elements;
+            var plankCount = 0;
+            foreach (var plank in elements)
+            {
+                if (plank.Type != ElementType.Plank)
+                {
+                    continue;
+                }
+
+                plankCount++;
+                if (plankCount > MaxPlankCount)
+                {
+                    errors.Add(new ValidationError(TooManyPlanks,
+                        Invariant($"Element {plank.Id} (Plank) is Plank number {plankCount}; a level has at most {MaxPlankCount}."),
+                        cell: plank.Cells[0]));
+                }
+
+                BoardElement under = null;
+                Coord underCell = default;
+                foreach (var other in elements)
+                {
+                    // Two Planks are TooManyPlanks, not an overlap.
+                    if (other.Id == plank.Id || other.Type == ElementType.Plank)
+                    {
+                        continue;
+                    }
+
+                    foreach (var cell in other.Cells)
+                    {
+                        if (plank.Covers(cell))
+                        {
+                            under = other;
+                            underCell = cell;
+                            break;
+                        }
+                    }
+
+                    if (under != null)
+                    {
+                        break;
+                    }
+                }
+
+                if (under != null)
+                {
+                    errors.Add(new ValidationError(PlankOverElement,
+                        Invariant($"Element {plank.Id} (Plank) covers {underCell} of element {under.Id} ({under.Type}); a Plank may cover only cubes and empty cells."),
+                        cell: underCell));
+                }
+
+                var hasCube = false;
+                foreach (var cell in plank.Cells)
+                {
+                    if (board.IsInside(cell) && board[cell].HasValue)
+                    {
+                        hasCube = true;
+                        break;
+                    }
+                }
+
+                if (!hasCube)
+                {
+                    errors.Add(new ValidationError(PlankWithoutCubes,
+                        Invariant($"Element {plank.Id} (Plank) covers no cube; a Plank must cover at least one cube."),
+                        cell: plank.Cells[0]));
+                }
+            }
+        }
+
+        // D56: the Hammers in the Queue equal the Plank's count (0 without a
+        // Plank); a Hammer is never Hidden, Locked, Linked or in a Tube. One
+        // HammerFlagsInvalid per cell, cells by column then row.
+        private static void AddHammerErrors(LevelData level, List<ValidationError> errors)
+        {
+            var plankCount = 0;
+            var hasPlank = false;
+            foreach (var element in level.Elements)
+            {
+                if (element.Type == ElementType.Plank && !hasPlank)
+                {
+                    hasPlank = true;
+                    plankCount = element.HitCount;
+                }
+            }
+
+            var cells = level.Queue.Cells;
+            var hammerCount = 0;
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var cell = cells[i];
+                var isInTube = false;
+                var tube = cell.TubeContents;
+                for (var k = 0; k < tube.Count; k++)
+                {
+                    isInTube |= tube[k].IsHammer;
+                }
+
+                if (!cell.IsHammer && !isInTube)
+                {
+                    continue;
+                }
+
+                hammerCount++;
+                string flag = null;
+                if (isInTube)
+                {
+                    flag = "is in a Tube";
+                }
+                else if (cell.Shooter.Hidden)
+                {
+                    flag = "is hidden";
+                }
+                else if (cell.Shooter.IsLocked)
+                {
+                    flag = "is locked";
+                }
+                else if (cell.LinkId.HasValue)
+                {
+                    flag = Invariant($"is in link {cell.LinkId.Value}");
+                }
+
+                if (flag != null)
+                {
+                    errors.Add(new ValidationError(HammerFlagsInvalid,
+                        Invariant($"The Hammer at queue cell (column {cell.Column}, row {cell.Row}) {flag}; a Hammer is never hidden, locked, linked or in a Tube."),
+                        column: cell.Column, row: cell.Row, linkId: cell.LinkId));
+                }
+            }
+
+            if (hammerCount != plankCount || (hammerCount > 0 && !hasPlank))
+            {
+                var plank = hasPlank ? Invariant($"the Plank's count is {plankCount}") : "there is no Plank";
+                errors.Add(new ValidationError(HammerCountMismatch,
+                    Invariant($"The queue has {hammerCount} Hammers but {plank}; they must be equal.")));
+            }
+        }
 
         // Element rules in code order, each element by id; one error per element and rule.
         private static void AddElementErrors(LevelData level, List<ValidationError> errors)
