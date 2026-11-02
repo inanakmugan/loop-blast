@@ -1,0 +1,268 @@
+{
+    "formatVersion": 1,
+    "id": "level_025",
+    "name": "Light Bulb",
+    "palette": [
+        {
+            "id": 0,
+            "name": "yellow",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        },
+        {
+            "id": 1,
+            "name": "orange",
+            "symbol": "O",
+            "hex": "#FB8C00"
+        },
+        {
+            "id": 2,
+            "name": "blue",
+            "symbol": "B",
+            "hex": "#1E88E5"
+        },
+        {
+            "id": 3,
+            "name": "cyan",
+            "symbol": "C",
+            "hex": "#26C6DA"
+        },
+        {
+            "id": 4,
+            "name": "purple",
+            "symbol": "V",
+            "hex": "#AB47BC"
+        }
+    ],
+    "board": {
+        "width": 20,
+        "height": 20,
+        "rows": [
+            "VVVVVVVVVYYVVVVVVVVV",
+            "VVVVVVVYYYYYYVVVVVVV",
+            "VVVVVVYYYYYYYYVVVVVV",
+            "VVVVVYYYYYYYYYYVVVVV",
+            "VVVVYYYYYYYYYYYYVVVV",
+            "VVVYYYYYYYYYYYYYYVVV",
+            "VVVYYYYYYYYYYYYYYVVV",
+            "VVVYYYYY....YYYYYVVV",
+            "VVVYYYY......YYYYVVV",
+            "VVVYYYY.YYYY.YYYYVVV",
+            "VVVYYYY.YYYY.YYYYVVV",
+            "VVVVYYY.YYYY.YYYVVVV",
+            "VVVVVYY.YYYY.YYVVVVV",
+            "VVVVVVY.YYYY.YVVVVVV",
+            "VVVVVVYYYYYYYYVVVVVV",
+            "VVVVVVBBBBBBBBVVVVVV",
+            "VVVVVCCCCCCCCCCVVVVV",
+            "VVVVVVBBBBBBBBVVVVVV",
+            "VVVVVCCCCCCCCCCVVVVV",
+            "VVVVVVVVBBBBVVVVVVVV"
+        ]
+    },
+    "queue": {
+        "columnCount": 4,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 4,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 4,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 4,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 4,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 4,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 0,
+                "ammo": 20,
+                "hidden": true,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 0,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 3,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 0,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 3,
+                "row": 1,
+                "color": 4,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 3,
+                "row": 2,
+                "color": 0,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "snake",
+            "color": 1,
+            "x": 7,
+            "y": 7,
+            "width": 6,
+            "height": 7,
+            "hitCount": 0,
+            "housingAtStart": false,
+            "path": [
+                {
+                    "x": 7,
+                    "y": 13
+                },
+                {
+                    "x": 7,
+                    "y": 12
+                },
+                {
+                    "x": 7,
+                    "y": 11
+                },
+                {
+                    "x": 7,
+                    "y": 10
+                },
+                {
+                    "x": 7,
+                    "y": 9
+                },
+                {
+                    "x": 7,
+                    "y": 8
+                },
+                {
+                    "x": 8,
+                    "y": 8
+                },
+                {
+                    "x": 8,
+                    "y": 7
+                },
+                {
+                    "x": 9,
+                    "y": 7
+                },
+                {
+                    "x": 9,
+                    "y": 8
+                },
+                {
+                    "x": 10,
+                    "y": 8
+                },
+                {
+                    "x": 10,
+                    "y": 7
+                },
+                {
+                    "x": 11,
+                    "y": 7
+                },
+                {
+                    "x": 11,
+                    "y": 8
+                },
+                {
+                    "x": 12,
+                    "y": 8
+                },
+                {
+                    "x": 12,
+                    "y": 9
+                },
+                {
+                    "x": 12,
+                    "y": 10
+                },
+                {
+                    "x": 12,
+                    "y": 11
+                },
+                {
+                    "x": 12,
+                    "y": 12
+                },
+                {
+                    "x": 12,
+                    "y": 13
+                }
+            ]
+        }
+    ]
+}
