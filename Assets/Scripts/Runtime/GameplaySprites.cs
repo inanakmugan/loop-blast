@@ -42,6 +42,8 @@ namespace LoopBlast.Runtime
         [SerializeField] private Vector2 snakeNestHoleCenter = new Vector2(0.5f, 0.5f);
         [SerializeField] private Vector2 doorHousingSlotCenter = new Vector2(1f, 0.5f);
         [SerializeField] private float snakeHeadBackFraction = 1f;
+        [SerializeField] private Sprite plank;
+        [SerializeField] private Sprite hammer;
 
         /// <summary>Tinted Bot, top-down, facing up, on the shared Bot canvas.</summary>
         public Sprite BotBody => botBody;
@@ -66,6 +68,15 @@ namespace LoopBlast.Runtime
 
         /// <summary>Fixed Ice slab, 9-slice.</summary>
         public Sprite Ice => ice;
+
+        /// <summary>
+        /// Fixed wooden Plank (D56), 9-slice: frame, screws and the boards' rounded corners in the border. Its
+        /// natural size is two Cells, so a 2x2 Plank shows the image as drawn.
+        /// </summary>
+        public Sprite Plank => plank;
+
+        /// <summary>Fixed Hammer (D56), drawn tilted with its head at the top right.</summary>
+        public Sprite Hammer => hammer;
 
         /// <summary>Tinted 3x3 Pipe with its hole.</summary>
         public Sprite Pipe => pipe;
@@ -145,6 +156,8 @@ namespace LoopBlast.Runtime
             Check(missing, hardPixel, nameof(hardPixel));
             Check(missing, wall, nameof(wall));
             Check(missing, ice, nameof(ice));
+            Check(missing, plank, nameof(plank));
+            Check(missing, hammer, nameof(hammer));
             Check(missing, pipe, nameof(pipe));
             Check(missing, doorBar, nameof(doorBar));
             Check(missing, doorHousing, nameof(doorHousing));
