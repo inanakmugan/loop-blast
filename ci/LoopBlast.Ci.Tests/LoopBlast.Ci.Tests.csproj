@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Runs the Edit Mode tests that need no Unity on plain .NET, for CI.
+    Sources are compiled by path from Assets; nothing here is part of the
+    Unity project (Unity ignores folders outside Assets).
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <AssetsDir>$(MSBuildThisFileDirectory)../../Assets/</AssetsDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(AssetsDir)Scripts/Core/**/*.cs" />
+    <Compile Include="$(AssetsDir)Scripts/Simulation/**/*.cs" />
+    <Compile Include="$(AssetsDir)Scripts/Solver/**/*.cs" />
+    <Compile Include="$(AssetsDir)Scripts/Serialization/LevelDto.cs" />
+    <Compile Include="$(AssetsDir)Scripts/Serialization/LevelMapper.cs" />
+    <Compile Include="Shims/*.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+
+  <!--
+    Test files from Assets/Tests that build unchanged without UnityEngine,
+    Runtime, Editor, Meta, Platform or LevelJson. SimTestHelpers.cs loads
+    levels through UnityEngine.Resources, so it and every test that uses it
+    are left out.
+  -->
+  <ItemGroup>
+    <Compile Include="$(AssetsDir)Tests/LevelBuilder.cs" />
+    <Compile Include="$(AssetsDir)Tests/BoardElementTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/BoardTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/ColorIdTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/CoreSmokeTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/ElementRulesTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/KeyPairingTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/LevelDataTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/LevelMapperTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/PaletteTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/QueueLayoutTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/QueueRulesTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/SimInputTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/SimulationSmokeTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/ValidationErrorTests.cs" />
+  </ItemGroup>
+
+</Project>
