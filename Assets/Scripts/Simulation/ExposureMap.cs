@@ -13,6 +13,8 @@ namespace LoopBlast.Simulation
     {
         private static readonly Edge[] AllEdges = { Edge.Bottom, Edge.Right, Edge.Top, Edge.Left };
 
+        private const int NoOverlay = -1;
+
         private readonly ColorId?[][] firstColors;
         private readonly HashSet<ColorId> exposed;
 
@@ -29,7 +31,11 @@ namespace LoopBlast.Simulation
         }
 
         /// <summary>Scans every column and row from all four edges.</summary>
-        public static ExposureMap Compute(BoardView board)
+        public static ExposureMap Compute(BoardView board) => Compute(board, NoOverlay);
+
+        // As Compute, with overlay openedOverlay (the Plank) treated as broken:
+        // the stall check's exposure once every Hammer has landed (D56).
+        internal static ExposureMap Compute(BoardView board, int openedOverlay)
         {
             if (board == null)
             {
@@ -44,8 +50,8 @@ namespace LoopBlast.Simulation
                 var line = new ColorId?[count];
                 for (var i = 0; i < count; i++)
                 {
-                    var cell = board.FirstOccupied(edge, i);
-                    var color = cell.HasValue ? HittableColor(board, cell.Value) : null;
+                    var cell = board.FirstOccupied(edge, i, openedOverlay);
+                    var color = cell.HasValue ? HittableColor(board, cell.Value, openedOverlay) : null;
                     if (color.HasValue)
                     {
                         line[i] = color;
@@ -84,14 +90,16 @@ namespace LoopBlast.Simulation
         /// The Color a shot must have to hit occupied <paramref name="cell"/>, or
         /// null when nothing can hit it. Shared with the solver's exposed counts.
         /// </summary>
-        public static ColorId? HittableColor(BoardView board, Coord cell)
+        public static ColorId? HittableColor(BoardView board, Coord cell) => HittableColor(board, cell, NoOverlay);
+
+        private static ColorId? HittableColor(BoardView board, Coord cell, int openedOverlay)
         {
             if (board == null)
             {
                 throw new ArgumentNullException(nameof(board));
             }
 
-            var occupant = board.Occupant(cell.X, cell.Y);
+            var occupant = board.Occupant(cell.X, cell.Y, openedOverlay);
             switch (occupant.Kind)
             {
                 case OccupantKind.Cube:

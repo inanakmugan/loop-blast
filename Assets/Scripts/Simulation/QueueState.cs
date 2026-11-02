@@ -31,15 +31,36 @@ namespace LoopBlast.Simulation
         /// <summary>Number of columns.</summary>
         public int ColumnCount => columns.Length;
 
-        /// <summary>Shooters still in the Queue, entries at 0 Ammo and every Shooter inside a Tube included.</summary>
+        /// <summary>Shooters still in the Queue, entries at 0 Ammo and every Shooter inside a Tube included; Hammers are not Shooters (D56).</summary>
         public int Remaining
         {
             get
             {
-                var count = entries.Count;
+                var count = 0;
                 for (var i = 0; i < entries.Count; i++)
                 {
-                    count += entries[i].InsideCount;
+                    if (!entries[i].IsHammer)
+                    {
+                        count += 1 + entries[i].InsideCount;
+                    }
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>Hammers still in the Queue (D56); each will leave and land on the Plank.</summary>
+        public int HammerCount
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < entries.Count; i++)
+                {
+                    if (entries[i].IsHammer)
+                    {
+                        count++;
+                    }
                 }
 
                 return count;
@@ -61,6 +82,12 @@ namespace LoopBlast.Simulation
                 for (var i = 0; i < entries.Count; i++)
                 {
                     var entry = entries[i];
+                    if (entry.IsHammer)
+                    {
+                        // Hammers are not Shooters and never ride (D56).
+                        continue;
+                    }
+
                     if (entry.Ammo > 0 || (entry.LinkId.HasValue && !IsAllZero(links[entry.LinkId.Value])))
                     {
                         count++;
@@ -224,16 +251,16 @@ namespace LoopBlast.Simulation
         /// <summary>
         /// True when the column has a front Shooter that is not Locked and its
         /// group passes <see cref="QueueRules.IsGroupLaunchable"/> for the current
-        /// positions. Policies and the view ask this, so a Locked front is never
-        /// offered.
+        /// positions. Policies and the view ask this, so a Locked front or a
+        /// Hammer front (D56) is never offered.
         /// </summary>
         public bool IsFrontGroupLaunchable(int column)
         {
             var front = Front(column);
-            return front != null && !front.IsLocked && QueueRules.IsGroupLaunchable(FrontGroup(column), frontRows);
+            return front != null && !front.IsLocked && !front.IsHammer && QueueRules.IsGroupLaunchable(FrontGroup(column), frontRows);
         }
 
-        /// <summary>Entries Shuffle may move: every entry that is neither linked, Locked nor a Tube (D17, D36, D41).</summary>
+        /// <summary>Entries Shuffle may move: every entry that is neither linked, Locked, a Tube nor a Hammer (D17, D36, D41, D56).</summary>
         public int MovableCount
         {
             get
@@ -326,7 +353,8 @@ namespace LoopBlast.Simulation
                 for (var column = 0; column < columns.Length; column++)
                 {
                     var front = columns[column].Count > 0 ? columns[column][0] : null;
-                    if (front == null || front.Ammo > 0 || front.IsLocked)
+                    // A Hammer has no Ammo but never vanishes: it leaves by flying (D56).
+                    if (front == null || front.Ammo > 0 || front.IsLocked || front.IsHammer)
                     {
                         continue;
                     }
@@ -560,7 +588,7 @@ namespace LoopBlast.Simulation
                     }
 
                     cells.Add(new QueueCell(column, row, shooter, cell.LinkId));
-                    if (entry.Ammo == 0)
+                    if (entry.Ammo == 0 && !entry.IsHammer)
                     {
                         zeroCells?.Add((column, row));
                     }
@@ -583,8 +611,9 @@ namespace LoopBlast.Simulation
         }
 
         // A Tube stays in its cell with its contents in order (D41); once its
-        // last Shooter is out it is an ordinary entry and moves again.
-        private static bool IsMovable(QueueEntry entry) => !entry.LinkId.HasValue && !entry.IsLocked && !entry.IsTube;
+        // last Shooter is out it is an ordinary entry and moves again. Hammers
+        // keep their cells: they are the plan the player reads (D56).
+        private static bool IsMovable(QueueEntry entry) => !entry.LinkId.HasValue && !entry.IsLocked && !entry.IsTube && !entry.IsHammer;
 
         private void Renumber(int column)
         {

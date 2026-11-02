@@ -64,7 +64,7 @@ namespace LoopBlast.Solver
             SlotCount = level.SlotCount;
             foreach (var cell in level.Queue.Cells)
             {
-                if (cell.Shooter.Hidden)
+                if (cell.Shooter.Hidden && !cell.IsHammer)
                 {
                     HiddenCount++;
                 }
@@ -129,11 +129,17 @@ namespace LoopBlast.Solver
                 var frontColumn = int.MaxValue;
                 foreach (var cell in level.Queue.Cells)
                 {
+                    // A Hammer is not a Shooter and its Color 0 is a placeholder (D56).
+                    if (cell.IsHammer)
+                    {
+                        continue;
+                    }
+
                     // Shooters inside a Tube count, but only the shown one can be front-most (Module 18).
                     var tube = cell.TubeContents;
                     for (var k = 1; k < tube.Count; k++)
                     {
-                        if (tube[k].Color == color)
+                        if (!tube[k].IsHammer && tube[k].Color == color)
                         {
                             ammoTotal += tube[k].Ammo;
                             shooterCount++;

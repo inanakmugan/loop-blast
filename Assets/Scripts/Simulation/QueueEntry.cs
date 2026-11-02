@@ -74,6 +74,14 @@ namespace LoopBlast.Simulation
         /// <summary>True while the entry is a Tube with Shooters still inside it.</summary>
         public bool IsTube => insideShooters.Count > 0;
 
+        /// <summary>
+        /// True for a Hammer (D56): not a Shooter, with no Color and no Ammo. It
+        /// leaves the Queue by itself on the tick it is at the front of its
+        /// column, or when Hand picks it; it is never launched, shuffled or
+        /// counted for the Finale.
+        /// </summary>
+        public bool IsHammer => Shooter.IsHammer;
+
         internal QueueEntry(int id, QueueCell cell)
         {
             Id = id;
@@ -112,9 +120,15 @@ namespace LoopBlast.Simulation
         /// stall search. A QueueCell cannot hold 0 Ammo, so an entry at 0 keeps
         /// its starting Ammo in the cell: callers that care read <see cref="Ammo"/>.
         /// Only the shown Shooter of a Tube is in the cell (it launches alone).
+        /// A Hammer is a Hammer cell.
         /// </summary>
         public QueueCell ToCell()
         {
+            if (IsHammer)
+            {
+                return new QueueCell(Column, Row, ShooterDef.Hammer(), LinkId);
+            }
+
             var ammo = Ammo > 0 ? Ammo : Shooter.Ammo;
             return new QueueCell(Column, Row, new ShooterDef(Shooter.Color, ammo, Shooter.Hidden, IsLocked), LinkId);
         }

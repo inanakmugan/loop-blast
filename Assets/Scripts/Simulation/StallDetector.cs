@@ -25,6 +25,10 @@ namespace LoopBlast.Simulation
     /// A Shooter Tube (D41) is searched as its Shooters on consecutive rows of
     /// its column: one launch per Shooter, the cells behind it waiting for the
     /// last, Tube Shooters at 0 skipped like unlinked entries at 0 (D45).
+    /// A Hammer (D56) at the front of its column leaves without a move; the
+    /// Plank counts as broken in a search state once no Hammer is left in the
+    /// Queue (those in flight count as landed), and from then on its Cubes join
+    /// the exposed set and the Keys its break alone releases join the waiting Keys.
     /// </summary>
     public static class StallDetector
     {
@@ -105,6 +109,15 @@ namespace LoopBlast.Simulation
             // cannot hold 0, so those cells carry their starting Ammo.
             public IReadOnlyCollection<(int Column, int Row)> ZeroAmmoCells { get; }
 
+            // D56: the exposed Colors once the Plank has broken; equal to
+            // ExposedColors when there is no unbroken Plank.
+            public IReadOnlyList<ColorId> ExposedColorsWhenPlankBroken { get; }
+
+            // D56: Board column of every Key on the Board that the Plank's break
+            // alone releases, in the simulation's release order; they join the
+            // waiting Keys once the Plank is broken in a search state.
+            public IReadOnlyList<int> PlankKeyX { get; }
+
             public Snapshot(
                 int trayCount,
                 int slotCount,
@@ -125,9 +138,13 @@ namespace LoopBlast.Simulation
                 IReadOnlyList<ColorId> exposedColors,
                 IReadOnlyList<int> waitingKeyX,
                 int boardWidth,
-                IReadOnlyCollection<(int Column, int Row)> zeroAmmoCells = null)
+                IReadOnlyCollection<(int Column, int Row)> zeroAmmoCells = null,
+                IReadOnlyList<ColorId> exposedColorsWhenPlankBroken = null,
+                IReadOnlyList<int> plankKeyX = null)
             {
                 ZeroAmmoCells = zeroAmmoCells ?? Array.Empty<(int, int)>();
+                ExposedColorsWhenPlankBroken = exposedColorsWhenPlankBroken ?? exposedColors;
+                PlankKeyX = plankKeyX ?? Array.Empty<int>();
                 WaitingKeyX = waitingKeyX ?? throw new ArgumentNullException(nameof(waitingKeyX));
                 BoardWidth = boardWidth;
                 if (boardWidth < 1)
@@ -195,16 +212,49 @@ namespace LoopBlast.Simulation
                 // per Shooter (D41); the 0-Ammo cells are in those same rows.
                 var zeroCells = new List<(int, int)>();
                 var layout = state.Queue.ToLayout(opening, zeroCells);
+
+                // D56: what the Board offers once the Plank breaks. Hammers in
+                // flight count as landed: the search sees the Plank broken once no
+                // Hammer is left in its Queue.
+                var board = state.BoardView;
+                var exposed = ExposureMap.Compute(board).ExposedColors;
+                var exposedWhenBroken = exposed;
+                var plankKeyX = Array.Empty<int>();
+                var plankId = state.PlankId;
+                if (plankId >= 0 && !board.IsElementRemoved(plankId))
+                {
+                    exposedWhenBroken = ExposureMap.Compute(board, plankId).ExposedColors;
+                    var freed = new List<KeyInstance>();
+                    foreach (var key in state.Keys)
+                    {
+                        if (key.Phase == KeyPhase.OnBoard && !board.HasClearLine(key.Cell) && board.HasClearLine(key.Cell, plankId))
+                        {
+                            freed.Add(key);
+                        }
+                    }
+
+                    // The simulation's release order for Keys freed on one tick (D35).
+                    freed.Sort((a, b) => a.Cell.X != b.Cell.X ? a.Cell.X.CompareTo(b.Cell.X)
+                        : a.Cell.Y != b.Cell.Y ? a.Cell.Y.CompareTo(b.Cell.Y) : a.ElementId.CompareTo(b.ElementId));
+                    plankKeyX = new int[freed.Count];
+                    for (var i = 0; i < freed.Count; i++)
+                    {
+                        plankKeyX[i] = freed[i].Cell.X;
+                    }
+                }
+
                 return new Snapshot(
                     state.TrayCount,
                     state.SlotCount,
                     layout,
                     new int[state.Queue.ColumnCount],
                     groups,
-                    ExposureMap.Compute(state.BoardView).ExposedColors,
+                    exposed,
                     waitingX,
-                    state.BoardView.Width,
-                    zeroCells);
+                    board.Width,
+                    zeroCells,
+                    exposedWhenBroken,
+                    plankKeyX);
             }
         }
 
@@ -236,9 +286,21 @@ namespace LoopBlast.Simulation
             private readonly Snapshot snapshot;
             private readonly HashSet<(int, int)> zeroCells;
             private readonly HashSet<int> allZeroLinks = new HashSet<int>();
-            private readonly HashSet<ColorId> exposed;
+            private readonly HashSet<ColorId> exposedBefore;
+            private readonly HashSet<ColorId> exposedAfter;
             private readonly List<int> baseSizes = new List<int>();
-            private readonly List<bool> baseProgress = new List<bool>();
+            private readonly List<bool> baseProgressBefore = new List<bool>();
+            private readonly List<bool> baseProgressAfter = new List<bool>();
+
+            // D56: per column, the Hammer cells in rows FrontIndex..row-1 (index
+            // row - FrontIndex), so a state's advances tell how many have left.
+            private readonly int[][] hammersAhead;
+            private readonly int hammerTotal;
+            private readonly List<int> allKeyX = new List<int>();
+
+            // The exposure of the state being expanded: broken or unbroken Plank.
+            private HashSet<ColorId> exposed;
+            private bool isPlankBroken;
             private readonly List<bool> baseOnConveyor = new List<bool>();
             private readonly Dictionary<(int, int), int> lockBit = new Dictionary<(int, int), int>();
             private readonly List<bool> freeLockColumns = new List<bool>();
@@ -248,9 +310,29 @@ namespace LoopBlast.Simulation
             public Search(Snapshot snapshot)
             {
                 this.snapshot = snapshot;
-                exposed = new HashSet<ColorId>(snapshot.ExposedColors);
+                exposedBefore = new HashSet<ColorId>(snapshot.ExposedColors);
+                exposedAfter = new HashSet<ColorId>(snapshot.ExposedColorsWhenPlankBroken);
+                exposedAfter.UnionWith(exposedBefore);
+                exposed = exposedBefore;
                 columnCount = snapshot.Queue.ColumnCount;
                 frontRows = new int[columnCount];
+                hammersAhead = new int[columnCount][];
+                for (var column = 0; column < columnCount; column++)
+                {
+                    var start = snapshot.FrontIndex[column];
+                    var rows = Math.Max(0, snapshot.Queue.RowCount(column) - start);
+                    hammersAhead[column] = new int[rows + 1];
+                    for (var k = 0; k < rows; k++)
+                    {
+                        var isHammer = snapshot.Queue.Get(column, start + k).Value.IsHammer;
+                        hammersAhead[column][k + 1] = hammersAhead[column][k] + (isHammer ? 1 : 0);
+                    }
+
+                    hammerTotal += hammersAhead[column][rows];
+                }
+
+                allKeyX.AddRange(snapshot.WaitingKeyX);
+                allKeyX.AddRange(snapshot.PlankKeyX);
                 zeroCells = new HashSet<(int, int)>(snapshot.ZeroAmmoCells);
                 if (zeroCells.Count > 0)
                 {
@@ -290,16 +372,19 @@ namespace LoopBlast.Simulation
 
                     baseSizes.Add(group.Members.Count);
                     baseOnConveyor.Add(group.IsOnConveyor);
-                    var hasProgress = false;
+                    var hasProgressBefore = false;
+                    var hasProgressAfter = false;
                     for (var k = 0; k < group.Members.Count; k++)
                     {
-                        if (group.Members[k].Ammo > 0 && exposed.Contains(group.Members[k].Color))
+                        if (group.Members[k].Ammo > 0)
                         {
-                            hasProgress = true;
+                            hasProgressBefore |= exposedBefore.Contains(group.Members[k].Color);
+                            hasProgressAfter |= exposedAfter.Contains(group.Members[k].Color);
                         }
                     }
 
-                    baseProgress.Add(hasProgress);
+                    baseProgressBefore.Add(hasProgressBefore);
+                    baseProgressAfter.Add(hasProgressAfter);
                 }
             }
 
@@ -315,11 +400,6 @@ namespace LoopBlast.Simulation
                 {
                     if (baseOnConveyor[g])
                     {
-                        if (baseProgress[g])
-                        {
-                            return false;
-                        }
-
                         rootCore |= 1UL << (GroupBitsOffset + g);
                     }
                 }
@@ -329,6 +409,17 @@ namespace LoopBlast.Simulation
                 for (var c = 0; c < columnCount; c++)
                 {
                     rootCore |= (ulong)advances[c] << (c * AdvanceBits);
+                }
+
+                // A riding group that can hit something is progress; with a Plank
+                // this depends on the root's Hammers (D56), so it is checked after Settle.
+                SetPlankState(advances);
+                for (var g = 0; g < baseSizes.Count; g++)
+                {
+                    if (baseOnConveyor[g] && BaseProgress(g))
+                    {
+                        return false;
+                    }
                 }
 
                 var root = new StateKey(rootCore, rootLocks);
@@ -345,7 +436,22 @@ namespace LoopBlast.Simulation
                     var key = state.Core;
                     var locks = state.Locks;
                     Decode(key, advances);
+                    SetPlankState(advances);
                     BuildGroupList(advances, groupList);
+
+                    // D56: a group already riding becomes progress once the Plank
+                    // breaks under it (a Hammer left during a launch's settle).
+                    // Without a Plank every riding group was checked when it launched.
+                    if (hammerTotal > 0)
+                    {
+                        for (var i = 0; i < groupList.Count; i++)
+                        {
+                            if (IsOnConveyor(key, i) && groupList[i].HasProgress)
+                            {
+                                return false;
+                            }
+                        }
+                    }
 
                     var usedTrays = 0;
                     var usedSlots = 0;
@@ -420,7 +526,8 @@ namespace LoopBlast.Simulation
             // left. Returns the new lock bits.
             private ulong ServeKeys(int[] advances, ulong locks)
             {
-                var waiting = snapshot.WaitingKeyX;
+                // Keys the Plank's break releases join behind the waiting ones (D56).
+                var waiting = IsPlankBroken(advances) ? (IReadOnlyList<int>)allKeyX : snapshot.WaitingKeyX;
                 var used = BitCount(locks);
                 while (used < waiting.Count)
                 {
@@ -478,7 +585,7 @@ namespace LoopBlast.Simulation
                 while (true)
                 {
                     locks = ServeKeys(advances, locks);
-                    if (zeroCells.Count == 0 || !SkipZeroFronts(advances, locks))
+                    if ((zeroCells.Count == 0 && hammerTotal == 0) || !SkipZeroFronts(advances, locks))
                     {
                         return locks;
                     }
@@ -497,6 +604,14 @@ namespace LoopBlast.Simulation
                     while (advances[column] < MaxAdvance)
                     {
                         var cell = snapshot.Queue.Get(column, snapshot.FrontIndex[column] + advances[column]);
+                        if (cell.HasValue && cell.Value.IsHammer)
+                        {
+                            // D56: a front Hammer leaves by itself and needs no move.
+                            advances[column]++;
+                            isSkipped = true;
+                            continue;
+                        }
+
                         if (!cell.HasValue || !IsZero(cell.Value))
                         {
                             break;
@@ -533,6 +648,33 @@ namespace LoopBlast.Simulation
                 return isSkipped;
             }
 
+            // D56: the Plank is broken once every Hammer of the snapshot Queue has
+            // left (those already in flight count as landed); true without a Plank.
+            private bool IsPlankBroken(int[] advances)
+            {
+                if (hammerTotal == 0)
+                {
+                    return true;
+                }
+
+                var left = 0;
+                for (var column = 0; column < columnCount; column++)
+                {
+                    var ahead = hammersAhead[column];
+                    left += ahead[Math.Min(advances[column], ahead.Length - 1)];
+                }
+
+                return left == hammerTotal;
+            }
+
+            private void SetPlankState(int[] advances)
+            {
+                isPlankBroken = IsPlankBroken(advances);
+                exposed = isPlankBroken ? exposedAfter : exposedBefore;
+            }
+
+            private bool BaseProgress(int g) => isPlankBroken ? baseProgressAfter[g] : baseProgressBefore[g];
+
             private void SetFrontRows(int[] advances)
             {
                 for (var c = 0; c < columnCount; c++)
@@ -543,12 +685,15 @@ namespace LoopBlast.Simulation
 
             private bool IsZero(QueueCell cell) => zeroCells.Contains((cell.Column, cell.Row));
 
+            // A Shooter that will ride: not at 0 and not a Hammer (D40, D56).
+            private bool HasAmmo(QueueCell cell) => !cell.IsHammer && !IsZero(cell);
+
             private int CountWithAmmo(IReadOnlyList<QueueCell> members)
             {
                 var count = 0;
                 for (var k = 0; k < members.Count; k++)
                 {
-                    if (!IsZero(members[k]))
+                    if (HasAmmo(members[k]))
                     {
                         count++;
                     }
@@ -578,11 +723,13 @@ namespace LoopBlast.Simulation
                 return count;
             }
 
+            // Whether any Shooter could ever make progress; the Plank may break, so
+            // the broken exposure (a superset) is used (D56).
             private bool AnyCandidate()
             {
-                for (var g = 0; g < baseProgress.Count; g++)
+                for (var g = 0; g < baseProgressAfter.Count; g++)
                 {
-                    if (baseProgress[g])
+                    if (baseProgressAfter[g])
                     {
                         return true;
                     }
@@ -594,7 +741,7 @@ namespace LoopBlast.Simulation
                     for (var row = snapshot.FrontIndex[column]; row < queue.RowCount(column); row++)
                     {
                         var cell = queue.Get(column, row).Value;
-                        if (!IsZero(cell) && exposed.Contains(cell.Shooter.Color))
+                        if (HasAmmo(cell) && exposedAfter.Contains(cell.Shooter.Color))
                         {
                             return true;
                         }
@@ -639,7 +786,7 @@ namespace LoopBlast.Simulation
             {
                 for (var k = 0; k < members.Count; k++)
                 {
-                    if (!IsZero(members[k]) && exposed.Contains(members[k].Shooter.Color))
+                    if (HasAmmo(members[k]) && exposed.Contains(members[k].Shooter.Color))
                     {
                         return true;
                     }
@@ -655,7 +802,7 @@ namespace LoopBlast.Simulation
                 list.Clear();
                 for (var g = 0; g < baseSizes.Count; g++)
                 {
-                    list.Add(new GroupRef(g, -1, -1, baseSizes[g], baseProgress[g]));
+                    list.Add(new GroupRef(g, -1, -1, baseSizes[g], BaseProgress(g)));
                 }
 
                 var queue = snapshot.Queue;
@@ -665,7 +812,7 @@ namespace LoopBlast.Simulation
                     for (var row = start; row < start + advances[column]; row++)
                     {
                         // A group with no Ammo (an unlinked 0 cell or an all-0
-                        // link) vanished instead of launching (D40).
+                        // link) vanished instead of launching (D40); a Hammer flew (D56).
                         var members = MembersOf(queue.Get(column, row).Value);
                         if (CountWithAmmo(members) == 0 || members[0].Column != column || members[0].Row != row)
                         {

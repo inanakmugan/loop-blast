@@ -47,6 +47,13 @@ namespace LoopBlast.Simulation
         ColorNotOnBoard,
 
         /// <summary>Hand: the picked entry has 0 Ammo left after a Super Shooter (D40). Nothing is spent.</summary>
-        EntryHasNoAmmo
+        EntryHasNoAmmo,
+
+        /// <summary>
+        /// Launch from the Queue: the column's front is a Hammer (D56), which
+        /// leaves by itself; only possible on the tick a Hammer comes to the
+        /// front behind another one.
+        /// </summary>
+        FrontIsHammer
     }
 }
