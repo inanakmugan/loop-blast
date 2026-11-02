@@ -1,0 +1,364 @@
+{
+    "formatVersion": 1,
+    "id": "level_033",
+    "name": "Snowman",
+    "palette": [
+        {
+            "id": 0,
+            "name": "teal sky",
+            "symbol": "T",
+            "hex": "#26A69A"
+        },
+        {
+            "id": 1,
+            "name": "snow blue",
+            "symbol": "W",
+            "hex": "#90CAF9"
+        },
+        {
+            "id": 2,
+            "name": "hat purple",
+            "symbol": "P",
+            "hex": "#8E24AA"
+        },
+        {
+            "id": 3,
+            "name": "scarf red",
+            "symbol": "R",
+            "hex": "#E53935"
+        },
+        {
+            "id": 4,
+            "name": "carrot orange",
+            "symbol": "O",
+            "hex": "#FB8C00"
+        },
+        {
+            "id": 5,
+            "name": "button yellow",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        }
+    ],
+    "board": {
+        "width": 20,
+        "height": 20,
+        "rows": [
+            ".TTTTTTPPPPPPTTTTTT.",
+            "TTTWTTTPPPPPPPTWTTTT",
+            "TTTTTTPPPPPPPPTTTTTT",
+            "TTTTTTPPPPPPPPTTTTTT",
+            "TTTTTTTPTWWTTTTTWTTT",
+            "TTTTTTTWWWWWWTTTTTTT",
+            "TTTTTTTW.WW.WTTTTTTT",
+            "TTTTTTWWWW...WTTTTTT",
+            "TWTTTTTWWWWWWTTTTTTT",
+            "TTTTTTRRRRWRRRTTTTTT",
+            "TTTTTTRRWRRRRRTTTTTT",
+            "TTTTTTWWWWWRRWTTTTWT",
+            "TTTTTWWWW.WRRWWTTTTT",
+            "TTWTTWWWWWWRRWWWTTTT",
+            "TTTTWWWWW.WWWWWWTTTT",
+            "TTTTTWWWWWWWWWWTTTTT",
+            "TTTTTTWWW.WWWWTTTTTT",
+            "WWWWWWWWWWWWWWWWWWTW",
+            "WWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWW"
+        ]
+    },
+    "queue": {
+        "columnCount": 5,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [
+                    {
+                        "color": 2,
+                        "ammo": 20
+                    },
+                    {
+                        "color": 5,
+                        "ammo": 10
+                    }
+                ]
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 1,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 3,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 1,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 2,
+                "color": 1,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 3,
+                "color": 1,
+                "ammo": 20,
+                "hidden": true,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 1,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 2,
+                "color": 3,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 3,
+                "color": 4,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "ice",
+            "color": -1,
+            "x": 0,
+            "y": 17,
+            "width": 6,
+            "height": 3,
+            "hitCount": 30,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "hardPixel",
+            "color": 5,
+            "x": 8,
+            "y": 6,
+            "width": 1,
+            "height": 1,
+            "hitCount": 2,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "hardPixel",
+            "color": 5,
+            "x": 11,
+            "y": 6,
+            "width": 1,
+            "height": 1,
+            "hitCount": 2,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "hardPixel",
+            "color": 5,
+            "x": 9,
+            "y": 12,
+            "width": 1,
+            "height": 1,
+            "hitCount": 2,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "hardPixel",
+            "color": 5,
+            "x": 9,
+            "y": 14,
+            "width": 1,
+            "height": 1,
+            "hitCount": 2,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "hardPixel",
+            "color": 5,
+            "x": 9,
+            "y": 16,
+            "width": 1,
+            "height": 1,
+            "hitCount": 2,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "hardPixel",
+            "color": 4,
+            "x": 10,
+            "y": 7,
+            "width": 3,
+            "height": 1,
+            "hitCount": 10,
+            "housingAtStart": false,
+            "path": []
+        }
+    ]
+}
