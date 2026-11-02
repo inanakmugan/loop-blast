@@ -71,6 +71,8 @@ namespace LoopBlast.EditorTools.Art
             { GameplaySpriteRecipe.Generated.HardPixel, "hardPixel" },
             { GameplaySpriteRecipe.Sources.Wall, "wall" },
             { GameplaySpriteRecipe.Sources.Ice, "ice" },
+            { GameplaySpriteRecipe.Sources.Plank, "plank" },
+            { GameplaySpriteRecipe.Sources.Hammer, "hammer" },
             { GameplaySpriteRecipe.Generated.Pipe, "pipe" },
             { GameplaySpriteRecipe.Sources.DoorBar, "doorBar" },
             { GameplaySpriteRecipe.Sources.DoorHousing, "doorHousing" },

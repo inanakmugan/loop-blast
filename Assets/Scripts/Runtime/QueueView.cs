@@ -662,13 +662,13 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // A Hammer's icon (D56) in its cell, tilted, at HammerIconFraction of a Bot, mixed toward the background
+        // A Hammer's icon (D56, hammer.png, drawn tilted) in its cell at HammerIconFraction of a Bot, mixed toward the background
         // in a back row; created for this entry on first use.
         private void ShowHammerIcon(int id, Vector2 position, float darken, float scale)
         {
             while (hammerIcons.Count <= id)
             {
-                var icon = SpriteLibrary.MakeSprite(root, "QueueHammer" + hammerIcons.Count, SpriteLibrary.Hammer, Color.white, Layout.Sorting.QueueHammer);
+                var icon = SpriteLibrary.MakeSprite(root, "QueueHammer" + hammerIcons.Count, SpriteLibrary.Art.Hammer,Color.white, Layout.Sorting.QueueHammer);
                 icon.gameObject.SetActive(false);
                 hammerIcons.Add(icon);
             }
