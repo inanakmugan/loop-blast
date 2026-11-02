@@ -580,6 +580,82 @@ namespace LoopBlast.Tests
             Assert.IsFalse(StallDetector.IsStalled(sim.State));
         }
 
+        // Module 25: hand-built Queues for the Plank cases; A is under the Plank, B is blind everywhere.
+        private static readonly ColorId PlankA = new ColorId(0);
+        private static readonly ColorId BlindB = new ColorId(1);
+
+        private static QueueLayout Queue(params QueueCell[] cells) => new QueueLayout(3, cells);
+
+        private static QueueCell HammerAt(int column, int row) => new QueueCell(column, row, ShooterDef.Hammer(), null);
+
+        private static QueueCell ShooterAt(int column, int row, ColorId color, bool isLocked = false) =>
+            new QueueCell(column, row, new ShooterDef(color, 10, false, isLocked), null);
+
+        private static StallDetector.Snapshot PlankSnapshot(
+            QueueLayout queue, StallDetector.SnapshotGroup[] groups, IReadOnlyList<int> plankKeyX = null) =>
+            new StallDetector.Snapshot(
+                5, 5, queue, new int[queue.ColumnCount], groups, new ColorId[0], new int[0], 10, null, new[] { PlankA }, plankKeyX);
+
+        // D56: the only progress is an A Shooter launched after the Plank breaks, which needs the Hammer behind the
+        // blind B10 to reach the front and leave by itself.
+        [Test]
+        public void IsStalled_AliveOnlyBecauseHammerWillReachFront_False()
+        {
+            var queue = Queue(ShooterAt(0, 0, BlindB), HammerAt(0, 1), ShooterAt(1, 0, PlankA));
+
+            Assert.IsFalse(StallDetector.IsStalled(PlankSnapshot(queue, new StallDetector.SnapshotGroup[0])));
+        }
+
+        // D56: a Hammer already in flight counts as landed; the riding A Shooter will see its Cubes.
+        [Test]
+        public void IsStalled_LastHammerInFlightAShooterRiding_False()
+        {
+            var queue = Queue(ShooterAt(0, 0, BlindB));
+
+            Assert.IsFalse(StallDetector.IsStalled(PlankSnapshot(queue, new[] { Group(true, (PlankA, 10)) })));
+        }
+
+        // D56: a riding A Shooter becomes progress in a later search state, once a launch let the Hammer go.
+        [Test]
+        public void IsStalled_RidingShooterProgressAfterHammerLeaves_False()
+        {
+            var queue = Queue(ShooterAt(0, 0, BlindB), HammerAt(0, 1));
+
+            Assert.IsFalse(StallDetector.IsStalled(PlankSnapshot(queue, new[] { Group(true, (PlankA, 10)) })));
+        }
+
+        // D56: the Hammer sits behind a Lock no Key can open, so the Plank never breaks and A is never exposed.
+        [Test]
+        public void IsStalled_HammerBehindUnopenableLockPlankUnbroken_True()
+        {
+            var queue = Queue(ShooterAt(0, 0, BlindB, isLocked: true), HammerAt(0, 1), ShooterAt(1, 0, PlankA));
+
+            Assert.IsTrue(StallDetector.IsStalled(PlankSnapshot(queue, new StallDetector.SnapshotGroup[0])));
+        }
+
+        // Module 25: a Key the Plank's break alone releases opens the Lock over the only A Shooter.
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void IsStalled_LockedAShooterKeyFreedByPlank_AliveOnlyWithPlankKey(bool hasPlankKey, bool isStalled)
+        {
+            var queue = Queue(ShooterAt(0, 0, PlankA, isLocked: true), HammerAt(1, 0));
+            var snapshot = PlankSnapshot(queue, new StallDetector.SnapshotGroup[0], hasPlankKey ? new[] { 4 } : null);
+
+            Assert.AreEqual(isStalled, StallDetector.IsStalled(snapshot));
+        }
+
+        // Module 25: dev_planks at the start, and with its front Hammer gone, is alive.
+        [Test]
+        public void IsStalled_DevPlanksStart_False()
+        {
+            var sim = new Sim(DevPlanks(), NoAutoCheck);
+
+            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+            StepIdle(sim, 1);
+            Assert.AreEqual(3, sim.State.Queue.HammerCount);
+            Assert.IsFalse(StallDetector.IsStalled(sim.State));
+        }
+
         private static StallDetector.SnapshotGroup Group(bool isOnConveyor, params (ColorId Color, int Ammo)[] members) =>
             new StallDetector.SnapshotGroup(members, isOnConveyor);
 

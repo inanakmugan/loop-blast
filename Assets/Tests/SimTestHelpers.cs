@@ -51,7 +51,8 @@ namespace LoopBlast.Tests
             double? gateWeightCells = null,
             int? trayGapUnits = null,
             double? stallCheckLaps = null,
-            double? keyFlightSeconds = null)
+            double? keyFlightSeconds = null,
+            double? hammerFlightSeconds = null)
         {
             var d = SimConfigData.Default;
             return new SimConfigData(
@@ -66,11 +67,17 @@ namespace LoopBlast.Tests
                 gateWeightCells ?? d.GateWeightCells,
                 trayGapUnits ?? d.TrayGapUnits,
                 stallCheckLaps ?? d.StallCheckLaps,
-                keyFlightSeconds ?? d.KeyFlightSeconds);
+                keyFlightSeconds ?? d.KeyFlightSeconds,
+                hammerFlightSeconds ?? d.HammerFlightSeconds);
         }
 
         /// <summary>Joins the Shooters of a Tube token in a queue column string, e.g. "A10+B20" (Module 18).</summary>
         public const char TubeSeparator = '+';
+
+        /// <summary>A queue column token that is a Hammer (D56), e.g. "A10 # B10" (Module 25).</summary>
+        public const string HammerToken = "#";
+
+        private const char HammerSymbol = '#';
 
         /// <summary>
         /// Builds a level from text. Each link is a list of (column, row) cells;
@@ -106,6 +113,13 @@ namespace LoopBlast.Tests
                 for (var row = 0; row < tokens.Length; row++)
                 {
                     var token = tokens[row];
+                    if (token == HammerToken)
+                    {
+                        // A Hammer (D56): no Color, no Ammo.
+                        parsed.Add((column, row, HammerSymbol, 0, false, false));
+                        continue;
+                    }
+
                     var members = token.Split(TubeSeparator);
                     if (members.Length > 1)
                     {
@@ -153,8 +167,14 @@ namespace LoopBlast.Tests
             var cells = new List<QueueCell>();
             foreach (var p in parsed)
             {
-                palette.TryGetBySymbol(p.Symbol, out var entry);
                 int? linkId = linkOf.TryGetValue((p.Column, p.Row), out var found) ? found : (int?)null;
+                if (p.Symbol == HammerSymbol)
+                {
+                    cells.Add(new QueueCell(p.Column, p.Row, ShooterDef.Hammer(), linkId));
+                    continue;
+                }
+
+                palette.TryGetBySymbol(p.Symbol, out var entry);
                 if (tubes.TryGetValue((p.Column, p.Row), out var tube))
                 {
                     var defs = new List<ShooterDef>();
@@ -262,6 +282,13 @@ namespace LoopBlast.Tests
         /// <summary>A Door covering (x, y, width, height) with its housing at the left or top end when <paramref name="housingAtStart"/>.</summary>
         public static BoardElement Door(int id, ColorId color, int x, int y, int width, int height, int hitCount, bool housingAtStart) =>
             new BoardElement(id, ElementType.Door, color, x, y, width, height, hitCount, housingAtStart);
+
+        /// <summary>A Plank covering (x, y, width, height) with <paramref name="count"/> (D56).</summary>
+        public static BoardElement Plank(int id, int x, int y, int width, int height, int count) =>
+            new BoardElement(id, ElementType.Plank, null, x, y, width, height, count);
+
+        /// <summary>The Plank and Hammer test level from Resources/Levels/dev_planks.json (Module 25).</summary>
+        public static LevelData DevPlanks() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_planks")));
 
         /// <summary>An Ice Block covering (x, y, width, height) with <paramref name="count"/> (D42).</summary>
         public static BoardElement Ice(int id, int x, int y, int width, int height, int count) =>

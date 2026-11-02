@@ -352,6 +352,64 @@ namespace LoopBlast.Tests
             Assert.AreEqual(broken[0].Tick, broken[1].Tick);
         }
 
+        // Module 25: the Plank test level validates: one Plank of 4 over the centre, four Hammers in three columns at
+        // depths 0 to 3 (two in a row), purple only under the Plank, a Surprise Cube under it.
+        [Test]
+        public void Validate_DevPlanks_NoErrorsPlankOfFourHammersAndColorOnlyUnderIt()
+        {
+            var level = DevPlanks();
+
+            CollectionAssert.IsEmpty(LevelSolver.Validate(level));
+            Assert.AreEqual(1, level.Elements.Count);
+            var plank = level.Elements[0];
+            Assert.AreEqual(ElementType.Plank, plank.Type);
+            Assert.AreEqual(4, plank.HitCount);
+            var hammerRows = new List<(int, int)>();
+            foreach (var cell in level.Queue.Cells)
+            {
+                if (cell.IsHammer)
+                {
+                    hammerRows.Add((cell.Column, cell.Row));
+                }
+            }
+
+            CollectionAssert.AreEqual(new[] { (0, 0), (1, 1), (1, 2), (2, 3) }, hammerRows);
+            Assert.AreEqual(1, level.Board.SurpriseCount);
+            Assert.IsTrue(plank.Covers(new Coord(5, 5)) && level.Board.IsSurprise(5, 5));
+            var purple = new ColorId(3);
+            for (var y = 0; y < level.Board.Height; y++)
+            {
+                for (var x = 0; x < level.Board.Width; x++)
+                {
+                    if (level.Board[x, y] == purple)
+                    {
+                        Assert.IsTrue(plank.Covers(new Coord(x, y)), $"purple at ({x}, {y}) is under the Plank");
+                    }
+                }
+            }
+        }
+
+        // D56: the Plank takes no hits, so the hits equal the Hit Demand; every Hammer flies and the Plank breaks once.
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevPlanks_WonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var result = LevelSolver.Playable(DevPlanks(), Config, PolicyNamed(policyName));
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(DevPlanks()), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+            var hammers = 0;
+            var broken = 0;
+            foreach (var simEvent in result.Events)
+            {
+                hammers += simEvent is LoopBlast.Simulation.HammerLaunched ? 1 : 0;
+                broken += simEvent is LoopBlast.Simulation.PlankBroken ? 1 : 0;
+            }
+
+            Assert.AreEqual(4, hammers);
+            Assert.AreEqual(1, broken);
+        }
+
         // Module 20: the Pipe chain test level validates: two corner Pipes, both starting green, with four and
         // three stages over a picture that holds every stage Colour.
         [Test]

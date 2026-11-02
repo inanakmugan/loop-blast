@@ -192,11 +192,26 @@ namespace LoopBlast.Tests
             Assert.IsTrue(ElementRules.HasStoredHitCount(ElementType.Ice));
         }
 
-        // D46: only Ice lies over the Cube grid.
+        private static readonly BoardElement Plank = new BoardElement(3, ElementType.Plank, null, 0, 0, 4, 4, 4);
+
+        // D56: a Plank blocks every ray, accepts no Color and has Hit Demand 0; it stores its count but no Color.
         [Test]
-        public void SharesCellsWithCubes_OnlyIce_True()
+        public void Rules_Plank_BlocksAcceptsNoneDemandZeroStoresCount()
+        {
+            Assert.AreEqual(ElementType.Plank, (ElementType)7);
+            Assert.IsTrue(ElementRules.BlocksRay(ElementType.Plank));
+            Assert.IsFalse(ElementRules.Accepts(Plank, new ColorId(0)));
+            Assert.AreEqual(0, ElementRules.HitDemand(Plank));
+            Assert.IsFalse(ElementRules.HasColor(ElementType.Plank));
+            Assert.IsTrue(ElementRules.HasStoredHitCount(ElementType.Plank));
+        }
+
+        // D46, D56: only Ice and the Plank lie over the Cube grid.
+        [Test]
+        public void SharesCellsWithCubes_OnlyIceAndPlank_True()
         {
             Assert.IsTrue(ElementRules.SharesCellsWithCubes(ElementType.Ice));
+            Assert.IsTrue(ElementRules.SharesCellsWithCubes(ElementType.Plank));
             Assert.IsFalse(ElementRules.SharesCellsWithCubes(ElementType.HardPixel));
             Assert.IsFalse(ElementRules.SharesCellsWithCubes(ElementType.Wall));
             Assert.Throws<System.ArgumentOutOfRangeException>(() => ElementRules.SharesCellsWithCubes((ElementType)99));

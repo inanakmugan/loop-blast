@@ -121,6 +121,67 @@ namespace LoopBlast.Tests
             Assert.IsTrue(model.IsSolvable, string.Join("\n", model.ValidatorLines));
         }
 
+        // Module 25: the Hammers line shows Hammers against the Plank's count, like Keys / Locks; a mismatch shows as
+        // HammerCountMismatch.
+        [Test]
+        public void Observe_PlankOfThreeTwoHammers_HammersLineMismatch()
+        {
+            var draft = Draft("AAAAAAAAAA", "BBBBBBBBBB").WithQueue("H A10", "B10 H");
+            ElementTools.CreatePlank(draft, 0, 0, 9, 0, 3);
+            var model = new LivePanelModel();
+
+            model.Observe(1, draft, 0);
+
+            Assert.IsTrue(model.HasHammersLine);
+            Assert.AreEqual(2, model.HammerCount);
+            Assert.AreEqual(3, model.PlankCount);
+            Assert.IsFalse(model.AreHammersMatched);
+            Assert.AreEqual("Hammers 2 / Plank count 3", model.HammersLine);
+            Assert.IsTrue(model.ValidatorLines.Any(l => l.StartsWith(LevelValidator.HammerCountMismatch)));
+        }
+
+        [Test]
+        public void Observe_DevPlanks_FourHammersPlankOfFourSolvable()
+        {
+            var model = new LivePanelModel();
+
+            model.Observe(1, LevelDraft.FromLevel(DevPlanks()), 0);
+
+            Assert.AreEqual("Hammers 4 / Plank count 4", model.HammersLine);
+            Assert.IsTrue(model.AreHammersMatched);
+            Assert.IsTrue(model.IsSolvable, string.Join("\n", model.ValidatorLines));
+        }
+
+        // Module 25: without a Plank or a Hammer the line is not shown; Hammers alone read "no Plank".
+        [Test]
+        public void Observe_NoPlankOrHammers_NoHammersLine()
+        {
+            var plain = new LivePanelModel();
+            var hammersOnly = new LivePanelModel();
+
+            plain.Observe(1, Draft("AB").WithQueue("A10", "B10"), 0);
+            hammersOnly.Observe(1, Draft("AB").WithQueue("H A10", "B10"), 0);
+
+            Assert.IsFalse(plain.HasHammersLine);
+            Assert.AreEqual("Hammers 1 / no Plank", hammersOnly.HammersLine);
+        }
+
+        // Module 25: Queue Generate does not place Hammers; after regenerating the line shows the mismatch.
+        [Test]
+        public void Observe_DevPlanksQueueRegenerated_HammersDropped()
+        {
+            var draft = LevelDraft.FromLevel(DevPlanks());
+            var generated = QueueGenerator.Generate(draft, 3, QueueProfile.Mixed, 1, 0, 0);
+            Assert.IsTrue(generated.Succeeded, generated.Error);
+            QueueTools.SetColumns(draft, generated.Columns);
+            var model = new LivePanelModel();
+
+            model.Observe(1, draft, 0);
+
+            Assert.AreEqual("Hammers 0 / Plank count 4", model.HammersLine);
+            Assert.IsTrue(model.ValidatorLines.Any(l => l.StartsWith(LevelValidator.HammerCountMismatch)));
+        }
+
         [Test]
         public void Observe_BoardIndexOutsidePalette_BuildProblemAndUnknownDemand()
         {

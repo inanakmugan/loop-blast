@@ -665,5 +665,69 @@ namespace LoopBlast.Tests
             var back = LevelDraft.FromLevel(build.Level);
             Assert.IsTrue(back.Elements[0].ContentEquals(draft.Elements[0]));
         }
+
+        // Module 25: a drag makes a Plank rectangle without a Color, with the given count; the Cubes under it stay.
+        [Test]
+        public void CreatePlank_DragOverCubes_CubesKeptOneUndoStep()
+        {
+            var editor = new DraftEditor(Draft("AAA", "BBB", "CCC"));
+            var start = editor.Current;
+
+            var result = editor.Apply("Create Plank", d => ElementTools.CreatePlank(d, 2, 1, 1, 0, ElementTools.DefaultPlankCount));
+
+            Assert.IsTrue(result.IsSuccess);
+            var plank = editor.Current.Elements[0];
+            Assert.IsTrue(plank.ContentEquals(new DraftElement(ElementType.Plank, DraftElement.NoColor, 1, 0, 2, 2, 4)));
+            Assert.AreEqual(4, ElementTools.DefaultPlankCount);
+            Assert.IsFalse(plank.HasColor);
+            Assert.IsTrue(plank.HasHitCount);
+            CollectionAssert.AreEqual(new[] { "AAA", "BBB", "CCC" }, Rows(editor.Current));
+            Assert.IsTrue(editor.Current.TryBuildElements(out var built, out _));
+            Assert.AreEqual(ElementType.Plank, built[0].Type);
+            Assert.IsNull(built[0].Color);
+            Assert.AreEqual(4, built[0].HitCount);
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(start));
+        }
+
+        // Module 25: a rectangle touching any element or Ice is refused with a message; so is a second Plank.
+        [Test]
+        public void DraftEditor_CreatePlankOverElementIceOrSecondPlank_FailureWithMessageNoStep()
+        {
+            var editor = new DraftEditor(Draft("AAAAA", "AAAAA"));
+            editor.Apply("Key", d => ElementTools.CreateKey(d, 1, 0));
+            editor.Apply("Ice", d => ElementTools.CreateIce(d, 3, 0, 3, 1, 5));
+            var before = editor.Current;
+
+            var overKey = editor.Apply("Create Plank", d => ElementTools.CreatePlank(d, 0, 0, 1, 1, 4));
+            var overIce = editor.Apply("Create Plank", d => ElementTools.CreatePlank(d, 2, 1, 3, 1, 4));
+            var iceOverPlank = editor.Apply("Create Plank", d => ElementTools.CreatePlank(d, 4, 0, 4, 1, 4));
+            Assert.IsTrue(iceOverPlank.IsSuccess);
+            var iceOnPlank = editor.Apply("Create Ice", d => ElementTools.CreateIce(d, 4, 0, 4, 0, 5));
+            var second = editor.Apply("Create Plank", d => ElementTools.CreatePlank(d, 2, 0, 2, 0, 4));
+
+            Assert.IsFalse(overKey.IsSuccess);
+            StringAssert.Contains("A Plank cannot cover or cross an element or Ice", overKey.Error);
+            Assert.IsFalse(overIce.IsSuccess);
+            StringAssert.Contains("A Plank cannot cover or cross", overIce.Error);
+            Assert.IsFalse(iceOnPlank.IsSuccess);
+            StringAssert.Contains("A Plank cannot cover or cross", iceOnPlank.Error);
+            Assert.IsFalse(second.IsSuccess);
+            StringAssert.Contains("at most one Plank", second.Error);
+            Assert.AreEqual(before.Elements.Count + 1, editor.Current.Elements.Count);
+        }
+
+        // Module 25: the count is edited like a hit count; a Plank has no Color to edit.
+        [Test]
+        public void SetHitCountAndColor_Plank_CountOnly()
+        {
+            var draft = Draft("AA");
+            ElementTools.CreatePlank(draft, 0, 0, 1, 0, 4);
+
+            ElementTools.SetHitCount(draft, 0, 6);
+
+            Assert.AreEqual(6, draft.Elements[0].HitCount);
+            Assert.Throws<InvalidOperationException>(() => ElementTools.SetColor(draft, 0, A));
+        }
     }
 }

@@ -147,6 +147,71 @@ namespace LoopBlast.Tests
             Assert.AreEqual(level.Board.TotalCubeCount, model.Board.TotalCubeCount);
         }
 
+        // Module 25: a Plank is written as type "plank", count in hitCount, color -1 and ignored on read.
+        [Test]
+        public void ToDtoThenToModel_Plank_TypeNameCountKeptNoColor()
+        {
+            var level = new LevelBuilder().WithPlank(1, 2, 3, 2, 4).WithHammer(0, 2).Build();
+
+            var dto = LevelMapper.ToDto(level);
+            dto.elements[0].color = 1;
+            var model = LevelMapper.ToModel(dto);
+
+            Assert.AreEqual("plank", LevelMapper.TypeName(LoopBlast.Core.ElementType.Plank));
+            Assert.IsTrue(LevelMapper.TryParseType(LevelMapper.PlankTypeName, out var type));
+            Assert.AreEqual(LoopBlast.Core.ElementType.Plank, type);
+            Assert.AreEqual(LevelMapper.PlankTypeName, dto.elements[0].type);
+            Assert.AreEqual(4, dto.elements[0].hitCount);
+            var plank = model.Elements[0];
+            Assert.AreEqual(LoopBlast.Core.ElementType.Plank, plank.Type);
+            Assert.IsNull(plank.Color);
+            Assert.AreEqual((1, 2, 3, 2, 4), (plank.X, plank.Y, plank.Width, plank.Height, plank.HitCount));
+            Assert.AreEqual(level.Board.TotalCubeCount, model.Board.TotalCubeCount);
+        }
+
+        // Module 25: a Hammer cell writes hammer true, color -1 and ammo 0; color and ammo are ignored on read, the
+        // flags are kept so the validator can report them; Shooter cells write hammer false.
+        [Test]
+        public void ToDtoThenToModel_HammerCell_PlaceholderValuesFlagsKept()
+        {
+            var level = new LevelBuilder().WithPlank(0, 0, 1, 1, 1).WithHammer(0, 2).Build();
+
+            var dto = LevelMapper.ToDto(level);
+            var hammerDto = System.Array.Find(dto.queue.cells, c => c.column == 0 && c.row == 2);
+            Assert.IsTrue(hammerDto.hammer);
+            Assert.AreEqual(LevelMapper.NoColor, hammerDto.color);
+            Assert.AreEqual(0, hammerDto.ammo);
+            Assert.IsFalse(System.Array.Find(dto.queue.cells, c => c.column == 0 && c.row == 0).hammer);
+
+            hammerDto.color = 1;
+            hammerDto.ammo = 30;
+            hammerDto.hidden = true;
+            hammerDto.locked = true;
+            hammerDto.linkId = 4;
+            System.Array.Find(dto.queue.cells, c => c.column == 1 && c.row == 0).linkId = 4;
+            var cell = LevelMapper.ToModel(dto).Queue.Get(0, 2).Value;
+
+            Assert.IsTrue(cell.IsHammer);
+            Assert.AreEqual(0, cell.Shooter.Ammo);
+            Assert.IsTrue(cell.Shooter.Hidden);
+            Assert.IsTrue(cell.Shooter.IsLocked);
+            Assert.AreEqual(4, cell.LinkId);
+        }
+
+        // Module 25: a hammer flag on a Tube cell makes its shown member a Hammer, for HammerFlagsInvalid.
+        [Test]
+        public void ToModel_HammerFlagOnTube_ShownMemberIsHammer()
+        {
+            var dto = new LevelBuilder().WithTube(0, 0, (LevelBuilder.A, 10), (LevelBuilder.B, 10)).BuildDto();
+            System.Array.Find(dto.queue.cells, c => c.column == 0 && c.row == 0).hammer = true;
+
+            var cell = LevelMapper.ToModel(dto).Queue.Get(0, 0).Value;
+
+            Assert.IsTrue(cell.IsTube);
+            Assert.IsTrue(cell.IsHammer);
+            Assert.IsFalse(cell.TubeContents[1].IsHammer);
+        }
+
         // Module 15: Surprise Cells are written row by row from the top, left to right; none means an empty list.
         [Test]
         public void ToDto_Surprise_RowMajorOrder()

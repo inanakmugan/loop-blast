@@ -1055,5 +1055,198 @@ namespace LoopBlast.Tests
 
             CollectionAssert.AreEqual(new[] { 30, 30 }, HitDemand.PerColor(level));
         }
+
+        // D56: a Plank of 2 over Cubes with two Hammers (column 0 row 2, column 1 row 2) is valid.
+        private static LevelBuilder WithValidPlank() => new LevelBuilder().WithPlank(0, 0, 2, 2, 2).WithHammer(0, 2).WithHammer(1, 2);
+
+        [Test]
+        public void Validate_PlankWithMatchingHammers_NoErrors()
+        {
+            CollectionAssert.IsEmpty(Codes(WithValidPlank().Build()));
+        }
+
+        // D56, D21: Hammers carry no Ammo and the Cubes under the Plank keep their own Hit Demand; I1 is unchanged.
+        [Test]
+        public void HitDemand_CubesUnderPlank_StillCountedHammersAddNoAmmo()
+        {
+            var level = WithValidPlank().Build();
+
+            CollectionAssert.AreEqual(new[] { 30, 30 }, HitDemand.PerColor(level));
+            CollectionAssert.DoesNotContain(Codes(level), LevelValidator.AmmoMismatch);
+        }
+
+        // Module 25: the Hammers' Color 0 placeholder never counts as a used palette Color.
+        [Test]
+        public void Validate_HammersOnlyPlaceholderColor_UnusedColorStillReported()
+        {
+            // Color A (id 0) has no Cube and no Shooter; only the Hammer carries Color 0 as a placeholder.
+            var builder = new LevelBuilder().WithEmptyBoard();
+            for (var x = 0; x < 6; x++)
+            {
+                builder.WithCell(x, 0, 'B');
+            }
+
+            for (var x = 0; x < 4; x++)
+            {
+                builder.WithCell(x, 1, 'B');
+            }
+
+            builder.WithoutShooter(0, 0).WithoutShooter(1, 0).WithoutShooter(2, 0).WithoutShooter(0, 1).WithoutShooter(1, 1).WithoutShooter(2, 1)
+                .WithHammer(0, 0).WithShooter(0, 1, LevelBuilder.B, 10).WithPlank(0, 0, 1, 1, 1);
+            var level = builder.Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.UnusedColor);
+
+            Assert.AreEqual(LevelBuilder.A, error.Color);
+            CollectionAssert.AreEqual(new[] { LevelValidator.UnusedColor }, Codes(level));
+        }
+
+        [Test]
+        public void Validate_HammerCountDiffersFromPlank_HammerCountMismatch()
+        {
+            var level = new LevelBuilder().WithPlank(0, 0, 2, 2, 3).WithHammer(0, 2).WithHammer(1, 2).Build();
+
+            CollectionAssert.AreEqual(new[] { LevelValidator.HammerCountMismatch }, Codes(level));
+        }
+
+        [Test]
+        public void Validate_HammersWithoutPlank_HammerCountMismatch()
+        {
+            var level = new LevelBuilder().WithHammer(0, 2).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.HammerCountMismatch);
+
+            StringAssert.Contains("no Plank", error.Message);
+        }
+
+        [Test]
+        public void Validate_PlankWithoutHammers_HammerCountMismatch()
+        {
+            var level = new LevelBuilder().WithPlank(0, 0, 2, 2, 1).Build();
+
+            CollectionAssert.AreEqual(new[] { LevelValidator.HammerCountMismatch }, Codes(level));
+        }
+
+        // D56: a count below 1 is ElementHitCountInvalid, as for Ice.
+        [TestCase(0)]
+        [TestCase(-1)]
+        public void Validate_PlankCountBelowOne_ElementHitCountInvalid(int count)
+        {
+            var level = new LevelBuilder().WithPlank(0, 0, 2, 2, count).Build();
+
+            CollectionAssert.Contains(Codes(level), LevelValidator.ElementHitCountInvalid);
+        }
+
+        [Test]
+        public void Validate_TwoPlanks_TooManyPlanksOnTheSecond()
+        {
+            var level = new LevelBuilder().WithPlank(0, 0, 2, 2, 1).WithPlank(3, 3, 2, 2, 1).WithHammer(0, 2).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.TooManyPlanks);
+
+            StringAssert.StartsWith("Element 1 (Plank)", error.Message);
+            CollectionAssert.AreEqual(new[] { LevelValidator.TooManyPlanks }, Codes(level));
+        }
+
+        // D56: no element under or across the Plank; reported as PlankOverElement, not ElementOverlap.
+        [Test]
+        public void Validate_PlankAcrossHardPixel_PlankOverElementOnly()
+        {
+            var level = WithValidPlank().WithCell(1, 1, '.').WithHardPixel(LevelBuilder.A, 1, 1, 1, 1, 1).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.PlankOverElement);
+
+            Assert.AreEqual(new Coord(1, 1), error.Cell);
+            CollectionAssert.AreEqual(new[] { LevelValidator.PlankOverElement }, Codes(level));
+        }
+
+        // D56: Ice and a Plank never overlap; reported once, on the Plank, whichever came first.
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Validate_PlankOverlapsIce_PlankOverElementOnPlankOnly(bool isIceFirst)
+        {
+            var builder = new LevelBuilder();
+            builder = isIceFirst
+                ? builder.WithIce(1, 1, 2, 2, 1).WithPlank(0, 0, 2, 2, 2)
+                : builder.WithPlank(0, 0, 2, 2, 2).WithIce(1, 1, 2, 2, 1);
+            var level = builder.WithHammer(0, 2).WithHammer(1, 2).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.PlankOverElement);
+
+            StringAssert.Contains("(Plank)", error.Message);
+            CollectionAssert.AreEqual(new[] { LevelValidator.PlankOverElement }, Codes(level));
+        }
+
+        [Test]
+        public void Validate_PlankOverEmptyCellsOnly_PlankWithoutCubes()
+        {
+            var level = WithValidPlank().WithCell(0, 0, '.').WithCell(1, 0, '.').WithCell(0, 1, '.').WithCell(1, 1, '.').Build();
+
+            CollectionAssert.Contains(Codes(level), LevelValidator.PlankWithoutCubes);
+        }
+
+        // D56: Surprise Cubes may lie under the Plank.
+        [Test]
+        public void Validate_SurpriseUnderPlank_NoErrors()
+        {
+            CollectionAssert.IsEmpty(Codes(WithValidPlank().WithSurprise(1, 1).Build()));
+        }
+
+        // D56: a Hammer is never Hidden, Locked, Linked or inside a Tube; only HammerFlagsInvalid is reported.
+        [Test]
+        public void Validate_HiddenHammer_HammerFlagsInvalid()
+        {
+            var level = WithValidPlank().WithHidden(0, 2).Build();
+
+            CollectionAssert.AreEqual(new[] { LevelValidator.HammerFlagsInvalid }, Codes(level));
+        }
+
+        [Test]
+        public void Validate_LockedHammer_HammerFlagsInvalidNotKeyLockMismatch()
+        {
+            var level = WithValidPlank().WithLocked(0, 2).Build();
+
+            CollectionAssert.AreEqual(new[] { LevelValidator.HammerFlagsInvalid }, Codes(level));
+        }
+
+        [Test]
+        public void Validate_LinkedHammer_HammerFlagsInvalid()
+        {
+            var level = WithValidPlank().WithLink(0, (0, 2), (1, 2)).Build();
+
+            var errors = LevelValidator.Validate(level);
+
+            Assert.AreEqual(2, errors.Count);
+            Assert.IsTrue(HasCode(errors, LevelValidator.HammerFlagsInvalid));
+            Assert.AreEqual(0, errors[0].LinkId);
+        }
+
+        [Test]
+        public void Validate_HammerInTube_HammerFlagsInvalid()
+        {
+            var plain = WithValidPlank().Build();
+            var cells = new List<QueueCell>();
+            foreach (var cell in plain.Queue.Cells)
+            {
+                cells.Add(cell.Column == 0 && cell.Row == 2
+                    ? new QueueCell(0, 2, new[] { ShooterDef.Hammer(), new ShooterDef(LevelBuilder.A, 10, false) }, null)
+                    : cell);
+            }
+
+            var level = new LevelData(plain.Id, plain.Name, plain.Palette, plain.Board, new QueueLayout(plain.Queue.ColumnCount, cells),
+                plain.TrayCount, plain.SlotCount, plain.Elements);
+
+            CollectionAssert.Contains(Codes(level), LevelValidator.HammerFlagsInvalid);
+        }
+
+        // Module 25: the Cubes under a Plank count as outside Ice for IceUnbreakable (Hammers open it without destructions).
+        [Test]
+        public void Validate_IceCountNeedsCubesUnderPlank_NotUnbreakable()
+        {
+            // Ice over rows 0..8; the only 6 Cubes outside it, row 9, are all under the Plank and still reach the Ice's count of 6.
+            var level = new LevelBuilder().WithIce(0, 0, 6, 9, 6).WithPlank(0, 9, 6, 1, 2).WithHammer(0, 2).WithHammer(1, 2).Build();
+
+            CollectionAssert.IsEmpty(Codes(level));
+        }
     }
 }

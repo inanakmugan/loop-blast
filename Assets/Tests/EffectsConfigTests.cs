@@ -74,6 +74,28 @@ namespace LoopBlast.Tests
             Assert.AreEqual(2.15f, config.SuperFlyoverSeconds, Tolerance);
         }
 
+        // Module 25: the Plank breaks like Ice; a landing Hammer punches it a little; a flight turns once.
+        [Test]
+        public void Defaults_PlankAndHammer_MatchThePlan()
+        {
+            Assert.AreEqual(config.IceShatterSeconds, config.PlankShatterSeconds, Tolerance);
+            Assert.AreEqual(0.15f, config.PlankLandPunch, Tolerance);
+            Assert.AreEqual(0.15f, config.PlankLandPunchSeconds, Tolerance);
+            Assert.AreEqual(360f, config.HammerFlightSpinDegrees, Tolerance);
+            CollectionAssert.IsEmpty(config.Validate());
+        }
+
+        [Test]
+        public void Validate_PlankShatterSecondsZero_ReportsIt()
+        {
+            JsonUtility.FromJsonOverwrite("{\"plankShatterSeconds\":0}", config);
+
+            var errors = config.Validate();
+
+            Assert.AreEqual(1, errors.Count);
+            StringAssert.Contains("plankShatterSeconds", errors[0]);
+        }
+
         [Test]
         public void Defaults_Pass2CountsWithinCaps()
         {
