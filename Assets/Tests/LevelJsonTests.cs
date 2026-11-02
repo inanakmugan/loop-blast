@@ -158,7 +158,7 @@ namespace LoopBlast.Tests
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(QueueCellDto).GetFields(PublicInstance))
             {
-                if (field.Name != nameof(QueueCellDto.locked) && field.Name != nameof(QueueCellDto.tube))
+                if (field.Name != nameof(QueueCellDto.locked) && field.Name != nameof(QueueCellDto.tube) && field.Name != nameof(QueueCellDto.hammer))
                 {
                     expected.Add(field.Name + ":" + field.FieldType.Name);
                 }
@@ -360,8 +360,10 @@ namespace LoopBlast.Tests
         // Module 15: the Snake-and-Lock mirror is LevelDto minus surprise, which is the last field.
         // Module 18: its queue cells have no tube field. Module 20: only the chain mirror writes stages.
         [TestCase("LevelWithoutSurpriseDto", "QueueWithoutTubeDto", "ElementWithoutStagesDto[]")]
-        [TestCase("LevelWithTubeDto", "QueueDto", "ElementWithoutStagesDto[]")]
-        [TestCase("LevelWithStagesDto", "QueueDto", "ElementDto[]")]
+        // Module 25: Tube and chain mirrors write no hammer field; only the Plank and Hammer mirror is the full shape.
+        [TestCase("LevelWithTubeDto", "QueueWithoutHammerDto", "ElementWithoutStagesDto[]")]
+        [TestCase("LevelWithStagesDto", "QueueWithoutHammerDto", "ElementDto[]")]
+        [TestCase("LevelFullDto", "QueueDto", "ElementDto[]")]
         public void FullElementMirrors_FieldsMatchLevelDtoMinusSurprise(string mirrorName, string queueTypeName, string elementsTypeName)
         {
             var expected = new System.Collections.Generic.List<string>();
@@ -384,14 +386,14 @@ namespace LoopBlast.Tests
             CollectionAssert.AreEqual(expected, actual);
         }
 
-        // Module 18: the no-tube queue mirrors are QueueDto and QueueCellDto minus tube.
+        // Module 18: the no-tube queue mirrors are QueueDto and QueueCellDto minus tube (and hammer, Module 25).
         [Test]
         public void WithoutTubeCellMirror_FieldsMatchQueueCellDtoMinusTube()
         {
             var expected = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(QueueCellDto).GetFields(PublicInstance))
             {
-                if (field.Name != nameof(QueueCellDto.tube))
+                if (field.Name != nameof(QueueCellDto.tube) && field.Name != nameof(QueueCellDto.hammer))
                 {
                     expected.Add(field.Name + ":" + field.FieldType.Name);
                 }
@@ -408,9 +410,10 @@ namespace LoopBlast.Tests
         }
 
         // Module 15: the spliced "surprise" key gives exactly what JsonUtility writes for a full LevelDto.
-        // Module 20: the full LevelDto shape, every element key with stages, is written only with a Pipe chain.
+        // Module 25: the full LevelDto shape, every queue key with hammer and every element key with stages, is
+        // written only with a Plank or a Hammer.
         [Test]
-        public void Write_SurpriseWithElementsLocksDoorsSnakeTubeAndChain_ByteIdenticalToJsonUtilityOfLevelDto()
+        public void Write_SurpriseWithElementsLocksDoorsSnakeTubeChainPlankAndHammer_ByteIdenticalToJsonUtilityOfLevelDto()
         {
             var dto = new LevelBuilder()
                 .WithCell(0, 0, '.').WithCell(1, 0, '.').WithCell(5, 9, '.')
@@ -419,12 +422,104 @@ namespace LoopBlast.Tests
                 .WithKey(5, 9).WithLocked(0, 1)
                 .WithTube(2, 1, (LevelBuilder.B, 10), (LevelBuilder.A, 20))
                 .WithPipeChain(0, 5, (LevelBuilder.A, 3), (LevelBuilder.B, 4))
+                .WithPlank(3, 5, 2, 2, 1).WithHammer(1, 2)
                 .WithSurprise(2, 3).WithSurprise(4, 7)
                 .BuildDto();
 
             var json = LevelJson.Write(dto);
 
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(dto, true), json);
+        }
+
+        // Module 20 kept: a chain level writes every element key but no "hammer" key (Module 25).
+        [Test]
+        public void Write_ChainWithoutPlankOrHammer_NoHammerKey()
+        {
+            var dto = new LevelBuilder().WithPipeChain(0, 5, (LevelBuilder.A, 3), (LevelBuilder.B, 4))
+                .WithTube(2, 1, (LevelBuilder.B, 10), (LevelBuilder.A, 20)).BuildDto();
+
+            var json = LevelJson.Write(dto);
+
+            StringAssert.Contains("\"stages\"", json);
+            StringAssert.Contains("\"tube\"", json);
+            StringAssert.DoesNotContain("hammer", json);
+        }
+
+        // Module 25: a Hammer alone (no elements) writes the full shape: hammer, locked and tube on every cell,
+        // "elements" even when empty; it round trips.
+        [Test]
+        public void WriteThenRead_HammerNoElements_FullShapeRoundTrips()
+        {
+            var dto = new LevelBuilder().WithHammer(0, 2).BuildDto();
+
+            var json = LevelJson.Write(dto);
+            var roundTripped = LevelJson.Read(json);
+
+            Assert.AreEqual(7, CountOf(json, "\"hammer\""), "every cell writes the key");
+            Assert.AreEqual(7, CountOf(json, "\"locked\""));
+            Assert.AreEqual(7, CountOf(json, "\"tube\""));
+            StringAssert.Contains("\"elements\": []", json);
+            LevelDtoAssert.AreEqual(dto, roundTripped);
+            Assert.IsTrue(LevelMapper.ToModel(roundTripped).Queue.Get(0, 2).Value.IsHammer);
+        }
+
+        // Module 25: a Plank alone writes the full shape too, and round trips with its count.
+        [Test]
+        public void WriteThenRead_PlankWithoutHammers_FullShapeRoundTrips()
+        {
+            var dto = new LevelBuilder().WithPlank(1, 1, 3, 2, 4).BuildDto();
+
+            var json = LevelJson.Write(dto);
+            var model = LevelMapper.ToModel(LevelJson.Read(json));
+
+            Assert.AreEqual(6, CountOf(json, "\"hammer\""));
+            StringAssert.Contains("\"stages\"", json);
+            StringAssert.Contains("\"type\": \"plank\"", json);
+            Assert.AreEqual(LoopBlast.Core.ElementType.Plank, model.Elements[0].Type);
+            Assert.AreEqual(4, model.Elements[0].HitCount);
+        }
+
+        // Module 25: files without a Plank or Hammer have no "hammer" key, so they stay byte-identical.
+        [TestCase(false, false, TestName = "Write_NoHammerPlain_NoHammerKey")]
+        [TestCase(true, false, TestName = "Write_NoHammerWithIce_NoHammerKey")]
+        [TestCase(true, true, TestName = "Write_NoHammerWithIceAndTube_NoHammerKey")]
+        public void Write_NoPlankOrHammer_NoHammerKey(bool withIce, bool withTube)
+        {
+            var builder = new LevelBuilder();
+            if (withIce)
+            {
+                builder.WithIce(0, 0, 2, 2, 5);
+            }
+
+            if (withTube)
+            {
+                builder.WithTube(2, 1, (LevelBuilder.B, 10), (LevelBuilder.A, 20));
+            }
+
+            StringAssert.DoesNotContain("hammer", LevelJson.Write(builder.BuildDto()));
+        }
+
+        // Module 25: the no-hammer queue mirrors are QueueDto and QueueCellDto minus hammer.
+        [Test]
+        public void WithoutHammerCellMirror_FieldsMatchQueueCellDtoMinusHammer()
+        {
+            var expected = new System.Collections.Generic.List<string>();
+            foreach (var field in typeof(QueueCellDto).GetFields(PublicInstance))
+            {
+                if (field.Name != nameof(QueueCellDto.hammer))
+                {
+                    expected.Add(field.Name + ":" + field.FieldType.Name);
+                }
+            }
+
+            var actual = new System.Collections.Generic.List<string>();
+            foreach (var field in Mirror("QueueCellWithoutHammerDto").GetFields(PublicInstance))
+            {
+                actual.Add(field.Name + ":" + field.FieldType.Name);
+            }
+
+            CollectionAssert.AreEqual(expected, actual);
+            CollectionAssert.AreEqual(FieldNames(typeof(QueueDto)), FieldNames(Mirror("QueueWithoutHammerDto")));
         }
 
         // Module 18: a Tube level writes locked and tube on every cell and every element key but stages (Module 20).

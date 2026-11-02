@@ -88,6 +88,29 @@ namespace LoopBlast.Tests
             Assert.AreEqual(3, counts.Available(BoosterKind.AddTray));
         }
 
+        // D56, D29: a Hand pick of a Hammer is accepted (HandUsed), so the booster is spent like any pick.
+        [Test]
+        public void Handle_HandPickOfHammer_Spent()
+        {
+            var cubes = SimTestHelpers.Level(
+                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" }, new[] { "A10 B10 #", "B10 A10" });
+            var level = SimTestHelpers.WithElements(cubes, SimTestHelpers.Plank(0, 0, 0, 10, 1, 1));
+            var sim = new Sim(level, SimTestHelpers.Config);
+            var counts = Counts();
+            Assert.IsTrue(counts.TryReserve(BoosterKind.Hand));
+
+            // A change means the reservation was settled: spent on HandUsed, or released on a rejection.
+            var isSettled = false;
+            foreach (var simEvent in sim.Step(new[] { SimInput.UseHand(0, 2) }))
+            {
+                isSettled |= counts.Handle(simEvent);
+            }
+
+            Assert.IsTrue(isSettled);
+            Assert.AreEqual(2, counts.Available(BoosterKind.Hand), "settled and not given back: spent");
+            Assert.AreEqual(0, sim.State.Queue.HammerCount);
+        }
+
         [Test]
         public void Reset_DropsInFlight()
         {

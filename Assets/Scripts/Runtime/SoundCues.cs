@@ -59,7 +59,15 @@ namespace LoopBlast.Runtime
                 case ShooterRemoved _:
                     return SoundCue.Vanish;
                 case IceBroken _:
+                case PlankBroken _:
+                    // Module 25: the Plank's own clips come later; it breaks like Ice for now.
                     return SoundCue.IceBreak;
+                case HammerLaunched _:
+                    // A Hammer flies like a Key (placeholder).
+                    return SoundCue.KeyFly;
+                case PlankCountChanged _:
+                    // The Hammer lands on the Plank as a hit does (placeholder); the event comes on the landing tick.
+                    return SoundCue.ElementHit;
                 case KeyFlying _:
                     return SoundCue.KeyFly;
                 case LockOpened _:

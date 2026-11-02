@@ -37,6 +37,19 @@ namespace LoopBlast.Tests
         public void ForEvent_IceBroken_IceBreak() =>
             Assert.AreEqual(SoundCue.IceBreak, SoundCues.ForEvent(new IceBroken(1, 3)));
 
+        // Module 25 placeholders: a Hammer flies like a Key, lands like a hit, and the Plank breaks like Ice.
+        [Test]
+        public void ForEvent_HammerLaunched_KeyFly() =>
+            Assert.AreEqual(SoundCue.KeyFly, SoundCues.ForEvent(new HammerLaunched(1, 4, 0, 31)));
+
+        [Test]
+        public void ForEvent_PlankCountChanged_ElementHit() =>
+            Assert.AreEqual(SoundCue.ElementHit, SoundCues.ForEvent(new PlankCountChanged(31, 0, 3)));
+
+        [Test]
+        public void ForEvent_PlankBroken_IceBreak() =>
+            Assert.AreEqual(SoundCue.IceBreak, SoundCues.ForEvent(new PlankBroken(31, 0)));
+
         [Test]
         public void ForEvent_KeyFlying_KeyFly() =>
             Assert.AreEqual(SoundCue.KeyFly, SoundCues.ForEvent(new KeyFlying(1, 2, 7, 1, 20)));

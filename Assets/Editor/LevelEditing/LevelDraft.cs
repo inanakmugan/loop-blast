@@ -174,7 +174,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             return columns[column];
         }
 
-        /// <summary>Number of Queue Shooters in every column together, each Shooter of a Tube counted.</summary>
+        /// <summary>Number of Queue Shooters in every column together, each Shooter of a Tube counted; Hammers are not Shooters (D56).</summary>
         public int ShooterCount
         {
             get
@@ -184,7 +184,25 @@ namespace LoopBlast.EditorTools.LevelEditing
                 {
                     foreach (var shooter in column)
                     {
-                        count += shooter.IsTube ? shooter.TubeMembers.Count : 1;
+                        count += shooter.IsTube ? shooter.TubeMembers.Count : shooter.IsHammer ? 0 : 1;
+                    }
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>Number of Hammers in the Queue (D56), for the live panel's Hammers line.</summary>
+        public int HammerCount
+        {
+            get
+            {
+                var count = 0;
+                foreach (var column in columns)
+                {
+                    foreach (var shooter in column)
+                    {
+                        count += shooter.IsHammer ? 1 : 0;
                     }
                 }
 
@@ -260,7 +278,9 @@ namespace LoopBlast.EditorTools.LevelEditing
                         tube[k] = new DraftTubeMember(cell.TubeContents[k].Color.Value, cell.TubeContents[k].Ammo);
                     }
 
-                    column.Add(new DraftShooter(cell.Shooter.Color.Value, cell.Shooter.Ammo, cell.Shooter.Hidden, cell.LinkId, cell.Shooter.IsLocked, tube));
+                    // A Hammer keeps its flags so the live panel reports them (D56).
+                    column.Add(new DraftShooter(
+                        cell.Shooter.Color.Value, cell.Shooter.Ammo, cell.Shooter.Hidden, cell.LinkId, cell.Shooter.IsLocked, tube, cell.IsHammer));
                 }
 
                 queue.Add(column);
@@ -426,6 +446,13 @@ namespace LoopBlast.EditorTools.LevelEditing
                 for (var r = 0; r < columns[c].Count; r++)
                 {
                     var shooter = columns[c][r];
+                    if (shooter.IsHammer && !shooter.IsTube)
+                    {
+                        // D56: no Color to check; the flags go to the validator (HammerFlagsInvalid).
+                        queueCells.Add(new QueueCell(c, r, ShooterDef.Hammer(shooter.Hidden, shooter.IsLocked), shooter.LinkId));
+                        continue;
+                    }
+
                     if (shooter.ColorIndex < 0 || shooter.ColorIndex >= palette.Count)
                     {
                         problems.Add($"Queue cell (column {c}, row {r}) uses color index {shooter.ColorIndex}, which is not in the {palette.Count}-entry palette.");
@@ -434,7 +461,9 @@ namespace LoopBlast.EditorTools.LevelEditing
 
                     try
                     {
-                        var def = new ShooterDef(new ColorId(shooter.ColorIndex), shooter.Ammo, shooter.Hidden, shooter.IsLocked);
+                        var def = shooter.IsHammer
+                            ? ShooterDef.Hammer(shooter.Hidden, shooter.IsLocked)
+                            : new ShooterDef(new ColorId(shooter.ColorIndex), shooter.Ammo, shooter.Hidden, shooter.IsLocked);
                         if (shooter.IsTube)
                         {
                             queueCells.Add(new QueueCell(c, r, TubeDefs(shooter, def), shooter.LinkId));

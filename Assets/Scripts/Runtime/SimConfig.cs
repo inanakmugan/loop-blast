@@ -23,6 +23,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private int trayGapUnits = SimConfigData.DefaultTrayGapUnits;
         [SerializeField] private double stallCheckLaps = SimConfigData.DefaultStallCheckLaps;
         [SerializeField] private double keyFlightSeconds = SimConfigData.DefaultKeyFlightSeconds;
+        [SerializeField] private double hammerFlightSeconds = SimConfigData.DefaultHammerFlightSeconds;
 
         [Tooltip("Booster counts every level starts with until the meta phase (D34). Runtime only; not part of SimConfigData.")]
         [SerializeField] private DevBoosterCounts boosterCounts = new DevBoosterCounts();
@@ -46,6 +47,7 @@ namespace LoopBlast.Runtime
             gateWeightCells,
             trayGapUnits,
             stallCheckLaps,
-            keyFlightSeconds);
+            keyFlightSeconds,
+            hammerFlightSeconds);
     }
 }

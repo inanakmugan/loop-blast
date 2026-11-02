@@ -40,6 +40,7 @@ namespace LoopBlast.Tests
         [TestCase("dev_ice")]
         [TestCase("dev_pipe_chain")]
         [TestCase("dev_perf")]
+        [TestCase("dev_planks")]
         public void LoadThenSave_NoEdits_ByteIdentical(string name)
         {
             var path = CopyShipped(name);
@@ -64,6 +65,7 @@ namespace LoopBlast.Tests
         [TestCase("dev_ice")]
         [TestCase("dev_pipe_chain")]
         [TestCase("dev_perf")]
+        [TestCase("dev_planks")]
         public void Save_NewFile_LfWithFinalNewlineSameContent(string name)
         {
             var shipped = File.ReadAllText(LevelCatalog.PathOf(LevelCatalog.DefaultFolder, name));

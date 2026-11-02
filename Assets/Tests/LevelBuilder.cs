@@ -30,6 +30,7 @@ namespace LoopBlast.Tests
         private readonly HashSet<(int Column, int Row)> locked = new HashSet<(int, int)>();
         private readonly Dictionary<(int Column, int Row), List<(ColorId Color, int Ammo)>> tubes = new Dictionary<(int, int), List<(ColorId, int)>>();
         private readonly List<Coord> surprise = new List<Coord>();
+        private readonly HashSet<(int Column, int Row)> hammers = new HashSet<(int, int)>();
         private int columnCount = 3;
         private int trayCount = 5;
         private int slotCount = 5;
@@ -227,6 +228,33 @@ namespace LoopBlast.Tests
             return this;
         }
 
+        /// <summary>
+        /// Adds a Plank (no Color) covering (x, y, width, height) with
+        /// <paramref name="count"/> (D56); ids follow the order of the element
+        /// calls. The Cubes under it stay.
+        /// </summary>
+        public LevelBuilder WithPlank(int x, int y, int width, int height, int count)
+        {
+            elements.Add(new BoardElement(elements.Count, ElementType.Plank, null, x, y, width, height, count));
+            return this;
+        }
+
+        /// <summary>
+        /// Puts a Hammer (D56) at (column, row), replacing any Shooter there but
+        /// keeping its hidden, lock and link flags so a test can break them. The
+        /// caller keeps rows contiguous and I1 balanced.
+        /// </summary>
+        public LevelBuilder WithHammer(int column, int row)
+        {
+            if (!shooters.ContainsKey((column, row)))
+            {
+                shooters[(column, row)] = (A, DefaultAmmo, false, null);
+            }
+
+            hammers.Add((column, row));
+            return this;
+        }
+
         /// <summary>Marks board cell (x, y) Surprise (D39); the Cell is not checked for a Cube.</summary>
         public LevelBuilder WithSurprise(int x, int y)
         {
@@ -249,6 +277,7 @@ namespace LoopBlast.Tests
         {
             shooters[(column, row)] = (color, ammo, false, null);
             tubes.Remove((column, row));
+            hammers.Remove((column, row));
             return this;
         }
 
@@ -257,6 +286,7 @@ namespace LoopBlast.Tests
         {
             shooters.Remove((column, row));
             tubes.Remove((column, row));
+            hammers.Remove((column, row));
             return this;
         }
 
@@ -327,7 +357,9 @@ namespace LoopBlast.Tests
             var cells = new List<QueueCell>();
             foreach (var pair in shooters)
             {
-                var shooter = new ShooterDef(pair.Value.Color, pair.Value.Ammo, pair.Value.Hidden, locked.Contains(pair.Key));
+                var shooter = hammers.Contains(pair.Key)
+                    ? ShooterDef.Hammer(pair.Value.Hidden, locked.Contains(pair.Key))
+                    : new ShooterDef(pair.Value.Color, pair.Value.Ammo, pair.Value.Hidden, locked.Contains(pair.Key));
                 if (tubes.TryGetValue(pair.Key, out var inside))
                 {
                     var members = new List<ShooterDef> { shooter };

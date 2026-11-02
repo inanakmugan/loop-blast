@@ -97,7 +97,8 @@ namespace LoopBlast.Core
             for (var i = 0; i < queue.Cells.Count; i++)
             {
                 var cell = queue.Cells[i];
-                if (cell.Shooter.Color.Value >= palette.Count)
+                // A Hammer's Color 0 is a placeholder (D56); there is nothing to check.
+                if (!cell.IsHammer && cell.Shooter.Color.Value >= palette.Count)
                 {
                     throw new ArgumentException(
                         $"Level '{id}' queue cell (column {cell.Column}, row {cell.Row}) uses {cell.Shooter.Color}, which is not in the {palette.Count}-entry palette.",

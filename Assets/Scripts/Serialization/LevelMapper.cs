@@ -34,7 +34,10 @@ namespace LoopBlast.Serialization
         /// <summary>The "type" string of an Ice element; written with color NoColor, its hitCount is the count (D42).</summary>
         public const string IceTypeName = "ice";
 
-        /// <summary>The color value written for an element without a Color (a Key); never a palette index.</summary>
+        /// <summary>The "type" string of a Plank element; written with color NoColor, its hitCount is the count (D56).</summary>
+        public const string PlankTypeName = "plank";
+
+        /// <summary>The color value written for an element without a Color (a Key) and for a Hammer cell; never a palette index.</summary>
         public const int NoColor = -1;
 
         /// <summary>Builds a LevelData; throws ArgumentException naming the malformed element.</summary>
@@ -118,7 +121,13 @@ namespace LoopBlast.Serialization
                 }
 
                 int? linkId = cellDto.linkId == NoLinkId ? (int?)null : cellDto.linkId;
-                if (cellDto.tube != null && cellDto.tube.Length > 0)
+                var hasTube = cellDto.tube != null && cellDto.tube.Length > 0;
+                if (cellDto.hammer && !hasTube)
+                {
+                    // D56: color and ammo are ignored; the flags are kept for the validator.
+                    cells[i] = new QueueCell(cellDto.column, cellDto.row, ShooterDef.Hammer(cellDto.hidden, cellDto.locked), linkId);
+                }
+                else if (hasTube)
                 {
                     // The tube list is the source of truth; the cell's own color and ammo are ignored (Module 18).
                     var members = new ShooterDef[cellDto.tube.Length];
@@ -131,7 +140,10 @@ namespace LoopBlast.Serialization
                                 $"Level '{dto.id}' Tube at queue cell (column {cellDto.column}, row {cellDto.row}) has a null member {k}.", nameof(dto));
                         }
 
-                        members[k] = k == 0
+                        // A hammer flag on a Tube cell makes its shown member a Hammer, which the validator rejects (D56).
+                        members[k] = k == 0 && cellDto.hammer
+                            ? ShooterDef.Hammer(cellDto.hidden, cellDto.locked)
+                            : k == 0
                             ? new ShooterDef(new ColorId(memberDto.color), memberDto.ammo, cellDto.hidden, cellDto.locked)
                             : new ShooterDef(new ColorId(memberDto.color), memberDto.ammo, false);
                     }
@@ -235,6 +247,8 @@ namespace LoopBlast.Serialization
                     return SnakeTypeName;
                 case ElementType.Ice:
                     return IceTypeName;
+                case ElementType.Plank:
+                    return PlankTypeName;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(type), type, "Element type has no file name.");
             }
@@ -251,7 +265,8 @@ namespace LoopBlast.Serialization
             var members = new TubeMemberDto[cell.TubeContents.Count];
             for (var k = 0; k < members.Length; k++)
             {
-                members[k] = new TubeMemberDto { color = cell.TubeContents[k].Color.Value, ammo = cell.TubeContents[k].Ammo };
+                var member = cell.TubeContents[k];
+                members[k] = new TubeMemberDto { color = member.IsHammer ? NoColor : member.Color.Value, ammo = member.Ammo };
             }
 
             return members;
@@ -282,6 +297,9 @@ namespace LoopBlast.Serialization
                     return true;
                 case IceTypeName:
                     type = ElementType.Ice;
+                    return true;
+                case PlankTypeName:
+                    type = ElementType.Plank;
                     return true;
                 default:
                     type = default;
@@ -333,12 +351,13 @@ namespace LoopBlast.Serialization
                 {
                     column = cell.Column,
                     row = cell.Row,
-                    color = cell.Shooter.Color.Value,
+                    color = cell.IsHammer ? NoColor : cell.Shooter.Color.Value,
                     ammo = cell.Shooter.Ammo,
                     hidden = cell.Shooter.Hidden,
                     linkId = cell.LinkId ?? NoLinkId,
                     locked = cell.Shooter.IsLocked,
-                    tube = ToTubeDto(cell)
+                    tube = ToTubeDto(cell),
+                    hammer = cell.IsHammer
                 };
             }
 

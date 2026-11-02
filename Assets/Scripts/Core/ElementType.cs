@@ -55,6 +55,16 @@ namespace LoopBlast.Core
         /// anywhere lowers its count by 1, and at 0 it breaks. Hit Demand 0; the
         /// Cubes under it keep their own.
         /// </summary>
-        Ice = 6
+        Ice = 6,
+
+        /// <summary>
+        /// A rectangle of any size without a Color over Cubes and empty Cells,
+        /// with a count stored as HitCount (D56). Shares its Cells with the
+        /// Cubes under it like Ice; while unbroken it blocks every ray and
+        /// accepts none. Each Hammer that lands lowers its count by 1, and at 0
+        /// it breaks. Hit Demand 0; the Cubes under it keep their own. At most
+        /// one per level.
+        /// </summary>
+        Plank = 7
     }
 }

@@ -58,6 +58,9 @@ namespace LoopBlast.Simulation
         /// <summary>Default for <see cref="KeyFlightSeconds"/> (D35): 30 ticks at 60 ticks per second.</summary>
         public const double DefaultKeyFlightSeconds = 0.5;
 
+        /// <summary>Default for <see cref="HammerFlightSeconds"/> (D56): the same as the Key flight.</summary>
+        public const double DefaultHammerFlightSeconds = DefaultKeyFlightSeconds;
+
         /// <summary>A shared instance holding the default values.</summary>
         public static SimConfigData Default { get; } = new SimConfigData(
             DefaultTicksPerSecond,
@@ -71,7 +74,8 @@ namespace LoopBlast.Simulation
             DefaultGateWeightCells,
             DefaultTrayGapUnits,
             DefaultStallCheckLaps,
-            DefaultKeyFlightSeconds);
+            DefaultKeyFlightSeconds,
+            DefaultHammerFlightSeconds);
 
         /// <summary>Fixed simulation steps per second. At least 1.</summary>
         public readonly int TicksPerSecond;
@@ -119,6 +123,13 @@ namespace LoopBlast.Simulation
         public readonly double KeyFlightSeconds;
 
         /// <summary>
+        /// Time from a Hammer leaving the Queue until it lands on the Plank and
+        /// lowers its count (D56). Greater than 0 and finite; the simulation
+        /// rounds it to whole ticks, at least one.
+        /// </summary>
+        public readonly double HammerFlightSeconds;
+
+        /// <summary>
         /// Creates a validated configuration. Throws
         /// <see cref="ArgumentOutOfRangeException"/> whose ParamName is the
         /// offending parameter and whose message names the field.
@@ -135,7 +146,8 @@ namespace LoopBlast.Simulation
             double gateWeightCells,
             int trayGapUnits,
             double stallCheckLaps,
-            double keyFlightSeconds = DefaultKeyFlightSeconds)
+            double keyFlightSeconds = DefaultKeyFlightSeconds,
+            double hammerFlightSeconds = DefaultHammerFlightSeconds)
         {
             RequireCount(ticksPerSecond, nameof(ticksPerSecond), nameof(TicksPerSecond));
             RequireDuration(lapDurationSeconds, nameof(lapDurationSeconds), nameof(LapDurationSeconds));
@@ -159,6 +171,12 @@ namespace LoopBlast.Simulation
                 throw new ArgumentOutOfRangeException(nameof(keyFlightSeconds), keyFlightSeconds, $"{nameof(KeyFlightSeconds)} must be finite.");
             }
 
+            RequireDuration(hammerFlightSeconds, nameof(hammerFlightSeconds), nameof(HammerFlightSeconds));
+            if (double.IsInfinity(hammerFlightSeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(hammerFlightSeconds), hammerFlightSeconds, $"{nameof(HammerFlightSeconds)} must be finite.");
+            }
+
             TicksPerSecond = ticksPerSecond;
             LapDurationSeconds = lapDurationSeconds;
             FinaleSpeedMultiplier = finaleSpeedMultiplier;
@@ -171,6 +189,7 @@ namespace LoopBlast.Simulation
             TrayGapUnits = trayGapUnits;
             StallCheckLaps = stallCheckLaps;
             KeyFlightSeconds = keyFlightSeconds;
+            HammerFlightSeconds = hammerFlightSeconds;
         }
 
         // Written as "not greater than" so NaN is rejected too.

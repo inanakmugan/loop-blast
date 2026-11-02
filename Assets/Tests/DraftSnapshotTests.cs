@@ -37,6 +37,20 @@ namespace LoopBlast.Tests
             Assert.AreEqual("A10+", ColumnText(restored, 1));
         }
 
+        // Module 25: Hammers and a Plank survive a domain reload.
+        [Test]
+        public void ToDtoThenFromDto_WithHammersAndPlank_ContentEqual()
+        {
+            var draft = Draft("AB", "AB").WithQueue("H A10", "B10 H");
+            ElementTools.CreatePlank(draft, 0, 0, 1, 0, 2);
+
+            var restored = DraftSnapshot.FromDto(DraftSnapshot.ToDto(draft));
+
+            Assert.IsTrue(restored.ContentEquals(draft));
+            Assert.AreEqual("H A10", ColumnText(restored, 0));
+            Assert.AreEqual(LoopBlast.Core.ElementType.Plank, restored.Elements[0].Type);
+        }
+
         // Snapshots written before Tubes existed have no tube field: every cell is ordinary.
         [Test]
         public void FromDto_NoTubeField_OrdinaryCells()

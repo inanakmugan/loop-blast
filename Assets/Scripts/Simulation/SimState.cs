@@ -16,6 +16,7 @@ namespace LoopBlast.Simulation
         private readonly int[] slots;
         private readonly List<KeyInstance> keys = new List<KeyInstance>();
         private readonly List<KeyInstance> waitingKeys = new List<KeyInstance>();
+        private readonly List<HammerFlight> hammerFlights = new List<HammerFlight>();
 
         /// <summary>The tick the next <see cref="Sim.Step"/> will process.</summary>
         public int Tick { get; internal set; }
@@ -82,6 +83,17 @@ namespace LoopBlast.Simulation
 
         internal List<KeyInstance> WaitingKeyList => waitingKeys;
 
+        /// <summary>
+        /// The element id of the level's Plank (D56), or -1 when it has none. The
+        /// Plank stays named here after it broke; ask the BoardView whether it is removed.
+        /// </summary>
+        public int PlankId { get; internal set; } = -1;
+
+        /// <summary>Hammers that left the Queue and have not landed yet, in departure order (D56).</summary>
+        public IReadOnlyList<HammerFlight> HammerFlights { get; }
+
+        internal List<HammerFlight> HammerFlightList => hammerFlights;
+
         // Release order handed to the next released Key.
         internal int NextReleaseOrder { get; set; }
 
@@ -111,6 +123,7 @@ namespace LoopBlast.Simulation
             Groups = groups.AsReadOnly();
             Keys = keys.AsReadOnly();
             WaitingKeys = waitingKeys.AsReadOnly();
+            HammerFlights = hammerFlights.AsReadOnly();
         }
 
         /// <summary>The Shooter parked in <paramref name="slot"/>, or null when empty. Throws outside 0..SlotCount-1.</summary>

@@ -175,6 +175,21 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>The "Keys N / Locks M" line; the validator reports a difference as KeyLockCountMismatch.</summary>
         public string KeysAndLocksLine => $"Keys {KeyCount} / Locks {LockCount}";
 
+        /// <summary>Hammers in the draft's queue (D56).</summary>
+        public int HammerCount { get; private set; }
+
+        /// <summary>The first Plank's count, or null when the draft has no Plank (D56).</summary>
+        public int? PlankCount { get; private set; }
+
+        /// <summary>True when the draft has a Plank or a Hammer, so the panel shows <see cref="HammersLine"/>.</summary>
+        public bool HasHammersLine => HammerCount > 0 || PlankCount.HasValue;
+
+        /// <summary>True when the Hammers match the Plank's count; the validator reports a difference as HammerCountMismatch.</summary>
+        public bool AreHammersMatched => PlankCount.HasValue && HammerCount == PlankCount.Value;
+
+        /// <summary>The "Hammers N / Plank count M" line (or "/ no Plank").</summary>
+        public string HammersLine => PlankCount.HasValue ? $"Hammers {HammerCount} / Plank count {PlankCount.Value}" : $"Hammers {HammerCount} / no Plank";
+
         /// <summary>The built level, or null when the draft does not build.</summary>
         public LevelData Level { get; private set; }
 
@@ -217,11 +232,16 @@ namespace LoopBlast.EditorTools.LevelEditing
         private void CountKeysAndLocks(LevelDraft draft)
         {
             var keys = 0;
+            int? plankCount = null;
             foreach (var element in draft.Elements)
             {
                 if (element.Type == ElementType.Key)
                 {
                     keys++;
+                }
+                else if (element.Type == ElementType.Plank && !plankCount.HasValue)
+                {
+                    plankCount = element.HitCount;
                 }
             }
 
@@ -230,7 +250,8 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 foreach (var shooter in draft.Column(c))
                 {
-                    if (shooter.IsLocked)
+                    // A Locked Hammer is HammerFlagsInvalid, not a Lock (D56).
+                    if (shooter.IsLocked && !shooter.IsHammer)
                     {
                         locks++;
                     }
@@ -239,6 +260,8 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             KeyCount = keys;
             LockCount = locks;
+            HammerCount = draft.HammerCount;
+            PlankCount = plankCount;
         }
 
         /// <summary>

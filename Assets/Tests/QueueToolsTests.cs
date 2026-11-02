@@ -392,6 +392,76 @@ namespace LoopBlast.Tests
             Assert.IsFalse(draft.Column(0)[0].IsLocked);
         }
 
+        // D56: a cell becomes a Hammer (no Color or Ammo) and back (palette Color 0 with Ammo 10).
+        [Test]
+        public void SetHammer_SetThenCleared_HammerThenDefaultShooter()
+        {
+            var draft = Draft("AB").WithQueue("B20 A10");
+
+            var setNote = QueueTools.SetHammer(draft, 0, 0, true);
+            var hammer = draft.Column(0)[0];
+            var clearNote = QueueTools.SetHammer(draft, 0, 0, false);
+
+            Assert.IsNull(setNote);
+            Assert.IsTrue(hammer.IsHammer);
+            Assert.AreEqual(DraftShooter.HammerColorIndex, hammer.ColorIndex);
+            Assert.AreEqual(0, hammer.Ammo);
+            Assert.IsNull(clearNote);
+            Assert.AreEqual("A10 A10", ColumnText(draft, 0));
+            Assert.AreEqual(QueueTools.UnhammeredColor, draft.Column(0)[0].ColorIndex);
+            Assert.AreEqual(QueueTools.UnhammeredAmmo, draft.Column(0)[0].Ammo);
+        }
+
+        // D56: a Hammer is never hidden, Locked or linked; making one clears them with a note, the partner unlinks.
+        [Test]
+        public void SetHammer_HiddenLinkedShooter_ClearsBothWithNote()
+        {
+            var draft = Draft("AB").WithQueue("?A10", "B10");
+            QueueTools.Link(draft, new[] { (0, 0), (1, 0) });
+
+            var note = QueueTools.SetHammer(draft, 0, 0, true);
+
+            Assert.AreEqual("Hammer: Hidden and link cleared (a Hammer cannot be hidden, locked or linked).", note);
+            Assert.AreEqual("H", ColumnText(draft, 0));
+            Assert.AreEqual("B10", ColumnText(draft, 1));
+        }
+
+        // D56: on a Hammer, Color, Ammo, Hidden, Locked, Link and Make Tube are refused; a Tube cannot become a Hammer.
+        [Test]
+        public void HammerCell_FlagsAndValueEditsRefused()
+        {
+            var draft = Draft("AB").WithQueue("H A10", "A10+B10");
+
+            Assert.Throws<InvalidOperationException>(() => QueueTools.SetColor(draft, 0, 0, B));
+            Assert.Throws<InvalidOperationException>(() => QueueTools.SetAmmo(draft, 0, 0, 20));
+            Assert.Throws<InvalidOperationException>(() => QueueTools.SetHidden(draft, 0, 0, true));
+            Assert.Throws<InvalidOperationException>(() => QueueTools.SetLocked(draft, 0, 0, true));
+            Assert.Throws<InvalidOperationException>(() => QueueTools.Link(draft, new[] { (0, 0), (0, 1) }));
+            Assert.Throws<InvalidOperationException>(() => QueueTools.MakeTube(draft, 0, 0));
+            Assert.Throws<InvalidOperationException>(() => QueueTools.SetHammer(draft, 1, 0, true));
+            Assert.AreEqual("H A10", ColumnText(draft, 0));
+        }
+
+        // D56: a draft with a Plank and matching Hammers builds and validates; the Hammers are Hammer cells and add
+        // no Ammo; the draft round trips through the Core model.
+        [Test]
+        public void TryBuild_PlankAndHammers_ValidHammerCellsRoundTrip()
+        {
+            var draft = Draft("AAAAAAAAAA", "BBBBBBBBBB").WithQueue("H A10", "B10 H");
+            ElementTools.CreatePlank(draft, 0, 0, 9, 0, 2);
+            PaletteTools.Remove(draft, C);
+
+            var build = draft.TryBuild();
+
+            Assert.IsTrue(build.Succeeded, string.Join("; ", build.Problems));
+            CollectionAssert.IsEmpty(Codes(build.Level));
+            Assert.IsTrue(build.Level.Queue.Get(0, 0).Value.IsHammer);
+            Assert.IsTrue(build.Level.Queue.Get(1, 1).Value.IsHammer);
+            Assert.AreEqual(2, draft.HammerCount);
+            Assert.AreEqual(2, draft.ShooterCount);
+            Assert.IsTrue(LevelDraft.FromLevel(build.Level).ContentEquals(draft));
+        }
+
         [Test]
         public void MakeTube_AlreadyATube_Throws()
         {

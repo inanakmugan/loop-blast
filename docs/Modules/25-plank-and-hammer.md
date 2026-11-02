@@ -176,3 +176,33 @@ Plain text: files created and modified, how the Hammer is modelled in
 the Queue and the JSON, the new events and validator codes and their
 place in the tick order, how the stall check treats Hammers, named
 constants, test count, owner steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- Plan answers: the Hammer is a ShooterDef flag (IsHammer, made only by
+  ShooterDef.Hammer, Colour 0 placeholder, Ammo 0); departure runs
+  after inputs, so only a Hammer behind a Hammer waits one tick; a
+  launch tap on a Hammer front is rejected with FrontIsHammer; Hand on a
+  Hammer spends the booster, needs no Tray and works in the front row;
+  Keys that the break alone releases (PlankKeyX) join the stall
+  search's waiting Keys; Cubes under a Plank count as outside Ice for
+  IceUnbreakable; the Element tool refuses a second Plank (paste can
+  still make one; TooManyPlanks reports it); levels with a Plank or
+  Hammer write the full JSON shape, a Hammer cell writes color -1 and
+  ammo 0.
+- Every consumer of ShooterDef, QueueCell and QueueEntry was audited;
+  Hammers are left out of I1 and I1a sums, the Lock count, UnusedColor,
+  Remaining and RemainingToRide, Shuffle, Super Shooter's deduction,
+  StaticMetrics and the editor's demand rows.
+- BoardView's Ice grid became a general overlay grid (LowerCount), with
+  HasClearLine shared by Sim and StallDetector. Tick order: Locks,
+  inputs, DepartHammers, movement and firing, SettleIce, LandHammers,
+  then Key release and the rest. HammerFlightSeconds 0.5.
+- Placeholder view: code-drawn Plank slab and hammer icon, arc flight
+  with a spin, a punch on landing, the Ice shard grid on the break;
+  key_fly, element_hit and ice_break stand in as sounds. In Hand mode a
+  Hammer pulses by scale.
+- 1800 tests green; dev_planks checked in the Editor and WebGL.
+- Later: final Plank (9-slice) and Hammer art through the D26
+  pipeline; the Plank count is drawn too small and needs the size of
+  the other element numbers.

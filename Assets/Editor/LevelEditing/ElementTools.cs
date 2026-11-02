@@ -9,9 +9,9 @@ namespace LoopBlast.EditorTools.LevelEditing
     /// always lies wholly on the board and never shares a Cell with another
     /// element; a change that would break that throws, so the step rolls back.
     /// Cubes under an element's new Cells are cleared in the same step, so the
-    /// tools never produce an ElementOverlap with a Cube. Ice is the exception:
-    /// it lies over the Cubes, which stay (D46), and it still never shares a
-    /// Cell with another element.
+    /// tools never produce an ElementOverlap with a Cube. Ice and the Plank are
+    /// the exception: they lie over the Cubes, which stay (D46, D56), and still
+    /// never share a Cell with another element.
     /// </summary>
     public static class ElementTools
     {
@@ -26,6 +26,9 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         /// <summary>Count of a new Ice Block (Module 19), stored as its hit count.</summary>
         public const int DefaultIceCount = 20;
+
+        /// <summary>Count of a new Plank (Module 25), stored as its hit count: the Hammers it needs.</summary>
+        public const int DefaultPlankCount = 4;
 
         /// <summary>
         /// The 3x3 rectangle a Pipe placed at the press Cell covers (D38): the
@@ -179,6 +182,37 @@ namespace LoopBlast.EditorTools.LevelEditing
 
             var element = new DraftElement(
                 ElementType.Ice, DraftElement.NoColor, Math.Min(x0, x1), Math.Min(y0, y1), Math.Abs(x1 - x0) + 1, Math.Abs(y1 - y0) + 1, count);
+            RequirePlaceable(draft, element, -1);
+            draft.ElementList.Add(element);
+            return draft.Elements.Count - 1;
+        }
+
+        /// <summary>
+        /// Adds a Plank covering the rectangle with corners (x0, y0) and
+        /// (x1, y1), inclusive, in either order (a click is 1x1), with
+        /// <paramref name="count"/>, and returns its index (D56). It has no
+        /// Color, and the Cubes under it stay. Throws when the rectangle leaves
+        /// the board or touches any element, Ice included, or when the draft
+        /// already has a Plank (at most one per level).
+        /// </summary>
+        public static int CreatePlank(LevelDraft draft, int x0, int y0, int x1, int y1, int count)
+        {
+            if (draft == null)
+            {
+                throw new ArgumentNullException(nameof(draft));
+            }
+
+            for (var i = 0; i < draft.Elements.Count; i++)
+            {
+                if (draft.Elements[i].Type == ElementType.Plank)
+                {
+                    throw new InvalidOperationException(
+                        $"A level has at most one Plank (D56): element {i} at ({draft.Elements[i].X}, {draft.Elements[i].Y}) is already one.");
+                }
+            }
+
+            var element = new DraftElement(
+                ElementType.Plank, DraftElement.NoColor, Math.Min(x0, x1), Math.Min(y0, y1), Math.Abs(x1 - x0) + 1, Math.Abs(y1 - y0) + 1, count);
             RequirePlaceable(draft, element, -1);
             draft.ElementList.Add(element);
             return draft.Elements.Count - 1;
@@ -416,6 +450,12 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var other = draft.Elements[i];
                 if (i != ignoredIndex && Overlaps(element, other))
                 {
+                    if (element.Type == ElementType.Plank || other.Type == ElementType.Plank)
+                    {
+                        throw new InvalidOperationException(
+                            $"A Plank cannot cover or cross an element or Ice (D56): element {i} ({other.Type}) at ({other.X}, {other.Y}) is in the way.");
+                    }
+
                     if (element.Type == ElementType.Ice || other.Type == ElementType.Ice)
                     {
                         throw new InvalidOperationException(

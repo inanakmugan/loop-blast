@@ -356,6 +356,38 @@ namespace LoopBlast.Simulation
     /// <param name="ElementId">The Ice Block.</param>
     public sealed record IceBroken(int Tick, int ElementId) : SimEvent(Tick);
 
+    /// <summary>
+    /// A Hammer left the Queue and flies to the Plank (D56): on the tick it was
+    /// at the front of its column, or when Hand picked it. It needs no Tray.
+    /// Comes before the QueueChanged of its column, so the view still finds
+    /// its Queue cell; it lands on <paramref name="ArrivalTick"/>, when
+    /// <see cref="PlankCountChanged"/> follows.
+    /// </summary>
+    /// <param name="Tick">Tick of the departure.</param>
+    /// <param name="EntryId">The Hammer's Queue entry; it is no longer in the Queue.</param>
+    /// <param name="Column">The Queue column it left.</param>
+    /// <param name="ArrivalTick">The tick it lands: departure tick + HammerFlightTicks.</param>
+    public sealed record HammerLaunched(int Tick, int EntryId, int Column, int ArrivalTick) : SimEvent(Tick);
+
+    /// <summary>
+    /// A Hammer landed and the Plank's count dropped by 1 (D56). One per
+    /// landing, in departure order, after the Ice settle of the tick; followed
+    /// by <see cref="PlankBroken"/> when it reached 0.
+    /// </summary>
+    /// <param name="Tick">The landing tick.</param>
+    /// <param name="ElementId">The Plank.</param>
+    /// <param name="CountLeft">Its count now; 0 when it breaks.</param>
+    public sealed record PlankCountChanged(int Tick, int ElementId, int CountLeft) : SimEvent(Tick);
+
+    /// <summary>
+    /// The Plank reached 0 and broke (D56): its Cells are open and the Cubes
+    /// under it are ordinary from now on. Comes before the Key release and
+    /// Surprise reveal of the same tick, which already see the Cells open.
+    /// </summary>
+    /// <param name="Tick">Tick of the break.</param>
+    /// <param name="ElementId">The Plank.</param>
+    public sealed record PlankBroken(int Tick, int ElementId) : SimEvent(Tick);
+
     /// <summary>The Slots-full warning turned on or off (MECHANICS section 7).</summary>
     /// <param name="Tick">Tick of the change.</param>
     /// <param name="Active">True when every Slot is now occupied.</param>

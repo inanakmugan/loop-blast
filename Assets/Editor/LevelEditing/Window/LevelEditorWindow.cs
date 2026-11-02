@@ -104,6 +104,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         [SerializeField] private ElementType elementType = ElementType.HardPixel;
         [SerializeField] private int newElementHitCount = ElementTools.DefaultHardPixelHitCount;
         [SerializeField] private int newIceCount = ElementTools.DefaultIceCount;
+        [SerializeField] private int newPlankCount = ElementTools.DefaultPlankCount;
 
         // Canvas share of the centre column (after the splitter); dragged with the splitter.
         [SerializeField] private float canvasSplit = DefaultCanvasSplit;

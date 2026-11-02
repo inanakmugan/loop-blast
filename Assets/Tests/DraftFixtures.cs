@@ -7,13 +7,16 @@ namespace LoopBlast.Tests
     /// <summary>
     /// Builds level editor drafts from text. Boards are rows of palette symbols
     /// ('.' empty) against a palette of A, B and C (indices 0, 1, 2); queues are
-    /// one string per column such as "A10 ?B20 !C10" ('?' marks hidden, '!' Locked).
+    /// one string per column such as "A10 ?B20 !C10 H" ('?' marks hidden, '!' Locked, "H" a Hammer).
     /// </summary>
     public static class DraftFixtures
     {
         public const int A = 0;
         public const int B = 1;
         public const int C = 2;
+
+        /// <summary>A queue token that is a Hammer (D56).</summary>
+        public const string HammerToken = "H";
 
         /// <summary>A draft with the given board, palette A B C and an empty single-column queue.</summary>
         public static LevelDraft Draft(params string[] rows)
@@ -36,6 +39,13 @@ namespace LoopBlast.Tests
                 var shooters = new List<DraftShooter>();
                 foreach (var token in column.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
                 {
+                    if (token == HammerToken)
+                    {
+                        // A Hammer (D56), "H".
+                        shooters.Add(DraftShooter.Hammer());
+                        continue;
+                    }
+
                     var members = token.Split(SimTestHelpers.TubeSeparator);
                     if (members.Length > 1)
                     {
@@ -72,7 +82,9 @@ namespace LoopBlast.Tests
             var tokens = new List<string>();
             foreach (var shooter in draft.Column(column))
             {
-                var token = (shooter.Hidden ? "?" : string.Empty) + (shooter.IsLocked ? "!" : string.Empty) + (char)('A' + shooter.ColorIndex) + shooter.Ammo;
+                var token = shooter.IsHammer
+                    ? (shooter.Hidden ? "?" : string.Empty) + (shooter.IsLocked ? "!" : string.Empty) + HammerToken
+                    : (shooter.Hidden ? "?" : string.Empty) + (shooter.IsLocked ? "!" : string.Empty) + (char)('A' + shooter.ColorIndex) + shooter.Ammo;
                 if (shooter.IsTube)
                 {
                     var members = new List<string>();

@@ -8,11 +8,12 @@ namespace LoopBlast.Simulation
     /// The Board as the simulation sees it during play: a copy of the level's
     /// Cubes and Board Elements, from which Cubes are destroyed and elements
     /// take hits and are removed. Each element's remaining hits live here.
-    /// Ice (D42, D46) is an overlay: its Cells stay in the Cube grid and are not
-    /// taken in the element occupancy; a separate grid names the unbroken Ice
-    /// over each Cell, and <see cref="Occupant"/> reports that Ice first, so
-    /// every ray, Key release and Surprise reveal sees a covered Cell as a
-    /// blocking element that accepts no Color. Public members only read; only
+    /// Ice (D42, D46) and the Plank (D56) are overlays
+    /// (<see cref="ElementRules.SharesCellsWithCubes"/>): their Cells stay in the
+    /// Cube grid and are not taken in the element occupancy; a separate grid
+    /// names the unbroken overlay over each Cell, and <see cref="Occupant"/>
+    /// reports it first, so every ray, Key release and Surprise reveal sees a
+    /// covered Cell as a blocking element that accepts no Color. Public members only read; only
     /// the simulation changes it. Coordinates match <see cref="Board"/>: x from
     /// the left, y from the top.
     /// </summary>
@@ -23,7 +24,8 @@ namespace LoopBlast.Simulation
         private readonly ColorId?[,] cells;
         private readonly bool[,] isHidden;
         private readonly int[,] elementAt;
-        private readonly int[,] iceAt;
+        // The unbroken overlay (Ice or Plank) over each Cell, or NoElement.
+        private readonly int[,] overlayAt;
         private readonly int[] hitsLeft;
         private readonly bool[] isRemoved;
         private readonly int[] doorLength;
@@ -109,14 +111,14 @@ namespace LoopBlast.Simulation
             cells = new ColorId?[Width, Height];
             isHidden = new bool[Width, Height];
             elementAt = new int[Width, Height];
-            iceAt = new int[Width, Height];
+            overlayAt = new int[Width, Height];
             cubeCounts = new Dictionary<ColorId, int>();
             for (var y = 0; y < Height; y++)
             {
                 for (var x = 0; x < Width; x++)
                 {
                     elementAt[x, y] = NoElement;
-                    iceAt[x, y] = NoElement;
+                    overlayAt[x, y] = NoElement;
                     if (source.IsSurprise(x, y))
                     {
                         isHidden[x, y] = true;
@@ -143,19 +145,19 @@ namespace LoopBlast.Simulation
             for (var i = 0; i < elements.Count; i++)
             {
                 var element = elements[i] ?? throw new ArgumentException($"Element at index {i} is null.", nameof(elements));
-                var isIce = ElementRules.SharesCellsWithCubes(element.Type);
+                var isOverlay = ElementRules.SharesCellsWithCubes(element.Type);
                 foreach (var cell in element.Cells)
                 {
-                    if (!source.IsInside(cell) || (!isIce && cells[cell.X, cell.Y].HasValue) ||
-                        elementAt[cell.X, cell.Y] != NoElement || iceAt[cell.X, cell.Y] != NoElement)
+                    if (!source.IsInside(cell) || (!isOverlay && cells[cell.X, cell.Y].HasValue) ||
+                        elementAt[cell.X, cell.Y] != NoElement || overlayAt[cell.X, cell.Y] != NoElement)
                     {
                         throw new ArgumentException(
                             $"Element {element.Id} ({element.Type}) cannot occupy {cell}: outside the board or already occupied.", nameof(elements));
                     }
 
-                    if (isIce)
+                    if (isOverlay)
                     {
-                        iceAt[cell.X, cell.Y] = i;
+                        overlayAt[cell.X, cell.Y] = i;
                     }
                     else
                     {
@@ -195,13 +197,18 @@ namespace LoopBlast.Simulation
         /// <summary>Cubes of <paramref name="color"/> still on the Board.</summary>
         public int CubeCount(ColorId color) => cubeCounts.TryGetValue(color, out var count) ? count : 0;
 
-        /// <summary>What occupies (x, y) now, unbroken Ice before the Cube under it; throws outside the board.</summary>
-        public CellOccupant Occupant(int x, int y)
+        /// <summary>What occupies (x, y) now, unbroken Ice or Plank before the Cube under it; throws outside the board.</summary>
+        public CellOccupant Occupant(int x, int y) => Occupant(x, y, NoElement);
+
+        // As Occupant, with overlay openedOverlay treated as already broken: the
+        // stall check asks what the Board looks like once the Plank breaks (D56).
+        internal CellOccupant Occupant(int x, int y, int openedOverlay)
         {
             RequireInside(x, y);
-            if (iceAt[x, y] != NoElement)
+            var overlay = overlayAt[x, y];
+            if (overlay != NoElement && overlay != openedOverlay)
             {
-                return CellOccupant.Element(iceAt[x, y]);
+                return CellOccupant.Element(overlay);
             }
 
             var color = cells[x, y];
@@ -226,13 +233,43 @@ namespace LoopBlast.Simulation
         }
 
         /// <summary>
-        /// True while unbroken Ice lies over (x, y) (D42): a Cube there cannot be
-        /// hit, swept or revealed. Throws outside the board.
+        /// True while unbroken Ice or the unbroken Plank lies over (x, y) (D42,
+        /// D56): a Cube there cannot be hit, swept or revealed. Throws outside the board.
         /// </summary>
         public bool IsCovered(int x, int y)
         {
             RequireInside(x, y);
-            return iceAt[x, y] != NoElement;
+            return overlayAt[x, y] != NoElement;
+        }
+
+        /// <summary>
+        /// True when one of the four straight lines from <paramref name="cell"/>
+        /// to a Board edge holds no Cube and no element (D35): the Key release
+        /// and Surprise reveal test. With <paramref name="openedOverlay"/> that
+        /// overlay counts as broken (the stall check's view of a broken Plank).
+        /// </summary>
+        internal bool HasClearLine(Coord cell, int openedOverlay = NoElement)
+        {
+            return IsLineClear(cell, -1, 0, openedOverlay) || IsLineClear(cell, 1, 0, openedOverlay) ||
+                   IsLineClear(cell, 0, -1, openedOverlay) || IsLineClear(cell, 0, 1, openedOverlay);
+        }
+
+        private bool IsLineClear(Coord cell, int dx, int dy, int openedOverlay)
+        {
+            var x = cell.X + dx;
+            var y = cell.Y + dy;
+            while (x >= 0 && x < Width && y >= 0 && y < Height)
+            {
+                if (Occupant(x, y, openedOverlay).Kind != OccupantKind.Empty)
+                {
+                    return false;
+                }
+
+                x += dx;
+                y += dy;
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -333,7 +370,7 @@ namespace LoopBlast.Simulation
             return stages[Math.Min(currentStage[elementId], stages.Count - 1)].Color;
         }
 
-        /// <summary>Hits element <paramref name="elementId"/> still takes, a Pipe's capacity left over all its stages, an Ice Block's count left; 0 once removed.</summary>
+        /// <summary>Hits element <paramref name="elementId"/> still takes, a Pipe's capacity left over all its stages, an Ice Block's or the Plank's count left; 0 once removed.</summary>
         public int ElementHitsLeft(int elementId) => hitsLeft[elementId];
 
         /// <summary>True once element <paramref name="elementId"/> has left the Board; for Ice, once it has broken.</summary>
@@ -377,11 +414,15 @@ namespace LoopBlast.Simulation
         /// Null when the line is clear. This is the only Cell a shot along that
         /// line can hit (MECHANICS section 4).
         /// </summary>
-        public Coord? FirstOccupied(Edge edge, int index)
+        public Coord? FirstOccupied(Edge edge, int index) => FirstOccupied(edge, index, NoElement);
+
+        // As FirstOccupied, with overlay openedOverlay treated as already broken (stall check, D56).
+        internal Coord? FirstOccupied(Edge edge, int index, int openedOverlay)
         {
             foreach (var cell in RayGeometry.Cells(edge, index, Width, Height))
             {
-                if (iceAt[cell.X, cell.Y] != NoElement || cells[cell.X, cell.Y].HasValue)
+                var overlay = overlayAt[cell.X, cell.Y];
+                if ((overlay != NoElement && overlay != openedOverlay) || cells[cell.X, cell.Y].HasValue)
                 {
                     return cell;
                 }
@@ -501,9 +542,9 @@ namespace LoopBlast.Simulation
             return cell;
         }
 
-        // Lowers unbroken Ice elementId by count, not below 0, and returns the count left (D42).
-        // The caller breaks it at 0 with RemoveElement.
-        internal int LowerIce(int elementId, int count)
+        // Lowers the count of unbroken Ice or Plank elementId by count, not below 0, and
+        // returns the count left (D42, D56). The caller breaks it at 0 with RemoveElement.
+        internal int LowerCount(int elementId, int count)
         {
             hitsLeft[elementId] = Math.Max(0, hitsLeft[elementId] - count);
             return hitsLeft[elementId];
@@ -513,7 +554,7 @@ namespace LoopBlast.Simulation
         internal void RemoveElement(int elementId)
         {
             var element = Elements[elementId];
-            var grid = ElementRules.SharesCellsWithCubes(element.Type) ? iceAt : elementAt;
+            var grid = ElementRules.SharesCellsWithCubes(element.Type) ? overlayAt : elementAt;
             foreach (var cell in element.Cells)
             {
                 grid[cell.X, cell.Y] = NoElement;

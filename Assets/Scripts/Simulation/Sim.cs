@@ -19,6 +19,7 @@ namespace LoopBlast.Simulation
         private readonly int finaleSpeed;
         private readonly long stallCheckUnits;
         private readonly int keyFlightTicks;
+        private readonly int hammerFlightTicks;
         private readonly List<KeyInstance> releasedThisTick = new List<KeyInstance>();
         private readonly List<bool> freeLockColumns = new List<bool>();
         private bool hitThisTick;
@@ -37,6 +38,9 @@ namespace LoopBlast.Simulation
 
         /// <summary>Ticks from a Key's release or pairing until its Lock opens: KeyFlightSeconds rounded, at least 1 (D35).</summary>
         public int KeyFlightTicks => keyFlightTicks;
+
+        /// <summary>Ticks from a Hammer leaving the Queue until it lands on the Plank: HammerFlightSeconds rounded, at least 1 (D56).</summary>
+        public int HammerFlightTicks => hammerFlightTicks;
 
         /// <summary>
         /// Starts <paramref name="level"/>. Throws ArgumentException listing the
@@ -93,6 +97,7 @@ namespace LoopBlast.Simulation
             finaleSpeed = (int)Math.Round(LapGeometry.UnitsPerTick * config.FinaleSpeedMultiplier, MidpointRounding.AwayFromZero);
             stallCheckUnits = Math.Max(1L, (long)Math.Round(config.StallCheckLaps * lap.LapUnits, MidpointRounding.AwayFromZero));
             keyFlightTicks = Math.Max(1, (int)Math.Round(config.KeyFlightSeconds * config.TicksPerSecond, MidpointRounding.AwayFromZero));
+            hammerFlightTicks = Math.Max(1, (int)Math.Round(config.HammerFlightSeconds * config.TicksPerSecond, MidpointRounding.AwayFromZero));
             readOnlyEvents = events.AsReadOnly();
 
             foreach (var element in level.Elements)
@@ -100,6 +105,11 @@ namespace LoopBlast.Simulation
                 if (element.Type == ElementType.Key)
                 {
                     state.AddKey(new KeyInstance(element.Id, element.Cells[0]));
+                }
+                else if (element.Type == ElementType.Plank)
+                {
+                    // At most one Plank (TooManyPlanks, D56).
+                    state.PlankId = element.Id;
                 }
             }
 
@@ -154,6 +164,9 @@ namespace LoopBlast.Simulation
             // complete a group at lap end here; the guard stays as a safety net.
             if (!IsOver)
             {
+                // After inputs, so a Hammer that a launch brought to the front
+                // leaves this tick; one per column per tick (D56).
+                DepartHammers(tick);
                 PromotePending(tick);
                 MoveShooters(tick);
             }
@@ -161,8 +174,10 @@ namespace LoopBlast.Simulation
             if (state.Phase != SimPhase.Lost)
             {
                 // After every removal of the tick (input step and firing); broken Ice
-                // opens its Cells before Key release and Surprise reveal (D46).
+                // and a broken Plank open their Cells before Key release and Surprise
+                // reveal (D46, D56).
                 SettleIce(tick);
+                LandHammers(tick);
                 ReleaseKeys(tick);
                 RevealSurprises(tick);
                 ServeKeys(tick);
@@ -236,6 +251,11 @@ namespace LoopBlast.Simulation
             if (queue.Front(column).IsLocked)
             {
                 return InputRejectReason.EntryLocked;
+            }
+
+            if (queue.Front(column).IsHammer)
+            {
+                return InputRejectReason.FrontIsHammer;
             }
 
             if (!queue.IsFrontGroupLaunchable(column))
@@ -374,6 +394,14 @@ namespace LoopBlast.Simulation
             if (entry == null)
             {
                 return InputRejectReason.NoQueueEntry;
+            }
+
+            // D56: a Hammer anywhere, front row included, leaves at once and needs no Tray.
+            if (entry.IsHammer)
+            {
+                events.Add(new HandUsed(tick, column, row));
+                LaunchHammer(entry, tick);
+                return null;
             }
 
             var members = queue.GroupOf(entry);
@@ -558,12 +586,78 @@ namespace LoopBlast.Simulation
                     continue;
                 }
 
-                var countLeft = board.LowerIce(i, destroyedThisTick);
+                var countLeft = board.LowerCount(i, destroyedThisTick);
                 events.Add(new IceCountChanged(tick, i, countLeft));
                 if (countLeft == 0)
                 {
                     board.RemoveElement(i);
                     events.Add(new IceBroken(tick, i));
+                }
+            }
+        }
+
+        // D56: every column whose front is a Hammer sends it off, in column order.
+        // Each column is looked at once, so a Hammer that comes to the front
+        // behind it (or after a 0-Ammo entry vanished) leaves on the next tick.
+        private void DepartHammers(int tick)
+        {
+            var queue = state.Queue;
+            for (var column = 0; column < queue.ColumnCount; column++)
+            {
+                var front = queue.Front(column);
+                if (front != null && front.IsHammer)
+                {
+                    LaunchHammer(front, tick);
+                }
+            }
+        }
+
+        // D56: the Hammer leaves the Queue (HammerLaunched, before the column
+        // closes up) and lands HammerFlightTicks later; no Tray is taken.
+        private void LaunchHammer(QueueEntry hammer, int tick)
+        {
+            var arrival = tick + hammerFlightTicks;
+            state.HammerFlightList.Add(new HammerFlight(hammer.Id, arrival));
+            events.Add(new HammerLaunched(tick, hammer.Id, hammer.Column, arrival));
+
+            var changedColumns = new List<int>();
+            var revealed = new List<QueueEntry>();
+            var vanished = new List<QueueEntry>();
+            var advanced = new List<QueueEntry>();
+            state.Queue.Remove(new[] { hammer }, changedColumns, revealed, vanished, advanced);
+            ReportQueueChange(changedColumns, revealed, vanished, advanced, tick);
+        }
+
+        // D56: Hammers due this tick land in departure order, each lowering the
+        // Plank's count by 1 (PlankCountChanged). At 0 the Plank breaks
+        // (PlankBroken) and opens its Cells, so the Key release and Surprise
+        // reveal that follow see them open; its Cubes can first be hit next tick.
+        private void LandHammers(int tick)
+        {
+            var flights = state.HammerFlightList;
+            var board = state.BoardView;
+            var plankId = state.PlankId;
+            var index = 0;
+            while (index < flights.Count)
+            {
+                if (flights[index].ArrivalTick > tick)
+                {
+                    index++;
+                    continue;
+                }
+
+                flights.RemoveAt(index);
+                if (plankId < 0 || board.IsElementRemoved(plankId))
+                {
+                    throw new InvalidOperationException("A Hammer landed with no unbroken Plank left: HammerCountMismatch was violated upstream.");
+                }
+
+                var countLeft = board.LowerCount(plankId, 1);
+                events.Add(new PlankCountChanged(tick, plankId, countLeft));
+                if (countLeft == 0)
+                {
+                    board.RemoveElement(plankId);
+                    events.Add(new PlankBroken(tick, plankId));
                 }
             }
         }
@@ -635,7 +729,7 @@ namespace LoopBlast.Simulation
                     }
 
                     hasRow = true;
-                    if (entry.Shooter.Color == color && entry.Ammo > 0)
+                    if (!entry.IsHammer && entry.Shooter.Color == color && entry.Ammo > 0)
                     {
                         var taken = Math.Min(entry.Ammo, owed);
                         queue.SetAmmo(entry, entry.Ammo - taken);
@@ -818,28 +912,7 @@ namespace LoopBlast.Simulation
 
         // True when one of the four straight lines from cell to a Board edge
         // holds no Cube and no element (D35).
-        private static bool HasClearLine(BoardView board, Coord cell)
-        {
-            return IsClear(board, cell, -1, 0) || IsClear(board, cell, 1, 0) || IsClear(board, cell, 0, -1) || IsClear(board, cell, 0, 1);
-        }
-
-        private static bool IsClear(BoardView board, Coord cell, int dx, int dy)
-        {
-            var x = cell.X + dx;
-            var y = cell.Y + dy;
-            while (x >= 0 && x < board.Width && y >= 0 && y < board.Height)
-            {
-                if (board.Occupant(x, y).Kind != OccupantKind.Empty)
-                {
-                    return false;
-                }
-
-                x += dx;
-                y += dy;
-            }
-
-            return true;
-        }
+        private static bool HasClearLine(BoardView board, Coord cell) => board.HasClearLine(cell);
 
         // D30, D35, D36: waiting Keys, in release order, each take the free
         // front-row Lock nearest by fraction; a Lock is free when no Key flies

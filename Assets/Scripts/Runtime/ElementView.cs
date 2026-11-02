@@ -8,7 +8,8 @@ namespace LoopBlast.Runtime
     /// One pooled rectangular Board Element (D49): a Hard Pixel is the tinted
     /// hard_pixel sprite sliced over its Cells (inset like Cubes) with its hits
     /// left as a number; a Wall is one wall sprite per Cell; an Ice Block is the
-    /// ice sprite sliced over its full Cells with its count. The root is scaled
+    /// ice sprite sliced over its full Cells with its count; the Plank (D56) is
+    /// the code-drawn wooden slab the same way. The root is scaled
     /// to one board cell, so sizes and the font are in cell units. Text is only
     /// rewritten when the shown value changes. A hit squashes the block about
     /// its centre (<see cref="Punch"/>, Module 22).
@@ -99,6 +100,19 @@ namespace LoopBlast.Runtime
         {
             Place(center, cellSize);
             ShowBody(SpriteLibrary.Art.Ice, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Ice, false);
+            HideWallCells(0);
+            SetHits(count);
+            root.gameObject.SetActive(true);
+        }
+
+        /// <summary>
+        /// Shows the unbroken Plank (D56): the code-drawn wooden slab sliced over
+        /// the full Cells it covers, opaque, above the Cubes, with <paramref name="count"/> on it.
+        /// </summary>
+        public void ShowPlank(Vector2 center, int widthCells, int heightCells, float cellSize, int count)
+        {
+            Place(center, cellSize);
+            ShowBody(SpriteLibrary.Plank, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Plank, false);
             HideWallCells(0);
             SetHits(count);
             root.gameObject.SetActive(true);

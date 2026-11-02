@@ -583,6 +583,36 @@ namespace LoopBlast.Runtime
         /// <summary>Seconds a discarded Key takes to fade out.</summary>
         public const float KeyFadeSeconds = 0.4f;
 
+        /// <summary>The Plank's wood (D56, placeholder art): the boards, opaque over the Cubes it hides.</summary>
+        public static readonly Color PlankColor = new Color(0.66f, 0.44f, 0.22f);
+
+        /// <summary>The Plank's two seams between its boards.</summary>
+        public static readonly Color PlankSeamColor = new Color(0.45f, 0.28f, 0.12f);
+
+        /// <summary>The Plank's darker frame.</summary>
+        public static readonly Color PlankFrameColor = new Color(0.36f, 0.21f, 0.08f);
+
+        /// <summary>A Hammer's head (placeholder art).</summary>
+        public static readonly Color HammerHeadColor = new Color(0.62f, 0.65f, 0.7f);
+
+        /// <summary>A Hammer's handle (placeholder art).</summary>
+        public static readonly Color HammerHandleColor = new Color(0.6f, 0.38f, 0.18f);
+
+        /// <summary>A Hammer's icon in its Queue cell, as a fraction of <see cref="QueueBotSize"/>.</summary>
+        public const float HammerIconFraction = 0.75f;
+
+        /// <summary>The Hammer icon's tilt in the Queue, degrees (counter-clockwise), so it reads as a hammer at a glance.</summary>
+        public const float HammerIconTiltDegrees = 30f;
+
+        /// <summary>How much a pickable Hammer swells at the top of the Hand-mode pulse, as a fraction of its size.</summary>
+        public const float HammerHandPulseScale = 0.08f;
+
+        /// <summary>A Hammer's size when it lands on the Plank, as a fraction of <see cref="QueueBotSize"/>.</summary>
+        public const float HammerFlightEndFraction = 0.6f;
+
+        /// <summary>Height of a Hammer's flight arc above the straight line, in world units.</summary>
+        public const float HammerArcHeight = 2.5f;
+
         /// <summary>Position of the development level list's title.</summary>
         public static readonly Vector2 PickerTitlePosition = new Vector2(0f, 14.4f);
 
@@ -759,6 +789,18 @@ namespace LoopBlast.Runtime
 
             /// <summary>An Ice Block, above the Cubes it covers and shows again while it fades; shares DoorBar's order, never on the same Cell as an element.</summary>
             public const int Ice = 11;
+
+            /// <summary>The Plank (D56): an opaque slab over its Cubes, like Ice; never shares a Cell with Ice.</summary>
+            public const int Plank = 11;
+
+            /// <summary>Hammer icons in the Queue, at the Bots' order (a Hammer is never linked or in a Tube).</summary>
+            public const int QueueHammer = 21;
+
+            /// <summary>Hammer icons in the grown Hand-mode Queue, at the Hand Bots' order.</summary>
+            public const int HandQueueHammer = 44;
+
+            /// <summary>Hammers in flight, with the Keys, above Bots and Tube labels.</summary>
+            public const int HammerFlight = 27;
 
             /// <summary>The dark ramp over a Door bar's end inside its slot; shares ElementText's order, never on the housing's number.</summary>
             public const int DoorBarFade = 12;

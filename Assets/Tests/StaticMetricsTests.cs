@@ -302,6 +302,38 @@ namespace LoopBlast.Tests
             Assert.AreEqual(2, metrics.Colors[a].MaxLayerDepth);
         }
 
+        // Module 25: a Plank blocks like Ice for layer depth: a Cube under it is one layer behind the Plank.
+        [Test]
+        public void Compute_CubeUnderPlank_ItsColorBehindThePlank()
+        {
+            var cubes = Level(new[] { "AAA", "ABA", "AAA" }, new[] { "A10 B10 #" });
+            var level = WithElements(cubes, Plank(0, 1, 1, 1, 1, 1));
+            var b = ColorOf(level, 'B').Value;
+
+            var metrics = StaticMetrics.Compute(level);
+
+            Assert.AreEqual(2, metrics.Colors[b].LayerDepth);
+            Assert.AreEqual(0, metrics.Colors[b].ExposedAtStart);
+            Assert.AreEqual(0, metrics.Colors[b].FreeCubes);
+        }
+
+        // Module 25: a Hammer is not a Shooter; its Color 0 placeholder adds no Ammo, no Shooter and no front-most entry.
+        [Test]
+        public void Compute_HammerInQueue_NotCountedAsShooter()
+        {
+            var cubes = Level(new[] { "AAA", "ABA", "AAA" }, new[] { "# A10 B10" });
+            var level = WithElements(cubes, Plank(0, 1, 1, 1, 1, 1));
+            var a = ColorOf(level, 'A').Value;
+
+            var metrics = StaticMetrics.Compute(level);
+
+            Assert.AreEqual(0, a);
+            Assert.AreEqual(10, metrics.Colors[a].AmmoTotal);
+            Assert.AreEqual(1, metrics.Colors[a].ShooterCount);
+            Assert.AreEqual(10, metrics.Colors[a].FrontAmmo);
+            Assert.AreEqual(0, metrics.HiddenCount);
+        }
+
         // Module 17: Snake Cells count as Cells of its Color at full length, so a ring of A Snake around a B Cube
         // puts B one layer deep, exactly as a ring of A Cubes would.
         [Test]
