@@ -85,6 +85,12 @@ namespace LoopBlast.Runtime
         [SerializeField] private int maxIceShards = 6;
         [SerializeField] private int iceShatterPoolCap = 4;
 
+        [Header("Plank and Hammer")]
+        [SerializeField] private float plankShatterSeconds = 0.35f;
+        [SerializeField] private float plankLandPunch = 0.15f;
+        [SerializeField] private float plankLandPunchSeconds = 0.15f;
+        [SerializeField] private float hammerFlightSpinDegrees = 360f;
+
         [Header("Key and Lock")]
         [SerializeField] private int keyTrailCount = 3;
         [SerializeField] private int maxKeyTrail = 4;
@@ -309,8 +315,20 @@ namespace LoopBlast.Runtime
         /// <summary>Shard sprites built into each pooled shatter; columns x rows may not exceed it.</summary>
         public int MaxIceShards => maxIceShards;
 
-        /// <summary>Ice shatters playing at once; beyond it the slab just disappears.</summary>
+        /// <summary>Ice shatters playing at once; beyond it the slab just disappears. A Plank's break shares the pool.</summary>
         public int IceShatterPoolCap => iceShatterPoolCap;
+
+        /// <summary>Seconds a broken Plank's pieces fly apart, spin and fade (PlankBroken, Module 25); the Ice shard grid and spread.</summary>
+        public float PlankShatterSeconds => plankShatterSeconds;
+
+        /// <summary>How much the Plank swells when a Hammer lands on it (PlankCountChanged), as a fraction of its size.</summary>
+        public float PlankLandPunch => plankLandPunch;
+
+        /// <summary>Seconds of the Plank's swell and return when a Hammer lands.</summary>
+        public float PlankLandPunchSeconds => plankLandPunchSeconds;
+
+        /// <summary>Degrees a Hammer turns over its whole flight to the Plank (HammerLaunched to landing).</summary>
+        public float HammerFlightSpinDegrees => hammerFlightSpinDegrees;
 
         /// <summary>Glow copies trailing a flying Key; 0 draws no trail.</summary>
         public int KeyTrailCount => keyTrailCount;
@@ -522,6 +540,9 @@ namespace LoopBlast.Runtime
             CountWithin(errors, "iceShardColumns x iceShardRows", iceShardColumns * iceShardRows, nameof(maxIceShards), maxIceShards);
             NotNegative(errors, nameof(iceShardDistanceCells), iceShardDistanceCells);
             AtLeastOne(errors, nameof(iceShatterPoolCap), iceShatterPoolCap);
+            Positive(errors, nameof(plankShatterSeconds), plankShatterSeconds);
+            NotNegative(errors, nameof(plankLandPunch), plankLandPunch);
+            Positive(errors, nameof(plankLandPunchSeconds), plankLandPunchSeconds);
             CountWithin(errors, nameof(keyTrailCount), keyTrailCount, nameof(maxKeyTrail), maxKeyTrail);
             Positive(errors, nameof(keyTrailSpacing), keyTrailSpacing);
             Positive(errors, nameof(keyTrailSizeFraction), keyTrailSizeFraction);

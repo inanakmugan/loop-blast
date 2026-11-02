@@ -21,7 +21,9 @@ namespace LoopBlast.Runtime
     /// Shooters still inside; on TubeAdvanced the next Shooter rises and fades
     /// in, and once the last is out the pocket fades
     /// (D41, D49). Only the shown Bot of a Tube pulses in
-    /// Hand mode. Launchability is the simulation's call.
+    /// Hand mode. A Hammer (D56) is a hammer icon instead of a Bot, dimmed like
+    /// one, swelling with the Hand-mode pulse, never tappable outside Hand mode.
+    /// Launchability is the simulation's call.
     /// When a column advances, the entries that moved up slide from where they
     /// were drawn to their new row over QueueShiftSeconds (Module 22): an offset
     /// that eases to nothing, so scroll, shake and the Hand layout still apply.
@@ -43,6 +45,9 @@ namespace LoopBlast.Runtime
 
         // Per entry id, created the first time that entry is drawn as a Tube.
         private readonly List<SleeveView> sleeves = new List<SleeveView>();
+
+        // Per entry id, created the first time that entry is drawn as a Hammer (D56).
+        private readonly List<SpriteRenderer> hammerIcons = new List<SpriteRenderer>();
         private readonly List<(int From, int To)> bars = new List<(int, int)>();
         private Palette palette;
         private int columnCount;
@@ -128,6 +133,11 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < sleeves.Count; i++)
             {
                 HideSleeve(i);
+            }
+
+            for (var i = 0; i < hammerIcons.Count; i++)
+            {
+                HideHammerIcon(i);
             }
         }
 
@@ -378,7 +388,8 @@ namespace LoopBlast.Runtime
             var half = Layout.QueueBotSize / 2f;
             for (var column = 0; column < columnCount; column++)
             {
-                if (queue.Front(column) == null)
+                // A Hammer front leaves by itself (D56); a tap on it does nothing.
+                if (queue.Front(column) == null || queue.Front(column).IsHammer)
                 {
                     continue;
                 }
@@ -488,6 +499,7 @@ namespace LoopBlast.Runtime
                 {
                     bot.Hide();
                     HideSleeve(id);
+                    HideHammerIcon(id);
                     continue;
                 }
 
@@ -496,6 +508,18 @@ namespace LoopBlast.Runtime
                 var darken = isHandMode || entry.Row == 0 ? 0f : Layout.QueueBackRowDarken;
                 shownPosition[id] = position;
                 shownDarken[id] = darken;
+
+                // D56: a Hammer is its icon, dimmed behind the front row like a Bot; in Hand mode it can be picked
+                // anywhere, so it pulses by swelling (it has no silhouette outline).
+                if (entry.IsHammer)
+                {
+                    bot.Hide();
+                    HideSleeve(id);
+                    ShowHammerIcon(id, position, darken, isHandMode ? 1f + Layout.HammerHandPulseScale * pulse : 1f);
+                    continue;
+                }
+
+                HideHammerIcon(id);
                 var shooter = entry.Shooter;
                 var size = Layout.QueueBotSize;
                 bot.SetHandLayer(isHandMode);
@@ -558,6 +582,7 @@ namespace LoopBlast.Runtime
                 }
 
                 HideSleeve(id);
+                HideHammerIcon(id);
 
                 // isShown keeps its last value for an entry that left: the
                 // simulation reports a vanish (ShooterRemoved) after the launch or
@@ -635,6 +660,50 @@ namespace LoopBlast.Runtime
             {
                 view.Count.gameObject.SetActive(true);
             }
+        }
+
+        // A Hammer's icon (D56) in its cell, tilted, at HammerIconFraction of a Bot, mixed toward the background
+        // in a back row; created for this entry on first use.
+        private void ShowHammerIcon(int id, Vector2 position, float darken, float scale)
+        {
+            while (hammerIcons.Count <= id)
+            {
+                var icon = SpriteLibrary.MakeSprite(root, "QueueHammer" + hammerIcons.Count, SpriteLibrary.Hammer, Color.white, Layout.Sorting.QueueHammer);
+                icon.gameObject.SetActive(false);
+                hammerIcons.Add(icon);
+            }
+
+            var view = hammerIcons[id];
+            view.transform.localPosition = position;
+            view.transform.localRotation = Quaternion.Euler(0f, 0f, Layout.HammerIconTiltDegrees);
+            view.transform.localScale = SpriteLibrary.FitInside(view.sprite, Layout.QueueBotSize * Layout.HammerIconFraction * scale);
+            Paint(view, Color.white, 1f, darken, isHandMode ? Layout.Sorting.HandQueueHammer : Layout.Sorting.QueueHammer);
+        }
+
+        private void HideHammerIcon(int id)
+        {
+            if (id < hammerIcons.Count && hammerIcons[id].gameObject.activeSelf)
+            {
+                hammerIcons[id].gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>
+        /// Where the Hammer of entry <paramref name="entryId"/> was last drawn and how
+        /// big, for its flight (HammerLaunched comes before the Queue re-lays out);
+        /// its last cell when it was off screen.
+        /// </summary>
+        public Vector2 HammerStart(int entryId, out float size)
+        {
+            size = Layout.QueueBotSize * Layout.HammerIconFraction;
+            if (entryId >= 0 && entryId < isShown.Length && isShown[entryId])
+            {
+                return shownPosition[entryId];
+            }
+
+            return entryId >= 0 && entryId < lastColumn.Length && lastColumn[entryId] >= 0
+                ? CellCenter(lastColumn[entryId], Mathf.Max(0, lastRow[entryId]))
+                : CellCenter(0, 0);
         }
 
         private static void Paint(SpriteRenderer renderer, Color color, float alpha, float darken, int sortingOrder)

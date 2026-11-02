@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using LoopBlast.Core;
 using UnityEngine;
 
@@ -175,7 +176,22 @@ namespace LoopBlast.Runtime
         {
             if (SpriteLibrary.IceShards.Count > 0 && shatterPool.TryTake(out var index))
             {
-                shatters[index].Begin(center, widthCells * cellSize, heightCells * cellSize, cellSize);
+                shatters[index].Begin(
+                    center, widthCells * cellSize, heightCells * cellSize, cellSize, SpriteLibrary.IceShards, Config.IceShatterSeconds);
+            }
+        }
+
+        /// <summary>
+        /// The broken Plank (PlankBroken, Module 25), the Ice shatter with the Plank's pieces:
+        /// they fly apart, spin and fade over PlankShatterSeconds. Shares the Ice pool; skipped
+        /// when it is exhausted (the slab just disappears).
+        /// </summary>
+        public void ShatterPlank(Vector2 center, int widthCells, int heightCells, float cellSize)
+        {
+            if (SpriteLibrary.PlankShards.Count > 0 && shatterPool.TryTake(out var index))
+            {
+                shatters[index].Begin(
+                    center, widthCells * cellSize, heightCells * cellSize, cellSize, SpriteLibrary.PlankShards, Config.PlankShatterSeconds);
             }
         }
 
@@ -505,9 +521,9 @@ namespace LoopBlast.Runtime
                 tween = new ProgressTween(owner.LevelId, Animate, Finish);
             }
 
-            public void Begin(Vector2 at, float width, float height, float cellSize)
+            // pieces are the slab's grid, IceShardColumns wide, row by row from the top (Ice or Plank).
+            public void Begin(Vector2 at, float width, float height, float cellSize, IReadOnlyList<Sprite> pieces, float seconds)
             {
-                var pieces = SpriteLibrary.IceShards;
                 var columns = Mathf.Max(1, SpriteLibrary.IceShardColumns);
                 var rows = pieces.Count / columns;
                 center = at;
@@ -533,7 +549,7 @@ namespace LoopBlast.Runtime
                     shards[i].gameObject.SetActive(isUsed);
                 }
 
-                tween.Start(owner.Config.IceShatterSeconds);
+                tween.Start(seconds);
             }
 
             public void End()

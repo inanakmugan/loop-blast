@@ -151,7 +151,19 @@ namespace LoopBlast.Runtime
             Board.Build(level);
             Queue.Build(level);
             Hud.SetLevel(level);
-            EnsureBots(level.Queue.Cells.Count);
+            EnsureBots(ShooterCellCount(level.Queue));
+        }
+
+        // Queue cells that hold a Shooter: a Hammer never rides, so it needs no launched Bot (D56).
+        private static int ShooterCellCount(QueueLayout queue)
+        {
+            var count = 0;
+            foreach (var cell in queue.Cells)
+            {
+                count += cell.IsHammer ? 0 : 1;
+            }
+
+            return count;
         }
 
         /// <summary>
@@ -301,6 +313,18 @@ namespace LoopBlast.Runtime
                 case IceBroken iceBroken:
                     // The simulation has opened the Cells; the Cubes under the Ice show as they are now (D42).
                     Board.BreakIce(iceBroken.ElementId, state.BoardView);
+                    break;
+                case HammerLaunched hammerLaunched:
+                    // Before the column's QueueChanged, so the Hammer still has its cell (D56); it lands on its ArrivalTick.
+                    var hammerStart = Queue.HammerStart(hammerLaunched.EntryId, out var hammerSize);
+                    Board.BeginHammerFlight(hammerStart, hammerSize, hammerLaunched.Tick, hammerLaunched.ArrivalTick);
+                    break;
+                case PlankCountChanged plankCount:
+                    Board.LandHammer(plankCount.ElementId, plankCount.CountLeft);
+                    break;
+                case PlankBroken plankBroken:
+                    // The simulation has opened the Cells; the Cubes under the Plank show as they are now (D56).
+                    Board.BreakPlank(plankBroken.ElementId, state.BoardView);
                     break;
                 case ElementRemoved removedElement:
                     // A last hit or refill has already hidden its element; the Pipe that
@@ -545,6 +569,9 @@ namespace LoopBlast.Runtime
                     key.RefreshFlight(now, Queue.FrontCellCenter(key.TargetColumn));
                 }
             }
+
+            // Hammers land on the Plank on their ArrivalTick the same way (D56).
+            Board.RefreshHammerFlights(now);
 
             Hud.RefreshTrays(state, pendingTrays.Count);
             RefreshBoosterBar();

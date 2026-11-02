@@ -52,6 +52,24 @@ namespace LoopBlast.Runtime
         private const float SpeakerCrossCenterX = 0.76f;
         private const float SpeakerCrossHalfSize = 0.11f;
 
+        // The Plank (D56, placeholder art): side in pixels, the frame width, which is also the 9-slice border so
+        // the frame keeps its width when the Plank stretches, and the seam thickness; the two seams split the
+        // boards into three equal rows.
+        private const int PlankTextureSize = 64;
+        private const int PlankFramePixels = 6;
+        private const int PlankSeamPixels = 3;
+
+        // The hammer icon (D56, placeholder art): side in pixels; the head and handle rectangles as fractions of
+        // the side (left, right, bottom, top), with one pixel of soft edge.
+        private const int HammerTextureSize = 64;
+        private const float HammerHeadLeft = 0.16f;
+        private const float HammerHeadRight = 0.84f;
+        private const float HammerHeadBottom = 0.62f;
+        private const float HammerHeadTop = 0.88f;
+        private const float HammerHandleLeft = 0.43f;
+        private const float HammerHandleRight = 0.57f;
+        private const float HammerHandleBottom = 0.08f;
+
         // The background gradient texture's height in pixels (one column).
         private const int GradientTextureHeight = 128;
 
@@ -71,6 +89,9 @@ namespace LoopBlast.Runtime
         private static Texture2D speakerTexture;
         private static Texture2D speakerMutedTexture;
         private static Sprite[] iceShards = new Sprite[0];
+        private static Texture2D plankTexture;
+        private static Texture2D hammerTexture;
+        private static Sprite[] plankShards = new Sprite[0];
 
         // The fade ramp's width in pixels: opaque at its left end, clear at its right.
         private const int FadeTextureWidth = 32;
@@ -136,6 +157,19 @@ namespace LoopBlast.Runtime
         /// shatter (Module 22); empty when it could not be cut. <see cref="IceShardColumns"/> pieces per row.
         /// </summary>
         public static IReadOnlyList<Sprite> IceShards => iceShards;
+
+        /// <summary>
+        /// The Plank (D56, code-drawn placeholder): wooden boards with two seams in a
+        /// darker frame, 9-sliced so the frame keeps its width over any rectangle.
+        /// Fixed colours: draw it with <see cref="SpriteMaterial"/>, untinted.
+        /// </summary>
+        public static Sprite Plank { get; private set; }
+
+        /// <summary>The hammer icon (D56, code-drawn placeholder): a grey head on a brown handle. Fixed colours, untinted.</summary>
+        public static Sprite Hammer { get; private set; }
+
+        /// <summary>The Plank cut into the Ice shard grid (Module 25), row by row from the top; empty before <see cref="CutEffectSprites"/>.</summary>
+        public static IReadOnlyList<Sprite> PlankShards => plankShards;
 
         /// <summary>Columns of <see cref="IceShards"/>.</summary>
         public static int IceShardColumns { get; private set; }
@@ -233,6 +267,17 @@ namespace LoopBlast.Runtime
             Glow = Sprite.Create(glowTexture, new Rect(0f, 0f, GlowTextureSize, GlowTextureSize), new Vector2(0.5f, 0.5f), GlowTextureSize);
             Glow.name = "LoopBlastGlow";
 
+            plankTexture = MakePlankTexture();
+            var plankBorder = new Vector4(PlankFramePixels, PlankFramePixels, PlankFramePixels, PlankFramePixels);
+            Plank = Sprite.Create(
+                plankTexture, new Rect(0f, 0f, PlankTextureSize, PlankTextureSize), new Vector2(0.5f, 0.5f), PlankTextureSize,
+                0, SpriteMeshType.FullRect, plankBorder);
+            Plank.name = "LoopBlastPlank";
+
+            hammerTexture = MakeHammerTexture();
+            Hammer = Sprite.Create(hammerTexture, new Rect(0f, 0f, HammerTextureSize, HammerTextureSize), new Vector2(0.5f, 0.5f), HammerTextureSize);
+            Hammer.name = "LoopBlastHammer";
+
             outlineMaterial = MakeOutlineMaterial(font, "LoopBlastTextOutline");
             numberOutlineMaterial = MakeOutlineMaterial(art.NumberFont, "LoopBlastNumberOutline");
         }
@@ -259,6 +304,14 @@ namespace LoopBlast.Runtime
             DestroyIfAny(Glow);
             DestroyIfAny(glowTexture);
             ReleaseEffectSprites();
+            DestroyIfAny(Plank);
+            DestroyIfAny(plankTexture);
+            DestroyIfAny(Hammer);
+            DestroyIfAny(hammerTexture);
+            Plank = null;
+            plankTexture = null;
+            Hammer = null;
+            hammerTexture = null;
             DestroyIfAny(SnakeShadowMaterial);
             DestroyIfAny(outlineMaterial);
             DestroyIfAny(numberOutlineMaterial);
@@ -564,6 +617,95 @@ namespace LoopBlast.Runtime
                     }
                 }
             }
+
+            // The Plank breaks like Ice (Module 25), into the same grid; its texture is ours, never trimmed.
+            if (iceColumns > 0 && iceRows > 0 && plankTexture != null)
+            {
+                plankShards = new Sprite[iceColumns * iceRows];
+                var pieceWidth = (float)PlankTextureSize / iceColumns;
+                var pieceHeight = (float)PlankTextureSize / iceRows;
+                for (var row = 0; row < iceRows; row++)
+                {
+                    for (var column = 0; column < iceColumns; column++)
+                    {
+                        var rect = new Rect(column * pieceWidth, PlankTextureSize - (row + 1) * pieceHeight, pieceWidth, pieceHeight);
+                        var shard = Sprite.Create(plankTexture, rect, new Vector2(0.5f, 0.5f), PlankTextureSize);
+                        shard.name = "LoopBlastPlankShard" + (row * iceColumns + column);
+                        plankShards[row * iceColumns + column] = shard;
+                    }
+                }
+            }
+        }
+
+        // Wooden boards (row 0 is the bottom): a frame of PlankFramePixels and two seams splitting the inside
+        // into three rows, all opaque, in the Layout's Plank colours.
+        private static Texture2D MakePlankTexture()
+        {
+            var plank = new Texture2D(PlankTextureSize, PlankTextureSize, TextureFormat.RGBA32, false)
+            {
+                name = "LoopBlastPlank",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            var inner = PlankTextureSize - 2 * PlankFramePixels;
+            for (var y = 0; y < PlankTextureSize; y++)
+            {
+                for (var x = 0; x < PlankTextureSize; x++)
+                {
+                    var isFrame = x < PlankFramePixels || y < PlankFramePixels || x >= PlankTextureSize - PlankFramePixels ||
+                                  y >= PlankTextureSize - PlankFramePixels;
+                    var innerY = y - PlankFramePixels;
+                    var isSeam = false;
+                    for (var seam = 1; seam <= 2; seam++)
+                    {
+                        var seamY = inner * seam / 3;
+                        isSeam |= innerY >= seamY - PlankSeamPixels / 2 && innerY < seamY - PlankSeamPixels / 2 + PlankSeamPixels;
+                    }
+
+                    plank.SetPixel(x, y, isFrame ? Layout.PlankFrameColor : isSeam ? Layout.PlankSeamColor : Layout.PlankColor);
+                }
+            }
+
+            plank.Apply(false, true);
+            return plank;
+        }
+
+        // A hammer (row 0 is the bottom): the head and the handle as rectangles in their colours, the head over
+        // the handle, with one pixel of soft edge outside.
+        private static Texture2D MakeHammerTexture()
+        {
+            var hammer = new Texture2D(HammerTextureSize, HammerTextureSize, TextureFormat.RGBA32, false)
+            {
+                name = "LoopBlastHammer",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            for (var y = 0; y < HammerTextureSize; y++)
+            {
+                for (var x = 0; x < HammerTextureSize; x++)
+                {
+                    var u = (x + 0.5f) / HammerTextureSize;
+                    var v = (y + 0.5f) / HammerTextureSize;
+                    var head = RectDistance(u, v, HammerHeadLeft, HammerHeadRight, HammerHeadBottom, HammerHeadTop) * HammerTextureSize;
+                    var handle = RectDistance(u, v, HammerHandleLeft, HammerHandleRight, HammerHandleBottom, HammerHeadBottom) * HammerTextureSize;
+                    var color = head <= handle ? Layout.HammerHeadColor : Layout.HammerHandleColor;
+                    color.a = Mathf.Clamp01(0.5f - Mathf.Min(head, handle));
+                    hammer.SetPixel(x, y, color);
+                }
+            }
+
+            hammer.Apply(false, true);
+            return hammer;
+        }
+
+        // Signed distance from (u, v) to an axis-aligned rectangle, negative inside, in the same units.
+        private static float RectDistance(float u, float v, float left, float right, float bottom, float top)
+        {
+            var dx = Mathf.Max(left - u, u - right);
+            var dy = Mathf.Max(bottom - v, v - top);
+            return dx > 0f || dy > 0f ? new Vector2(Mathf.Max(dx, 0f), Mathf.Max(dy, 0f)).magnitude : Mathf.Max(dx, dy);
         }
 
         // The sprite's rect in its texture (the atlas when packed), when it is the whole, untrimmed sprite.
@@ -592,6 +734,12 @@ namespace LoopBlast.Runtime
 
             iceShards = new Sprite[0];
             IceShardColumns = 0;
+            for (var i = 0; i < plankShards.Length; i++)
+            {
+                DestroyIfAny(plankShards[i]);
+            }
+
+            plankShards = new Sprite[0];
         }
 
         // A white disc: opaque inside the core, then alpha falling to 0 at the texture's inscribed circle.

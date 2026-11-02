@@ -37,6 +37,10 @@ namespace LoopBlast.Runtime
         private readonly List<CubeView> cubePool = new List<CubeView>();
         private readonly List<ElementView> elementPool = new List<ElementView>();
         private readonly List<KeyView> keyPool = new List<KeyView>();
+        private readonly List<HammerFlightView> hammerFlights = new List<HammerFlightView>();
+
+        // The level's Plank element id (D56), or -1.
+        private int plankId = -1;
         private KeyView[] keyAt = new KeyView[0];
         private readonly List<DoorView> doorPool = new List<DoorView>();
         private DoorView[] doorAt = new DoorView[0];
@@ -167,6 +171,33 @@ namespace LoopBlast.Runtime
                 keyPool[i].Hide();
             }
 
+            // One flight view per Hammer in the Queue (Module 25), so every Hammer can be in the air at once.
+            plankId = -1;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                if (elements[i].Type == ElementType.Plank)
+                {
+                    plankId = i;
+                    break;
+                }
+            }
+
+            var hammers = 0;
+            foreach (var cell in level.Queue.Cells)
+            {
+                hammers += cell.IsHammer ? 1 : 0;
+            }
+
+            while (hammerFlights.Count < hammers)
+            {
+                hammerFlights.Add(new HammerFlightView(root, effects.Config));
+            }
+
+            for (var i = 0; i < hammerFlights.Count; i++)
+            {
+                hammerFlights[i].Hide();
+            }
+
             // Doors get a bar and housing view that shrinks toward the housing (Module 13).
             doorAt = new DoorView[elements.Count];
             var doors = 0;
@@ -281,6 +312,11 @@ namespace LoopBlast.Runtime
             flippingMarks.Clear();
             System.Array.Clear(elementShotsInFlight, 0, elementShotsInFlight.Length);
             System.Array.Clear(isHiddenOnLanding, 0, isHiddenOnLanding.Length);
+            for (var i = 0; i < hammerFlights.Count; i++)
+            {
+                hammerFlights[i].Hide();
+            }
+
             for (var y = 0; y < markAt.GetLength(1); y++)
             {
                 for (var x = 0; x < markAt.GetLength(0); x++)
@@ -376,6 +412,21 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
+                if (element.Type == ElementType.Plank)
+                {
+                    // Opaque over its Cells while unbroken, like Ice (D56).
+                    if (board.IsElementRemoved(i))
+                    {
+                        elementPool[i].Hide();
+                    }
+                    else
+                    {
+                        elementPool[i].ShowPlank(ElementCenter(element), element.Width, element.Height, cellSize, board.ElementHitsLeft(i));
+                    }
+
+                    continue;
+                }
+
                 if (element.Type == ElementType.Wall)
                 {
                     // Never hit and never removed (D39).
@@ -453,6 +504,78 @@ namespace LoopBlast.Runtime
 
             elementPool[elementId].Hide();
             effects.ShatterIce(ElementCenter(ice), ice.Width, ice.Height, cellSize);
+        }
+
+        /// <summary>
+        /// HammerLaunched (D56): a Hammer leaves <paramref name="from"/>, drawn
+        /// <paramref name="size"/> wide, and flies to the Plank's centre, landing at
+        /// <paramref name="arrivalTick"/>. Nothing when the level has no Plank.
+        /// </summary>
+        public void BeginHammerFlight(Vector2 from, float size, int departureTick, int arrivalTick)
+        {
+            if (plankId < 0)
+            {
+                return;
+            }
+
+            for (var i = 0; i < hammerFlights.Count; i++)
+            {
+                if (!hammerFlights[i].IsFlying)
+                {
+                    hammerFlights[i].Begin(from, size, ElementCenter(elements[plankId]), departureTick, arrivalTick);
+                    return;
+                }
+            }
+        }
+
+        /// <summary>Places every Hammer in the air at simulation time <paramref name="now"/>.</summary>
+        public void RefreshHammerFlights(float now)
+        {
+            for (var i = 0; i < hammerFlights.Count; i++)
+            {
+                hammerFlights[i].RefreshFlight(now);
+            }
+        }
+
+        /// <summary>
+        /// PlankCountChanged (D56): the Hammer that was due first lands and goes,
+        /// the Plank shows <paramref name="countLeft"/> and punches; at 0 PlankBroken follows.
+        /// </summary>
+        public void LandHammer(int elementId, int countLeft)
+        {
+            var landing = -1;
+            for (var i = 0; i < hammerFlights.Count; i++)
+            {
+                if (hammerFlights[i].IsFlying && (landing < 0 || hammerFlights[i].ArrivalTick < hammerFlights[landing].ArrivalTick))
+                {
+                    landing = i;
+                }
+            }
+
+            if (landing >= 0)
+            {
+                hammerFlights[landing].Hide();
+            }
+
+            elementPool[elementId].SetHits(countLeft);
+            var config = effects.Config;
+            elementPool[elementId].Punch(config.PlankLandPunch, config.PlankLandPunchSeconds);
+        }
+
+        /// <summary>
+        /// The Plank broke (PlankBroken, D56): the Cubes under it show at once as
+        /// <paramref name="board"/> holds them, the slab goes, and its pieces fly apart as Ice's do.
+        /// </summary>
+        public void BreakPlank(int elementId, BoardView board)
+        {
+            var plank = elements[elementId];
+            foreach (var cell in plank.Cells)
+            {
+                ShowCube(cell.X, cell.Y, board);
+            }
+
+            elementPool[elementId].Hide();
+            effects.ShatterPlank(ElementCenter(plank), plank.Width, plank.Height, cellSize);
         }
 
         /// <summary>
