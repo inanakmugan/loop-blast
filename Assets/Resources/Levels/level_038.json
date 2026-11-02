@@ -1,0 +1,547 @@
+{
+    "formatVersion": 1,
+    "id": "level_038",
+    "name": "Butterfly",
+    "palette": [
+        {
+            "id": 0,
+            "name": "leaf lime",
+            "symbol": "L",
+            "hex": "#9CCC65"
+        },
+        {
+            "id": 1,
+            "name": "wing orange",
+            "symbol": "O",
+            "hex": "#FB8C00"
+        },
+        {
+            "id": 2,
+            "name": "wing yellow",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        },
+        {
+            "id": 3,
+            "name": "spot pink",
+            "symbol": "K",
+            "hex": "#F06292"
+        },
+        {
+            "id": 4,
+            "name": "spot blue",
+            "symbol": "B",
+            "hex": "#1E88E5"
+        },
+        {
+            "id": 5,
+            "name": "body brown",
+            "symbol": "N",
+            "hex": "#8D6E63"
+        },
+        {
+            "id": 6,
+            "name": "edge purple",
+            "symbol": "P",
+            "hex": "#8E24AA"
+        }
+    ],
+    "board": {
+        "width": 22,
+        "height": 22,
+        "rows": [
+            "LLLLLLLLLLLLL.LLLLLLLL",
+            "LLLPLPPLNLLL...PPLLLLL",
+            "LLLPPPPPPNL...PPPPPLLL",
+            "LLPOOPOOOPN..OOOOOOPLL",
+            "LPOOBBOOOPN.POOOBBOOPL",
+            "LPOBBBOOOON.OOOBBBBOPL",
+            "POOBBBOOOON.OOOOBBBOOP",
+            "POOOOBOOOON.OOOOBBOOOP",
+            "LPOOOOOOOON.OOOOOOOOPL",
+            "LPOOOOOOOON.OOOOOOOOPL",
+            "LLPOOOPOOPN.POOOOOOPLL",
+            "LLLPPPPPPLN.LPPPPPPPLL",
+            "LLLLPYYYPPN.PPPYYPLLLL",
+            "LLLPYYYYYPN.PYYYYYPLLL",
+            "LLLPYYYYYYN.YYYYYYPLLL",
+            "LLLPYKKKYYN.YYKKYYPLLL",
+            "LLLPYYKKYYN.YYKKKYPLLL",
+            "LLLPYYYYYYN.YYYYYYPPLL",
+            "LLLPPPYYYPN.PYYYYPPLLL",
+            "LLLLPPPPPLN.LPPPPPPLLL",
+            "LLLLLLLLLLLLLLLLLLLLLL",
+            "LLLLLLLLLLLLLLLLLLLLLL"
+        ]
+    },
+    "queue": {
+        "columnCount": 5,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 6,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [
+                    {
+                        "color": 0,
+                        "ammo": 10
+                    },
+                    {
+                        "color": 5,
+                        "ammo": 30
+                    },
+                    {
+                        "color": 1,
+                        "ammo": 30
+                    }
+                ]
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 0,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 1,
+                "ammo": 20,
+                "hidden": true,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 4,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 0,
+                "ammo": 20,
+                "hidden": true,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 3,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 4,
+                "color": 2,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 6,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 1,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 2,
+                "color": 5,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 3,
+                "color": 4,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 4,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 0,
+                "color": 6,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 1,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 2,
+                "color": 6,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [
+                    {
+                        "color": 6,
+                        "ammo": 30
+                    },
+                    {
+                        "color": 1,
+                        "ammo": 10
+                    }
+                ]
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "snake",
+            "color": 5,
+            "x": 11,
+            "y": 1,
+            "width": 3,
+            "height": 19,
+            "hitCount": 0,
+            "housingAtStart": false,
+            "path": [
+                {
+                    "x": 13,
+                    "y": 1
+                },
+                {
+                    "x": 13,
+                    "y": 2
+                },
+                {
+                    "x": 12,
+                    "y": 2
+                },
+                {
+                    "x": 12,
+                    "y": 3
+                },
+                {
+                    "x": 11,
+                    "y": 3
+                },
+                {
+                    "x": 11,
+                    "y": 4
+                },
+                {
+                    "x": 11,
+                    "y": 5
+                },
+                {
+                    "x": 11,
+                    "y": 6
+                },
+                {
+                    "x": 11,
+                    "y": 7
+                },
+                {
+                    "x": 11,
+                    "y": 8
+                },
+                {
+                    "x": 11,
+                    "y": 9
+                },
+                {
+                    "x": 11,
+                    "y": 10
+                },
+                {
+                    "x": 11,
+                    "y": 11
+                },
+                {
+                    "x": 11,
+                    "y": 12
+                },
+                {
+                    "x": 11,
+                    "y": 13
+                },
+                {
+                    "x": 11,
+                    "y": 14
+                },
+                {
+                    "x": 11,
+                    "y": 15
+                },
+                {
+                    "x": 11,
+                    "y": 16
+                },
+                {
+                    "x": 11,
+                    "y": 17
+                },
+                {
+                    "x": 11,
+                    "y": 18
+                },
+                {
+                    "x": 11,
+                    "y": 19
+                }
+            ]
+        },
+        {
+            "type": "ice",
+            "color": -1,
+            "x": 1,
+            "y": 18,
+            "width": 4,
+            "height": 3,
+            "hitCount": 30,
+            "housingAtStart": false,
+            "path": []
+        }
+    ],
+    "surprise": [
+        {
+            "x": 4,
+            "y": 4
+        },
+        {
+            "x": 5,
+            "y": 4
+        },
+        {
+            "x": 16,
+            "y": 4
+        },
+        {
+            "x": 17,
+            "y": 4
+        },
+        {
+            "x": 3,
+            "y": 5
+        },
+        {
+            "x": 4,
+            "y": 5
+        },
+        {
+            "x": 5,
+            "y": 5
+        },
+        {
+            "x": 15,
+            "y": 5
+        },
+        {
+            "x": 16,
+            "y": 5
+        },
+        {
+            "x": 17,
+            "y": 5
+        },
+        {
+            "x": 18,
+            "y": 5
+        },
+        {
+            "x": 3,
+            "y": 6
+        },
+        {
+            "x": 4,
+            "y": 6
+        },
+        {
+            "x": 5,
+            "y": 6
+        },
+        {
+            "x": 16,
+            "y": 6
+        },
+        {
+            "x": 17,
+            "y": 6
+        },
+        {
+            "x": 18,
+            "y": 6
+        },
+        {
+            "x": 5,
+            "y": 7
+        },
+        {
+            "x": 16,
+            "y": 7
+        },
+        {
+            "x": 17,
+            "y": 7
+        },
+        {
+            "x": 5,
+            "y": 15
+        },
+        {
+            "x": 6,
+            "y": 15
+        },
+        {
+            "x": 7,
+            "y": 15
+        },
+        {
+            "x": 14,
+            "y": 15
+        },
+        {
+            "x": 15,
+            "y": 15
+        },
+        {
+            "x": 6,
+            "y": 16
+        },
+        {
+            "x": 7,
+            "y": 16
+        },
+        {
+            "x": 14,
+            "y": 16
+        },
+        {
+            "x": 15,
+            "y": 16
+        },
+        {
+            "x": 16,
+            "y": 16
+        }
+    ]
+}

@@ -1,0 +1,335 @@
+{
+    "formatVersion": 1,
+    "id": "level_034",
+    "name": "Mountain Lake",
+    "palette": [
+        {
+            "id": 0,
+            "name": "sky",
+            "symbol": "S",
+            "hex": "#4FC3F7"
+        },
+        {
+            "id": 1,
+            "name": "mountain purple",
+            "symbol": "M",
+            "hex": "#7E57C2"
+        },
+        {
+            "id": 2,
+            "name": "snow cap",
+            "symbol": "C",
+            "hex": "#B39DDB"
+        },
+        {
+            "id": 3,
+            "name": "pine green",
+            "symbol": "G",
+            "hex": "#2E9E48"
+        },
+        {
+            "id": 4,
+            "name": "lake blue",
+            "symbol": "L",
+            "hex": "#1E63D6"
+        },
+        {
+            "id": 5,
+            "name": "sun yellow",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        },
+        {
+            "id": 6,
+            "name": "meadow lime",
+            "symbol": "E",
+            "hex": "#C0CA33"
+        }
+    ],
+    "board": {
+        "width": 21,
+        "height": 21,
+        "rows": [
+            ".SSSSSSSSSSSSSSSSSSSS",
+            "SSSSSSSSSSSSSSSSSYYSS",
+            "SSSSSSSSSSSSSSSSYYYSS",
+            "SSSSSSCSSSSSSSSSYYYYS",
+            "SSSSSCCCSSSSSSSSSSYSS",
+            "SSSSSCCMSSSSSSSSSSSSS",
+            "SSSSMMMMMMSSSMCMSSSSS",
+            "SSSMMMMMMMMSMCCCMSSSS",
+            "SSMMMMMMMMMSMMMMMMSSS",
+            "SSMMGMMMMMMMMMMMGMMGS",
+            "SGMMGMMMMMMMMMMMGMMGS",
+            "MGMMGMMMMMMMMMMMGMMGS",
+            "GGEGGEEEEEEEEEEEGGGGG",
+            "EEEEEEEEEEEEEEEEEEEEE",
+            "LLLLLLLLLLLLLLLLLLLLE",
+            "LLLLLLLLLLLLLLLLLLLLL",
+            "LLLLLLLLLLLLLLLLLLLLL",
+            "LLLLLLLLLLLLLLLLLLLLL",
+            "LLLLLLLLLLLLLLLLLLLLL",
+            "EEEELLLLLLLLLLLLLEEEE",
+            "EEEELLLLLLLLLLLLLEEEE"
+        ]
+    },
+    "queue": {
+        "columnCount": 5,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 1,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [
+                    {
+                        "color": 1,
+                        "ammo": 30
+                    },
+                    {
+                        "color": 1,
+                        "ammo": 10
+                    }
+                ]
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 4,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 1,
+                "ammo": 20,
+                "hidden": true,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 2,
+                "ammo": 10,
+                "hidden": true,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 4,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 6,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 4,
+                "color": 5,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 4,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 3,
+                "color": 1,
+                "ammo": 20,
+                "hidden": true,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 4,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 0,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 1,
+                "color": 6,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 2,
+                "color": 6,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [
+                    {
+                        "color": 6,
+                        "ammo": 10
+                    },
+                    {
+                        "color": 0,
+                        "ammo": 20
+                    }
+                ]
+            },
+            {
+                "column": 4,
+                "row": 0,
+                "color": 4,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 1,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 2,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": 1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 3,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": 1,
+                "locked": false,
+                "tube": []
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "ice",
+            "color": -1,
+            "x": 4,
+            "y": 15,
+            "width": 6,
+            "height": 4,
+            "hitCount": 60,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "ice",
+            "color": -1,
+            "x": 11,
+            "y": 15,
+            "width": 6,
+            "height": 4,
+            "hitCount": 90,
+            "housingAtStart": false,
+            "path": []
+        }
+    ]
+}
