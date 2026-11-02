@@ -1,22 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Runs the Edit Mode tests that need no Unity on plain .NET, for CI.
-    Sources are compiled by path from Assets; nothing here is part of the
-    Unity project (Unity ignores folders outside Assets).
+    Runs the Edit Mode tests of Core, Simulation, Solver, Serialization, Meta
+    and Platform on plain .NET, for CI. The assembly is named LoopBlast.Tests
+    like the Unity test assembly, so InternalsVisibleTo("LoopBlast.Tests")
+    applies here too. Nothing here is part of the Unity project (Unity ignores
+    folders outside Assets).
   -->
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <LangVersion>9.0</LangVersion>
-    <Nullable>disable</Nullable>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <IsPackable>false</IsPackable>
+    <AssemblyName>LoopBlast.Tests</AssemblyName>
+    <RootNamespace>LoopBlast.Tests</RootNamespace>
     <IsTestProject>true</IsTestProject>
-    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <AssetsDir>$(MSBuildThisFileDirectory)../../Assets/</AssetsDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,37 +21,83 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="$(AssetsDir)Scripts/Core/**/*.cs" />
-    <Compile Include="$(AssetsDir)Scripts/Simulation/**/*.cs" />
-    <Compile Include="$(AssetsDir)Scripts/Solver/**/*.cs" />
-    <Compile Include="$(AssetsDir)Scripts/Serialization/LevelDto.cs" />
-    <Compile Include="$(AssetsDir)Scripts/Serialization/LevelMapper.cs" />
-    <Compile Include="Shims/*.cs" />
+    <ProjectReference Include="../Assemblies/LoopBlast.Core/LoopBlast.Core.csproj" />
+    <ProjectReference Include="../Assemblies/LoopBlast.Simulation/LoopBlast.Simulation.csproj" />
+    <ProjectReference Include="../Assemblies/LoopBlast.Solver/LoopBlast.Solver.csproj" />
+    <ProjectReference Include="../Assemblies/LoopBlast.Meta/LoopBlast.Meta.csproj" />
+    <ProjectReference Include="../Assemblies/LoopBlast.Platform/LoopBlast.Platform.csproj" />
+    <ProjectReference Include="../Assemblies/LoopBlast.Serialization/LoopBlast.Serialization.csproj" />
+    <ProjectReference Include="../Assemblies/UnityEngine.CiShim/UnityEngine.CiShim.csproj" />
+  </ItemGroup>
+
+  <!-- CI-only files: the file-based level loader, the working directory setup and the JsonUtility proof. -->
+  <ItemGroup>
     <Compile Include="*.cs" />
   </ItemGroup>
 
   <!--
-    Test files from Assets/Tests that build unchanged without UnityEngine,
-    Runtime, Editor, Meta, Platform or LevelJson. SimTestHelpers.cs loads
-    levels through UnityEngine.Resources, so it and every test that uses it
-    are left out.
+    Every file in Assets/Tests that does not use LoopBlast.Runtime,
+    LoopBlast.Editor or UnityEditor. SimTestHelpers.Levels.cs is replaced by
+    the CI version in this folder. Listed by name so a new Runtime or Editor
+    test never breaks this build; add new engine-free test files here.
   -->
   <ItemGroup>
     <Compile Include="$(AssetsDir)Tests/LevelBuilder.cs" />
+    <Compile Include="$(AssetsDir)Tests/SimTestHelpers.cs" />
+    <Compile Include="$(AssetsDir)Tests/AddTrayTests.cs" />
     <Compile Include="$(AssetsDir)Tests/BoardElementTests.cs" />
     <Compile Include="$(AssetsDir)Tests/BoardTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/BoosterPhaseTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ColorIdTests.cs" />
     <Compile Include="$(AssetsDir)Tests/CoreSmokeTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/DeterminismTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/DoorTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ElementRulesTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/ExposureMapTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/FinaleTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/FiringTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/HammerTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/HandTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/HardPixelTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/HitDemandTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/IceTests.cs" />
     <Compile Include="$(AssetsDir)Tests/KeyPairingTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/KeyTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/LapGeometryTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/LaunchTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Level001PlaythroughTests.cs" />
     <Compile Include="$(AssetsDir)Tests/LevelDataTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/LevelJsonTests.cs" />
     <Compile Include="$(AssetsDir)Tests/LevelMapperTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/LevelSolverTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/LevelValidatorTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/MetaSmokeTests.cs" />
     <Compile Include="$(AssetsDir)Tests/PaletteTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/ParkAndLossTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/PipeChainTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/PipeTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/PlankTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/PlatformSmokeTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/PlayRunnerTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/PolicyTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/PressureReportTests.cs" />
     <Compile Include="$(AssetsDir)Tests/QueueLayoutTests.cs" />
     <Compile Include="$(AssetsDir)Tests/QueueRulesTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/QueueStateTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/RayGeometryTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/ReferenceLevelTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/ShuffleTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/SimConfigDataTests.cs" />
     <Compile Include="$(AssetsDir)Tests/SimInputTests.cs" />
     <Compile Include="$(AssetsDir)Tests/SimulationSmokeTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/SnakeTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/StallDetectorTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/StaticMetricsTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/SuperShooterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/SurprisePixelTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/TubeTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ValidationErrorTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/WallTests.cs" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,21 @@
+<Project>
+
+  <!--
+    Shared settings for the Unity-free CI projects. Each project under
+    ci/Assemblies mirrors one Unity assembly definition: same assembly name,
+    same references, sources compiled by path from Assets/Scripts.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS0436</NoWarn>
+    <AssetsDir>$(MSBuildThisFileDirectory)../Assets/</AssetsDir>
+  </PropertyGroup>
+
+</Project>
