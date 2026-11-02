@@ -1,0 +1,394 @@
+{
+    "formatVersion": 1,
+    "id": "level_039",
+    "name": "Hot Air Balloon",
+    "palette": [
+        {
+            "id": 0,
+            "name": "sky",
+            "symbol": "S",
+            "hex": "#4FC3F7"
+        },
+        {
+            "id": 1,
+            "name": "balloon red",
+            "symbol": "R",
+            "hex": "#E53935"
+        },
+        {
+            "id": 2,
+            "name": "balloon yellow",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        },
+        {
+            "id": 3,
+            "name": "balloon blue",
+            "symbol": "B",
+            "hex": "#1E63D6"
+        },
+        {
+            "id": 4,
+            "name": "basket brown",
+            "symbol": "N",
+            "hex": "#8D6E63"
+        },
+        {
+            "id": 5,
+            "name": "cloud silver",
+            "symbol": "C",
+            "hex": "#B0BEC5"
+        },
+        {
+            "id": 6,
+            "name": "flame orange",
+            "symbol": "O",
+            "hex": "#FB8C00"
+        }
+    ],
+    "board": {
+        "width": 22,
+        "height": 22,
+        "rows": [
+            "SSSSSSSSSSSSSSSSSSSSSS",
+            "SSSSSSSSSBSBBSSSSSSSSS",
+            "SSSSSSSBBBBBBBSSSSSSSS",
+            "SSSCCRYYRRYYYRYYRSSSSS",
+            "SCCCCRYYRRYYRRYYRSSSSS",
+            "SSCCRRYYRRYYRRYYRRSSSS",
+            "SSSCRRYYRRYYRYYYRRSSSS",
+            "SSSSSRYYRRYYRRYYRRSSSS",
+            "...SRRYYRRYYRRYYRRCCCS",
+            "....RYYYRRYYRRYYR.CCCC",
+            "....SRYYRRYYRRYYRRCCCS",
+            "...SSSYYRRYYRYYYRSSSSS",
+            ".SSSSRYYRRYYRRYYRSSSSS",
+            "SSSSSSSYRRYYRRYSSSSSSS",
+            "SSSSSSSSRRYYSSSSSSSSSS",
+            "SSSSSSSSSS..SSSSSSSSSS",
+            "SSCCCSSS.SSSS.SSSSSSSS",
+            "CCCCCCCS.SSSS.SSSSSSSS",
+            "CCCCCCCS......SSSCSCCS",
+            "SSCCCSSS......SSCCCCCC",
+            "SSSSSSSSSSSSSSSSSCCSSS",
+            "SSSSSSSSSSSSSSSSSSSSSS"
+        ]
+    },
+    "queue": {
+        "columnCount": 5,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": true,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 4,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 2,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 4,
+                "color": 1,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 5,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [
+                    {
+                        "color": 5,
+                        "ammo": 40
+                    },
+                    {
+                        "color": 5,
+                        "ammo": 10
+                    },
+                    {
+                        "color": 4,
+                        "ammo": 10
+                    }
+                ]
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 1,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 2,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 3,
+                "color": 3,
+                "ammo": 10,
+                "hidden": true,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 4,
+                "color": 6,
+                "ammo": 10,
+                "hidden": true,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 1,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 2,
+                "color": 2,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [
+                    {
+                        "color": 2,
+                        "ammo": 40
+                    },
+                    {
+                        "color": 1,
+                        "ammo": 10
+                    }
+                ]
+            },
+            {
+                "column": 4,
+                "row": 3,
+                "color": 4,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "wall",
+            "color": -1,
+            "x": 8,
+            "y": 16,
+            "width": 1,
+            "height": 2,
+            "hitCount": 0,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "wall",
+            "color": -1,
+            "x": 13,
+            "y": 16,
+            "width": 1,
+            "height": 2,
+            "hitCount": 0,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "hardPixel",
+            "color": 4,
+            "x": 8,
+            "y": 18,
+            "width": 6,
+            "height": 2,
+            "hitCount": 20,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "key",
+            "color": -1,
+            "x": 17,
+            "y": 9,
+            "width": 1,
+            "height": 1,
+            "hitCount": 0,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "hardPixel",
+            "color": 6,
+            "x": 10,
+            "y": 15,
+            "width": 2,
+            "height": 1,
+            "hitCount": 10,
+            "housingAtStart": false,
+            "path": []
+        },
+        {
+            "type": "pipe",
+            "color": 0,
+            "x": 0,
+            "y": 9,
+            "width": 3,
+            "height": 3,
+            "hitCount": 20,
+            "housingAtStart": false,
+            "path": []
+        }
+    ]
+}
