@@ -5,7 +5,7 @@ parallel, each drafting one range of the campaign: A levels 2-10, B
 11-20, C 21-30, D 31-40. Each works on its own branch and delivers level
 files, picture previews and a report. The owner then plays and tunes
 every level in Unity. This spec is shared by the four sessions; the
-task text names the range, the branch and the picture themes.
+task text names the range and the picture themes.
 
 Read first: CLAUDE.md (the cloud exception to rule 5), docs/MECHANICS.md
 (all of it), docs/DECISIONS.md D15-D57 (D19, D20, D21, D23, D27, D29,
@@ -136,9 +136,9 @@ Claude outputs/level-drafts/<range>/REPORT.md, plain Markdown:
 
 ## Git
 
-- Create the branch named in the task from main, commit only the new
-  level files and the files under Claude outputs/level-drafts/<range>/,
-  and push that branch. Never touch main or another branch; never
+- Work on the session's own branch (the claude/... branch the platform
+  created), commit only the new level files and the files under Claude
+  outputs/level-drafts/<range>/, and push that branch. Never touch main or another branch; never
   merge, rebase or force-push (CLAUDE.md rule 5 exception).
 - No .meta files (Unity creates them). Commit messages:
   "feat(levels): add level_NNN <name>" for levels (one commit per level

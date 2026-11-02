@@ -126,6 +126,19 @@ namespace LoopBlast.EditorTools.Art
         public const double IceBorderFraction = 0.15;
 
         /// <summary>
+        /// Plank 9-slice border as a share of its shorter side. Measured on plank.png: the frame ends at 0.15 of
+        /// the side, the screws at 0.18 and the boards' rounded inner corners at 0.27, so the whole corner curve
+        /// stays out of the stretched strips.
+        /// </summary>
+        public const double PlankBorderFraction = 0.28;
+
+        /// <summary>
+        /// Cells the Plank sprite spans at its natural size: a 2x2 Plank shows plank.png as drawn, and on a larger
+        /// one the frame and screws keep that size while the boards stretch.
+        /// </summary>
+        public const int PlankNaturalCells = 2;
+
+        /// <summary>
         /// A Snake nest's hole is the region no lighter than this luminance around its darkest pixel; low enough
         /// that the grey channel leading into the hole is left out.
         /// </summary>
@@ -167,7 +180,7 @@ namespace LoopBlast.EditorTools.Art
         /// <summary>Output longest side of small Board sprites (Cube, Wall, Key, Lock, nest, housing); the Cube and Wall Cell size.</summary>
         public const int SmallSize = 128;
 
-        /// <summary>Output longest side of large sprites (Hard Pixel, Ice, Pipe, Tray, boosters); the Hard Pixel's Cell and the Pipe's 3-Cell side.</summary>
+        /// <summary>Output longest side of large sprites (Hard Pixel, Ice, Plank, Hammer, Pipe, Tray, boosters); the Hard Pixel's Cell and the Pipe's 3-Cell side.</summary>
         public const int LargeSize = 256;
 
         /// <summary>Output height of the Snake head.</summary>
@@ -199,6 +212,8 @@ namespace LoopBlast.EditorTools.Art
             public const string BoosterHand = "booster_hand.png";
             public const string BoosterShuffle = "booster_shuffle.png";
             public const string BoosterSuper = "booster_super.png";
+            public const string Plank = "plank.png";
+            public const string Hammer = "hammer.png";
         }
 
         /// <summary>
@@ -270,6 +285,13 @@ namespace LoopBlast.EditorTools.Art
             result.Add(Trimmed(Sources.BoosterShuffle, Clean(Sources.BoosterShuffle), LargeSize));
             result.Add(Trimmed(Sources.BoosterSuper, Clean(Sources.BoosterSuper), LargeSize));
             result.Add(SlicedSquare(Sources.Ice, Clean(Sources.Ice), IceBorderFraction));
+
+            // The Plank (D56): fixed colours like Ice, drawn PlankNaturalCells across at its natural size.
+            var plank = SlicedSquare(Sources.Plank, Clean(Sources.Plank), PlankBorderFraction);
+            result.Add(new ProcessedImage(plank.FileName, plank.Image, plank.Kind, plank.PixelsPerUnit / PlankNaturalCells, plank.Border));
+
+            // The Hammer (D56): fixed colours, already tilted in the image.
+            result.Add(Trimmed(Sources.Hammer, Clean(Sources.Hammer), LargeSize));
 
             // Openings are measured on the drawn image, before packing: where a body or bar enters.
             var nest = Trimmed(Sources.SnakeNest, Clean(Sources.SnakeNest), SmallSize);
