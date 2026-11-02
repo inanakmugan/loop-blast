@@ -152,6 +152,8 @@ when its exit check passes in the Unity Editor.
 
 - 30-40 authored levels (50 at most) on the D27 unlock schedule, with a
   difficulty curve measured by Pressure.
+- First drafts of levels 2-40 made in cloud sessions (Module 26, D57),
+  then played and tuned by the owner.
 - WebGL build on itch.io with a custom portrait page template. An
   Android build only if a studio asks (D54).
 - README with play link, gameplay video, editor screenshots.

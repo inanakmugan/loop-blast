@@ -37,6 +37,11 @@ to understand. Module specifications live in `docs/Modules/` once written.
    `git diff`, `git log`). The owner commits manually through GitHub
    Desktop. Do not stage, commit, branch, or push. You may suggest a commit
    message; you may not execute one.
+   **Exception, cloud sessions only:** a session running in the cloud on a
+   task that names a `cloud/...` branch may create that one branch from
+   main, commit to it and push it. It never touches main or any other
+   branch, never merges, rebases or force-pushes. On the owner's computer
+   rule 5 applies unchanged.
 6. **Never edit files in `docs/`** unless explicitly asked. Those files are the
    owner's design record.
 7. **Never launch Unity from the shell.** The editor is typically already open

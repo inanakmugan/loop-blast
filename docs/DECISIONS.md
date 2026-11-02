@@ -951,3 +951,33 @@ the Lock and Tube Queue cells, so it is one element module.
 hitting a Plank when they are tapped (the reference sends them by
 themselves); Hammers moved by Shuffle (they are the plan the player
 reads).
+
+## D57: Unlock schedule for 40 levels and cloud level drafts (amends D27)
+
+**Decision.** The campaign has 40 levels. level_001 stays as it is;
+levels 2-40 are first drafted in four parallel cloud sessions (Module
+26) on their own branches and then played and tuned by the owner.
+Unlock schedule (the level where a feature first appears):
+- 1-3 tutorial: pick a Shooter, five Trays, Slots full.
+- Boosters: 4 Add Tray, 6 Hand, 8 Shuffle, 11 Super Shooter.
+- Queue features: 5 Surprise Shooter, 7 Linked Shooter, 13 Locks (with
+  Keys), 31 Shooter Tube.
+- Board elements: 10 Hard Pixel, 13 Key, 16 Door, 19 Pixel Pipe, 22
+  Surprise Pixel, 25 Snake, 28 Wall, 33 Ice Block, 35 Plank and Hammer,
+  37 Pipe colour chains.
+- Tiers: first Hard at 10, first Very Hard at 28.
+- 38-40 mixed levels.
+Each feature gets an easy intro level and one or two levels that use
+it before the next arrives. A booster's level contains a situation
+where the booster helps, but every level is won without boosters (the
+solver uses none, D23). Meta unlocks of D27 are unchanged.
+
+**Rationale.** D27 predates the Tube, Ice, Pipe chains and Plank; 40
+levels fit all fourteen features with at least two levels each and
+leave the last three for mixing. Drafting in the cloud uses expiring
+credit for the slowest part of content work (picture, queue and solver
+iteration) while menus are built locally.
+
+**Rejected.** More than 40 levels (each needs a play-test); one cloud
+session for all levels (slower, and themes and difficulty drift less
+when ranges are fixed up front).
