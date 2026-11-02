@@ -1,0 +1,319 @@
+{
+    "formatVersion": 1,
+    "id": "level_037",
+    "name": "Rainbow Cloud",
+    "palette": [
+        {
+            "id": 0,
+            "name": "red",
+            "symbol": "R",
+            "hex": "#E53935"
+        },
+        {
+            "id": 1,
+            "name": "orange",
+            "symbol": "O",
+            "hex": "#FB8C00"
+        },
+        {
+            "id": 2,
+            "name": "yellow",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        },
+        {
+            "id": 3,
+            "name": "green",
+            "symbol": "G",
+            "hex": "#43A047"
+        },
+        {
+            "id": 4,
+            "name": "blue",
+            "symbol": "B",
+            "hex": "#1E88E5"
+        },
+        {
+            "id": 5,
+            "name": "purple",
+            "symbol": "P",
+            "hex": "#9C27B0"
+        },
+        {
+            "id": 6,
+            "name": "cloud silver",
+            "symbol": "C",
+            "hex": "#B0BEC5"
+        }
+    ],
+    "board": {
+        "width": 21,
+        "height": 21,
+        "rows": [
+            ".....................",
+            "........RRRRR........",
+            "......RRRRRRRRR......",
+            ".....RRRROOORRRR.....",
+            "....RRROOOOOOORRR....",
+            "....RROOOOOOOOORR....",
+            "...RROOOYYYYYOORRR...",
+            "..RROOOYYYYYYYOOORR..",
+            "..RROOYYYGYGYYYOORR..",
+            "..ROOOYGGGGGGGYYOOR..",
+            ".RROYYGGGGBGGGGYYORR.",
+            ".ROOYYGBBBBBBGGYYORR.",
+            ".ROOCCCCBPPBBCCCCOOR.",
+            "RCOCCCCCCPPPCCCCCCORR",
+            "CCCCCCCCCPPPCCCCCCCCR",
+            "CCCCCCCCCP.PCCCCCCCCC",
+            "CCCCCCCCC...CCCCCCCCC",
+            "CCCCCCCCCC.CCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCCCCCC",
+            ".CCCCCCCCCCCCCCCCCCC.",
+            "..CCCCCCCC.CCCCCCCC.."
+        ]
+    },
+    "queue": {
+        "columnCount": 5,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 6,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 4,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": [
+                    {
+                        "color": 1,
+                        "ammo": 10
+                    },
+                    {
+                        "color": 6,
+                        "ammo": 20
+                    }
+                ]
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 6,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 6,
+                "ammo": 20,
+                "hidden": true,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 3,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 1,
+                "color": 6,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 2,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 3,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 0,
+                "color": 6,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 1,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": 0,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 2,
+                "color": 4,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 4,
+                "row": 3,
+                "color": 5,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "pipe",
+            "color": 0,
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3,
+            "hitCount": 30,
+            "housingAtStart": false,
+            "path": [],
+            "stages": [
+                {
+                    "color": 0,
+                    "capacity": 10
+                },
+                {
+                    "color": 1,
+                    "capacity": 10
+                },
+                {
+                    "color": 2,
+                    "capacity": 10
+                }
+            ]
+        }
+    ]
+}
