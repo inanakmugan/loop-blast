@@ -10,5 +10,12 @@ namespace LoopBlast.Platform
     {
         /// <summary>Current time in UTC.</summary>
         DateTime UtcNow { get; }
+
+        /// <summary>
+        /// The device's current offset from UTC (local time = UTC + offset). The
+        /// daily rewards day starts at local midnight through it; Meta rules take
+        /// it as a parameter and never read the device themselves.
+        /// </summary>
+        TimeSpan LocalUtcOffset { get; }
     }
 }
