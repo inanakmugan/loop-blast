@@ -50,27 +50,27 @@
         "width": 21,
         "height": 21,
         "rows": [
-            "...BYYSSSSBYYSSSSBYY.",
+            "...BYYSSSSSYYSSSSBYY.",
             ".SSBYYSSSSBSSSSSSBYY.",
             ".SSBSSSSSSBSSSSSSBSS.",
             ".SSRSSSSSSRSSSSSSRSSS",
-            "SSRRRSSSSRRRSSSSSRRSS",
-            "SRRRRRSSRRRRRSSSRRRRS",
-            "SRRRRRSRRRRSRRSRRRRSS",
-            "SGGGGGGSGSGSGSGGGGGGS",
-            "SGGGGGGGGGGSGSGGGGGGS",
+            "SSRRRSSSSRRRSSSSRRRSS",
+            "SRRRRRSSRRRRRSSRRRRRS",
+            "SRRRRRSSSRRRSSSRRRRRS",
+            "SGGSGGSGGGGGGGSGGSGGS",
+            "SGGGGGGGGGGGGGGGGGGGS",
             "SGGOGGGGGGGGGGGGGOGGS",
             "SGG.GGGGOGGGOGGGG.GGS",
-            "SSGOGGGGOGGGOGGGGOGGS",
+            "SGGOGGGGOGGGOGGGGOGGS",
             "SGGGGGGGGGGGGGGGGGGGS",
             "SGGGGGGGGBBBGGGGGGGGS",
             "SGGOGGGGBBBBBGGGGOGGS",
-            "SGGGGGGGBBBBBGGGGGGSS",
-            "SGGGGGGGBBBBBGGGGGGSS",
-            "SGGGGGGGBBBBBGGGGGGGS",
-            "EEEGGEEGEBBBEEEEGEEGE",
+            "EGGGGGGGBBBBBGGGGGGGE",
+            "EGGGGGGGBBBBBGGGGGGGE",
+            "EGGGGGGGBBBBBGGGGGGGE",
             "EEEEEEEEEBBBEEEEEEEEE",
-            "EEEEEEEEEEBBEEEEEEEEE"
+            "EEEEEEEEEBBBEEEEEEEEE",
+            "EEEEEEEEEBBBEEEEEEEEE"
         ]
     },
     "queue": {
@@ -79,7 +79,7 @@
             {
                 "column": 0,
                 "row": 0,
-                "color": 0,
+                "color": 6,
                 "ammo": 10,
                 "hidden": false,
                 "linkId": -1,
@@ -167,6 +167,16 @@
             {
                 "column": 2,
                 "row": 0,
+                "color": 1,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 1,
                 "color": 0,
                 "ammo": 20,
                 "hidden": false,
@@ -176,7 +186,7 @@
             },
             {
                 "column": 2,
-                "row": 1,
+                "row": 2,
                 "color": 0,
                 "ammo": 30,
                 "hidden": false,
@@ -194,33 +204,23 @@
                 ]
             },
             {
-                "column": 2,
-                "row": 2,
-                "color": 1,
-                "ammo": 20,
-                "hidden": false,
-                "linkId": -1,
-                "locked": false,
-                "tube": []
-            },
-            {
                 "column": 3,
                 "row": 0,
                 "color": 1,
-                "ammo": 20,
+                "ammo": 30,
                 "hidden": false,
-                "linkId": 0,
-                "locked": false,
+                "linkId": -1,
+                "locked": true,
                 "tube": []
             },
             {
                 "column": 3,
                 "row": 1,
                 "color": 1,
-                "ammo": 30,
+                "ammo": 20,
                 "hidden": false,
-                "linkId": -1,
-                "locked": true,
+                "linkId": 0,
+                "locked": false,
                 "tube": []
             },
             {
@@ -279,7 +279,7 @@
         ]
     },
     "trayCount": 5,
-    "slotCount": 5,
+    "slotCount": 4,
     "elements": [
         {
             "type": "key",
