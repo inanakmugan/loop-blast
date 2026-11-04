@@ -54,6 +54,12 @@ namespace LoopBlast.Simulation
         /// leaves by itself; only possible on the tick a Hammer comes to the
         /// front behind another one.
         /// </summary>
-        FrontIsHammer
+        FrontIsHammer,
+
+        /// <summary>Launch from the temporary Slot row: the index is out of range or the cell holds no Shooter (D25).</summary>
+        TemporarySlotEmpty,
+
+        /// <summary>Continue: the level is not Lost, so there is nothing to continue (D25).</summary>
+        NotLost
     }
 }

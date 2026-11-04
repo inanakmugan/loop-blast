@@ -22,7 +22,16 @@ namespace LoopBlast.Simulation
         UseShuffle,
 
         /// <summary>Super Shooter booster: remove every Cube and Shooter of Color Arg (D16).</summary>
-        UseSuperShooter
+        UseSuperShooter,
+
+        /// <summary>Relaunch the Shooter (or its linked group) in cell Arg of the temporary Slot row (D25).</summary>
+        LaunchFromTemporarySlot,
+
+        /// <summary>
+        /// The continue after a loss (D25): accepted only while the phase is Lost.
+        /// Its price belongs to Meta; the simulation applies it unconditionally.
+        /// </summary>
+        Continue
     }
 
     /// <summary>
@@ -71,6 +80,12 @@ namespace LoopBlast.Simulation
 
         /// <summary>A Super Shooter colour pick.</summary>
         public static SimInput UseSuperShooter(ColorId color) => new SimInput(InputKind.UseSuperShooter, color.Value);
+
+        /// <summary>A tap on a Shooter in the temporary Slot row (D25).</summary>
+        public static SimInput LaunchFromTemporarySlot(int index) => new SimInput(InputKind.LaunchFromTemporarySlot, index);
+
+        /// <summary>The continue button after a loss (D25).</summary>
+        public static SimInput Continue() => new SimInput(InputKind.Continue, 0);
 
         /// <summary>True when kind and both arguments match.</summary>
         public bool Equals(SimInput other) => Kind == other.Kind && Arg == other.Arg && Arg2 == other.Arg2;
