@@ -1,0 +1,316 @@
+using System;
+using System.Collections.Generic;
+using LoopBlast.Meta;
+
+namespace LoopBlast.Platform
+{
+    /// <summary>
+    /// The one place where Meta rules meet the clock and the save store. Reads the
+    /// time from <see cref="IClock"/>, applies a Meta rule, applies any rewards it
+    /// earned, queues them for presentation and saves. UI screens call this; they
+    /// never combine Meta rules themselves. Not static: the owner of the game
+    /// session holds one instance.
+    /// </summary>
+    public sealed class MetaSession
+    {
+        private readonly IClock clock;
+        private readonly ISaveStore store;
+        private readonly EventDef[] events;
+
+        /// <summary>
+        /// Loads the saved state or creates a new player. A save from a campaign of
+        /// another length is resized (<see cref="Progression.WithLevelCount"/>).
+        /// </summary>
+        public MetaSession(IClock clock, ISaveStore store, MetaConfig config, UnlockSchedule schedule,
+            LevelTierTable tiers, IReadOnlyList<EventDef> events)
+        {
+            this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            this.store = store ?? throw new ArgumentNullException(nameof(store));
+            Config = config ?? throw new ArgumentNullException(nameof(config));
+            Schedule = schedule ?? throw new ArgumentNullException(nameof(schedule));
+            Tiers = tiers ?? throw new ArgumentNullException(nameof(tiers));
+            var source = events ?? new EventDef[0];
+            this.events = new EventDef[source.Count];
+            for (var i = 0; i < source.Count; i++)
+            {
+                this.events[i] = source[i] ?? throw new ArgumentException($"Event {i} is null.", nameof(events));
+            }
+
+            Rewards = RewardQueue.Empty;
+            if (store.TryLoad(out var loaded) && loaded != null)
+            {
+                State = loaded.WithProgression(loaded.Progression.WithLevelCount(tiers.LevelCount));
+            }
+            else
+            {
+                State = MetaState.New(config, tiers, clock.UtcNow);
+                store.Save(State);
+            }
+        }
+
+        /// <summary>Tunables.</summary>
+        public MetaConfig Config { get; }
+
+        /// <summary>Unlock schedule.</summary>
+        public UnlockSchedule Schedule { get; }
+
+        /// <summary>Campaign levels and tiers.</summary>
+        public LevelTierTable Tiers { get; }
+
+        /// <summary>The current snapshot; saved after every change.</summary>
+        public MetaState State { get; private set; }
+
+        /// <summary>Rewards earned and not yet shown.</summary>
+        public RewardQueue Rewards { get; private set; }
+
+        /// <summary>The next level to play.</summary>
+        public int CurrentLevel => State.Progression.CurrentLevel;
+
+        /// <summary>Hearts now, regeneration included.</summary>
+        public int HeartCount => State.Hearts.CountAt(Config, clock.UtcNow);
+
+        /// <summary>Whether unlimited hearts are running now.</summary>
+        public bool IsUnlimitedHearts => State.Hearts.IsUnlimited(clock.UtcNow);
+
+        /// <summary>Events that count now: unlocked at the current level and inside their window.</summary>
+        public IReadOnlyList<EventDef> ActiveEvents()
+        {
+            var now = clock.UtcNow;
+            var list = new List<EventDef>();
+            foreach (var def in events)
+            {
+                if (def.IsActive(now) && Schedule.IsUnlocked(def.UnlockFeature, CurrentLevel))
+                {
+                    list.Add(def);
+                }
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// Starts an attempt: needs a playable level and a heart (or unlimited).
+        /// Resets the continue price steps and hands out booster intro grants due
+        /// at the current level. False changes nothing.
+        /// </summary>
+        public bool TryStartLevel(int level)
+        {
+            var now = clock.UtcNow;
+            if (!State.Progression.CanPlay(level) || !State.Hearts.CanPlay(Config, now))
+            {
+                return false;
+            }
+
+            var boosters = State.Boosters.ClaimIntroGrants(Config, Schedule, CurrentLevel, out var granted);
+            var grants = new List<RewardGrant>();
+            foreach (var id in granted)
+            {
+                if (Config.BoosterIntroGrant > 0)
+                {
+                    grants.Add(new RewardGrant(RewardSource.BoosterIntro, Reward.BoosterReward(id, Config.BoosterIntroGrant)));
+                }
+            }
+
+            Commit(State.WithContinues(State.Continues.NewAttempt()).WithBoosters(boosters), grants, false);
+            return true;
+        }
+
+        /// <summary>
+        /// Records a win: progress, win coins (doubled by the ad), event points and
+        /// newly reached tiers. Returns every grant, also queued in <see cref="Rewards"/>.
+        /// </summary>
+        public IReadOnlyList<RewardGrant> RecordWin(int level, int ticks, bool isAdDoubled)
+        {
+            var now = clock.UtcNow;
+            var active = ActiveEvents();
+            var state = State.WithProgression(State.Progression.RecordWin(level, ticks));
+            var grants = new List<RewardGrant>(RewardRules.WinGrants(Config, isAdDoubled));
+            foreach (var def in active)
+            {
+                var progress = (state.EventOf(def.Id) ?? EventProgress.Start(def)).RecordWin(def, now, out var eventGrants);
+                state = state.WithEvent(progress);
+                grants.AddRange(eventGrants);
+            }
+
+            Commit(state, grants, true);
+            return grants;
+        }
+
+        /// <summary>The single loss dialog's content for a loss right now (D24).</summary>
+        public LossWarning PendingLossWarning()
+        {
+            var active = ActiveEvents();
+            return LossWarning.Build(Config, State.Hearts, clock.UtcNow, active, State.Events);
+        }
+
+        /// <summary>
+        /// Records a lost attempt (declined continue, give-up or restart): one
+        /// heart unless unlimited, the loss rule of every active event, and the
+        /// attempt in the level's record.
+        /// </summary>
+        public void RecordLoss(int level)
+        {
+            var now = clock.UtcNow;
+            var state = State.WithProgression(State.Progression.RecordLoss(level)).WithHearts(State.Hearts.Lose(Config, now));
+            foreach (var def in ActiveEvents())
+            {
+                var progress = state.EventOf(def.Id);
+                if (progress != null)
+                {
+                    state = state.WithEvent(progress.RecordLoss(def, now));
+                }
+            }
+
+            Commit(state, null, false);
+        }
+
+        /// <summary>Price of the next continue in this attempt (0 for the free one).</summary>
+        public int ContinuePrice => RewardRules.ContinuePrice(Config, State.Continues);
+
+        /// <summary>Buys a continue; false when coins are short (D25 opens the coin-pack card).</summary>
+        public bool TryBuyContinue()
+        {
+            if (!RewardRules.TryBuyContinue(Config, State.Continues, State.Wallet, out var tracker, out var wallet))
+            {
+                return false;
+            }
+
+            Commit(State.WithContinues(tracker).WithWallet(wallet), null, false);
+            return true;
+        }
+
+        /// <summary>Buys one booster pack; false while locked or when coins are short.</summary>
+        public bool TryBuyBooster(BoosterId id)
+        {
+            if (!State.Boosters.TryBuyPack(id, Config, Schedule, CurrentLevel, State.Wallet, out var boosters, out var wallet))
+            {
+                return false;
+            }
+
+            Commit(State.WithBoosters(boosters).WithWallet(wallet), null, false);
+            return true;
+        }
+
+        /// <summary>Spends one booster after the simulation accepted its use; false at 0.</summary>
+        public bool TryUseBooster(BoosterId id)
+        {
+            if (!State.Boosters.TryUse(id, out var boosters))
+            {
+                return false;
+            }
+
+            Commit(State.WithBoosters(boosters), null, false);
+            return true;
+        }
+
+        /// <summary>Refills hearts for coins; false when full or short.</summary>
+        public bool TryRefillHearts()
+        {
+            if (!State.Hearts.TryRefill(Config, clock.UtcNow, State.Wallet, out var hearts, out var wallet))
+            {
+                return false;
+            }
+
+            Commit(State.WithHearts(hearts).WithWallet(wallet), null, false);
+            return true;
+        }
+
+        /// <summary>+1 heart for a (representative) rewarded ad.</summary>
+        public void AddHeartFromAd() => Commit(State.WithHearts(State.Hearts.AddOne(Config, clock.UtcNow)), null, false);
+
+        /// <summary>Credits coins from the representative shop (no payment, D24).</summary>
+        public void CreditCoins(int amount) => Commit(State.WithWallet(State.Wallet.Credit(amount)), null, false);
+
+        /// <summary>Whether daily rewards are unlocked and today's is unclaimed.</summary>
+        public bool CanClaimDaily =>
+            Schedule.IsUnlocked(Feature.DailyRewards, CurrentLevel) && State.Daily.CanClaim(Config, clock.UtcNow);
+
+        /// <summary>Claims today's daily reward; false when locked or already claimed.</summary>
+        public bool TryClaimDaily()
+        {
+            if (!Schedule.IsUnlocked(Feature.DailyRewards, CurrentLevel)
+                || !State.Daily.TryClaim(Config, clock.UtcNow, out var daily, out var grants))
+            {
+                return false;
+            }
+
+            Commit(State.WithDaily(daily), grants, true);
+            return true;
+        }
+
+        /// <summary>Unlocks the paid track of an event (flag only, D24); false when unknown or owned.</summary>
+        public bool TryUnlockPaidTrack(string eventId)
+        {
+            var def = Find(eventId);
+            if (def == null)
+            {
+                return false;
+            }
+
+            var progress = State.EventOf(def.Id) ?? EventProgress.Start(def);
+            if (!progress.TryUnlockPaidTrack(def, out var next, out var grants))
+            {
+                return false;
+            }
+
+            Commit(State.WithEvent(next), grants, true);
+            return true;
+        }
+
+        /// <summary>Takes the next reward to show; false when none waits.</summary>
+        public bool TryDequeueReward(out RewardGrant grant)
+        {
+            if (!Rewards.TryDequeue(out grant, out var rest))
+            {
+                return false;
+            }
+
+            Rewards = rest;
+            return true;
+        }
+
+        private EventDef Find(string eventId)
+        {
+            foreach (var def in events)
+            {
+                if (string.Equals(def.Id, eventId, StringComparison.Ordinal))
+                {
+                    return def;
+                }
+            }
+
+            return null;
+        }
+
+        private void Commit(MetaState state, IReadOnlyList<RewardGrant> grants, bool isApplyingGrants)
+        {
+            if (grants != null && isApplyingGrants)
+            {
+                var now = clock.UtcNow;
+                foreach (var grant in grants)
+                {
+                    state = Apply(state, grant.Reward, now);
+                }
+            }
+
+            State = state;
+            Rewards = Rewards.Enqueue(grants);
+            store.Save(State);
+        }
+
+        private static MetaState Apply(MetaState state, Reward reward, DateTime nowUtc)
+        {
+            switch (reward.Kind)
+            {
+                case RewardKind.Coins:
+                    return state.WithWallet(state.Wallet.Credit(reward.Amount));
+                case RewardKind.Booster:
+                    return state.WithBoosters(state.Boosters.Add(reward.Booster, reward.Amount));
+                case RewardKind.UnlimitedHeartsMinutes:
+                    return state.WithHearts(state.Hearts.GrantUnlimited(nowUtc, TimeSpan.FromMinutes(reward.Amount)));
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(reward), reward.Kind, "Unknown reward kind.");
+            }
+        }
+    }
+}
