@@ -50,6 +50,8 @@
     <Compile Include="$(AssetsDir)Tests/BoardTests.cs" />
     <Compile Include="$(AssetsDir)Tests/BoosterPhaseTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ColorIdTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/ContinueTestHelpers.cs" />
+    <Compile Include="$(AssetsDir)Tests/ContinueTests.cs" />
     <Compile Include="$(AssetsDir)Tests/CoreSmokeTests.cs" />
     <Compile Include="$(AssetsDir)Tests/DeterminismTests.cs" />
     <Compile Include="$(AssetsDir)Tests/DifficultyMeasureTests.cs" />
