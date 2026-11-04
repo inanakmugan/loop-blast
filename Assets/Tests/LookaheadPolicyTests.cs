@@ -6,7 +6,6 @@ using LoopBlast.Serialization;
 using LoopBlast.Simulation;
 using LoopBlast.Solver;
 using NUnit.Framework;
-using UnityEngine;
 using static LoopBlast.Tests.SimTestHelpers;
 
 namespace LoopBlast.Tests
@@ -23,12 +22,7 @@ namespace LoopBlast.Tests
             }
         }
 
-        private static LevelData LoadLevel(string id)
-        {
-            var asset = Resources.Load<TextAsset>("Levels/" + id);
-            Assert.IsNotNull(asset, $"Resources/Levels/{id}.json not found.");
-            return LevelMapper.ToModel(LevelJson.Read(asset.text));
-        }
+        private static LevelData LoadLevel(string id) => ShippedLevel(id);
 
         private static PlayResult Play(LevelData level, LookaheadPolicy policy) =>
             PlayRunner.Run(level, Config, policy, LevelSolver.DefaultMaxTicks);

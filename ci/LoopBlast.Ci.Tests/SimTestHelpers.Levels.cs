@@ -59,6 +59,9 @@ namespace LoopBlast.Tests
         /// <summary>The Plank and Hammer test level from Resources/Levels/dev_planks.json (Module 25).</summary>
         public static LevelData DevPlanks() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_planks")));
 
+        /// <summary>Any level in Resources/Levels by file name without extension, e.g. "level_040".</summary>
+        public static LevelData ShippedLevel(string name) => LevelMapper.ToModel(LevelJson.Read(LevelJsonText(name)));
+
         private static string LevelJsonText(string name)
         {
             var path = Path.Combine(RepoRoot.LevelsFolder, name + ".json");

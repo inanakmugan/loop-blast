@@ -12,20 +12,28 @@ namespace LoopBlast.Ci.Tests
     /// <summary>
     /// Guards every shipped level: each level_*.json in Assets/Resources/Levels,
     /// found at run time, must validate without errors and be won by the
-    /// GreedyExposed and Patient policies with the Hit Demand cross-check (D21)
-    /// holding. Every failure names the level file.
+    /// LookaheadPolicy (the careful player of the D58 revision rules) with the
+    /// Hit Demand cross-check (D21) holding. GreedyExposed and Patient are run
+    /// and their outcomes recorded in the test output, but they may lose: a Hard
+    /// level that Greedy loses and a careful player wins is the intended shape.
+    /// Every failure names the level file.
     /// </summary>
     public sealed class LevelGuardTests
     {
         private static IEnumerable<string> ShippedLevels() =>
             Directory.GetFiles(RepoRoot.LevelsFolder, "level_*.json").Select(Path.GetFileName).OrderBy(name => name);
 
-        private static IEnumerable<TestCaseData> LevelsAndPolicies()
+        private static IEnumerable<TestCaseData> LookaheadCases() =>
+            ShippedLevels().Select(file => new TestCaseData(file)
+                .SetName($"Playable_{Path.GetFileNameWithoutExtension(file)}_LookaheadWins"));
+
+        private static IEnumerable<TestCaseData> RecordedCases()
         {
             foreach (var file in ShippedLevels())
             {
-                yield return new TestCaseData(file, "GreedyExposed").SetName($"Playable_{Path.GetFileNameWithoutExtension(file)}_GreedyExposedWins");
-                yield return new TestCaseData(file, "Patient").SetName($"Playable_{Path.GetFileNameWithoutExtension(file)}_PatientWins");
+                var name = Path.GetFileNameWithoutExtension(file);
+                yield return new TestCaseData(file, "GreedyExposed").SetName($"Playable_{name}_GreedyExposedRecorded");
+                yield return new TestCaseData(file, "Patient").SetName($"Playable_{name}_PatientRecorded");
             }
         }
 
@@ -42,7 +50,7 @@ namespace LoopBlast.Ci.Tests
             }
         }
 
-        private static IPolicy PolicyNamed(string name) =>
+        private static IPolicy RecordedPolicyNamed(string name) =>
             name == "GreedyExposed" ? new GreedyExposedPolicy() : (IPolicy)new PatientPolicy();
 
         [Test]
@@ -61,17 +69,35 @@ namespace LoopBlast.Ci.Tests
             Assert.IsEmpty(errors, $"{file}: validator errors:\n" + string.Join("\n", errors.Select(error => error.ToString())));
         }
 
-        [TestCaseSource(nameof(LevelsAndPolicies))]
-        public void Playable_ShippedLevel_WonWithHitDemandMatching(string file, string policyName)
+        [TestCaseSource(nameof(LookaheadCases))]
+        public void Playable_ShippedLevel_LookaheadWinsWithHitDemandMatching(string file)
+        {
+            var level = Load(file);
+            var policy = new LookaheadPolicy(level, SimConfigData.Default);
+
+            var result = LevelSolver.Playable(level, SimConfigData.Default, policy);
+
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome,
+                $"{file}: {result.PolicyName} ended {result.Outcome} ({result.LossReason?.ToString() ?? "no loss reason"}) "
+                + $"at tick {result.Ticks}; lookahead budget exhausted: {policy.IsBudgetExhausted}.");
+            Assert.IsTrue(result.HitDemandMatches,
+                $"{file}: {result.PolicyName} won with {result.Hits} hits but Hit Demand is {HitDemand.Total(level)}.");
+        }
+
+        [TestCaseSource(nameof(RecordedCases))]
+        public void Playable_ShippedLevel_SimplePolicyOutcomeRecorded(string file, string policyName)
         {
             var level = Load(file);
 
-            var result = LevelSolver.Playable(level, SimConfigData.Default, PolicyNamed(policyName));
+            var result = LevelSolver.Playable(level, SimConfigData.Default, RecordedPolicyNamed(policyName));
 
-            Assert.AreEqual(PlayOutcome.Won, result.Outcome,
+            TestContext.Out.WriteLine(
                 $"{file}: {result.PolicyName} ended {result.Outcome} ({result.LossReason?.ToString() ?? "no loss reason"}) at tick {result.Ticks}.");
-            Assert.IsTrue(result.HitDemandMatches,
-                $"{file}: {result.PolicyName} won with {result.Hits} hits but Hit Demand is {HitDemand.Total(level)}.");
+            if (result.Outcome == PlayOutcome.Won)
+            {
+                Assert.IsTrue(result.HitDemandMatches,
+                    $"{file}: {result.PolicyName} won with {result.Hits} hits but Hit Demand is {HitDemand.Total(level)}.");
+            }
         }
     }
 }
