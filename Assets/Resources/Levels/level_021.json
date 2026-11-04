@@ -176,7 +176,7 @@
         ]
     },
     "trayCount": 5,
-    "slotCount": 5,
+    "slotCount": 4,
     "elements": [
         {
             "type": "pipe",

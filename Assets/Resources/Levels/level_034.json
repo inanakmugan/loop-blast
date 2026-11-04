@@ -52,21 +52,21 @@
         "rows": [
             ".SSSSSSSSSSSSSSSSSSSS",
             "SSSSSSSSSSSSSSSSSYYSS",
-            "SSSSSSSSSSSSSSSSYYYSS",
+            "SSSSSSSSSSSSSSSSYYYYS",
             "SSSSSSCSSSSSSSSSYYYYS",
-            "SSSSSCCCSSSSSSSSSSYSS",
+            "SSSSSCCCSSSSSSSSSSSSS",
             "SSSSSCCMSSSSSSSSSSSSS",
             "SSSSMMMMMMSSSMCMSSSSS",
             "SSSMMMMMMMMSMCCCMSSSS",
             "SSMMMMMMMMMSMMMMMMSSS",
-            "SSMMGMMMMMMMMMMMGMMGS",
-            "SGMMGMMMMMMMMMMMGMMGS",
-            "MGMMGMMMMMMMMMMMGMMGS",
-            "GGEGGEEEEEEEEEEEGGGGG",
+            "SSMMMMMMMMMMMMMMMMMSS",
+            "SMGMMMGMMMMMMMGMMMGMS",
+            "MGGGMGGGMMMMMGGGMGGGM",
+            "MMGEEEGEEEEEEEGEEEGMM",
             "EEEEEEEEEEEEEEEEEEEEE",
-            "LLLLLLLLLLLLLLLLLLLLE",
             "LLLLLLLLLLLLLLLLLLLLL",
             "LLLLLLLLLLLLLLLLLLLLL",
+            "LLLLLLLLLLMLLLLLLLLLL",
             "LLLLLLLLLLLLLLLLLLLLL",
             "LLLLLLLLLLLLLLLLLLLLL",
             "EEEELLLLLLLLLLLLLEEEE",
@@ -79,6 +79,16 @@
             {
                 "column": 0,
                 "row": 0,
+                "color": 4,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 1,
                 "color": 1,
                 "ammo": 30,
                 "hidden": false,
@@ -94,16 +104,6 @@
                         "ammo": 10
                     }
                 ]
-            },
-            {
-                "column": 0,
-                "row": 1,
-                "color": 4,
-                "ammo": 40,
-                "hidden": false,
-                "linkId": -1,
-                "locked": false,
-                "tube": []
             },
             {
                 "column": 0,
@@ -307,7 +307,7 @@
         ]
     },
     "trayCount": 5,
-    "slotCount": 5,
+    "slotCount": 4,
     "elements": [
         {
             "type": "ice",
