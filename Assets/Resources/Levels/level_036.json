@@ -51,26 +51,26 @@
         "height": 21,
         "rows": [
             ".SSSSSSSSSSSSSSSSSSSS",
-            "SSSSSSSSSSPSSSSSSSSSS",
-            "YYSSSSSSSSPPSSSSYSSYY",
+            "SSSSSSSSSSSSSSSSSSSSS",
+            "YYYSSSSSSPPPSSSSSSYYY",
             "YYYYYSSSPPPPPSSSYYYYY",
-            "YYYYYYYYPPOOOYYYYYYYY",
-            "SSSSSSSSOOOOOSSSSSSSS",
-            "SSSSSSSSPPOOPSSSSSSSS",
+            "YYYYYYYYOOOOOYYYYYYYY",
+            "YYSSSSSSOOOOOSSSSSSYY",
+            "SSSSSSSSPPPPPSSSSSSSS",
             "SSSSSSSPPPPPPPSSSSSSS",
             "SSSSSSSSRRRRRSSSSSSSS",
-            "SSSSSSSRRRRRRRSSSSSSS",
+            "SSSSSSSSRRRRRSSSSSSSS",
+            "SSSSSSSSYYYYYSSSSSSSS",
+            "SSSSSSSSYYYYYSSSSSSSS",
+            "SSSSSSSSRRRRRSSSSSSSS",
+            "SSSSSSSSRRRRRSSSSSSSS",
             "SSSSSSSYYYYYYYSSSSSSS",
-            "SSSSSSSYYYYYYYSSSSSSS",
-            "SSSSSSSRRRRRRRSSSSSSS",
-            "SSSSSSSSRRRRRRSSSSSSS",
-            "SSSSSSYYYYYYYYSSSSSUS",
-            "UUUUSSSYYYYYYYSSSSUUS",
-            "UUUUUSSSRRRRRSSSSUUUU",
-            "UUUUKKKKKKKKKKKKKKUUU",
-            "UUUUKKKKKKKKKKKKKKUUU",
-            "UUUKKKKKKKKKKKKKKKKUU",
-            "UUUKKKKKKKKKKKKKKKKUU"
+            "UUUSSSSYYYYYYYSSSSUUU",
+            "UUUUUSRRRRRRRRRKUUUUU",
+            "UUUKKKKKKKRKKKKKKKUUU",
+            "UUUKKKKKKKKKKKKKKKUUU",
+            "UUUKKKKKKKKKKKKKKKUUU",
+            "UUUKKKKKKKKKKKKKKKUUU"
         ]
     },
     "queue": {
@@ -354,7 +354,7 @@
         ]
     },
     "trayCount": 5,
-    "slotCount": 5,
+    "slotCount": 4,
     "elements": [
         {
             "type": "plank",

@@ -70,13 +70,13 @@
             "SSSSSGSSSSNNNSSSGSSSSS",
             "SSSSSSSSSSSNNSSSSSSSSS",
             "SSSSSSSSSSNNNNSSSSSSSS",
-            "SSSSSSSSSSSNNNSSSSSSSS",
-            "SUUUUUULLLLLNNLLUSUUUS",
-            "UUUUYYLLLLLLLLLLLYU.UU",
-            "UUUYYYYLYYYLYYYYYYYYUU",
+            "UUUSSSSSSSSNNNSSSSUUUU",
+            "UUUUUUULLLLLNNLLUUUUUU",
+            "UUUULLLLLLLLLLLLLYU.UU",
+            "UUUYYYYYYYYYYYYYYYYYUU",
             "...YYYYYYYYYYYYYYYYYYU",
-            "...UUYYYYYYYYYYYYYUUUU",
-            "...UU.........YUUUUUUU",
+            "...UYYYYYYYYYYYYYYUUUU",
+            "...UU.........UUUUUUUU",
             "UUUUUUUUUUUUUUUUUUUUUU"
         ]
     },
@@ -311,7 +311,7 @@
             {
                 "column": 4,
                 "row": 2,
-                "color": 0,
+                "color": 1,
                 "ammo": 10,
                 "hidden": false,
                 "linkId": -1,

@@ -90,7 +90,7 @@
             {
                 "column": 0,
                 "row": 1,
-                "color": 0,
+                "color": 5,
                 "ammo": 20,
                 "hidden": false,
                 "linkId": -1,
@@ -381,7 +381,7 @@
         },
         {
             "type": "pipe",
-            "color": 0,
+            "color": 5,
             "x": 0,
             "y": 9,
             "width": 3,
