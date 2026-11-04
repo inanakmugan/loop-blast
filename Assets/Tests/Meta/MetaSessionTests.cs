@@ -158,12 +158,43 @@ namespace LoopBlast.Tests
             var coins = session.State.Wallet.Coins;
 
             Assert.IsTrue(session.TryClaimDaily());
-            Assert.AreEqual(coins + 50, session.State.Wallet.Coins);
+            Assert.AreEqual(coins + 100, session.State.Wallet.Coins);
             Assert.IsFalse(session.TryClaimDaily());
 
             clock.Advance(TimeSpan.FromDays(1));
             Assert.IsTrue(session.TryClaimDaily());
             Assert.AreEqual(1, session.State.Boosters.Count(BoosterId.AddTray));
+        }
+
+        [Test]
+        public void TryClaimDaily_LocalOffsetFromClock_DayFollowsLocalMidnight()
+        {
+            var session = NewSession();
+            WinLevels(session, 3);
+            clock.LocalUtcOffset = TimeSpan.FromHours(3);
+            clock.Set(new DateTime(2026, 3, 2, 20, 30, 0, DateTimeKind.Utc));
+            Assert.IsTrue(session.TryClaimDaily());
+
+            clock.Advance(TimeSpan.FromMinutes(29));
+            Assert.IsFalse(session.CanClaimDaily, "still 23:59 local");
+            clock.Advance(TimeSpan.FromMinutes(1));
+            Assert.IsTrue(session.CanClaimDaily, "local midnight passed, UTC date unchanged");
+        }
+
+        [Test]
+        public void TryBuyContinue_ThirdAndFourthPaid_Cost2900()
+        {
+            var session = NewSession();
+            session.CreditCoins(10000);
+            session.TryStartLevel(1);
+            session.TryBuyContinue();
+            session.TryBuyContinue();
+            session.TryBuyContinue();
+
+            Assert.AreEqual(2900, session.ContinuePrice);
+            Assert.IsTrue(session.TryBuyContinue());
+            Assert.AreEqual(2900, session.ContinuePrice);
+            Assert.AreEqual(10500 - 900 - 1900 - 2900, session.State.Wallet.Coins);
         }
 
         [Test]

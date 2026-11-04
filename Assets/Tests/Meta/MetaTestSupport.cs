@@ -15,6 +15,9 @@ namespace LoopBlast.Tests
         /// <inheritdoc />
         public DateTime UtcNow { get; private set; }
 
+        /// <inheritdoc />
+        public TimeSpan LocalUtcOffset { get; set; }
+
         /// <summary>Moves the clock (backwards too).</summary>
         public void Advance(TimeSpan delta) => UtcNow += delta;
 

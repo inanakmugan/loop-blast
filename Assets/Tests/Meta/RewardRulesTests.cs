@@ -45,9 +45,17 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void ContinuePrice_PastLastStep_RepeatsLastPrice()
+        public void ContinuePrice_ThirdStep_Is2900()
         {
-            Assert.AreEqual(1900, RewardRules.ContinuePrice(Config, new ContinueTracker(true, 5)));
+            // Owner decision: 900, 1900, 2900, then 2900 repeating.
+            Assert.AreEqual(2900, RewardRules.ContinuePrice(Config, new ContinueTracker(true, 2)));
+        }
+
+        [Test]
+        public void ContinuePrice_PastLastStep_Repeats2900()
+        {
+            Assert.AreEqual(2900, RewardRules.ContinuePrice(Config, new ContinueTracker(true, 3)));
+            Assert.AreEqual(2900, RewardRules.ContinuePrice(Config, new ContinueTracker(true, 9)));
         }
 
         [Test]

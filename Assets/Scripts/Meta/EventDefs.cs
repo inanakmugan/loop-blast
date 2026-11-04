@@ -4,9 +4,8 @@ using System.Collections.Generic;
 namespace LoopBlast.Meta
 {
     /// <summary>
-    /// Builders for the two D24 events with default reward tables. The tables are
-    /// first guesses (ASSUMED: the reference's exact tiers are not recorded) and
-    /// can be replaced by passing other tiers.
+    /// Builders for the two D24 events with the owner's default reward tables;
+    /// pass other tiers to replace them.
     /// </summary>
     public static class EventDefs
     {
@@ -24,15 +23,25 @@ namespace LoopBlast.Meta
 
         /// <summary>
         /// A Win Streak: one point per win, a loss falls back to the last checkpoint
-        /// reached; by default checkpoints at 3, 6 and 10 wins, each with a chest.
+        /// reached. By default checkpoints at 3, 6 and 10 wins with the owner's
+        /// chests (3: 100 coins; 6: one of each booster; 10: 500 coins and 60
+        /// minutes of unlimited hearts). Custom checkpoints need their own tiers;
+        /// throws when they are missing.
         /// </summary>
         public static EventDef WinStreak(string id, DateTime startUtc, DateTime endUtc,
             IReadOnlyList<int> checkpoints = null, IReadOnlyList<RewardTier> tiers = null)
         {
-            var points = checkpoints ?? new[] { 3, 6, 10 };
+            if (checkpoints != null && tiers == null)
+            {
+                throw new ArgumentException($"Win Streak {id}: custom checkpoints need their own reward tiers.", nameof(tiers));
+            }
+
+            var points = checkpoints ?? DefaultStreakCheckpoints;
             return new EventDef(id, EventKind.WinStreak, startUtc, endUtc,
-                new ProgressRule(1, LossRule.FallBackToCheckpoint, points), tiers ?? DefaultStreakTiers(points));
+                new ProgressRule(1, LossRule.FallBackToCheckpoint, points), tiers ?? DefaultStreakTiers());
         }
+
+        private static readonly IReadOnlyList<int> DefaultStreakCheckpoints = Array.AsReadOnly(new[] { 3, 6, 10 });
 
         private static IReadOnlyList<RewardTier> DefaultPassTiers()
         {
@@ -52,19 +61,11 @@ namespace LoopBlast.Meta
             return tiers;
         }
 
-        private static IReadOnlyList<RewardTier> DefaultStreakTiers(IReadOnlyList<int> checkpoints)
+        private static IReadOnlyList<RewardTier> DefaultStreakTiers() => new[]
         {
-            var tiers = new RewardTier[checkpoints.Count];
-            for (var i = 0; i < tiers.Length; i++)
-            {
-                tiers[i] = new RewardTier(checkpoints[i], new[]
-                {
-                    Reward.CoinReward(100 * (i + 1)),
-                    Reward.BoosterReward((BoosterId)(i % BoosterIds.Count), 1)
-                });
-            }
-
-            return tiers;
-        }
+            new RewardTier(DefaultStreakCheckpoints[0], new[] { Reward.CoinReward(100) }),
+            new RewardTier(DefaultStreakCheckpoints[1], MetaConfig.WithEachBooster(null, 1)),
+            new RewardTier(DefaultStreakCheckpoints[2], new[] { Reward.CoinReward(500), Reward.UnlimitedHearts(60) })
+        };
     }
 }

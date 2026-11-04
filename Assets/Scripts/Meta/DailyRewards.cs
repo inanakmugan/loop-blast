@@ -5,8 +5,11 @@ namespace LoopBlast.Meta
 {
     /// <summary>
     /// The daily rewards calendar and its cumulative-days track (MECHANICS 10,
-    /// D24). One claim per day, where a day is the date of UTC plus
-    /// <see cref="MetaConfig.DayStartOffset"/>. The calendar advances one entry
+    /// D24). One claim per day, where a day is the date of the device's local
+    /// time (UTC plus the local offset the caller passes in, read from IClock by
+    /// the Platform session) shifted by <see cref="MetaConfig.DayStartOffset"/>;
+    /// with <see cref="MetaConfig.IsDayBoundaryLocal"/> off the base is UTC and
+    /// the local offset is ignored. The calendar advances one entry
     /// per claim and cycles; the cumulative track counts claims and pays each
     /// milestone once. Immutable and clock-free.
     /// </summary>
@@ -40,21 +43,27 @@ namespace LoopBlast.Meta
         /// <summary>Day number of the last claim, or <see cref="NeverClaimed"/>.</summary>
         public long LastClaimDay { get; }
 
-        /// <summary>The day number of <paramref name="nowUtc"/>: whole days since 0001-01-01 after the offset.</summary>
-        public static long DayNumber(MetaConfig config, DateTime nowUtc) =>
-            (nowUtc.Ticks + config.DayStartOffset.Ticks) / TimeSpan.TicksPerDay;
+        /// <summary>
+        /// The day number of <paramref name="nowUtc"/>: whole days since 0001-01-01
+        /// of local time (or UTC when the config says so) plus the shift.
+        /// </summary>
+        public static long DayNumber(MetaConfig config, DateTime nowUtc, TimeSpan localUtcOffset)
+        {
+            var baseOffset = config.IsDayBoundaryLocal ? localUtcOffset.Ticks : 0L;
+            return (nowUtc.Ticks + baseOffset + config.DayStartOffset.Ticks) / TimeSpan.TicksPerDay;
+        }
 
         /// <summary>
         /// Whether today's reward is still unclaimed. A clock set back to a day
         /// before the last claim never allows a second claim.
         /// </summary>
-        public bool CanClaim(MetaConfig config, DateTime nowUtc) =>
-            LastClaimDay == NeverClaimed || DayNumber(config, nowUtc) > LastClaimDay;
+        public bool CanClaim(MetaConfig config, DateTime nowUtc, TimeSpan localUtcOffset) =>
+            LastClaimDay == NeverClaimed || DayNumber(config, nowUtc, localUtcOffset) > LastClaimDay;
 
         /// <summary>The calendar entry the next claim will pay, after a missed-day reset if configured.</summary>
-        public int NextCalendarIndex(MetaConfig config, DateTime nowUtc)
+        public int NextCalendarIndex(MetaConfig config, DateTime nowUtc, TimeSpan localUtcOffset)
         {
-            var isMissed = LastClaimDay != NeverClaimed && DayNumber(config, nowUtc) - LastClaimDay > 1;
+            var isMissed = LastClaimDay != NeverClaimed && DayNumber(config, nowUtc, localUtcOffset) - LastClaimDay > 1;
             var index = config.IsCalendarResetOnMissedDay && isMissed ? 0 : CalendarIndex;
             return index % config.DailyCalendar.Count;
         }
@@ -63,16 +72,17 @@ namespace LoopBlast.Meta
         /// Claims today's reward: the calendar entry, plus the milestone whose day
         /// count this claim reaches. Fails, changing nothing, when already claimed today.
         /// </summary>
-        public bool TryClaim(MetaConfig config, DateTime nowUtc, out DailyRewards result, out IReadOnlyList<RewardGrant> grants)
+        public bool TryClaim(MetaConfig config, DateTime nowUtc, TimeSpan localUtcOffset,
+            out DailyRewards result, out IReadOnlyList<RewardGrant> grants)
         {
-            if (!CanClaim(config, nowUtc))
+            if (!CanClaim(config, nowUtc, localUtcOffset))
             {
                 result = this;
                 grants = new RewardGrant[0];
                 return false;
             }
 
-            var index = NextCalendarIndex(config, nowUtc);
+            var index = NextCalendarIndex(config, nowUtc, localUtcOffset);
             var days = ClaimedDays + 1;
             var list = new List<RewardGrant>();
             foreach (var reward in config.DailyCalendar[index])
@@ -91,7 +101,7 @@ namespace LoopBlast.Meta
                 }
             }
 
-            result = new DailyRewards(days, (index + 1) % config.DailyCalendar.Count, DayNumber(config, nowUtc));
+            result = new DailyRewards(days, (index + 1) % config.DailyCalendar.Count, DayNumber(config, nowUtc, localUtcOffset));
             grants = list;
             return true;
         }

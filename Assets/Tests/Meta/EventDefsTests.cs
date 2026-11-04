@@ -41,12 +41,44 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void WinStreak_CustomCheckpoints_Used()
+        public void WinStreak_Default_OwnerChests()
         {
-            var def = EventDefs.WinStreak("streak", Start, Start.AddDays(7), new[] { 5 });
+            var def = EventDefs.WinStreak("streak", Start, Start.AddDays(7));
+
+            CollectionAssert.AreEqual(new[] { Reward.CoinReward(100) }, def.Tiers[0].Free);
+            CollectionAssert.AreEqual(new[]
+            {
+                Reward.BoosterReward(BoosterId.AddTray, 1), Reward.BoosterReward(BoosterId.Hand, 1),
+                Reward.BoosterReward(BoosterId.Shuffle, 1), Reward.BoosterReward(BoosterId.SuperShooter, 1)
+            }, def.Tiers[1].Free);
+            CollectionAssert.AreEqual(new[] { Reward.CoinReward(500), Reward.UnlimitedHearts(60) }, def.Tiers[2].Free);
+        }
+
+        [Test]
+        public void WinStreak_CustomCheckpointsAndTiers_Used()
+        {
+            var def = EventDefs.WinStreak("streak", Start, Start.AddDays(7), new[] { 5 },
+                new[] { new RewardTier(5, new[] { Reward.CoinReward(1) }) });
 
             CollectionAssert.AreEqual(new[] { 5 }, def.Rule.Checkpoints);
             Assert.AreEqual(5, def.Tiers[0].Threshold);
+        }
+
+        [Test]
+        public void WinStreak_CustomCheckpointsWithoutTiers_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => EventDefs.WinStreak("streak", Start, Start.AddDays(7), new[] { 5 }));
+        }
+
+        [Test]
+        public void PixelPass_Default_TwoKeysPerTier()
+        {
+            var def = EventDefs.PixelPass("pass", Start, Start.AddDays(28));
+
+            for (var i = 0; i < def.Tiers.Count; i++)
+            {
+                Assert.AreEqual(2 * (i + 1), def.Tiers[i].Threshold);
+            }
         }
     }
 }

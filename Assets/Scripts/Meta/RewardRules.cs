@@ -24,7 +24,7 @@ namespace LoopBlast.Meta
         /// <summary>
         /// Price of the next continue: 0 while the game's first continue is unused
         /// (and the config makes it free), otherwise the paid step of this attempt.
-        /// Steps past the end of the list repeat the last price (third price OPEN).
+        /// Steps past the end of the list repeat the last price (2900 by default).
         /// </summary>
         public static int ContinuePrice(MetaConfig config, ContinueTracker tracker)
         {

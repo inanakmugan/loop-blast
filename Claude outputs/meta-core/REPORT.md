@@ -1,22 +1,22 @@
 # Meta core - Report
 
 Branch: claude/awesome-darwin-bbgv1l. Cloud session, unattended; the
-task text was the approved plan.
+task text was the approved plan. Updated after the owner's decisions on
+the values that were first guessed.
 
 ## Test count
 
-155 tests run and passed in a scratch .NET 8 harness (NUnit 3.14,
+164 tests run and passed in a scratch .NET 8 harness (NUnit 3.14,
 C# 9) outside the repo that builds Core, Meta and Platform as separate
-assemblies, as the asmdefs do: 153 new Meta/Platform tests plus the two
+assemblies, as the asmdefs do: 162 new Meta/Platform tests plus the two
 existing smoke tests. Not run in Unity; the Unity count should be the
-previous total plus 153.
+previous total plus 162.
 
 ## Owner steps in Unity
 
 1. Pull the branch and let the Editor import (it generates the .meta
    files for the new scripts and the Assets/Tests/Meta folder).
 2. Window > General > Test Runner > Edit Mode > Run All.
-3. Review the ASSUMED values and the open points below.
 
 ## Files
 
@@ -27,106 +27,109 @@ ContinueTracker.cs, RewardRules.cs, DailyRewards.cs, EventDef.cs,
 EventProgress.cs, EventDefs.cs, RewardQueue.cs, LossWarning.cs.
 
 LoopBlast.Platform (Assets/Scripts/Platform): ISaveStore.cs,
-MetaState.cs, MetaSession.cs. IClock.cs unchanged.
+MetaState.cs, MetaSession.cs; IClock.cs extended with LocalUtcOffset.
 
-Tests (Assets/Tests/Meta): MetaTestSupport.cs (FakeClock,
-InMemorySaveStore, MetaTime), WalletTests, HeartsTests,
-BoosterInventoryTests, ProgressionTests, LevelTierTableTests,
-UnlockScheduleTests, RewardRulesTests, DailyRewardsTests,
-EventProgressTests, EventDefTests, EventDefsTests, RewardQueueTests,
-LossWarningTests, MetaConfigTests, RewardTests, MetaStateTests,
-MetaSessionTests.
+Tests (Assets/Tests/Meta): MetaTestSupport.cs (FakeClock with a
+settable local offset, InMemorySaveStore, MetaTime), WalletTests,
+HeartsTests, BoosterInventoryTests, ProgressionTests,
+LevelTierTableTests, UnlockScheduleTests, RewardRulesTests,
+DailyRewardsTests, EventProgressTests, EventDefTests, EventDefsTests,
+RewardQueueTests, LossWarningTests, MetaConfigTests, RewardTests,
+MetaStateTests, MetaSessionTests.
 
 ## Public surface
 
 The class list and members are in SPEC-DRAFT.md in this folder. In
 short: immutable rule types in Meta whose methods take `DateTime
-nowUtc` and return new values (Try methods return false and change
-nothing on refusal), a MetaState snapshot and ISaveStore in Platform,
-and MetaSession as the single mutable entry point that reads IClock,
-applies rewards, queues them and saves.
+nowUtc` (and, for daily rewards, the local UTC offset) and return new
+values (Try methods return false and change nothing on refusal), a
+MetaState snapshot and ISaveStore in Platform, and MetaSession as the
+single mutable entry point that reads IClock, applies rewards, queues
+them and saves.
 
-## Decisions made (open points decided by me)
+## Defaults now in MetaConfig and EventDefs (owner decisions)
 
-1. Meta rules take `DateTime nowUtc`, not IClock: Platform references
-   Meta, so Meta cannot see IClock. MetaSession in Platform injects
-   the clock. This adds a class not named in the task (MetaSession).
+- Starting coins 500; 40 per win; ad x2.
+- Hearts 5, one every 30 minutes, full refill 900.
+- Continue: first continue in the game free, then per attempt 900,
+  1900, 2900, then 2900 repeating.
+- Booster purchase: 3 boosters for 1900 coins; intro grant 1.
+- Day boundary: the device's local midnight (IsDayBoundaryLocal true,
+  DayStartOffset 0); MetaSession passes IClock.LocalUtcOffset. Both
+  switches stay configurable.
+- Missing a day does not reset the calendar (switch kept, off).
+- Calendar: day 1 100 coins; day 2 one Add Tray; day 3 150 coins; day 4
+  one Hand; day 5 200 coins; day 6 one Shuffle; day 7 500 coins, one
+  Super Shooter and 30 minutes of unlimited hearts.
+- Milestones: day 8 300 coins and one of each booster; day 15 600
+  coins and 60 minutes of unlimited hearts; day 23 1000 coins and two
+  of each booster.
+- Pixel Pass: 1 key per win, keys kept on a loss, 10 tiers every 2
+  keys; free track alternates coins (50 + 25 per tier index) and one
+  booster; paid track coins (100 + 50 per tier index) plus one booster,
+  last tier 1000 coins and 60 minutes of unlimited hearts.
+- Win Streak: checkpoints 3, 6, 10; 3 gives 100 coins; 6 one of each
+  booster; 10 500 coins and 60 minutes of unlimited hearts.
+
+## Decisions made
+
+1. Meta rules take the time as parameters, not IClock: Platform
+   references Meta, so Meta cannot see IClock. MetaSession in Platform
+   injects the clock and its local offset.
 2. Meta has its own BoosterId enum (same order as Runtime BoosterKind)
    because Meta cannot reference Runtime.
 3. "Unlocked" means the current level (next level to play) has reached
-   the feature level. "Daily rewards after 3" (D27) is therefore level
-   4 in the schedule.
+   the feature level. "Daily rewards after 3" (D27) is level 4.
 4. Tiers live in LevelTierTable with the Module 26 suggested tiers,
-   since level files have no tier field. A test checks the first Hard
-   and Very Hard levels match the schedule.
-5. Booster purchase: one pack of 3 for 1900 coins (from the Hand x3 for
-   1900 offer in MECHANICS 10). ASSUMED. Locked boosters cannot be
-   bought.
-6. Continue: the free continue does not count as a paid step, so the
-   next continue in that same attempt costs 900, not 1900. Steps past
-   the configured list repeat the last price (the third price is OPEN
-   in MECHANICS). A new attempt is started by TryStartLevel.
-7. Hearts: a heart is taken on RecordLoss (declined continue, give-up,
+   since level files have no tier field.
+5. Locked boosters cannot be bought.
+6. The free continue does not count as a paid step, so the next
+   continue in that same attempt costs 900. A new attempt starts in
+   TryStartLevel.
+7. A heart is taken on RecordLoss (declined continue, give-up,
    restart), not on start; starting needs a heart or unlimited hearts.
-   Losing from full starts the regen timer at that moment. A clock set
-   back grants nothing and restarts the interval. Regen runs during
-   unlimited periods as normal.
+   Losing from full starts the regen timer. A clock set back grants
+   nothing and restarts the interval.
 8. Unlimited hearts granted while a period runs extend it from its
    current end.
-9. Daily rewards: a day is the date of UTC plus a configurable offset
-   (default 0, UTC midnight; Istanbul would be +3 h). A missed day
-   does not reset the calendar by default (flag in config). The
-   cumulative milestones pay once each and do not repeat after 23.
-   Calendar and milestone contents are ASSUMED (the reference hides
-   them).
-10. Events: one generic progress engine. Pixel Pass keeps keys on a
-    loss; Win Streak falls back to the highest checkpoint at or below
-    its points. Each tier pays once per track, so climbing back never
-    pays a checkpoint twice. Wins and losses outside [start, end) change
-    nothing. Unlocking the paid track pays the paid rewards of tiers
-    already reached and is allowed after the event ends. Default tables
-    (Pass: 1 key per win, 10 tiers every 2 keys; Streak: checkpoints
-    3, 6, 10 with coin and booster chests) are ASSUMED.
-11. Events only count once unlocked by the schedule (Win Streak 9,
-    Pixel Pass 15) and while active; progress is created on the first
-    counted win.
-12. LossWarning lists the heart and only events that would actually
-    lose points. Pixel Pass progress is never lost on a loss in the
-    reference, so it does not appear unless its rule is changed; the
-    task mentioned "pass progress", which the generic rule covers if a
-    pass with a losing rule is ever defined.
-13. Rewards are applied when earned; RewardQueue is presentation only
+9. Day number = date of (UTC + local offset + shift). A device that
+   changes time zone moves the boundary with it; a claim is allowed
+   only on a day number above the last claim's, so travelling west
+   never gives a second claim, travelling east can bring the next one
+   forward by the zone difference.
+10. Milestones pay once each and do not repeat after 23.
+11. Events: one generic progress engine; each tier pays once per track,
+    so a streak that falls back never pays a checkpoint twice; wins
+    and losses outside [start, end) change nothing; unlocking the paid
+    track pays the paid backlog and is allowed after the event ends.
+    Custom Win Streak checkpoints must come with their own tiers (the
+    builder throws otherwise) so no generated reward amounts remain.
+12. Events count only once unlocked (Win Streak 9, Pixel Pass 15) and
+    while active.
+13. LossWarning lists the heart and only events that would actually
+    lose points; Pixel Pass keeps its keys, so it appears only if its
+    rule is changed.
+14. Rewards are applied when earned; RewardQueue is presentation only
     and is not saved.
-14. Progression records attempts, wins and best time in simulation
-    ticks per level ("per-level best"). A save from a campaign of
-    another length is resized on load.
-15. Booster intro grants are handed out in TryStartLevel for every
-    unlocked booster not yet granted, and queued with source
-    BoosterIntro.
-16. Tests live in a new Assets/Tests/Meta folder (same asmdef) rather
-    than flat in Assets/Tests, to keep the Meta suite together.
+15. Progression records attempts, wins and best time in simulation
+    ticks per level; a save from a campaign of another length is
+    resized on load.
+16. Tests live in Assets/Tests/Meta (same asmdef).
 
 ## Deviations from the task
 
-- MetaState is in Platform as asked; it is composed of the Meta value
-  types. The in-memory store is test-only (Assets/Tests/Meta).
+- MetaSession is an extra Platform class (decision 1).
+- MetaState is in Platform as asked; the in-memory store is test-only.
 - MetaAssemblyInfo and PlatformAssemblyInfo markers are kept because
-  the existing smoke tests use them and test helpers were not to be
-  edited.
+  the existing smoke tests use them.
 - No JSON round trip: JsonUtility belongs to Serialization; the round
   trip is through ISaveStore with the snapshot type.
-
-## Open for the owner
-
-- Booster pack size and price, daily calendar and milestone contents,
-  Pass and Streak tables, all marked ASSUMED in code comments.
-- Third and later continue price (now repeats 1900).
-- Whether a missed daily day should reset the calendar.
-- Day boundary: UTC midnight or the player's local midnight (the
-  offset could come from the platform at runtime).
+- IClock gained a member (LocalUtcOffset); no other implementation
+  exists in the repo yet, so nothing else had to change.
 
 ## Commits
 
 - feat(meta): add meta core rules, unlock schedule, events and save snapshot
 - test(meta): add edit mode tests for the meta core
 - docs(meta): add meta core draft spec and report
+- feat(meta): apply owner defaults for economy, calendar and events

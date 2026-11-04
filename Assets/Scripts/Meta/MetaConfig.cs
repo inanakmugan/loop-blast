@@ -29,8 +29,9 @@ namespace LoopBlast.Meta
 
     /// <summary>
     /// Every Meta tunable in one immutable object (CLAUDE.md: no magic numbers).
-    /// Defaults come from MECHANICS 10 and D25; values marked ASSUMED in the
-    /// parameter docs are not observed in the reference and are first guesses.
+    /// Defaults come from MECHANICS 10, D25 and the owner's choices for the
+    /// values the reference does not show (booster price, continue steps after
+    /// 1900, calendar and milestone contents, day boundary).
     /// </summary>
     public sealed class MetaConfig
     {
@@ -49,15 +50,16 @@ namespace LoopBlast.Meta
         /// <param name="maxHearts">Heart cap (5).</param>
         /// <param name="heartRegenInterval">Time per regenerated heart (30 minutes).</param>
         /// <param name="heartRefillPrice">Full refill price in coins (900).</param>
-        /// <param name="continuePrices">Paid continue steps per attempt (900, 1900); the last repeats (ASSUMED, third price OPEN).</param>
+        /// <param name="continuePrices">Paid continue steps per attempt (900, 1900, 2900); the last repeats.</param>
         /// <param name="isFirstContinueFree">First continue in the game is free (true).</param>
-        /// <param name="boosterPackSize">Boosters per purchase (3, ASSUMED from the Hand x3 offer).</param>
-        /// <param name="boosterPackPrice">Price of one booster pack (1900, ASSUMED from the same offer).</param>
+        /// <param name="boosterPackSize">Boosters per purchase (3).</param>
+        /// <param name="boosterPackPrice">Price of one booster pack (1900).</param>
         /// <param name="boosterIntroGrant">Free boosters from the intro dialog (1).</param>
-        /// <param name="dailyCalendar">Seven days of rewards (ASSUMED contents; the reference hides them).</param>
-        /// <param name="dailyMilestones">Cumulative milestones at 8, 15, 23 days (ASSUMED contents).</param>
-        /// <param name="dayStartOffset">Offset added to UTC before taking the date; the daily boundary (0 = UTC midnight).</param>
-        /// <param name="isCalendarResetOnMissedDay">A missed day restarts the 7-day calendar (false, ASSUMED).</param>
+        /// <param name="dailyCalendar">Seven days of rewards (owner table, see the defaults).</param>
+        /// <param name="dailyMilestones">Cumulative milestones at 8, 15, 23 days (owner table).</param>
+        /// <param name="isDayBoundaryLocal">The daily day starts at the device's local midnight (true) or at UTC midnight (false).</param>
+        /// <param name="dayStartOffset">Shift added after the local or UTC base, e.g. -4 h for a day that starts at 04:00 (0).</param>
+        /// <param name="isCalendarResetOnMissedDay">A missed day restarts the 7-day calendar (false).</param>
         public MetaConfig(
             int startingCoins = 500,
             int winCoins = 40,
@@ -72,6 +74,7 @@ namespace LoopBlast.Meta
             int boosterIntroGrant = 1,
             IReadOnlyList<IReadOnlyList<Reward>> dailyCalendar = null,
             IReadOnlyList<DailyMilestone> dailyMilestones = null,
+            bool isDayBoundaryLocal = true,
             TimeSpan? dayStartOffset = null,
             bool isCalendarResetOnMissedDay = false)
         {
@@ -99,10 +102,11 @@ namespace LoopBlast.Meta
             BoosterPackSize = boosterPackSize;
             BoosterPackPrice = boosterPackPrice;
             BoosterIntroGrant = boosterIntroGrant;
+            IsDayBoundaryLocal = isDayBoundaryLocal;
             DayStartOffset = dayStartOffset ?? TimeSpan.Zero;
             IsCalendarResetOnMissedDay = isCalendarResetOnMissedDay;
 
-            var prices = continuePrices ?? new[] { 900, 1900 };
+            var prices = continuePrices ?? new[] { 900, 1900, 2900 };
             if (prices.Count == 0)
             {
                 throw new ArgumentException("At least one continue price is needed.", nameof(continuePrices));
@@ -182,7 +186,10 @@ namespace LoopBlast.Meta
         /// <summary>Cumulative milestones, ascending by days; each pays once.</summary>
         public IReadOnlyList<DailyMilestone> DailyMilestones => dailyMilestones;
 
-        /// <summary>Added to UTC before taking the date that defines a "day".</summary>
+        /// <summary>Whether the daily day follows the device's local midnight (otherwise UTC midnight).</summary>
+        public bool IsDayBoundaryLocal { get; }
+
+        /// <summary>Shift added to the local (or UTC) time before taking the date that defines a "day".</summary>
         public TimeSpan DayStartOffset { get; }
 
         /// <summary>Whether missing a day restarts the calendar at day 1.</summary>
@@ -219,27 +226,37 @@ namespace LoopBlast.Meta
 
         private static IReadOnlyList<IReadOnlyList<Reward>> DefaultCalendar() => new IReadOnlyList<Reward>[]
         {
-            new[] { Reward.CoinReward(50) },
-            new[] { Reward.BoosterReward(BoosterId.AddTray, 1) },
             new[] { Reward.CoinReward(100) },
-            new[] { Reward.BoosterReward(BoosterId.Hand, 1) },
+            new[] { Reward.BoosterReward(BoosterId.AddTray, 1) },
             new[] { Reward.CoinReward(150) },
+            new[] { Reward.BoosterReward(BoosterId.Hand, 1) },
+            new[] { Reward.CoinReward(200) },
             new[] { Reward.BoosterReward(BoosterId.Shuffle, 1) },
-            new[] { Reward.CoinReward(200), Reward.BoosterReward(BoosterId.SuperShooter, 1) }
+            new[] { Reward.CoinReward(500), Reward.BoosterReward(BoosterId.SuperShooter, 1), Reward.UnlimitedHearts(30) }
         };
 
         private static IReadOnlyList<DailyMilestone> DefaultMilestones() => new[]
         {
-            new DailyMilestone(8, new[] { Reward.CoinReward(300) }),
-            new DailyMilestone(15, new[] { Reward.CoinReward(300), Reward.UnlimitedHearts(60) }),
-            new DailyMilestone(23, new[]
-            {
-                Reward.CoinReward(500),
-                Reward.BoosterReward(BoosterId.AddTray, 1),
-                Reward.BoosterReward(BoosterId.Hand, 1),
-                Reward.BoosterReward(BoosterId.Shuffle, 1),
-                Reward.BoosterReward(BoosterId.SuperShooter, 1)
-            })
+            new DailyMilestone(8, WithEachBooster(Reward.CoinReward(300), 1)),
+            new DailyMilestone(15, new[] { Reward.CoinReward(600), Reward.UnlimitedHearts(60) }),
+            new DailyMilestone(23, WithEachBooster(Reward.CoinReward(1000), 2))
         };
+
+        /// <summary><paramref name="first"/> followed by <paramref name="count"/> of every booster in bar order.</summary>
+        internal static Reward[] WithEachBooster(Reward? first, int count)
+        {
+            var list = new List<Reward>();
+            if (first.HasValue)
+            {
+                list.Add(first.Value);
+            }
+
+            for (var i = 0; i < BoosterIds.Count; i++)
+            {
+                list.Add(Reward.BoosterReward((BoosterId)i, count));
+            }
+
+            return list.ToArray();
+        }
     }
 }

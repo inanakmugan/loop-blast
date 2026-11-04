@@ -18,9 +18,21 @@ namespace LoopBlast.Tests
             Assert.AreEqual(5, c.MaxHearts);
             Assert.AreEqual(TimeSpan.FromMinutes(30), c.HeartRegenInterval);
             Assert.AreEqual(900, c.HeartRefillPrice);
-            CollectionAssert.AreEqual(new[] { 900, 1900 }, c.ContinuePrices);
+            CollectionAssert.AreEqual(new[] { 900, 1900, 2900 }, c.ContinuePrices);
             Assert.IsTrue(c.IsFirstContinueFree);
             Assert.AreEqual(1, c.BoosterIntroGrant);
+        }
+
+        [Test]
+        public void Default_OwnerDecisions_BoosterPackAndDayBoundary()
+        {
+            var c = MetaConfig.Default;
+
+            Assert.AreEqual(3, c.BoosterPackSize);
+            Assert.AreEqual(1900, c.BoosterPackPrice);
+            Assert.IsTrue(c.IsDayBoundaryLocal);
+            Assert.AreEqual(TimeSpan.Zero, c.DayStartOffset);
+            Assert.IsFalse(c.IsCalendarResetOnMissedDay);
         }
 
         [Test]

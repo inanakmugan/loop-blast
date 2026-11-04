@@ -223,13 +223,13 @@ namespace LoopBlast.Platform
 
         /// <summary>Whether daily rewards are unlocked and today's is unclaimed.</summary>
         public bool CanClaimDaily =>
-            Schedule.IsUnlocked(Feature.DailyRewards, CurrentLevel) && State.Daily.CanClaim(Config, clock.UtcNow);
+            Schedule.IsUnlocked(Feature.DailyRewards, CurrentLevel) && State.Daily.CanClaim(Config, clock.UtcNow, clock.LocalUtcOffset);
 
         /// <summary>Claims today's daily reward; false when locked or already claimed.</summary>
         public bool TryClaimDaily()
         {
             if (!Schedule.IsUnlocked(Feature.DailyRewards, CurrentLevel)
-                || !State.Daily.TryClaim(Config, clock.UtcNow, out var daily, out var grants))
+                || !State.Daily.TryClaim(Config, clock.UtcNow, clock.LocalUtcOffset, out var daily, out var grants))
             {
                 return false;
             }

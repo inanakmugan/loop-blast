@@ -35,17 +35,25 @@ store).
   references Meta). Rules therefore take `DateTime nowUtc`.
 - LoopBlast.Platform holds ISaveStore, MetaState and MetaSession;
   MetaSession reads IClock once per call and passes the time down.
+  IClock carries UtcNow and LocalUtcOffset (the device's offset from
+  UTC); the daily rules take the offset as a parameter.
 - Meta has its own BoosterId (same order as Runtime BoosterKind);
   Runtime maps the two.
 
 ## Meta
 
 - MetaConfig. Starting coins 500, 40 per win, ad x2, hearts 5, regen 30
-  minutes, refill 900, continue steps 900 then 1900 (last repeats),
-  first continue free, booster pack 3 for 1900 (ASSUMED), intro grant
-  1, 7-day calendar and milestones 8 / 15 / 23 (contents ASSUMED), day
-  start offset (0 = UTC midnight), calendar reset on a missed day
-  (false). Validated on construction.
+  minutes, refill 900, first continue in the game free, then 900, 1900,
+  2900 per attempt with 2900 repeating, booster pack 3 for 1900, intro
+  grant 1, day boundary at the device's local midnight (switch to UTC
+  midnight and an extra shift both configurable), calendar reset on a
+  missed day off. Validated on construction.
+- Daily calendar (owner): day 1 100 coins; day 2 one Add Tray; day 3
+  150 coins; day 4 one Hand; day 5 200 coins; day 6 one Shuffle; day 7
+  500 coins, one Super Shooter and 30 minutes of unlimited hearts.
+  Milestones: day 8 300 coins and one of each booster; day 15 600 coins
+  and 60 minutes of unlimited hearts; day 23 1000 coins and two of each
+  booster.
 - Reward, RewardKind (Coins, Booster, UnlimitedHeartsMinutes),
   RewardSource, RewardGrant.
 - Wallet. Credit, CanAfford, TrySpend; never negative.
@@ -72,7 +80,9 @@ store).
   price: 0 while the game's free continue is unused, then the paid
   step of this attempt; NewAttempt resets the steps.
 - DailyRewards. Claimed days, calendar index, last claim day number.
-  One claim per day; the calendar advances per claim and cycles; the
+  One claim per day, the day being the local date (UTC plus the local
+  offset passed in) plus the configured shift; the calendar advances
+  per claim and cycles; the
   cumulative track pays each milestone once; a clock set back never
   allows a second claim.
 - Events. EventDef (id, kind, start, end, ProgressRule, RewardTier
@@ -82,8 +92,11 @@ store).
   tiers paid per track, paid-track flag; each tier pays once per
   track, so a streak that falls back never pays a checkpoint twice;
   unlocking the paid track pays the paid backlog. EventDefs builds
-  Pixel Pass (keys per win, kept on loss, 10 tiers) and Win Streak
-  (checkpoints 3, 6, 10).
+  Pixel Pass (1 key per win, kept on loss, 10 tiers of 2 keys, free
+  and paid tables as drafted) and Win Streak (checkpoints 3, 6, 10:
+  3 gives 100 coins; 6 one of each booster; 10 500 coins and 60
+  minutes of unlimited hearts). Custom Win Streak checkpoints must
+  come with their own tiers.
 - RewardQueue. Grants in earn order, presentation only.
 - LossWarning. One list for give-up, restart and declined continue:
   the heart (unless unlimited) and every active event whose loss rule
@@ -108,21 +121,37 @@ store).
 
 One class per production class, fake clock for every time case: regen
 across many intervals, stepwise equals at-once, clock set back,
-unlimited expiry and extension, day boundaries with and without an
-offset, missed days with and without reset, milestones 8/15/23 once,
+unlimited expiry and extension, day boundaries at local midnight, at
+UTC midnight and with a shift, missed days with and without reset, milestones 8/15/23 once,
 event window edges, streak fallback and no double payout, paid-track
 backlog, loss warning content, snapshot round trip, session flows.
 
 ## Exit check (owner)
 
 - Unity compiles; Test Runner Edit Mode all green.
-- Review the ASSUMED values and the open points in the report.
+- The owner defaults above are the MetaConfig and EventDefs defaults.
 
 ## Later
 
 - JSON DTO for MetaState and the WebGL ISaveStore; Clear Saved Data
-  menu command.
+  menu command; the Runtime IClock (UtcNow and the device's
+  LocalUtcOffset).
 - Runtime: booster bar from the inventory (replacing D34 counts), map
   from Progression and LevelTierTable, dialogs from RewardQueue and
   LossWarning.
 - Event definitions as a data file once the event screens exist.
+
+## Resolved during implementation
+
+Owner decisions after the first report:
+- The day starts at the player's local midnight; the offset comes from
+  the platform clock through MetaSession, and the base (local or UTC)
+  and an extra shift stay configurable.
+- Missing a day does not reset the calendar (switch kept, default off).
+- Booster purchase 3 for 1900 coins.
+- Continue: free once in the game, then 900, 1900, 2900, then 2900
+  repeating.
+- Daily calendar and milestones as listed under MetaConfig.
+- Pixel Pass: 1 key per win, 2 keys per tier, 10 tiers, the drafted
+  reward tables.
+- Win Streak: checkpoints 3, 6, 10 with the chests listed under Events.
