@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Line coverage for the engine-free assemblies only (used by .github/workflows/tests.yml). -->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[LoopBlast.Core]*,[LoopBlast.Simulation]*,[LoopBlast.Solver]*,[LoopBlast.Serialization]*,[LoopBlast.Meta]*,[LoopBlast.Platform]*</Include>
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

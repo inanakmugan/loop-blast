@@ -62,7 +62,7 @@ namespace UnityEngine
 
         private static IEnumerable<FieldInfo> SerializedFields(Type type) =>
             type.GetFields(BindingFlags.Public | BindingFlags.Instance)
-                .Where(field => !field.IsNotSerialized)
+                .Where(field => !field.IsDefined(typeof(NonSerializedAttribute), false))
                 .OrderBy(field => field.MetadataToken);
 
         private static void WriteObject(StringBuilder builder, object obj, Type type, bool pretty, int depth)

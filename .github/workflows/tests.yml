@@ -16,5 +16,13 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Run Unity-free tests
-        run: dotnet test ci/LoopBlast.Ci.Tests --logger "console;verbosity=minimal"
+      - name: Run Unity-free tests with coverage
+        run: >
+          dotnet test ci/LoopBlast.Ci.Tests
+          --logger "console;verbosity=minimal"
+          --collect "XPlat Code Coverage"
+          --settings ci/coverage.runsettings
+          --results-directory coverage
+
+      - name: Write line coverage to the job summary
+        run: python3 ci/coverage_summary.py coverage >> "$GITHUB_STEP_SUMMARY"

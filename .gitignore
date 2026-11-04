@@ -81,3 +81,4 @@ crashlytics-build.properties
 /ci/**/[Bb]in/
 /ci/**/[Oo]bj/
 !/ci/**/*.csproj
+/coverage/
