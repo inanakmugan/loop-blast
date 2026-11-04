@@ -1,0 +1,81 @@
+using System;
+using LoopBlast.Meta;
+using NUnit.Framework;
+
+namespace LoopBlast.Tests
+{
+    public sealed class MetaConfigTests
+    {
+        [Test]
+        public void Default_MechanicsValues()
+        {
+            // MECHANICS 10 and D25.
+            var c = MetaConfig.Default;
+
+            Assert.AreEqual(500, c.StartingCoins);
+            Assert.AreEqual(40, c.WinCoins);
+            Assert.AreEqual(2, c.AdRewardMultiplier);
+            Assert.AreEqual(5, c.MaxHearts);
+            Assert.AreEqual(TimeSpan.FromMinutes(30), c.HeartRegenInterval);
+            Assert.AreEqual(900, c.HeartRefillPrice);
+            CollectionAssert.AreEqual(new[] { 900, 1900 }, c.ContinuePrices);
+            Assert.IsTrue(c.IsFirstContinueFree);
+            Assert.AreEqual(1, c.BoosterIntroGrant);
+        }
+
+        [Test]
+        public void Default_SevenDayCalendarAndMilestones8_15_23()
+        {
+            var c = MetaConfig.Default;
+
+            Assert.AreEqual(7, c.DailyCalendar.Count);
+            Assert.AreEqual(3, c.DailyMilestones.Count);
+            Assert.AreEqual(8, c.DailyMilestones[0].Days);
+            Assert.AreEqual(15, c.DailyMilestones[1].Days);
+            Assert.AreEqual(23, c.DailyMilestones[2].Days);
+        }
+
+        [Test]
+        public void Constructor_Overrides_AreKept()
+        {
+            var c = new MetaConfig(startingCoins: 10, winCoins: 5, continuePrices: new[] { 1 });
+
+            Assert.AreEqual(10, c.StartingCoins);
+            Assert.AreEqual(5, c.WinCoins);
+            CollectionAssert.AreEqual(new[] { 1 }, c.ContinuePrices);
+            Assert.AreEqual(5, c.MaxHearts);
+        }
+
+        [Test]
+        public void Constructor_NegativeValue_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MetaConfig(winCoins: -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MetaConfig(maxHearts: 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MetaConfig(heartRegenInterval: TimeSpan.Zero));
+        }
+
+        [Test]
+        public void Constructor_EmptyContinuePrices_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => new MetaConfig(continuePrices: new int[0]));
+        }
+
+        [Test]
+        public void Constructor_MilestonesNotAscending_Throws()
+        {
+            var milestones = new[]
+            {
+                new DailyMilestone(5, new[] { Reward.CoinReward(1) }),
+                new DailyMilestone(5, new[] { Reward.CoinReward(1) })
+            };
+
+            Assert.Throws<ArgumentException>(() => new MetaConfig(dailyMilestones: milestones));
+        }
+
+        [Test]
+        public void Constructor_EmptyCalendarDay_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => new MetaConfig(dailyCalendar: new[] { new Reward[0] }));
+        }
+    }
+}

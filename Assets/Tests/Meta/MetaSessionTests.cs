@@ -1,0 +1,312 @@
+using System;
+using System.Linq;
+using LoopBlast.Meta;
+using LoopBlast.Platform;
+using NUnit.Framework;
+
+namespace LoopBlast.Tests
+{
+    public sealed class MetaSessionTests
+    {
+        private FakeClock clock;
+        private InMemorySaveStore store;
+
+        [SetUp]
+        public void SetUp()
+        {
+            clock = new FakeClock(MetaTime.Start);
+            store = new InMemorySaveStore();
+        }
+
+        private MetaSession NewSession(params EventDef[] events) =>
+            new MetaSession(clock, store, MetaConfig.Default, UnlockSchedule.Default, LevelTierTable.Default, events);
+
+        private static void WinLevels(MetaSession session, int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var level = session.CurrentLevel;
+                Assert.IsTrue(session.TryStartLevel(level));
+                session.RecordWin(level, 100, false);
+            }
+        }
+
+        [Test]
+        public void Constructor_EmptyStore_CreatesAndSavesNewPlayer()
+        {
+            var session = NewSession();
+
+            Assert.AreEqual(500, session.State.Wallet.Coins);
+            Assert.AreEqual(1, store.SaveCount);
+            Assert.IsTrue(store.TryLoad(out _));
+        }
+
+        [Test]
+        public void Constructor_SavedState_LoadsIt()
+        {
+            var first = NewSession();
+            first.CreditCoins(1000);
+
+            var second = NewSession();
+
+            Assert.AreEqual(1500, second.State.Wallet.Coins);
+        }
+
+        [Test]
+        public void RecordWin_Level1_Credits40AndQueuesReward()
+        {
+            var session = NewSession();
+            session.TryStartLevel(1);
+
+            var grants = session.RecordWin(1, 300, false);
+
+            Assert.AreEqual(540, session.State.Wallet.Coins);
+            Assert.AreEqual(2, session.CurrentLevel);
+            CollectionAssert.AreEqual(grants, session.Rewards.Items);
+        }
+
+        [Test]
+        public void RecordLoss_TakesHeartAndRegensThroughClock()
+        {
+            var session = NewSession();
+            session.TryStartLevel(1);
+            session.RecordLoss(1);
+            Assert.AreEqual(4, session.HeartCount);
+
+            clock.Advance(TimeSpan.FromMinutes(30));
+
+            Assert.AreEqual(5, session.HeartCount);
+        }
+
+        [Test]
+        public void TryStartLevel_NoHearts_FailsUntilRegen()
+        {
+            var session = NewSession();
+            for (var i = 0; i < 5; i++)
+            {
+                session.TryStartLevel(1);
+                session.RecordLoss(1);
+            }
+
+            Assert.IsFalse(session.TryStartLevel(1));
+            clock.Advance(TimeSpan.FromMinutes(30));
+            Assert.IsTrue(session.TryStartLevel(1));
+        }
+
+        [Test]
+        public void TryStartLevel_LockedLevel_Fails()
+        {
+            Assert.IsFalse(NewSession().TryStartLevel(2));
+        }
+
+        [Test]
+        public void TryStartLevel_BoosterUnlockLevel_GrantsIntroBooster()
+        {
+            var session = NewSession();
+            WinLevels(session, 3);
+
+            session.TryStartLevel(4);
+
+            Assert.AreEqual(1, session.State.Boosters.Count(BoosterId.AddTray));
+            Assert.IsTrue(session.Rewards.Items.Any(g => g.Source == RewardSource.BoosterIntro));
+        }
+
+        [Test]
+        public void TryBuyContinue_FirstFreeThen900_PerAttempt()
+        {
+            var session = NewSession();
+            session.TryStartLevel(1);
+
+            Assert.AreEqual(0, session.ContinuePrice);
+            Assert.IsTrue(session.TryBuyContinue());
+            Assert.AreEqual(900, session.ContinuePrice);
+            session.CreditCoins(2000);
+            Assert.IsTrue(session.TryBuyContinue());
+            Assert.AreEqual(1900, session.ContinuePrice);
+
+            session.RecordLoss(1);
+            session.TryStartLevel(1);
+
+            Assert.AreEqual(900, session.ContinuePrice);
+        }
+
+        [Test]
+        public void TryBuyContinue_Short_FailsAndKeepsCoins()
+        {
+            var session = NewSession();
+            session.TryStartLevel(1);
+            session.TryBuyContinue();
+
+            Assert.IsFalse(session.TryBuyContinue());
+            Assert.AreEqual(500, session.State.Wallet.Coins);
+        }
+
+        [Test]
+        public void TryClaimDaily_BeforeUnlock_Fails()
+        {
+            var session = NewSession();
+
+            Assert.IsFalse(session.CanClaimDaily);
+            Assert.IsFalse(session.TryClaimDaily());
+        }
+
+        [Test]
+        public void TryClaimDaily_AfterLevel3_AppliesRewardOncePerDay()
+        {
+            var session = NewSession();
+            WinLevels(session, 3);
+            var coins = session.State.Wallet.Coins;
+
+            Assert.IsTrue(session.TryClaimDaily());
+            Assert.AreEqual(coins + 50, session.State.Wallet.Coins);
+            Assert.IsFalse(session.TryClaimDaily());
+
+            clock.Advance(TimeSpan.FromDays(1));
+            Assert.IsTrue(session.TryClaimDaily());
+            Assert.AreEqual(1, session.State.Boosters.Count(BoosterId.AddTray));
+        }
+
+        [Test]
+        public void RecordWin_StreakLockedBeforeLevel9_NoProgress()
+        {
+            var streak = EventDefs.WinStreak("s", MetaTime.Start, MetaTime.Start.AddDays(7));
+            var session = NewSession(streak);
+
+            WinLevels(session, 3);
+
+            Assert.IsNull(session.State.EventOf("s"));
+            Assert.IsEmpty(session.ActiveEvents());
+        }
+
+        [Test]
+        public void RecordLoss_ActiveStreak_FallsBackAndWarningListedFirst()
+        {
+            var streak = EventDefs.WinStreak("s", MetaTime.Start, MetaTime.Start.AddDays(7));
+            var session = NewSession(streak);
+            WinLevels(session, 8);
+            WinLevels(session, 5);
+            Assert.AreEqual(5, session.State.EventOf("s").Points);
+
+            var warning = session.PendingLossWarning();
+            session.TryStartLevel(session.CurrentLevel);
+            session.RecordLoss(session.CurrentLevel);
+
+            Assert.AreEqual(2, warning.Items.Count);
+            Assert.AreEqual(3, warning.Items[1].After);
+            Assert.AreEqual(3, session.State.EventOf("s").Points);
+            Assert.AreEqual(4, session.HeartCount);
+        }
+
+        [Test]
+        public void RecordWin_StreakCheckpoint_AppliesChestRewards()
+        {
+            var streak = EventDefs.WinStreak("s", MetaTime.Start, MetaTime.Start.AddDays(7));
+            var session = NewSession(streak);
+            WinLevels(session, 8);
+            var before = session.State.Wallet.Coins;
+
+            WinLevels(session, 3);
+
+            Assert.AreEqual(before + 3 * 40 + 100, session.State.Wallet.Coins);
+        }
+
+        [Test]
+        public void RecordWin_EventExpired_NoProgress()
+        {
+            var streak = EventDefs.WinStreak("s", MetaTime.Start, MetaTime.Start.AddDays(1));
+            var session = NewSession(streak);
+            WinLevels(session, 8);
+
+            clock.Advance(TimeSpan.FromDays(2));
+            WinLevels(session, 2);
+
+            Assert.IsNull(session.State.EventOf("s"));
+        }
+
+        [Test]
+        public void TryUnlockPaidTrack_Pass_AppliesPaidRewards()
+        {
+            var pass = EventDefs.PixelPass("p", MetaTime.Start, MetaTime.Start.AddDays(28));
+            var session = NewSession(pass);
+            WinLevels(session, 16);
+            Assert.AreEqual(2, session.State.EventOf("p").Points);
+            var before = session.State.Wallet.Coins;
+
+            Assert.IsTrue(session.TryUnlockPaidTrack("p"));
+
+            Assert.AreEqual(before + 100, session.State.Wallet.Coins);
+            Assert.IsFalse(session.TryUnlockPaidTrack("p"));
+            Assert.IsFalse(session.TryUnlockPaidTrack("unknown"));
+        }
+
+        [Test]
+        public void UnlimitedHeartsReward_ExpiresThroughClock()
+        {
+            var session = NewSession();
+            WinLevels(session, 3);
+            for (var day = 0; day < 15; day++)
+            {
+                Assert.IsTrue(session.TryClaimDaily(), $"day {day + 1}");
+                clock.Advance(TimeSpan.FromDays(1));
+            }
+
+            clock.Advance(TimeSpan.FromDays(-1));
+            Assert.IsTrue(session.IsUnlimitedHearts, "day 15 milestone grants 60 minutes");
+            clock.Advance(TimeSpan.FromMinutes(61));
+            Assert.IsFalse(session.IsUnlimitedHearts);
+        }
+
+        [Test]
+        public void TryBuyAndUseBooster_SavesEachChange()
+        {
+            var session = NewSession();
+            WinLevels(session, 5);
+            session.CreditCoins(5000);
+            var saves = store.SaveCount;
+
+            Assert.IsTrue(session.TryBuyBooster(BoosterId.AddTray));
+            Assert.IsTrue(session.TryUseBooster(BoosterId.AddTray));
+            Assert.IsFalse(session.TryBuyBooster(BoosterId.SuperShooter));
+
+            Assert.AreEqual(saves + 2, store.SaveCount);
+            store.TryLoad(out var saved);
+            Assert.AreEqual(1 + MetaConfig.Default.BoosterPackSize - 1, saved.Boosters.Count(BoosterId.AddTray));
+        }
+
+        [Test]
+        public void TryDequeueReward_DrainsInOrder()
+        {
+            var session = NewSession();
+            WinLevels(session, 2);
+
+            Assert.IsTrue(session.TryDequeueReward(out var first));
+            Assert.AreEqual(RewardSource.LevelWin, first.Source);
+            Assert.IsTrue(session.TryDequeueReward(out _));
+            Assert.IsFalse(session.TryDequeueReward(out _));
+        }
+
+        [Test]
+        public void TryRefillHearts_AfterLosses_ChargesAndFills()
+        {
+            var session = NewSession();
+            session.CreditCoins(500);
+            session.TryStartLevel(1);
+            session.RecordLoss(1);
+
+            Assert.IsTrue(session.TryRefillHearts());
+            Assert.AreEqual(5, session.HeartCount);
+            Assert.AreEqual(100, session.State.Wallet.Coins);
+        }
+
+        [Test]
+        public void Constructor_SaveFromShorterCampaign_ResizesProgression()
+        {
+            var shortTable = LevelTierTable.Build(5, new int[0], new int[0]);
+            new MetaSession(clock, store, MetaConfig.Default, UnlockSchedule.Default, shortTable, null);
+
+            var session = NewSession();
+
+            Assert.AreEqual(40, session.State.Progression.LevelCount);
+        }
+    }
+}
