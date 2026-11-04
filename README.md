@@ -1,5 +1,7 @@
 # Loop Blast
 
+[![Tests](https://github.com/inanakmugan/loop-blast/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/inanakmugan/loop-blast/actions/workflows/tests.yml)
+
 A conveyor-and-shooter pixel-clearing puzzle game for mobile, built in Unity
 as a portfolio project.
 
@@ -31,6 +33,15 @@ Planning complete; implementation starting. See `docs/ROADMAP.md`.
 - `docs/DECISIONS.md` - numbered design decisions.
 - `docs/CONVENTIONS.md` - code style and commit format.
 - `docs/ROADMAP.md` - phases and exit checks.
+
+## Running the tests without Unity
+
+The Edit Mode tests that need no engine run on plain .NET 8 (this is what
+CI runs on every push and pull request):
+
+```bash
+dotnet test ci/LoopBlast.Ci.Tests
+```
 
 ## Tech
 

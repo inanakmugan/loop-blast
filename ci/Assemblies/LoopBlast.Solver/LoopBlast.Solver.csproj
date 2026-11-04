@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <Compile Include="$(AssetsDir)Scripts/Solver/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../LoopBlast.Core/LoopBlast.Core.csproj" />
+    <ProjectReference Include="../LoopBlast.Simulation/LoopBlast.Simulation.csproj" />
+  </ItemGroup>
+
+</Project>
