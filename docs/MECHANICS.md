@@ -601,8 +601,8 @@ VERIFIED line above.
   sections 3.1 and 7. Map previews at 23, 71, 76 unmatched.
 - OQ10, OQ11, OQ12. Closed: Key release and pairing (3.1, D30); Door
   hit count and Snake one hit per Cell (3.1, D31).
-- OQ13. Closed for the chain order (D47). The refill of previously
-  destroyed Cells after a recolour is not understood and not taken.
+- OQ13. Closed: chain order (D47); the refill of previously destroyed
+  Cells after a recolour is taken as a rule (D59).
 - OQ14. Queue column maximum; vertical links of 3+; mixed link shapes;
   boarding order of a vertical pair.
 - OQ15. Partly closed (Hand, Shuffle: section 9). Super Shooter on

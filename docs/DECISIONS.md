@@ -1008,3 +1008,26 @@ fit before the cloud credit expires.
 **Rejected.** Keeping the bands and tuning by hand only (40 levels, too
 slow); making levels harder through length or Shooter count alone
 (tedious, not hard).
+
+## D59: A recoloured Pipe refills earlier destroyed Cells (amends D47)
+
+**Decision.** When a Pipe's chain moves to a stage of Colour C, it first
+refills, one per tick in the order they were destroyed, the Cells whose
+Cube of Colour C was destroyed earlier and that are still empty, until
+the stage's capacity is used or no such Cell is left; after that it
+refills as before, each time a Cube of C is destroyed. The validator
+rejects a chain stage whose Colour has no Cube on the Board at the
+start. Hit Demand is unchanged (each stage's capacity is counted for its
+Colour).
+
+**Rationale.** The independent code review reproduced a dead end: if
+every Cube of a later stage's Colour is destroyed before the Pipe
+reaches that stage, the stage can never empty and a valid level ends in
+"Locked" with no player mistake. The reference does exactly this
+refill (MECHANICS 3.1, OQ13: a recoloured Pipe refilled Cells whose
+Cubes of the new Colour had been destroyed earlier), so the rule closes
+the hole and matches the reference.
+
+**Rejected.** Skipping a stage that cannot empty (breaks I1 and I3: its
+Ammo would stay unspent); rejecting such levels in the validator only
+(the dead end depends on play order, not on the level).
