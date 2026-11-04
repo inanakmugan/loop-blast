@@ -121,7 +121,7 @@
                 "ammo": 20,
                 "hidden": false,
                 "linkId": -1,
-                "locked": true
+                "locked": false
             },
             {
                 "column": 1,
@@ -130,7 +130,7 @@
                 "ammo": 30,
                 "hidden": false,
                 "linkId": -1,
-                "locked": false
+                "locked": true
             },
             {
                 "column": 1,
@@ -144,8 +144,8 @@
             {
                 "column": 2,
                 "row": 0,
-                "color": 0,
-                "ammo": 30,
+                "color": 5,
+                "ammo": 20,
                 "hidden": false,
                 "linkId": -1,
                 "locked": false
@@ -153,8 +153,8 @@
             {
                 "column": 2,
                 "row": 1,
-                "color": 5,
-                "ammo": 20,
+                "color": 0,
+                "ammo": 30,
                 "hidden": false,
                 "linkId": -1,
                 "locked": false
@@ -207,7 +207,7 @@
         ]
     },
     "trayCount": 5,
-    "slotCount": 5,
+    "slotCount": 4,
     "elements": [
         {
             "type": "door",
