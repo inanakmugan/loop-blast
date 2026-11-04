@@ -18,6 +18,10 @@ namespace LoopBlast.Simulation
         private readonly List<KeyInstance> waitingKeys = new List<KeyInstance>();
         private readonly List<HammerFlight> hammerFlights = new List<HammerFlight>();
 
+        // D25: shooter id per temporary Slot cell, -1 when the cell was emptied.
+        private readonly List<int> temporaryRow = new List<int>();
+        private int temporaryOccupied;
+
         /// <summary>The tick the next <see cref="Sim.Step"/> will process.</summary>
         public int Tick { get; internal set; }
 
@@ -104,6 +108,24 @@ namespace LoopBlast.Simulation
         // Shooters that are not Gone; used by the Finale trigger.
         internal int AliveCount { get; set; }
 
+        /// <summary>Continues applied so far this level (D25); Meta prices the next one from its own count.</summary>
+        public int ContinuesUsed { get; internal set; }
+
+        /// <summary>
+        /// True while the temporary Slot row opened by a continue holds at least
+        /// one Shooter (D25). It closes when its last Shooter leaves.
+        /// </summary>
+        public bool IsTemporaryRowOpen => temporaryOccupied > 0;
+
+        /// <summary>Cells of the temporary Slot row, empty ones included; 0 while it is closed.</summary>
+        public int TemporaryRowLength => temporaryRow.Count;
+
+        // The phase the level was in when it was lost; a continue returns to it.
+        internal SimPhase PhaseBeforeLoss { get; set; } = SimPhase.Normal;
+
+        // The group whose lap end found too few free Slots, or -1 (D25).
+        internal int LosingGroupId { get; set; } = -1;
+
         internal SimState(BoardView board, QueueState queue, LapGeometry lap, SimConfigData config, int trayCount, int slotCount, int parkDelayTicks)
         {
             BoardView = board;
@@ -153,6 +175,57 @@ namespace LoopBlast.Simulation
             var shooter = shooters[slots[slot]];
             return Tick - shooter.ParkedAtTick >= ParkDelayTicks && groups[shooter.GroupId].MemberCount <= FreeTrays;
         }
+
+        /// <summary>
+        /// The Shooter in cell <paramref name="index"/> of the temporary Slot row,
+        /// or null when that cell is empty. Throws outside 0..TemporaryRowLength-1.
+        /// </summary>
+        public ShooterInstance InTemporaryRowAt(int index)
+        {
+            if (index < 0 || index >= temporaryRow.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), index, $"The temporary row has {temporaryRow.Count} cells.");
+            }
+
+            var id = temporaryRow[index];
+            return id < 0 ? null : shooters[id];
+        }
+
+        /// <summary>
+        /// True when tapping temporary cell <paramref name="index"/> now would
+        /// relaunch: as <see cref="CanRelaunch"/>, the whole group, wherever its
+        /// members sit, fits on the free Trays. Out-of-range cells are false.
+        /// </summary>
+        public bool CanRelaunchFromTemporaryRow(int index)
+        {
+            if (Phase == SimPhase.Won || Phase == SimPhase.Lost || index < 0 || index >= temporaryRow.Count || temporaryRow[index] < 0)
+            {
+                return false;
+            }
+
+            var shooter = shooters[temporaryRow[index]];
+            return Tick - shooter.ParkedAtTick >= ParkDelayTicks && groups[shooter.GroupId].MemberCount <= FreeTrays;
+        }
+
+        internal int TemporaryOccupant(int index) => temporaryRow[index];
+
+        // Appends a cell holding shooterId; returns its index.
+        internal int AppendTemporary(int shooterId)
+        {
+            temporaryRow.Add(shooterId);
+            temporaryOccupied++;
+            return temporaryRow.Count - 1;
+        }
+
+        // Empties a cell; the cells keep their indices until the row closes.
+        internal void ClearTemporary(int index)
+        {
+            temporaryRow[index] = -1;
+            temporaryOccupied--;
+        }
+
+        // Called when the last occupant has left: the row is closed and a later continue starts at cell 0.
+        internal void CloseTemporaryRow() => temporaryRow.Clear();
 
         internal int SlotOccupant(int slot) => slots[slot];
 

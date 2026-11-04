@@ -17,8 +17,9 @@ namespace LoopBlast.Simulation
     /// <param name="GroupId">Its group; linked members share one.</param>
     /// <param name="Color">The Shooter's Color.</param>
     /// <param name="Ammo">Ammo at launch.</param>
-    /// <param name="FromSlot">The Slot it left, or null when launched from the Queue.</param>
-    public sealed record ShooterLaunched(int Tick, int ShooterId, int GroupId, ColorId Color, int Ammo, int? FromSlot) : SimEvent(Tick);
+    /// <param name="FromSlot">The Slot it left, or null when launched from the Queue or the temporary Slot row.</param>
+    /// <param name="FromTemporarySlot">The temporary Slot row cell it left (D25), or null.</param>
+    public sealed record ShooterLaunched(int Tick, int ShooterId, int GroupId, ColorId Color, int Ammo, int? FromSlot, int? FromTemporarySlot = null) : SimEvent(Tick);
 
     /// <summary>
     /// A launched Shooter is now on the Conveyor: a leader at position 0, a linked
@@ -161,10 +162,12 @@ namespace LoopBlast.Simulation
 
     /// <summary>
     /// A Key arrived and its Lock opened: the entry can be launched from this
-    /// tick's inputs on, and its Color and Ammo may be shown.
+    /// tick's inputs on, and its Color and Ammo may be shown. A continue after
+    /// a "Locked" loss opens front-row Locks with no Key (D25): KeyElementId -1,
+    /// right after its ContinueApplied.
     /// </summary>
-    /// <param name="Tick">The arrival tick.</param>
-    /// <param name="KeyElementId">The Key that opened it.</param>
+    /// <param name="Tick">The arrival tick, or the continue tick.</param>
+    /// <param name="KeyElementId">The Key that opened it, or -1 for a continue.</param>
     /// <param name="EntryId">The opened Queue entry.</param>
     /// <param name="Color">The entry's Color, shown from now on.</param>
     /// <param name="Ammo">The entry's Ammo, shown from now on.</param>
@@ -405,6 +408,42 @@ namespace LoopBlast.Simulation
     /// <param name="Tick">Tick of the loss.</param>
     /// <param name="Reason">Why it was lost.</param>
     public sealed record Lost(int Tick, LossReason Reason) : SimEvent(Tick);
+
+    /// <summary>
+    /// A continue was applied (D25): the level left Lost and returns to the
+    /// phase it was lost in. The first event of its tick after any rejections of
+    /// inputs listed before it; the continue's own effects follow.
+    /// </summary>
+    /// <param name="Tick">Tick of the continue.</param>
+    /// <param name="Reason">The loss it continues from.</param>
+    /// <param name="ContinueNumber">1 for the first continue of this level, 2 for the second, and so on.</param>
+    public sealed record ContinueApplied(int Tick, LossReason Reason, int ContinueNumber) : SimEvent(Tick);
+
+    /// <summary>
+    /// The temporary Slot row above the normal Slots opened (D25), right before
+    /// the first ShooterMovedToTemporaryRow of a continue that found it closed.
+    /// </summary>
+    /// <param name="Tick">Tick of the continue.</param>
+    public sealed record TemporaryRowOpened(int Tick) : SimEvent(Tick);
+
+    /// <summary>
+    /// A parked Shooter moved up from a normal Slot into the temporary Slot row
+    /// (D25). The moved Shooters are the rightmost parked ones, reported left to
+    /// right; a linked group may be split between the rows. No Slot shifts:
+    /// the freed Slots are the rightmost ones.
+    /// </summary>
+    /// <param name="Tick">Tick of the continue.</param>
+    /// <param name="ShooterId">The moved Shooter.</param>
+    /// <param name="FromSlot">The normal Slot it left; -1 for a member of the losing group that found no normal Slot.</param>
+    /// <param name="ToIndex">Its cell in the temporary row.</param>
+    public sealed record ShooterMovedToTemporaryRow(int Tick, int ShooterId, int FromSlot, int ToIndex) : SimEvent(Tick);
+
+    /// <summary>
+    /// The last Shooter left the temporary Slot row (relaunched, or removed by
+    /// Super Shooter) and the row closed (D25); its cells are gone.
+    /// </summary>
+    /// <param name="Tick">Tick the row emptied.</param>
+    public sealed record TemporaryRowClosed(int Tick) : SimEvent(Tick);
 
     /// <summary>An input was ignored; state is unchanged by it.</summary>
     /// <param name="Tick">Tick the input was applied at.</param>

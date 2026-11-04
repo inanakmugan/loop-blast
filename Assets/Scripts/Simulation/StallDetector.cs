@@ -29,6 +29,9 @@ namespace LoopBlast.Simulation
     /// Plank counts as broken in a search state once no Hammer is left in the
     /// Queue (those in flight count as landed), and from then on its Cubes join
     /// the exposed set and the Keys its break alone releases join the waiting Keys.
+    /// A group waiting with members in the temporary Slot row of a continue
+    /// (D25) needs normal Slots only for its other members; once relaunched it
+    /// parks in normal Slots only, as the simulation does.
     /// </summary>
     public static class StallDetector
     {
@@ -78,10 +81,21 @@ namespace LoopBlast.Simulation
             // Pending counts as on the Conveyor: it holds its Trays.
             public bool IsOnConveyor { get; }
 
-            public SnapshotGroup(IReadOnlyList<(ColorId Color, int Ammo)> members, bool isOnConveyor)
+            // D25: members of a waiting group that sit in the temporary Slot row
+            // and so hold no normal Slot; 0 for a riding group. Once the group
+            // relaunches it parks only in normal Slots.
+            public int TemporaryMemberCount { get; }
+
+            public SnapshotGroup(IReadOnlyList<(ColorId Color, int Ammo)> members, bool isOnConveyor, int temporaryMemberCount = 0)
             {
+                if (temporaryMemberCount < 0 || temporaryMemberCount > members.Count || (isOnConveyor && temporaryMemberCount > 0))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(temporaryMemberCount), temporaryMemberCount, "Only a waiting group has members in the temporary row, at most all of them.");
+                }
+
                 Members = members;
                 IsOnConveyor = isOnConveyor;
+                TemporaryMemberCount = temporaryMemberCount;
             }
         }
 
@@ -163,9 +177,16 @@ namespace LoopBlast.Simulation
                     throw new ArgumentException($"FrontIndex has {frontIndex.Count} entries for {queue.ColumnCount} queue columns.", nameof(frontIndex));
                 }
 
-                if (trayCount + slotCount > MaxResources)
+                // D25: Shooters in the temporary Slot row hold neither, but each is one more possible group.
+                var temporary = 0;
+                for (var g = 0; g < groups.Count; g++)
                 {
-                    throw new ArgumentException($"Trays + Slots is {trayCount + slotCount}; the stall search supports at most {MaxResources}.", nameof(trayCount));
+                    temporary += groups[g].TemporaryMemberCount;
+                }
+
+                if (trayCount + slotCount + temporary > MaxResources)
+                {
+                    throw new ArgumentException($"Trays + Slots + temporary Slot row is {trayCount + slotCount + temporary}; the stall search supports at most {MaxResources}.", nameof(trayCount));
                 }
             }
 
@@ -182,13 +203,19 @@ namespace LoopBlast.Simulation
                     }
 
                     var members = new (ColorId, int)[group.MemberCount];
+                    var temporary = 0;
                     for (var k = 0; k < group.MemberCount; k++)
                     {
                         var member = state.Shooters[group.MemberIds[k]];
                         members[k] = (member.Color, member.Ammo);
+                        if (member.Location == ShooterLocation.InTemporaryRow)
+                        {
+                            temporary++;
+                        }
                     }
 
-                    groups.Add(new SnapshotGroup(members, first.Location != ShooterLocation.Parked));
+                    var isRiding = first.Location == ShooterLocation.Pending || first.Location == ShooterLocation.OnConveyor;
+                    groups.Add(new SnapshotGroup(members, isRiding, temporary));
                 }
 
                 // Entries a Key flies to count as open; waiting Keys keep their order.
@@ -302,6 +329,9 @@ namespace LoopBlast.Simulation
             private HashSet<ColorId> exposed;
             private bool isPlankBroken;
             private readonly List<bool> baseOnConveyor = new List<bool>();
+
+            // D25: per snapshot group, its members in the temporary Slot row.
+            private readonly List<int> baseTemporary = new List<int>();
             private readonly Dictionary<(int, int), int> lockBit = new Dictionary<(int, int), int>();
             private readonly List<bool> freeLockColumns = new List<bool>();
             private readonly int columnCount;
@@ -372,6 +402,7 @@ namespace LoopBlast.Simulation
 
                     baseSizes.Add(group.Members.Count);
                     baseOnConveyor.Add(group.IsOnConveyor);
+                    baseTemporary.Add(group.TemporaryMemberCount);
                     var hasProgressBefore = false;
                     var hasProgressAfter = false;
                     for (var k = 0; k < group.Members.Count; k++)
@@ -422,7 +453,19 @@ namespace LoopBlast.Simulation
                     }
                 }
 
-                var root = new StateKey(rootCore, rootLocks);
+                // D25: one bit per snapshot group that still waits where the
+                // snapshot found it with members in the temporary row; cleared
+                // when it relaunches, since nothing parks in that row again.
+                var rootTemporary = 0UL;
+                for (var g = 0; g < baseTemporary.Count; g++)
+                {
+                    if (baseTemporary[g] > 0)
+                    {
+                        rootTemporary |= 1UL << g;
+                    }
+                }
+
+                var root = new StateKey(rootCore, rootLocks, rootTemporary);
                 var visited = new HashSet<StateKey> { root };
                 var frontier = new Queue<StateKey>();
                 frontier.Enqueue(root);
@@ -435,6 +478,7 @@ namespace LoopBlast.Simulation
                     var state = frontier.Dequeue();
                     var key = state.Core;
                     var locks = state.Locks;
+                    var temporary = state.Temporary;
                     Decode(key, advances);
                     SetPlankState(advances);
                     BuildGroupList(advances, groupList);
@@ -463,7 +507,7 @@ namespace LoopBlast.Simulation
                         }
                         else
                         {
-                            usedSlots += groupList[i].Size;
+                            usedSlots += groupList[i].Size - TemporaryMembers(temporary, i);
                         }
                     }
 
@@ -477,7 +521,7 @@ namespace LoopBlast.Simulation
                         {
                             if (groupList[i].Size <= freeSlots)
                             {
-                                Visit(new StateKey(key & ~bit, locks), visited, frontier);
+                                Visit(new StateKey(key & ~bit, locks, temporary), visited, frontier);
                             }
                         }
                         else if (groupList[i].Size <= freeTrays)
@@ -487,7 +531,7 @@ namespace LoopBlast.Simulation
                                 return false;
                             }
 
-                            Visit(new StateKey(key | bit, locks), visited, frontier);
+                            Visit(new StateKey(key | bit, locks, ClearTemporary(temporary, i)), visited, frontier);
                         }
                     }
 
@@ -513,7 +557,7 @@ namespace LoopBlast.Simulation
                         var nextLocks = Settle(nextAdvances, locks);
                         BuildGroupList(nextAdvances, nextList);
                         var nextCore = EncodeAfterLaunch(key, groupList, nextAdvances, nextList, members[0]);
-                        Visit(new StateKey(nextCore, nextLocks), visited, frontier);
+                        Visit(new StateKey(nextCore, nextLocks, temporary), visited, frontier);
                     }
                 }
 
@@ -858,6 +902,13 @@ namespace LoopBlast.Simulation
                 return key;
             }
 
+            // Members of list group i in the temporary Slot row under these bits;
+            // snapshot groups come first in the list, so i is also their index (D25).
+            private int TemporaryMembers(ulong temporary, int i) =>
+                i < baseTemporary.Count && ((temporary >> i) & 1UL) != 0 ? baseTemporary[i] : 0;
+
+            private static ulong ClearTemporary(ulong temporary, int i) => i < 64 ? temporary & ~(1UL << i) : temporary;
+
             private void Decode(ulong key, int[] advances)
             {
                 for (var c = 0; c < columnCount; c++)
@@ -889,23 +940,26 @@ namespace LoopBlast.Simulation
                 return true;
             }
 
-            // Advances and group bits, plus the opened-Lock bits.
+            // Advances and group bits, plus the opened-Lock bits and the snapshot
+            // groups still waiting with members in the temporary Slot row (D25).
             private readonly struct StateKey : IEquatable<StateKey>
             {
                 public readonly ulong Core;
                 public readonly ulong Locks;
+                public readonly ulong Temporary;
 
-                public StateKey(ulong core, ulong locks)
+                public StateKey(ulong core, ulong locks, ulong temporary)
                 {
                     Core = core;
                     Locks = locks;
+                    Temporary = temporary;
                 }
 
-                public bool Equals(StateKey other) => Core == other.Core && Locks == other.Locks;
+                public bool Equals(StateKey other) => Core == other.Core && Locks == other.Locks && Temporary == other.Temporary;
 
                 public override bool Equals(object obj) => obj is StateKey other && Equals(other);
 
-                public override int GetHashCode() => unchecked(Core.GetHashCode() * 31 + Locks.GetHashCode());
+                public override int GetHashCode() => unchecked((Core.GetHashCode() * 31 + Locks.GetHashCode()) * 31 + Temporary.GetHashCode());
             }
 
             private readonly struct GroupRef
