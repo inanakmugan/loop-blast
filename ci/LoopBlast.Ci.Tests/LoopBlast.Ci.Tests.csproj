@@ -103,6 +103,24 @@
     <Compile Include="$(AssetsDir)Tests/TubeTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ValidationErrorTests.cs" />
     <Compile Include="$(AssetsDir)Tests/WallTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/BoosterInventoryTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/DailyRewardsTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/EventDefTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/EventDefsTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/EventProgressTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/HeartsTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/LevelTierTableTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/LossWarningTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/MetaConfigTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/MetaStateTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/MetaTestSupport.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/ProgressionTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/RewardQueueTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/RewardRulesTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/RewardTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/UnlockScheduleTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/WalletTests.cs" />
   </ItemGroup>
 
 </Project>
