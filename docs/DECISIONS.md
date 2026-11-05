@@ -1031,3 +1031,35 @@ the hole and matches the reference.
 **Rejected.** Skipping a stage that cannot empty (breaks I1 and I3: its
 Ammo would stay unspent); rejecting such levels in the validator only
 (the dead end depends on play order, not on the level).
+
+## D60: Lookahead difficulty measure, Slot counts and 50 levels (amends D57, D58)
+
+**Decision.**
+- Playable means LookaheadPolicy wins with Hit Demand matching; the CI
+  level guard enforces it on every level_*.json. GreedyExposed and
+  Patient are recorded and may lose on Hard and Very Hard levels.
+- Difficulty is the mistake-loss rate: Lookahead with 30% of decisions
+  sent to a random other option, seeds 1 to 50. Bands: Normal 5% to
+  20%, Hard 20% to 40%, Very Hard 40% to 65%; levels 1-9 and feature
+  intro levels at most 20%. It replaces the Random bands of D58.
+- A level may have 3, 4 or 5 Slots. The reference always has 5; fewer
+  Slots is a deliberate difference and the strongest difficulty lever.
+- The campaign has 50 levels: 1-40 on the D57 schedule (10-40 revised
+  against this measure), 41-50 mixed late levels (Hard 42, 45, 47, 49;
+  Very Hard 44, 48, 50).
+- Tuning principle from the owner's play of the reference: its
+  difficulty comes mainly from Slot congestion. Part of a Colour's
+  Cubes sit deep inside, so that Colour's Shooter returns with Ammo and
+  holds a Slot; links lock columns and force unwanted picks; Locks fix
+  the order. Later tuning builds Hard levels on this, not on length.
+
+**Rationale.** Random plays far worse than a person, so its bands
+called easy levels hard; the mistake-loss rate matched the owner's
+play-test (level 40 hard, most others easy) and the revised levels
+measure in band. The owner still cleared every level on the first try,
+which is acceptable for the portfolio; deeper tuning follows the
+congestion principle.
+
+**Rejected.** Requiring GreedyExposed to win (it forbids exactly the
+levels that need careful play); fixed 5 Slots everywhere (difficulty
+then needs much longer Queues).

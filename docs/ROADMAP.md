@@ -138,6 +138,20 @@ when its exit check passes in the Unity Editor.
   top safe edge, booster strip to the bottom one, extra height to the
   Queue; development buttons off the level title row. Menus follow the
   same anchoring.
+- Already built ahead of the phase (cloud sessions, merged): Meta core
+  and MetaSession with the owner's economy defaults, continue flow in
+  the Simulation (D25), a UI flow draft (Claude outputs/meta-core).
+- Polish list before the screens: Hand mode shows more Queue rows
+  (about five, as in the reference); Hard Pixel and Ice counts scale
+  with their size and stay readable; faster projectiles; thicker Doors;
+  a cue when a level has fewer than 5 Slots; play dev_big30 and
+  dev_big40 on desktop and phone and record the largest board size;
+  the level 3 Slots-full tutorial trigger.
+- Code review fixes (Claude outputs/review): D59 Pipe refill; a missing
+  linkId read as -1; validator for unlaunchable link groups and
+  out-of-board elements; one shared Key release order; the stall check
+  under the queue-empty Finale trigger; SpriteLibrary statics and
+  hardcoded durations in Layout.
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25),
   level map with difficulty tiers, tutorials and intro cards, settings,
   representative shop and leaderboard, daily rewards.
@@ -150,10 +164,10 @@ when its exit check passes in the Unity Editor.
 
 ## Phase 9 - Content and release
 
-- 30-40 authored levels (50 at most) on the D27 unlock schedule, with a
-  difficulty curve measured by Pressure.
-- First drafts of levels 2-40 made in cloud sessions (Module 26, D57),
-  then played and tuned by the owner.
+- 50 levels (D60): drafted in cloud sessions (Module 26, D57), 10-40
+  revised and 41-50 added against the Lookahead measure, all played by
+  the owner; further tuning on the Slot congestion principle.
+- CI on GitHub Actions with a test badge and coverage (done ahead).
 - WebGL build on itch.io with a custom portrait page template. An
   Android build only if a studio asks (D54).
 - README with play link, gameplay video, editor screenshots.
