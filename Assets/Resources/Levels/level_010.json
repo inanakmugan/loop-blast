@@ -47,7 +47,7 @@
             "BBBBBBB.BBBBBBB",
             "BBBBBBBNBBBBBBB",
             "BBBBBBNNNBBBBBB",
-            "BBBBBNNBNNBBBB."
+            "BBBBBNN.NNBBBBB"
         ]
     },
     "queue": {
@@ -57,7 +57,7 @@
                 "column": 0,
                 "row": 0,
                 "color": 1,
-                "ammo": 20,
+                "ammo": 30,
                 "hidden": false,
                 "linkId": -1
             },
@@ -90,14 +90,6 @@
                 "row": 4,
                 "color": 2,
                 "ammo": 20,
-                "hidden": false,
-                "linkId": -1
-            },
-            {
-                "column": 0,
-                "row": 5,
-                "color": 1,
-                "ammo": 10,
                 "hidden": false,
                 "linkId": -1
             },
@@ -105,7 +97,7 @@
                 "column": 1,
                 "row": 0,
                 "color": 3,
-                "ammo": 10,
+                "ammo": 20,
                 "hidden": false,
                 "linkId": -1
             },
@@ -128,14 +120,6 @@
             {
                 "column": 1,
                 "row": 3,
-                "color": 3,
-                "ammo": 10,
-                "hidden": false,
-                "linkId": -1
-            },
-            {
-                "column": 1,
-                "row": 4,
                 "color": 2,
                 "ammo": 20,
                 "hidden": false,
@@ -143,7 +127,7 @@
             },
             {
                 "column": 1,
-                "row": 5,
+                "row": 4,
                 "color": 2,
                 "ammo": 20,
                 "hidden": false,
@@ -200,7 +184,7 @@
         ]
     },
     "trayCount": 5,
-    "slotCount": 5,
+    "slotCount": 3,
     "elements": [
         {
             "type": "hardPixel",

@@ -76,3 +76,9 @@ crashlytics-build.properties
 
 #idea
 .idea/
+
+# Unity-free CI test project build output
+/ci/**/[Bb]in/
+/ci/**/[Oo]bj/
+!/ci/**/*.csproj
+/coverage/

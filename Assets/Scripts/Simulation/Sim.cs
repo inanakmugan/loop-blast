@@ -30,6 +30,15 @@ namespace LoopBlast.Simulation
         // BoardView.ChangeCount at the last Surprise reveal pass; -1 so the first tick runs it.
         private int revealCheckedAt = -1;
 
+        // D25: Cubes destroyed and whether anything was hit in a tick that ended
+        // in a slot overflow, settled by the continue's tick.
+        private int carriedDestroyed;
+        private bool carriedHit;
+
+        // D25: set by a continue after a "Locked" loss so the stall check runs at
+        // the end of that tick whatever the time since the last hit.
+        private bool isStallCheckForced;
+
         /// <summary>The level in progress. Read-only outside the simulation.</summary>
         public SimState State => state;
 
@@ -131,33 +140,43 @@ namespace LoopBlast.Simulation
         /// (null means none) and returns its events in the order they happened.
         /// The returned list is reused: it is cleared by the next Step, so copy
         /// it to keep it. After Won or Lost every input is rejected, nothing
-        /// moves and the tick still advances; Step never throws for player input.
+        /// moves and the tick still advances, except that a Continue while Lost
+        /// is applied first and the tick then runs as usual (D25); Step never
+        /// throws for player input.
         /// </summary>
         public IReadOnlyList<SimEvent> Step(IReadOnlyList<SimInput> inputs)
         {
             events.Clear();
             var tick = state.Tick;
-
-            if (IsOver)
-            {
-                if (inputs != null)
-                {
-                    for (var i = 0; i < inputs.Count; i++)
-                    {
-                        events.Add(new InputRejected(tick, inputs[i], InputRejectReason.PhaseNotAccepting));
-                    }
-                }
-
-                state.Tick++;
-                return readOnlyEvents;
-            }
-
+            var firstInput = 0;
             hitThisTick = false;
             destroyedThisTick = 0;
 
+            if (IsOver)
+            {
+                // D25: only a Continue leaves Lost. Inputs before it are rejected;
+                // it is applied first, then the tick runs as usual and the inputs
+                // after it are applied in the input step.
+                var continueAt = state.Phase == SimPhase.Lost ? IndexOfContinue(inputs) : -1;
+                var rejectCount = continueAt < 0 ? (inputs == null ? 0 : inputs.Count) : continueAt;
+                for (var i = 0; i < rejectCount; i++)
+                {
+                    events.Add(new InputRejected(tick, inputs[i], InputRejectReason.PhaseNotAccepting));
+                }
+
+                if (continueAt < 0)
+                {
+                    state.Tick++;
+                    return readOnlyEvents;
+                }
+
+                ApplyContinue(tick);
+                firstInput = continueAt + 1;
+            }
+
             // Locks open before inputs, so a launch on the arrival tick is accepted.
             OpenArrivedLocks(tick);
-            ApplyInputs(inputs, tick);
+            ApplyInputs(inputs, firstInput, tick);
 
             // Nothing moves once the input step has ended the level. Since D40
             // Super Shooter no longer removes group members, so it cannot
@@ -169,6 +188,15 @@ namespace LoopBlast.Simulation
                 DepartHammers(tick);
                 PromotePending(tick);
                 MoveShooters(tick);
+            }
+
+            // D25: a slot overflow ends the tick inside the movement step, so
+            // the Cubes destroyed before it have not lowered the Ice yet. They are
+            // kept for a continue, whose tick settles them.
+            if (state.Phase == SimPhase.Lost)
+            {
+                carriedDestroyed = destroyedThisTick;
+                carriedHit = hitThisTick;
             }
 
             if (state.Phase != SimPhase.Lost)
@@ -193,14 +221,32 @@ namespace LoopBlast.Simulation
 
         private bool IsOver => state.Phase == SimPhase.Won || state.Phase == SimPhase.Lost;
 
-        private void ApplyInputs(IReadOnlyList<SimInput> inputs, int tick)
+        private static int IndexOfContinue(IReadOnlyList<SimInput> inputs)
+        {
+            if (inputs == null)
+            {
+                return -1;
+            }
+
+            for (var i = 0; i < inputs.Count; i++)
+            {
+                if (inputs[i].Kind == InputKind.Continue)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private void ApplyInputs(IReadOnlyList<SimInput> inputs, int firstInput, int tick)
         {
             if (inputs == null)
             {
                 return;
             }
 
-            for (var i = 0; i < inputs.Count; i++)
+            for (var i = firstInput; i < inputs.Count; i++)
             {
                 var input = inputs[i];
                 InputRejectReason? reason;
@@ -226,6 +272,13 @@ namespace LoopBlast.Simulation
                             break;
                         case InputKind.UseShuffle:
                             reason = TryUseShuffle(tick);
+                            break;
+                        case InputKind.LaunchFromTemporarySlot:
+                            reason = TryLaunchFromTemporarySlot(input.Arg, tick);
+                            break;
+                        case InputKind.Continue:
+                            // A continue is applied before the input step, and only while Lost.
+                            reason = InputRejectReason.NotLost;
                             break;
                         default:
                             reason = TryUseSuperShooter(input.Arg, tick);
@@ -702,6 +755,16 @@ namespace LoopBlast.Simulation
                 }
             }
 
+            // D25: then the temporary Slot row, left to right.
+            for (var index = 0; index < state.TemporaryRowLength; index++)
+            {
+                var waiting = state.InTemporaryRowAt(index);
+                if (waiting != null && waiting.Color == color && waiting.Ammo > 0)
+                {
+                    launched.Add(waiting);
+                }
+            }
+
             var zeroed = new List<ShooterInstance>();
             for (var i = 0; i < launched.Count && owed > 0; i++)
             {
@@ -1031,6 +1094,11 @@ namespace LoopBlast.Simulation
                     shooter.SlotIndex = -1;
                     isSlotFreed = true;
                 }
+                else if (shooter.Location == ShooterLocation.InTemporaryRow)
+                {
+                    state.ClearTemporary(shooter.TemporaryIndex);
+                    shooter.TemporaryIndex = -1;
+                }
                 else
                 {
                     state.TraysInUse--;
@@ -1046,7 +1114,13 @@ namespace LoopBlast.Simulation
             for (var i = 0; i < spentGroups.Count; i++)
             {
                 var group = state.Groups[spentGroups[i]];
-                isSlotFreed |= state.Shooters[group.MemberIds[0]].Location == ShooterLocation.Parked;
+
+                // Any member: a group may be split between the normal Slots and the temporary row (D25).
+                for (var k = 0; k < group.MemberCount; k++)
+                {
+                    isSlotFreed |= state.Shooters[group.MemberIds[k]].Location == ShooterLocation.Parked;
+                }
+
                 Vanish(group, tick);
             }
 
@@ -1054,6 +1128,8 @@ namespace LoopBlast.Simulation
             {
                 CompactSlots(tick);
             }
+
+            CloseTemporaryRowIfEmpty(tick);
         }
 
         private InputRejectReason? TryLaunchFromSlot(int slot, int tick)
@@ -1063,7 +1139,27 @@ namespace LoopBlast.Simulation
                 return InputRejectReason.SlotEmpty;
             }
 
-            var tapped = state.Shooters[state.SlotOccupant(slot)];
+            return TryRelaunch(state.Shooters[state.SlotOccupant(slot)], tick);
+        }
+
+        // D25: a Shooter in the temporary Slot row relaunches like a parked one;
+        // its whole group goes, also members in the normal Slots.
+        private InputRejectReason? TryLaunchFromTemporarySlot(int index, int tick)
+        {
+            if (index < 0 || index >= state.TemporaryRowLength || state.TemporaryOccupant(index) < 0)
+            {
+                return InputRejectReason.TemporarySlotEmpty;
+            }
+
+            return TryRelaunch(state.Shooters[state.TemporaryOccupant(index)], tick);
+        }
+
+        // Relaunches the tapped Shooter's whole group from wherever its members
+        // wait: normal Slots and the temporary Slot row (a group may be split
+        // between them, D25). Normal Slots compact afterwards; the temporary row
+        // keeps its cells and closes once empty.
+        private InputRejectReason? TryRelaunch(ShooterInstance tapped, int tick)
+        {
             if (tick - tapped.ParkedAtTick < state.ParkDelayTicks)
             {
                 return InputRejectReason.SlotNotReady;
@@ -1075,21 +1171,144 @@ namespace LoopBlast.Simulation
                 return InputRejectReason.NotEnoughTrays;
             }
 
+            var fromSlots = 0;
             for (var k = 0; k < group.MemberCount; k++)
             {
                 var member = state.Shooters[group.MemberIds[k]];
-                var fromSlot = member.SlotIndex;
-                state.SetSlot(fromSlot, -1);
-                member.SlotIndex = -1;
+                int? fromSlot = null;
+                int? fromTemporary = null;
+                if (member.Location == ShooterLocation.InTemporaryRow)
+                {
+                    fromTemporary = member.TemporaryIndex;
+                    state.ClearTemporary(member.TemporaryIndex);
+                    member.TemporaryIndex = -1;
+                }
+                else
+                {
+                    fromSlot = member.SlotIndex;
+                    state.SetSlot(member.SlotIndex, -1);
+                    member.SlotIndex = -1;
+                    fromSlots++;
+                }
+
                 member.Location = ShooterLocation.Pending;
                 member.AheadId = k == 0 ? -1 : group.MemberIds[k - 1];
-                events.Add(new ShooterLaunched(tick, member.Id, group.GroupId, member.Color, member.Ammo, fromSlot));
+                events.Add(new ShooterLaunched(tick, member.Id, group.GroupId, member.Color, member.Ammo, fromSlot, fromTemporary));
             }
 
-            state.ParkedCount -= group.MemberCount;
+            state.ParkedCount -= fromSlots;
             state.TraysInUse += group.MemberCount;
             CompactSlots(tick);
+            CloseTemporaryRowIfEmpty(tick);
             return null;
+        }
+
+        private void CloseTemporaryRowIfEmpty(int tick)
+        {
+            if (state.TemporaryRowLength > 0 && !state.IsTemporaryRowOpen)
+            {
+                state.CloseTemporaryRow();
+                events.Add(new TemporaryRowClosed(tick));
+            }
+        }
+
+        // D25: the continue. Leaves Lost for the phase the level was lost in,
+        // then, after a slot overflow, moves the rightmost parked Shooters into
+        // the temporary Slot row until the losing group fits with one normal Slot
+        // to spare (at most every Slot) and parks that group; after a stall
+        // ("Locked"), opens every front-row Lock no Key is flying to and has the
+        // stall check run again at the end of the tick.
+        private void ApplyContinue(int tick)
+        {
+            var reason = state.LossReason.Value;
+            state.ContinuesUsed++;
+            state.Phase = state.PhaseBeforeLoss;
+            state.LossReason = null;
+            state.TicksSinceLastHit = 0;
+            destroyedThisTick = carriedDestroyed;
+            hitThisTick = carriedHit;
+            carriedDestroyed = 0;
+            carriedHit = false;
+            isStallCheckForced = reason == LossReason.Stall;
+            events.Add(new ContinueApplied(tick, reason, state.ContinuesUsed));
+
+            if (reason == LossReason.SlotOverflow)
+            {
+                ContinueAfterOverflow(tick);
+            }
+            else
+            {
+                ContinueAfterStall(tick);
+            }
+        }
+
+        private void ContinueAfterOverflow(int tick)
+        {
+            var group = state.Groups[state.LosingGroupId];
+            state.LosingGroupId = -1;
+            var wanted = Math.Min(state.SlotCount, group.MemberCount + 1);
+            var toMove = Math.Max(0, wanted - state.FreeSlots);
+            var firstMoved = state.ParkedCount - toMove;
+            for (var slot = firstMoved; slot < state.ParkedCount; slot++)
+            {
+                var shooter = state.Shooters[state.SlotOccupant(slot)];
+                state.SetSlot(slot, -1);
+                shooter.SlotIndex = -1;
+                MoveToTemporaryRow(shooter, slot, tick);
+            }
+
+            state.ParkedCount -= toMove;
+
+            // A group larger than the Slot count parks what fits and puts the rest
+            // straight into the temporary row, so a continue always resolves its loss.
+            var fitting = Math.Min(group.MemberCount, state.FreeSlots);
+            ParkGroup(group, fitting, tick);
+            for (var k = fitting; k < group.MemberCount; k++)
+            {
+                var member = state.Shooters[group.MemberIds[k]];
+                state.TraysInUse--;
+                member.IsAtLapEnd = false;
+                member.ParkedAtTick = tick;
+                MoveToTemporaryRow(member, -1, tick);
+            }
+        }
+
+        // The row is closed exactly when it has no occupant, so it opens on the first move into it.
+        private void MoveToTemporaryRow(ShooterInstance shooter, int fromSlot, int tick)
+        {
+            if (!state.IsTemporaryRowOpen)
+            {
+                events.Add(new TemporaryRowOpened(tick));
+            }
+
+            var index = state.AppendTemporary(shooter.Id);
+            shooter.Location = ShooterLocation.InTemporaryRow;
+            shooter.TemporaryIndex = index;
+            events.Add(new ShooterMovedToTemporaryRow(tick, shooter.Id, fromSlot, index));
+        }
+
+        private void ContinueAfterStall(int tick)
+        {
+            var queue = state.Queue;
+            var isOpened = false;
+            for (var column = 0; column < queue.ColumnCount; column++)
+            {
+                var front = queue.Front(column);
+                if (front == null || !front.IsLocked || IsTargeted(front.Id))
+                {
+                    continue;
+                }
+
+                queue.Unlock(front);
+                isOpened = true;
+                events.Add(new LockOpened(tick, -1, front.Id, front.Shooter.Color, front.Ammo));
+            }
+
+            // D40: an opened entry at 0 Ammo vanishes at the front.
+            if (isOpened)
+            {
+                SettleQueue(tick);
+            }
         }
 
         // Shifts parked Shooters left over emptied Slots, keeping their order (MECHANICS 7).
@@ -1225,13 +1444,22 @@ namespace LoopBlast.Simulation
 
             if (state.FreeSlots < group.MemberCount)
             {
+                state.PhaseBeforeLoss = state.Phase;
+                state.LosingGroupId = group.GroupId;
                 state.Phase = SimPhase.Lost;
                 state.LossReason = LossReason.SlotOverflow;
                 events.Add(new Lost(tick, LossReason.SlotOverflow));
                 return;
             }
 
-            for (var k = 0; k < group.MemberCount; k++)
+            ParkGroup(group, group.MemberCount, tick);
+        }
+
+        // Parks the first count members of a group that has reached lap end in
+        // the leftmost free Slots, in member order; the caller has checked they fit.
+        private void ParkGroup(ShooterGroup group, int count, int tick)
+        {
+            for (var k = 0; k < count; k++)
             {
                 var member = state.Shooters[group.MemberIds[k]];
                 var slot = state.ParkedCount;
@@ -1314,6 +1542,12 @@ namespace LoopBlast.Simulation
                     state.SetSlot(member.SlotIndex, -1);
                     state.ParkedCount--;
                     member.SlotIndex = -1;
+                }
+                else if (member.Location == ShooterLocation.InTemporaryRow)
+                {
+                    // Same case, a member in the temporary row (D25); the caller closes an emptied row.
+                    state.ClearTemporary(member.TemporaryIndex);
+                    member.TemporaryIndex = -1;
                 }
 
                 member.Location = ShooterLocation.Gone;
@@ -1533,15 +1767,17 @@ namespace LoopBlast.Simulation
             }
 
             state.TicksSinceLastHit = hitThisTick ? 0 : state.TicksSinceLastHit + 1;
-            if ((long)state.TicksSinceLastHit * state.Speed < stallCheckUnits)
+            if (!isStallCheckForced && (long)state.TicksSinceLastHit * state.Speed < stallCheckUnits)
             {
                 return;
             }
 
+            isStallCheckForced = false;
             state.TicksSinceLastHit = 0;
             state.StallChecks++;
             if (StallDetector.IsStalled(state))
             {
+                state.PhaseBeforeLoss = state.Phase;
                 state.Phase = SimPhase.Lost;
                 state.LossReason = LossReason.Stall;
                 events.Add(new Lost(tick, LossReason.Stall));

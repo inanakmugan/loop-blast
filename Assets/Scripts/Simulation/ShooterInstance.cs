@@ -15,7 +15,13 @@ namespace LoopBlast.Simulation
         Parked,
 
         /// <summary>Spent and removed; never comes back.</summary>
-        Gone
+        Gone,
+
+        /// <summary>
+        /// In the temporary Slot row opened by a continue (D25); holds no Tray and
+        /// no normal Slot. It can be relaunched, but nothing ever parks here.
+        /// </summary>
+        InTemporaryRow
     }
 
     /// <summary>
@@ -50,6 +56,9 @@ namespace LoopBlast.Simulation
 
         /// <summary>Slot index while Parked, otherwise -1.</summary>
         public int SlotIndex { get; internal set; } = -1;
+
+        /// <summary>Cell index in the temporary Slot row while InTemporaryRow, otherwise -1 (D25).</summary>
+        public int TemporaryIndex { get; internal set; } = -1;
 
         /// <summary>Tick of the most recent park, or -1 if never parked.</summary>
         public int ParkedAtTick { get; internal set; } = -1;

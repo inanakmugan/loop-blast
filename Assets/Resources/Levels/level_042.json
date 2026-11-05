@@ -1,0 +1,287 @@
+{
+    "formatVersion": 1,
+    "id": "level_042",
+    "name": "Anchor",
+    "palette": [
+        {
+            "id": 0,
+            "name": "teal",
+            "symbol": "T",
+            "hex": "#26A69A"
+        },
+        {
+            "id": 1,
+            "name": "gold",
+            "symbol": "A",
+            "hex": "#FFB300"
+        },
+        {
+            "id": 2,
+            "name": "red",
+            "symbol": "R",
+            "hex": "#E53935"
+        },
+        {
+            "id": 3,
+            "name": "light blue",
+            "symbol": "S",
+            "hex": "#81D4FA"
+        },
+        {
+            "id": 4,
+            "name": "purple",
+            "symbol": "P",
+            "hex": "#AB47BC"
+        },
+        {
+            "id": 5,
+            "name": "brown",
+            "symbol": "N",
+            "hex": "#8D6E63"
+        }
+    ],
+    "board": {
+        "width": 22,
+        "height": 22,
+        "rows": [
+            "..SSSSSSSSSSSSSSSSSS..",
+            ".SSSSSSSSAAAASSSSSSSS.",
+            "SSSSSSSSAA.SAASSSSSSSS",
+            "SSSSSSSSAASSAASSSSSSSS",
+            "SSSSSSSSSAAAASSSSSSSSS",
+            "SSSSSSSSSSAASSSSSSSSSS",
+            "SSSSRRAAAAAAAAAARRSSSS",
+            "SSSSSRAAAAAAAAAARSSSSS",
+            "SSSSSSSSSSAASSSSSSSSSS",
+            "TTSSTTTTTTAATTTTPPPTTT",
+            "TSSSTTTTTTAATTTPP.PPTT",
+            "TTTTTTTTTTAATTTTPPPTTT",
+            "TTTTTTTTTRAARTTTTTTTTT",
+            "TTTTTTTTTRAARTTTTTTTTT",
+            "TTTTTTTTTTAATTTTTTTTTT",
+            ".AAATTTTTTAATTTTTTAAA.",
+            ".TAAATTTTTAATTTTTAAAT.",
+            ".TTAAATTTTAATTTTAAATT.",
+            "TTTTAAAAAAAAAAAAAATTTT",
+            "TTTTTTTAAAAAAAATTTTTTT",
+            "TNNNNNNNNNNAANNNNNNNNT",
+            "NNNNNNNNNNNNNNNNNNNNNN"
+        ]
+    },
+    "queue": {
+        "columnCount": 5,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 1,
+                "ammo": 50,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 3,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 5,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 5,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 1,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": true
+            },
+            {
+                "column": 1,
+                "row": 4,
+                "color": 3,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 3,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 4,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": true
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 2,
+                "row": 3,
+                "color": 0,
+                "ammo": 50,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 3,
+                "row": 1,
+                "color": 3,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 3,
+                "row": 2,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 4,
+                "row": 0,
+                "color": 3,
+                "ammo": 50,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 4,
+                "row": 1,
+                "color": 1,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            },
+            {
+                "column": 4,
+                "row": 2,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 3,
+    "elements": [
+        {
+            "type": "key",
+            "color": -1,
+            "x": 10,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "hitCount": 0
+        },
+        {
+            "type": "key",
+            "color": -1,
+            "x": 17,
+            "y": 10,
+            "width": 1,
+            "height": 1,
+            "hitCount": 0
+        },
+        {
+            "type": "wall",
+            "color": -1,
+            "x": 0,
+            "y": 15,
+            "width": 1,
+            "height": 3,
+            "hitCount": 0
+        },
+        {
+            "type": "wall",
+            "color": -1,
+            "x": 21,
+            "y": 15,
+            "width": 1,
+            "height": 3,
+            "hitCount": 0
+        }
+    ]
+}
