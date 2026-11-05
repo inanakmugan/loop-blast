@@ -134,15 +134,14 @@ when its exit check passes in the Unity Editor.
 - Before the phase: Module 25, Plank and Hammer (Done, D56), an element
   module in the Phase 6 pattern, added so the cloud level drafts can
   use it.
-- First: a tall-screen layout (Module 24, Later): top row pinned to the
-  top safe edge, booster strip to the bottom one, extra height to the
-  Queue; development buttons off the level title row. Menus follow the
-  same anchoring.
+- First: Module 27, tall-screen layout and Hand rows: top row pinned
+  to the top safe edge, booster strip to the bottom one, extra height to
+  the Queue, Hand mode with about five full rows, development buttons
+  in one Dev panel. Menus follow the same anchoring.
 - Already built ahead of the phase (cloud sessions, merged): Meta core
   and MetaSession with the owner's economy defaults, continue flow in
   the Simulation (D25), a UI flow draft (Claude outputs/meta-core).
-- Polish list before the screens: Hand mode shows more Queue rows
-  (about five, as in the reference); Hard Pixel and Ice counts scale
+- Polish list before the screens: Hard Pixel and Ice counts scale
   with their size and stay readable; faster projectiles; thicker Doors;
   a cue when a level has fewer than 5 Slots; play dev_big30 and
   dev_big40 on desktop and phone and record the largest board size;
