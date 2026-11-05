@@ -152,6 +152,22 @@ when its exit check passes in the Unity Editor.
   out-of-board elements; one shared Key release order; the stall check
   under the queue-empty Finale trigger; SpriteLibrary statics and
   hardcoded durations in Layout.
+- Second code review (docs/portfolio/CODE-REVIEW-2.md), not covered
+  above: the validator must never throw (StallDetector over 64 Locks,
+  MaxAdvance over 31 columns); a bound on the stall search cost; Bots
+  jumping back on the frame a level ends; sim time lost below 15 fps
+  (MaxStepsPerFrame); a hidden vertical-pair member launching without
+  ShooterRevealed; ShooterRemoved before TubeAdvanced on a Tube entry; a
+  parked group scored by its spent members; Tube member flags lost on
+  round trip; the number font deleted before its rebuild; DraftRecovery
+  catch too narrow and PixelImport ties resolved silently; a stable
+  Coord hash. Rule fixes: remaining magic numbers (belt, refill, shuffle,
+  shake, Hand pulse, Tube and Key fades, auto-restart, solver max ticks)
+  to config; view state diffs in QueueView and BoardRenderer; unused
+  SimConfig TrayCount and SlotCount; launch allocations; ParseHex per
+  frame; GameObjects created lazily during play. Dead code listed in the
+  review removed. Tests: a Play Mode smoke test; PatientPolicy and
+  RandomPolicy tests; FrontFirst labelled as a baseline in reports.
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25),
   level map with difficulty tiers, tutorials and intro cards, settings,
   representative shop and leaderboard, daily rewards.
