@@ -197,3 +197,47 @@ Files:
    024, 027, 030, 034) and Very Hard levels (028, 032, 036, 040), at
    least 027, 032 and 036 (Greedy and Patient lose there), and judge
    whether the difficulty matches the tier.
+
+## Follow-up (2026-11-05)
+
+### Levels 041-050
+
+- "git merge --no-ff origin/claude/admiring-cori-rjfjee" again, commit
+  message "fix(merge): bring in levels 41-50". No conflicts. It adds
+  level_041 to level_050 and Claude outputs/level-drafts/E-41-50/.
+- Full CI suite after the merge: 1409 passed, 0 failed. That is 50 more
+  cases than before; the level guard passes for level_041 to
+  level_050 (Validate, LookaheadWins, GreedyExposed and Patient recorded).
+  Nothing broke, so no fix commit was needed.
+- Not changed: LookaheadPolicyTests still checks levels 1-40 only
+  (CampaignLevels = 40). The CI guard covers 041-050.
+- New files needing a .meta from Unity: Assets/Resources/Levels/level_041.json
+  to level_050.json (10 files).
+
+### CI split (commit "ci: run the level guard without coverage")
+
+- LevelGuardTests carries [Category("LevelGuard")] (the name is the
+  constant LevelGuardTests.Category).
+- .github/workflows/tests.yml:
+  1. the suite with coverage and --filter "TestCategory!=LevelGuard";
+  2. the coverage summary, so the table is still written if the guard
+     fails;
+  3. the guard with --no-build --filter "TestCategory=LevelGuard", no
+     coverage.
+- Local times on this container, after one build:
+  - Step 1 (coverage, guard excluded): 1208 tests passed, 405 s.
+  - Step 3 (level guard, no coverage): 201 tests passed, 61 s.
+  - Together: 1409 tests, about 7.8 minutes. The single coverage run
+    before the split took 14 minutes.
+- Coverage table: the same as in the Final run section, line for line
+  (Core 95.0%, Simulation 94.9%, Solver 97.9%, Serialization 94.3%,
+  Meta 92.0%, Platform 94.6%, total 94.9%).
+- Most of step 1 is still LookaheadPolicyTests (one case per campaign
+  level) and DifficultyMeasureTests under instrumentation. These could
+  get their own category in a later change.
+
+### Note on earlier commits
+
+- The four commits of the first pass carry Co-Authored-By and
+  Claude-Session trailers, which the plan forbade. History is not
+  rewritten (no force-push); the follow-up commits have no trailers.

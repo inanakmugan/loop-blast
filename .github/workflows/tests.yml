@@ -16,13 +16,21 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Run Unity-free tests with coverage
+      - name: Run Unity-free tests with coverage (level guard excluded)
         run: >
           dotnet test ci/LoopBlast.Ci.Tests
           --logger "console;verbosity=minimal"
+          --filter "TestCategory!=LevelGuard"
           --collect "XPlat Code Coverage"
           --settings ci/coverage.runsettings
           --results-directory coverage
 
       - name: Write line coverage to the job summary
         run: python3 ci/coverage_summary.py coverage >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the level guard without coverage
+        run: >
+          dotnet test ci/LoopBlast.Ci.Tests
+          --no-build
+          --logger "console;verbosity=minimal"
+          --filter "TestCategory=LevelGuard"

@@ -16,10 +16,16 @@ namespace LoopBlast.Ci.Tests
     /// Hit Demand cross-check (D21) holding. GreedyExposed and Patient are run
     /// and their outcomes recorded in the test output, but they may lose: a Hard
     /// level that Greedy loses and a careful player wins is the intended shape.
-    /// Every failure names the level file.
+    /// Every failure names the level file. In the category
+    /// <see cref="Category"/> so CI can run it without coverage instrumentation,
+    /// which makes the Lookahead runs several times slower.
     /// </summary>
+    [Category(Category)]
     public sealed class LevelGuardTests
     {
+        /// <summary>The NUnit category the workflow filters on; keep in sync with .github/workflows/tests.yml.</summary>
+        public const string Category = "LevelGuard";
+
         private static IEnumerable<string> ShippedLevels() =>
             Directory.GetFiles(RepoRoot.LevelsFolder, "level_*.json").Select(Path.GetFileName).OrderBy(name => name);
 
