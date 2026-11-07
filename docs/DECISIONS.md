@@ -1084,3 +1084,17 @@ the Queue continuing, as in the reference.
 **Rejected.** All extra height to the Queue (the board pinned to the
 top over an empty Queue area); the leftover in the strip, the top gap or
 the Slot gap (each jumped between aspects); a row-spacing stretch.
+
+## D62: Pipes of any square size (amends D38)
+
+**Decision.** A Pixel Pipe is a square of N x N Cells with N from 3 to
+8. Every other Pipe rule (D38, D47, D59) is unchanged: it blocks every
+ray, accepts none, refills Cubes of its Colour and its Hit Demand is
+its capacity. The count on it scales with its size (Module 28).
+
+**Rationale.** Big Boards need bigger Pipes to read as a feature of the
+picture, and a larger Pipe gives the level designer a stronger refill
+landmark. Nothing in the refill rule depends on the size.
+
+**Rejected.** Rectangular Pipes (the body is designed as a square);
+sides of 2 (too small to carry a readable count) or above 8.

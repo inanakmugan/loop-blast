@@ -142,11 +142,13 @@ when its exit check passes in the Unity Editor.
 - Already built ahead of the phase (cloud sessions, merged): Meta core
   and MetaSession with the owner's economy defaults, continue flow in
   the Simulation (D25), a UI flow draft (Claude outputs/meta-core).
-- Polish list before the screens: Hard Pixel and Ice counts scale
-  with their size and stay readable; faster projectiles; thicker Doors;
-  a cue when a level has fewer than 5 Slots; play dev_big30 and
-  dev_big40 on desktop and phone and record the largest board size;
-  the level 3 Slots-full tutorial trigger.
+- Next: Module 28, readable elements and Pipe sizes: counts sized by
+  their element with a minimum screen size, Key, "?", Snake and Door
+  marks with a floor, thicker Doors, square Pipes from 3 to 8 (D62),
+  faster projectiles, dev_big30 and dev_big40 checked on desktop. Then
+  Module 29, the code review fixes below. The level 3 Slots-full
+  tutorial comes with the tutorial system; levels with fewer Slots just
+  draw fewer Slots.
 - Code review fixes (Claude outputs/review): D59 Pipe refill; a missing
   linkId read as -1; validator for unlaunchable link groups and
   out-of-board elements; one shared Key release order; the stall check
