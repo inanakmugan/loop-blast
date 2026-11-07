@@ -70,7 +70,7 @@ namespace LoopBlast.Core
         /// <summary>A Door is not a straight 1-Cell-thick line: neither its width nor its height is 1 (D37).</summary>
         public const string DoorShape = "DoorShape";
 
-        /// <summary>A Pipe is not <see cref="ElementRules.PipeSize"/> x <see cref="ElementRules.PipeSize"/> (D38).</summary>
+        /// <summary>A Pipe is not a square of <see cref="ElementRules.PipeMinSize"/> to <see cref="ElementRules.PipeMaxSize"/> Cells (D62).</summary>
         public const string PipeShape = "PipeShape";
 
         /// <summary>
@@ -672,7 +672,7 @@ namespace LoopBlast.Core
             }
         }
 
-        // D38, D47: a Pipe is 3x3; every stage of a chain has a capacity of at
+        // D62, D47: a Pipe is a square of 3 to 8 Cells; every stage of a chain has a capacity of at
         // least 1 and a palette Color; every stage Color has Cubes to refill.
         // Several Pipes may share a Color. A one-stage Pipe's Color and capacity
         // are left to ElementColorNotInPalette and ElementHitCountInvalid.
@@ -681,10 +681,10 @@ namespace LoopBlast.Core
             var elements = level.Elements;
             foreach (var element in elements)
             {
-                if (element.Type == ElementType.Pipe && (element.Width != ElementRules.PipeSize || element.Height != ElementRules.PipeSize))
+                if (element.Type == ElementType.Pipe && !ElementRules.IsPipeShape(element.Width, element.Height))
                 {
                     errors.Add(new ValidationError(PipeShape,
-                        Invariant($"Element {element.Id} (Pipe) is {element.Width}x{element.Height}; a Pipe must be {ElementRules.PipeSize}x{ElementRules.PipeSize}."),
+                        Invariant($"Element {element.Id} (Pipe) is {element.Width}x{element.Height}; a Pipe must be a square of {ElementRules.PipeMinSize} to {ElementRules.PipeMaxSize} Cells."),
                         cell: element.Cells[0]));
                 }
             }

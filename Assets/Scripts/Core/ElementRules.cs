@@ -11,8 +11,15 @@ namespace LoopBlast.Core
     /// </summary>
     public static class ElementRules
     {
-        /// <summary>Width and height of every Pipe (D38).</summary>
-        public const int PipeSize = 3;
+        /// <summary>Smallest side of a Pipe, which is always a square (D62); a smaller one could not carry a readable count.</summary>
+        public const int PipeMinSize = 3;
+
+        /// <summary>Largest side of a Pipe (D62).</summary>
+        public const int PipeMaxSize = 8;
+
+        /// <summary>True when a Pipe of <paramref name="width"/> x <paramref name="height"/> Cells has a legal shape: a square of <see cref="PipeMinSize"/> to <see cref="PipeMaxSize"/> (D62).</summary>
+        public static bool IsPipeShape(int width, int height) =>
+            width == height && width >= PipeMinSize && width <= PipeMaxSize;
 
         /// <summary>True when a ray stops at a Cell of this type (MECHANICS 4).</summary>
         public static bool BlocksRay(ElementType type)

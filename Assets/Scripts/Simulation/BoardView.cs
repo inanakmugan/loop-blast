@@ -284,7 +284,11 @@ namespace LoopBlast.Simulation
         /// The live Pipe that refills a destroyed Cube of <paramref name="color"/>
         /// at <paramref name="cell"/> (D47): of the Pipes whose current stage has
         /// the Colour, the one with the least squared distance from the Cell to
-        /// its centre Cell, ties to the lower id. -1 when there is none.
+        /// its true centre, ties to the lower id. -1 when there is none. The
+        /// distance is taken in doubled integer coordinates (Cell x at 2x, a
+        /// Pipe's centre at 2X + Width - 1), so an even-sided Pipe (D62) is
+        /// measured from the middle of its four centre Cells; for odd sides the
+        /// order is the same as the centre Cell's.
         /// </summary>
         public int NearestLivePipe(ColorId color, Coord cell)
         {
@@ -298,8 +302,8 @@ namespace LoopBlast.Simulation
             for (var k = 0; k < ids.Count; k++)
             {
                 var pipe = Elements[ids[k]];
-                long dx = cell.X - (pipe.X + (pipe.Width - 1) / 2);
-                long dy = cell.Y - (pipe.Y + (pipe.Height - 1) / 2);
+                long dx = 2L * cell.X - (2L * pipe.X + pipe.Width - 1);
+                long dy = 2L * cell.Y - (2L * pipe.Y + pipe.Height - 1);
                 var distance = dx * dx + dy * dy;
                 // Ids ascend, so a strict comparison keeps the lower id on a tie.
                 if (distance < nearestDistance)
