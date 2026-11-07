@@ -12,7 +12,7 @@ namespace LoopBlast.Runtime
     /// spread evenly by arc length along the rounded <see cref="ConveyorVisualPath"/>,
     /// the path the Bots ride, so they turn smoothly through the corners, and they
     /// move at the Bots' world speed from the view-side belt speed, which eases to each new simulation speed over
-    /// <see cref="Layout.BeltSpeedTweenSeconds"/> (Finale, and a stop on Won or
+    /// <see cref="EffectsConfig.BeltSpeedTweenSeconds"/> (Finale, and a stop on Won or
     /// Lost). Bots are drawn by <see cref="BotView"/>. Module 22: when the Finale
     /// starts a light wave runs once around the track, and an Add Tray flight
     /// landing squashes the top gate Tray.
@@ -152,7 +152,7 @@ namespace LoopBlast.Runtime
             speed = lapUnitsPerSecond;
             fromSpeed = lapUnitsPerSecond;
             targetSpeed = lapUnitsPerSecond;
-            tweenElapsed = Layout.BeltSpeedTweenSeconds;
+            tweenElapsed = config.BeltSpeedTweenSeconds;
         }
 
         /// <summary>
@@ -169,10 +169,10 @@ namespace LoopBlast.Runtime
                 tweenElapsed = 0f;
             }
 
-            if (tweenElapsed < Layout.BeltSpeedTweenSeconds)
+            if (tweenElapsed < config.BeltSpeedTweenSeconds)
             {
                 tweenElapsed += deltaSeconds;
-                speed = Mathf.Lerp(fromSpeed, targetSpeed, Mathf.Clamp01(tweenElapsed / Layout.BeltSpeedTweenSeconds));
+                speed = Mathf.Lerp(fromSpeed, targetSpeed, Mathf.Clamp01(tweenElapsed / config.BeltSpeedTweenSeconds));
             }
 
             if (speed == 0f || path == null)

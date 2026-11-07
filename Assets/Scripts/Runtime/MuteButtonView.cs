@@ -6,18 +6,22 @@ namespace LoopBlast.Runtime
     /// The mute button at the top right of the HUD (Module 23): a round button
     /// in the booster-button style (a light disc in a darker rim) with a speaker
     /// icon, crossed out while muted. It draws above the win and loss overlay,
-    /// like the development "Levels" button, so sound can be switched on every
+    /// like the development "Dev" button, so sound can be switched on every
     /// screen of a level. Shows what it is told; SoundPlayer owns the state.
     /// </summary>
     public sealed class MuteButtonView
     {
+        private readonly Transform root;
         private readonly SpriteRenderer icon;
         private bool? shownMuted;
 
-        /// <summary>Creates the button under <paramref name="parent"/>, showing sound on.</summary>
+        // How far the title row sits above its 9:16 place (Module 27).
+        private Vector2 offset;
+
+        /// <summary>Creates the button under <paramref name="parent"/>, showing sound on, at its 9:16 place until <see cref="ApplyLayout"/>.</summary>
         public MuteButtonView(Transform parent)
         {
-            var root = new GameObject("MuteButton").transform;
+            root = new GameObject("MuteButton").transform;
             root.SetParent(parent, false);
             var center = Layout.MuteButtonPosition;
             var size = Layout.MuteButtonSize;
@@ -50,8 +54,19 @@ namespace LoopBlast.Runtime
             icon.sprite = isMuted ? SpriteLibrary.SpeakerMuted : SpriteLibrary.Speaker;
         }
 
+        /// <summary>Moves the button with the title row of <paramref name="layout"/>, so it stays on the top safe edge (Module 27).</summary>
+        public void ApplyLayout(in ScreenLayout layout)
+        {
+            offset = layout.TitleRowOffset;
+            var position = new Vector3(offset.x, offset.y, 0f);
+            if (root.localPosition != position)
+            {
+                root.localPosition = position;
+            }
+        }
+
         /// <summary>True when <paramref name="worldPoint"/> is on the button.</summary>
         public bool HitTest(Vector2 worldPoint) =>
-            (worldPoint - Layout.MuteButtonPosition).sqrMagnitude <= Layout.MuteButtonSize * Layout.MuteButtonSize / 4f;
+            (worldPoint - (Layout.MuteButtonPosition + offset)).sqrMagnitude <= Layout.MuteButtonSize * Layout.MuteButtonSize / 4f;
     }
 }

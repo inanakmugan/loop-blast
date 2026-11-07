@@ -58,6 +58,9 @@ namespace LoopBlast.Runtime
         private int shakeEntryId = -1;
         private float shakeElapsed;
 
+        // Where the rows are drawn and cut off on this screen (Module 27); 9:16 until the first ApplyLayout.
+        private ScreenLayout screen = ScreenLayout.Reference;
+
         // Per entry id.
         private Vector2[] shownPosition = new Vector2[0];
         private float[] shownDarken = new float[0];
@@ -206,6 +209,19 @@ namespace LoopBlast.Runtime
             LayOut();
         }
 
+        /// <summary>
+        /// The screen changed (Module 27): rows are cut off and the Hand-mode area placed per
+        /// <paramref name="layout"/>. A running slide would start from the old place, so it stops; the scroll is
+        /// clamped to the new range. Changes nothing but the drawing.
+        /// </summary>
+        public void ApplyLayout(in ScreenLayout layout)
+        {
+            screen = layout;
+            StopShifts();
+            scrollOffset = QueueScroll.Clamp(scrollOffset, MaxScroll());
+            LayOut();
+        }
+
         /// <summary>Switches between the normal and the grown Hand-mode layout; the scroll starts at the front.</summary>
         public void SetHandMode(bool isHand)
         {
@@ -320,14 +336,14 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// TubeAdvanced: the Tube's newly shown Shooter rises out of its pocket with a small
         /// overshoot and fades in over TubeRiseSeconds. When <paramref name="remainingInside"/>
-        /// is 0 the sleeve, count and strip then fade out over <see cref="Layout.TubeFadeSeconds"/>.
+        /// is 0 the sleeve, count and strip then fade out over <see cref="EffectsConfig.TubeFadeSeconds"/>.
         /// </summary>
         public void BeginTubeSlide(int entryId, int remainingInside)
         {
             if (entryId >= 0 && entryId < slideLeft.Length)
             {
                 slideLeft[entryId] = config.TubeRiseSeconds;
-                fadeLeft[entryId] = remainingInside == 0 ? Layout.TubeFadeSeconds : 0f;
+                fadeLeft[entryId] = remainingInside == 0 ? config.TubeFadeSeconds : 0f;
             }
         }
 
@@ -348,7 +364,7 @@ namespace LoopBlast.Runtime
                 if (isLerping[i])
                 {
                     lerpElapsed[i] += deltaSeconds;
-                    isLerping[i] = lerpElapsed[i] < Layout.ShuffleLerpSeconds;
+                    isLerping[i] = lerpElapsed[i] < config.ShuffleLerpSeconds;
                 }
 
                 // The emptied sleeve fades only after the last Shooter has slid out of it.
@@ -365,7 +381,7 @@ namespace LoopBlast.Runtime
             if (shakeEntryId >= 0)
             {
                 shakeElapsed += deltaSeconds;
-                if (shakeElapsed >= Layout.RejectShakeSeconds)
+                if (shakeElapsed >= config.RejectShakeSeconds)
                 {
                     shakeEntryId = -1;
                 }
@@ -394,7 +410,7 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
-                var center = Layout.QueueCellCenter(column, 0, columnCount);
+                var center = screen.QueueCellCenter(column, 0, columnCount);
                 if (Mathf.Abs(worldPoint.x - center.x) <= half && Mathf.Abs(worldPoint.y - center.y) <= half)
                 {
                     return column;
@@ -404,10 +420,13 @@ namespace LoopBlast.Runtime
             return null;
         }
 
-        /// <summary>In Hand mode, the visible entry under <paramref name="worldPoint"/>, or null (D29: any depth).</summary>
+        /// <summary>
+        /// In Hand mode, the visible entry under <paramref name="worldPoint"/>, or null (D29: any depth, and the
+        /// peek row too); a point on the booster strip, which covers the peek row's lower part, picks nothing.
+        /// </summary>
         public QueueEntry HitTestEntry(Vector2 worldPoint)
         {
-            if (queue == null || !isHandMode)
+            if (queue == null || !isHandMode || worldPoint.y < screen.HandVisibleBottomY)
             {
                 return null;
             }
@@ -422,7 +441,7 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
-                var center = Layout.HandQueueCellCenter(entry.Column, entry.Row, columnCount, scrollOffset);
+                var center = screen.HandCellCenter(entry.Column, entry.Row, columnCount, scrollOffset);
                 if (Mathf.Abs(worldPoint.x - center.x) <= half && Mathf.Abs(worldPoint.y - center.y) <= half)
                 {
                     return entry;
@@ -445,12 +464,13 @@ namespace LoopBlast.Runtime
                 deepest = Mathf.Max(deepest, queue.RowCount(column));
             }
 
-            return QueueScroll.MaxOffset(deepest, Layout.QueueRowPitch, Layout.HandQueueFrontRowY - Layout.HandQueueBottomY);
+            // The deepest row scrolls up to the last full row's place, above the peek row.
+            return QueueScroll.MaxOffset(deepest, Layout.QueueRowPitch, screen.HandFrontRowY - screen.HandBottomRowY);
         }
 
         private Vector2 CellCenter(int column, int row) => isHandMode
-            ? Layout.HandQueueCellCenter(column, row, columnCount, scrollOffset)
-            : Layout.QueueCellCenter(column, row, columnCount);
+            ? screen.HandCellCenter(column, row, columnCount, scrollOffset)
+            : screen.QueueCellCenter(column, row, columnCount);
 
         private void LayOut()
         {
@@ -464,7 +484,7 @@ namespace LoopBlast.Runtime
                 isPresent[i] = false;
             }
 
-            var pulse = 0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * pulseTime / Layout.HandPulsePeriodSeconds);
+            var pulse = 0.5f + 0.5f * Mathf.Cos(2f * Mathf.PI * pulseTime / config.HandPulsePeriodSeconds);
             var outlineAlpha = Mathf.Lerp(Layout.HandOutlineMinAlpha, 1f, pulse);
             var entries = queue.Entries;
             for (var i = 0; i < entries.Count; i++)
@@ -473,13 +493,14 @@ namespace LoopBlast.Runtime
                 var id = entry.Id;
                 isPresent[id] = true;
                 var position = CellCenter(entry.Column, entry.Row);
+                // The peek row is drawn in both modes; the booster strip, drawn above every Queue layer, covers its lower part.
                 var isVisible = isHandMode
-                    ? QueueScroll.IsVisible(position.y, Layout.HandQueueFrontRowY, Layout.HandQueueBottomY)
-                    : position.y >= Layout.NormalQueueBottomY;
+                    ? QueueScroll.IsVisible(position.y, screen.HandFrontRowY, screen.HandPeekRowY)
+                    : position.y >= screen.NormalQueueBottomY;
 
                 if (isLerping[id])
                 {
-                    var t = Mathf.SmoothStep(0f, 1f, lerpElapsed[id] / Layout.ShuffleLerpSeconds);
+                    var t = Mathf.SmoothStep(0f, 1f, lerpElapsed[id] / config.ShuffleLerpSeconds);
                     position = Vector2.Lerp(lerpFrom[id], position, t);
                 }
                 else if (slides[id].IsRunning)
@@ -489,7 +510,7 @@ namespace LoopBlast.Runtime
 
                 if (id == shakeEntryId)
                 {
-                    var t = shakeElapsed / Layout.RejectShakeSeconds;
+                    var t = shakeElapsed / config.RejectShakeSeconds;
                     position.x += Mathf.Sin(t * Layout.RejectShakeCycles * 2f * Mathf.PI) * Layout.RejectShakeAmplitude * (1f - t);
                 }
 
@@ -528,7 +549,7 @@ namespace LoopBlast.Runtime
                 if (entry.IsTube || slideLeft[id] > 0f || fadeLeft[id] > 0f)
                 {
                     // 1 while the Tube still holds Shooters or the last one slides out, then down to 0 over the fade.
-                    var sleeveLevel = entry.IsTube || slideLeft[id] > 0f ? 1f : Mathf.Clamp01(fadeLeft[id] / Layout.TubeFadeSeconds);
+                    var sleeveLevel = entry.IsTube || slideLeft[id] > 0f ? 1f : Mathf.Clamp01(fadeLeft[id] / config.TubeFadeSeconds);
                     ShowSleeve(id, position, alpha * sleeveLevel, darken, entry.IsTube ? entry.InsideCount : -1);
 
                     // The next Shooter rises out of the pocket and fades in; the sleeve is behind it, so nothing clips it.

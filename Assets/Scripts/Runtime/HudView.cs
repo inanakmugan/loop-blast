@@ -43,6 +43,19 @@ namespace LoopBlast.Runtime
         public void SetLevel(LevelData level) => levelLabel.SetText(LevelLabel(level.Id, level.Name));
 
         /// <summary>
+        /// Moves "Level N" with the title row of <paramref name="layout"/>, so it stays on the top safe edge
+        /// (Module 27). The tray counter belongs to the Gate, in the board block, and stays.
+        /// </summary>
+        public void ApplyLayout(in ScreenLayout layout)
+        {
+            Vector3 position = Layout.LevelLabelPosition + layout.TitleRowOffset;
+            if (levelLabel.transform.localPosition != position)
+            {
+                levelLabel.transform.localPosition = position;
+            }
+        }
+
+        /// <summary>
         /// Updates the tray counter, holding back <paramref name="pendingAddedTrays"/>
         /// Trays whose Add Tray flight has not landed yet (Module 22, view only);
         /// rewrites the text only when a value changed.

@@ -30,14 +30,17 @@ namespace LoopBlast.Runtime
         /// <summary>The close button of the active mode banner.</summary>
         CloseMode,
 
-        /// <summary>The development "Levels" button: leave the level for the level list.</summary>
+        /// <summary>The Dev panel's "Levels" item: leave the level for the level list.</summary>
         Levels,
 
         /// <summary>The mute button: toggle music and sounds together (Module 23).</summary>
         Mute,
 
-        /// <summary>The development "Auto" button: toggle autoplay (Module 24).</summary>
-        Auto
+        /// <summary>The Dev panel's "Auto" item: toggle autoplay (Module 24).</summary>
+        Auto,
+
+        /// <summary>The "Dev" button, or a press outside its open panel: open or close the panel (Module 27).</summary>
+        DevMenu
     }
 
     /// <summary>The result of one <see cref="TapInput.Poll"/>.</summary>
@@ -67,9 +70,10 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// Turns this frame's pointer input (mouse or touch, through the Input
     /// System) into at most one <see cref="Tap"/>, routed by the booster mode:
-    /// - first, in every mode and over the overlay: the development "Levels"
-    ///   button when it exists, the development "Auto" button when it shows,
-    ///   then the mute button, so their presses never reach the game;
+    /// - first, in every mode and over the overlay: the development menu when
+    ///   it shows (its button, its panel's items, and while the panel is open
+    ///   any other press, which only closes it), then the mute button, so their
+    ///   presses never reach the game;
     /// - overlay up: only its button;
     /// - colour pick: the close button, then board cells;
     /// - Hand: Queue entries at any visible row first, then the close button; a
@@ -88,9 +92,8 @@ namespace LoopBlast.Runtime
         private readonly ModeBannerView handBanner;
         private readonly ModeBannerView pickBanner;
         private readonly BoardRenderer board;
-        private readonly LevelsButtonView levelsButton;
         private readonly MuteButtonView muteButton;
-        private readonly AutoButtonView autoButton;
+        private readonly DevMenuView devMenu;
         private bool isHandPress;
         private bool isDragging;
         private Vector2 pressWorld;
@@ -100,10 +103,9 @@ namespace LoopBlast.Runtime
         public float ScrollDelta { get; private set; }
 
         /// <summary>
-        /// Creates the input reader for the given camera and tappable views.
-        /// <paramref name="levelsButton"/> is null unless the development level
-        /// list is active; <paramref name="autoButton"/> is null in a release
-        /// build (Module 24).
+        /// Creates the input reader for the given camera and tappable views. Every
+        /// view hit-tests against its own current layout, so taps follow a screen
+        /// change (Module 27). <paramref name="devMenu"/> is null in a release build.
         /// </summary>
         public TapInput(
             Camera camera,
@@ -115,11 +117,9 @@ namespace LoopBlast.Runtime
             ModeBannerView pickBanner,
             BoardRenderer board,
             MuteButtonView muteButton,
-            LevelsButtonView levelsButton = null,
-            AutoButtonView autoButton = null)
+            DevMenuView devMenu = null)
         {
-            this.levelsButton = levelsButton;
-            this.autoButton = autoButton;
+            this.devMenu = devMenu;
             this.muteButton = muteButton;
             this.camera = camera;
             this.overlay = overlay;
@@ -142,16 +142,14 @@ namespace LoopBlast.Runtime
             }
 
             var world = ToWorld(pointer.position.ReadValue());
-            if (levelsButton != null && pointer.press.wasPressedThisFrame && levelsButton.HitTest(world))
+            if (devMenu != null && pointer.press.wasPressedThisFrame)
             {
-                isHandPress = false;
-                return new Tap(TapKind.Levels, 0);
-            }
-
-            if (autoButton != null && pointer.press.wasPressedThisFrame && autoButton.HitTest(world))
-            {
-                isHandPress = false;
-                return new Tap(TapKind.Auto, 0);
+                var devHit = devMenu.HitTest(world);
+                if (devHit != DevMenuHit.None)
+                {
+                    isHandPress = false;
+                    return new Tap(DevTapKind(devHit), 0);
+                }
             }
 
             if (muteButton != null && pointer.press.wasPressedThisFrame && muteButton.HitTest(world))
@@ -261,6 +259,19 @@ namespace LoopBlast.Runtime
             }
 
             return handBanner.HitClose(pressWorld) ? new Tap(TapKind.CloseMode, 0) : Tap.None;
+        }
+
+        private static TapKind DevTapKind(DevMenuHit hit)
+        {
+            switch (hit)
+            {
+                case DevMenuHit.Levels:
+                    return TapKind.Levels;
+                case DevMenuHit.Auto:
+                    return TapKind.Auto;
+                default:
+                    return TapKind.DevMenu;
+            }
         }
 
         private Vector2 ToWorld(Vector2 screen) =>

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// The development FPS readout under the "Levels" button (Module 24): the
+    /// The development FPS readout under the "Dev" button (Module 24, moved under Dev in Module 27): the
     /// average frame rate of the last 0.5 s block and the worst frame time of
     /// the last 2 s, from <see cref="FrameStats"/>. The text is rebuilt only
     /// when a block completes, through TMP SetText with format arguments, so it
@@ -43,6 +43,17 @@ namespace LoopBlast.Runtime
             if (root.gameObject.activeSelf != isVisible)
             {
                 root.gameObject.SetActive(isVisible);
+            }
+        }
+
+        /// <summary>Moves the readout with the title row of <paramref name="layout"/>, so it stays under the "Dev" button (Module 27).</summary>
+        public void ApplyLayout(in ScreenLayout layout)
+        {
+            var offset = layout.TitleRowOffset;
+            var position = new Vector3(offset.x, offset.y, 0f);
+            if (root.localPosition != position)
+            {
+                root.localPosition = position;
             }
         }
 
