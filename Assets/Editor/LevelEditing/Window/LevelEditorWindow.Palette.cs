@@ -137,9 +137,9 @@ namespace LoopBlast.EditorTools.LevelEditing
                     }
                     else if (elementType == ElementType.Pipe)
                     {
-                        // A new Pipe starts at DefaultPipeCapacity and is edited afterwards (D38).
+                        // A new Pipe starts at DefaultPipeCapacity and is edited afterwards (D38); its size is the drag's (D62).
                         EditorGUILayout.LabelField(
-                            $"Click or drag to place a {ElementRules.PipeSize}x{ElementRules.PipeSize} Pipe with the pressed cell as its top-left corner. New capacity = {ElementTools.DefaultPipeCapacity}.",
+                            $"Drag a square from the pressed cell: its side is the drag's longer side, {ElementRules.PipeMinSize} to {ElementRules.PipeMaxSize} cells; a click places a {ElementRules.PipeMinSize}x{ElementRules.PipeMinSize} Pipe with the pressed cell as its top-left corner. New capacity = {ElementTools.DefaultPipeCapacity}.",
                             EditorStyles.wordWrappedMiniLabel);
                     }
                     else if (elementType == ElementType.Wall)
@@ -519,6 +519,14 @@ namespace LoopBlast.EditorTools.LevelEditing
             var names = PaletteNames(draft);
             var stages = pipe.Stages;
             var buttonWidth = ButtonWidth(rowWidth, PipeStageButtons, GUI.skin.button);
+
+            // D62: a square of 3 to 8 Cells, keeping its top-left corner; a size that does not fit is refused.
+            var size = EditorGUILayout.DelayedIntField($"Size ({ElementRules.PipeMinSize}-{ElementRules.PipeMaxSize})", pipe.Width);
+            if (size != pipe.Width)
+            {
+                session.Apply("Pipe size", d => ElementTools.SetPipeSize(d, index, size));
+            }
+
             for (var s = 0; s < stages.Count; s++)
             {
                 var stage = s;

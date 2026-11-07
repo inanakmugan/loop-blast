@@ -119,7 +119,8 @@ namespace LoopBlast.Tests
         public void Rules_Pipe_BlocksAcceptsNoneDemandIsCapacity()
         {
             Assert.AreEqual(ElementType.Pipe, (ElementType)3);
-            Assert.AreEqual(3, ElementRules.PipeSize);
+            Assert.AreEqual(3, ElementRules.PipeMinSize);
+            Assert.AreEqual(8, ElementRules.PipeMaxSize);
             Assert.IsTrue(ElementRules.BlocksRay(ElementType.Pipe));
             Assert.IsFalse(ElementRules.Accepts(CyanPipe, new ColorId(1)));
             Assert.IsFalse(ElementRules.Accepts(CyanPipe, new ColorId(0)));

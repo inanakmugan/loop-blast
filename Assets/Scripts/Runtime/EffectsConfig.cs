@@ -16,7 +16,7 @@ namespace LoopBlast.Runtime
     public sealed class EffectsConfig : ScriptableObject
     {
         [Header("Shot")]
-        [SerializeField] private float projectileSeconds = 0.15f;
+        [SerializeField] private float projectileSeconds = 0.10f;
         [SerializeField] private float projectileSizeCells = 0.7f;
         [SerializeField] private float projectileAlpha = 0.95f;
         [SerializeField] private Color projectileCoreColor = new Color(1f, 1f, 0.94f, 1f);
@@ -153,6 +153,29 @@ namespace LoopBlast.Runtime
 
         [Header("Development")]
         [SerializeField] private float autoRestartDelaySeconds = 1f;
+
+        [Header("Readable elements (Module 28)")]
+        [SerializeField] private float countBoxWidthFraction = 0.7f;
+        [SerializeField] private float countBoxHeightFraction = 0.3f;
+        [SerializeField] private float countMinWorldHeight = 0.3f;
+        [SerializeField] private float hardPixelCountWidthFraction = 0.6f;
+        [SerializeField] private float hardPixelCountHeightFraction = 0.35f;
+        [SerializeField] private float hardPixelCountWarnMinWorldHeight = 0.2f;
+        [SerializeField] private float hardPixelEdgeWidthFraction = 0.1f;
+        [SerializeField] private float hardPixelEdgeDarkness = 0.45f;
+        [SerializeField] private float countOutlineWidth = 0.3f;
+        [SerializeField] private Color countOutlineColor = new Color32(0x10, 0x10, 0x18, 0xFF);
+        [SerializeField] private float keyCellScale = 1.5f;
+        [SerializeField] private float keyMinWorldSize = 1f;
+        [SerializeField] private float surpriseCellScale = 1f;
+        [SerializeField] private float surpriseMinWorldSize = 0.6f;
+        [SerializeField] private float snakeMarkMinWorldSize = 0.8f;
+        [SerializeField] private float doorHousingBarScale = 1.6f;
+        [SerializeField] private float doorBarCellFraction = 1.2f;
+        [SerializeField] private float doorBarMinWorldThickness = 0.35f;
+        [SerializeField] private float doorEdgeWidthFraction = 0.12f;
+        [SerializeField] private float doorEdgeDarkness = 0.45f;
+        [SerializeField] private float doorHousingCountFraction = 0.5f;
 
         [Header("Pools")]
         [SerializeField] private int projectilePoolCap = 32;
@@ -520,6 +543,97 @@ namespace LoopBlast.Runtime
         public float ParkSeconds => slotDropSeconds + landSquashSeconds + settleSeconds;
 
         /// <summary>
+        /// Share of an Ice, Plank or Pipe's width a count may take (Module 28); a three-digit count is limited by it.
+        /// Hard Pixels use <see cref="HardPixelCountWidthFraction"/>.
+        /// </summary>
+        public float CountBoxWidthFraction => countBoxWidthFraction;
+
+        /// <summary>
+        /// Share of an Ice, Plank or Pipe's height a count's digits may take (Module 28); a one-digit count is limited
+        /// by it. Hard Pixels use <see cref="HardPixelCountHeightFraction"/>.
+        /// </summary>
+        public float CountBoxHeightFraction => countBoxHeightFraction;
+
+        /// <summary>
+        /// Share of a Hard Pixel's width its outlined count may take (Module 28 follow-ups). A Hard Pixel count has
+        /// no floor: it scales with its element and never reaches past it.
+        /// </summary>
+        public float HardPixelCountWidthFraction => hardPixelCountWidthFraction;
+
+        /// <summary>Share of a Hard Pixel's height its outlined count may take (Module 28 follow-ups).</summary>
+        public float HardPixelCountHeightFraction => hardPixelCountHeightFraction;
+
+        /// <summary>
+        /// The Level Editor warns about a Hard Pixel whose count's digits would be shorter than this, in world units
+        /// (Module 28 third follow-up); the game still draws the count at its proportional size.
+        /// </summary>
+        public float HardPixelCountWarnMinWorldHeight => hardPixelCountWarnMinWorldHeight;
+
+        /// <summary>
+        /// Width of a Hard Pixel's dark edge on each side, in Cells, inside its own Cells, so it reads against Cubes
+        /// of its own Colour (Module 28 third follow-up).
+        /// </summary>
+        public float HardPixelEdgeWidthFraction => hardPixelEdgeWidthFraction;
+
+        /// <summary>How much darker a Hard Pixel's edge is than its Colour: 0 is the Colour itself, 1 is black.</summary>
+        public float HardPixelEdgeDarkness => hardPixelEdgeDarkness;
+
+        /// <summary>
+        /// Smallest digit height of an Ice, Plank or Pipe count, in world units (Module 28). At this floor the count
+        /// may extend past its element (the Level Editor warns); a Door housing's count that would need less is
+        /// hidden. Hard Pixel counts have no floor.
+        /// </summary>
+        public float CountMinWorldHeight => countMinWorldHeight;
+
+        /// <summary>Outline width of the shared count material, in TMP shader units (0..1 of the SDF spread).</summary>
+        public float CountOutlineWidth => countOutlineWidth;
+
+        /// <summary>Outline colour of the shared count material.</summary>
+        public Color CountOutlineColor => countOutlineColor;
+
+        /// <summary>A Key's longest side on the Board and in flight, in Cells (Module 28).</summary>
+        public float KeyCellScale => keyCellScale;
+
+        /// <summary>Smallest longest side of a Key on the Board and in flight, in world units.</summary>
+        public float KeyMinWorldSize => keyMinWorldSize;
+
+        /// <summary>The "?" mark's size in Cells; 1 is the mark as drawn on its own Cell before Module 28.</summary>
+        public float SurpriseCellScale => surpriseCellScale;
+
+        /// <summary>The "?" mark is never drawn smaller than on a Cell of this many world units.</summary>
+        public float SurpriseMinWorldSize => surpriseMinWorldSize;
+
+        /// <summary>Smallest length of a Snake's head and longest side of its nest, in world units.</summary>
+        public float SnakeMarkMinWorldSize => snakeMarkMinWorldSize;
+
+        /// <summary>A Door housing's side as a multiple of its bar's thickness (Module 28 second follow-up).</summary>
+        public float DoorHousingBarScale => doorHousingBarScale;
+
+        /// <summary>
+        /// Width of the dark edge around a Door's bar and housing on each side, as a fraction of the bar's
+        /// thickness, so the bar reads against Cubes of its own Colour (Module 28 follow-up).
+        /// </summary>
+        public float DoorEdgeWidthFraction => doorEdgeWidthFraction;
+
+        /// <summary>How much darker the Door's edge is than its Colour: 0 is the Colour itself, 1 is black.</summary>
+        public float DoorEdgeDarkness => doorEdgeDarkness;
+
+        /// <summary>
+        /// Share of a Door housing's side its count may take in width and height: the housing's round face.
+        /// A count that would be shorter than countMinWorldHeight there is hidden; the bar's length shows progress.
+        /// </summary>
+        public float DoorHousingCountFraction => doorHousingCountFraction;
+
+        /// <summary>
+        /// A Door bar's thickness across its length, in Cells; above 1 the bar, centred on its line, covers part of
+        /// the neighbouring Cell rows (the Level Editor warns when they are not empty).
+        /// </summary>
+        public float DoorBarCellFraction => doorBarCellFraction;
+
+        /// <summary>Smallest Door bar thickness, in world units.</summary>
+        public float DoorBarMinWorldThickness => doorBarMinWorldThickness;
+
+        /// <summary>
         /// Every value that would break an effect: durations and sizes that are
         /// not positive, opacities outside 0..1, counts outside 0..MaxDebrisPerPop,
         /// caps below 1. Empty when the asset is usable.
@@ -628,6 +742,27 @@ namespace LoopBlast.Runtime
             Positive(errors, nameof(tubeFadeSeconds), tubeFadeSeconds);
             Positive(errors, nameof(keyFadeSeconds), keyFadeSeconds);
             NotNegative(errors, nameof(autoRestartDelaySeconds), autoRestartDelaySeconds);
+            Fraction(errors, nameof(countBoxWidthFraction), countBoxWidthFraction);
+            Fraction(errors, nameof(countBoxHeightFraction), countBoxHeightFraction);
+            Positive(errors, nameof(countMinWorldHeight), countMinWorldHeight);
+            Fraction(errors, nameof(hardPixelCountWidthFraction), hardPixelCountWidthFraction);
+            Fraction(errors, nameof(hardPixelCountHeightFraction), hardPixelCountHeightFraction);
+            Positive(errors, nameof(hardPixelCountWarnMinWorldHeight), hardPixelCountWarnMinWorldHeight);
+            BelowHalf(errors, nameof(hardPixelEdgeWidthFraction), hardPixelEdgeWidthFraction);
+            Unit(errors, nameof(hardPixelEdgeDarkness), hardPixelEdgeDarkness);
+            Unit(errors, nameof(countOutlineWidth), countOutlineWidth);
+            Unit(errors, nameof(countOutlineColor) + ".a", countOutlineColor.a);
+            Positive(errors, nameof(keyCellScale), keyCellScale);
+            Positive(errors, nameof(keyMinWorldSize), keyMinWorldSize);
+            Positive(errors, nameof(surpriseCellScale), surpriseCellScale);
+            Positive(errors, nameof(surpriseMinWorldSize), surpriseMinWorldSize);
+            Positive(errors, nameof(snakeMarkMinWorldSize), snakeMarkMinWorldSize);
+            Positive(errors, nameof(doorHousingBarScale), doorHousingBarScale);
+            Positive(errors, nameof(doorBarCellFraction), doorBarCellFraction);
+            Positive(errors, nameof(doorBarMinWorldThickness), doorBarMinWorldThickness);
+            Unit(errors, nameof(doorEdgeWidthFraction), doorEdgeWidthFraction);
+            Unit(errors, nameof(doorEdgeDarkness), doorEdgeDarkness);
+            Fraction(errors, nameof(doorHousingCountFraction), doorHousingCountFraction);
             AtLeastOne(errors, nameof(projectilePoolCap), projectilePoolCap);
             AtLeastOne(errors, nameof(popPoolCap), popPoolCap);
             AtLeastOne(errors, nameof(puffPoolCap), puffPoolCap);
@@ -657,6 +792,23 @@ namespace LoopBlast.Runtime
             if (!(value >= 0f && value <= 1f))
             {
                 errors.Add($"{name} must be between 0 and 1 (is {value}).");
+            }
+        }
+
+        // An inset on each side of a Cell: two of them must leave something between.
+        private static void BelowHalf(List<string> errors, string name, float value)
+        {
+            if (!(value >= 0f && value < 0.5f))
+            {
+                errors.Add($"{name} must be at least 0 and below 0.5 (is {value}).");
+            }
+        }
+
+        private static void Fraction(List<string> errors, string name, float value)
+        {
+            if (!(value > 0f && value <= 1f))
+            {
+                errors.Add($"{name} must be above 0 and at most 1 (is {value}).");
             }
         }
 

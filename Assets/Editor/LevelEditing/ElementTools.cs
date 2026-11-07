@@ -31,28 +31,69 @@ namespace LoopBlast.EditorTools.LevelEditing
         public const int DefaultPlankCount = 4;
 
         /// <summary>
-        /// The 3x3 rectangle a Pipe placed at the press Cell covers (D38): the
-        /// press Cell is its top-left corner, whatever the drag. Pure; nothing is
-        /// checked against a board.
+        /// The square a Pipe drag from the press Cell to the current Cell places
+        /// (D62): its side is the drag's longer side in Cells, clamped to
+        /// <see cref="ElementRules.PipeMinSize"/>..<see cref="ElementRules.PipeMaxSize"/>,
+        /// and it grows from the press Cell toward the drag, so the press Cell is
+        /// one of its corners. A click gives the smallest Pipe with the press Cell
+        /// as its top-left corner. Pure; nothing is checked against a board.
         /// </summary>
-        public static (int X, int Y, int Width, int Height) PipeRect(int pressX, int pressY) =>
-            (pressX, pressY, ElementRules.PipeSize, ElementRules.PipeSize);
+        public static (int X, int Y, int Width, int Height) PipeRect(int pressX, int pressY, int currentX, int currentY)
+        {
+            var dx = currentX - pressX;
+            var dy = currentY - pressY;
+            var side = Math.Max(Math.Abs(dx), Math.Abs(dy)) + 1;
+            side = Math.Min(ElementRules.PipeMaxSize, Math.Max(ElementRules.PipeMinSize, side));
+            var x = dx >= 0 ? pressX : pressX - side + 1;
+            var y = dy >= 0 ? pressY : pressY - side + 1;
+            return (x, y, side, side);
+        }
 
         /// <summary>
-        /// Adds a 3x3 Pipe with (x, y) as its top-left corner and capacity
+        /// Adds the Pipe a drag from (pressX, pressY) to (currentX, currentY)
+        /// places (<see cref="PipeRect"/>) with capacity
         /// <see cref="DefaultPipeCapacity"/>, and returns its index. Cubes under it
         /// are cleared in the same step. Throws when it does not fit on the board,
         /// overlaps another element or the color is not a palette index.
         /// </summary>
-        public static int CreatePipe(LevelDraft draft, int color, int x, int y)
+        public static int CreatePipe(LevelDraft draft, int color, int pressX, int pressY, int currentX, int currentY)
         {
             RequireColor(draft, color);
-            var rect = PipeRect(x, y);
+            var rect = PipeRect(pressX, pressY, currentX, currentY);
             var element = new DraftElement(ElementType.Pipe, color, rect.X, rect.Y, rect.Width, rect.Height, DefaultPipeCapacity);
             RequirePlaceable(draft, element, -1);
             draft.ElementList.Add(element);
             ClearCubesUnder(draft, element);
             return draft.Elements.Count - 1;
+        }
+
+        /// <summary>
+        /// A click with the Pipe tool: the smallest Pipe with (x, y) as its
+        /// top-left corner (<see cref="CreatePipe(LevelDraft, int, int, int, int, int)"/> with no drag).
+        /// </summary>
+        public static int CreatePipe(LevelDraft draft, int color, int x, int y) => CreatePipe(draft, color, x, y, x, y);
+
+        /// <summary>
+        /// Makes Pipe <paramref name="index"/> a square of <paramref name="size"/>
+        /// Cells (D62), keeping its top-left corner and its stages. Cubes under
+        /// new Cells are cleared in the same step; Cells it gives up stay empty.
+        /// Throws when the size is outside 3..8, the Pipe would leave the board or
+        /// overlap another element, or the element is not a Pipe.
+        /// </summary>
+        public static void SetPipeSize(LevelDraft draft, int index, int size)
+        {
+            var stages = StagesOf(draft, index);
+            if (size < ElementRules.PipeMinSize || size > ElementRules.PipeMaxSize)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(size), size, $"A Pipe is a square of {ElementRules.PipeMinSize} to {ElementRules.PipeMaxSize} Cells (D62).");
+            }
+
+            var element = draft.Elements[index];
+            var resized = DraftElement.Pipe(element.X, element.Y, size, size, stages);
+            RequirePlaceable(draft, resized, index);
+            draft.ElementList[index] = resized;
+            ClearCubesUnder(draft, resized);
         }
 
         /// <summary>

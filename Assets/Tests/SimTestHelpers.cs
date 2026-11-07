@@ -223,7 +223,11 @@ namespace LoopBlast.Tests
 
         /// <summary>A 3x3 Pipe with (x, y) as its top-left corner and <paramref name="capacity"/> (D38).</summary>
         public static BoardElement Pipe(int id, ColorId color, int x, int y, int capacity) =>
-            new BoardElement(id, ElementType.Pipe, color, x, y, ElementRules.PipeSize, ElementRules.PipeSize, capacity);
+            new BoardElement(id, ElementType.Pipe, color, x, y, ElementRules.PipeMinSize, ElementRules.PipeMinSize, capacity);
+
+        /// <summary>A Pipe of <paramref name="size"/> x <paramref name="size"/> Cells with (x, y) as its top-left corner and <paramref name="capacity"/> (D62).</summary>
+        public static BoardElement Pipe(int id, ColorId color, int x, int y, int capacity, int size) =>
+            new BoardElement(id, ElementType.Pipe, color, x, y, size, size, capacity);
 
         /// <summary>A 3x3 Pipe chain with (x, y) as its top-left corner and <paramref name="stages"/> in order (D47).</summary>
         public static BoardElement PipeChain(int id, int x, int y, params (ColorId Color, int Capacity)[] stages)
@@ -234,7 +238,7 @@ namespace LoopBlast.Tests
                 list[i] = new PipeStage(stages[i].Color, stages[i].Capacity);
             }
 
-            return BoardElement.Pipe(id, x, y, ElementRules.PipeSize, ElementRules.PipeSize, list);
+            return BoardElement.Pipe(id, x, y, ElementRules.PipeMinSize, ElementRules.PipeMinSize, list);
         }
 
         /// <summary>A Door covering (x, y, width, height) with its housing at the left or top end when <paramref name="housingAtStart"/>.</summary>

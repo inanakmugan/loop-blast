@@ -137,7 +137,7 @@ namespace LoopBlast.Tests
         /// ids follow the order of the element calls. The board under it is cleared,
         /// so its Cubes leave the Color's Hit Demand.
         /// </summary>
-        public LevelBuilder WithPipe(ColorId color, int x, int y, int capacity, int width = ElementRules.PipeSize, int height = ElementRules.PipeSize)
+        public LevelBuilder WithPipe(ColorId color, int x, int y, int capacity, int width = ElementRules.PipeMinSize, int height = ElementRules.PipeMinSize)
         {
             for (var row = y; row < y + height; row++)
             {
@@ -158,9 +158,9 @@ namespace LoopBlast.Tests
         /// </summary>
         public LevelBuilder WithPipeChain(int x, int y, params (ColorId Color, int Capacity)[] stages)
         {
-            for (var row = y; row < y + ElementRules.PipeSize; row++)
+            for (var row = y; row < y + ElementRules.PipeMinSize; row++)
             {
-                for (var column = x; column < x + ElementRules.PipeSize; column++)
+                for (var column = x; column < x + ElementRules.PipeMinSize; column++)
                 {
                     rows[row][column] = Board.EmptySymbol;
                 }
@@ -172,7 +172,7 @@ namespace LoopBlast.Tests
                 list[i] = new PipeStage(stages[i].Color, stages[i].Capacity);
             }
 
-            elements.Add(BoardElement.Pipe(elements.Count, x, y, ElementRules.PipeSize, ElementRules.PipeSize, list));
+            elements.Add(BoardElement.Pipe(elements.Count, x, y, ElementRules.PipeMinSize, ElementRules.PipeMinSize, list));
             return this;
         }
 

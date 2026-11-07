@@ -262,6 +262,39 @@ namespace LoopBlast.Tests
             Assert.AreEqual((3, 0, 3, 3, 9), (pipe.X, pipe.Y, pipe.Width, pipe.Height, pipe.HitCount));
         }
 
+        // D62: a 6x6 Pipe round-trips through the existing width and height fields; nothing new is written.
+        [Test]
+        public void WriteThenRead_SixBySixPipe_RoundTripsItsSize()
+        {
+            var dto = new LevelBuilder().WithPipe(LevelBuilder.A, 0, 0, 24, 6, 6).BuildDto();
+
+            var json = LevelJson.Write(dto);
+            var roundTripped = LevelJson.Read(json);
+
+            StringAssert.Contains("\"width\": 6", json);
+            StringAssert.Contains("\"height\": 6", json);
+            StringAssert.DoesNotContain("\"stages\"", json);
+            StringAssert.DoesNotContain("housingAtStart", json);
+            LevelDtoAssert.AreEqual(dto, roundTripped);
+            var level = LevelMapper.ToModel(roundTripped);
+            var pipe = level.Elements[0];
+            Assert.AreEqual((0, 0, 6, 6, 24), (pipe.X, pipe.Y, pipe.Width, pipe.Height, pipe.HitCount));
+            Assert.IsFalse(HasPipeShapeError(level));
+        }
+
+        private static bool HasPipeShapeError(LoopBlast.Core.LevelData level)
+        {
+            foreach (var error in LoopBlast.Core.LevelValidator.Validate(level))
+            {
+                if (error.Code == LoopBlast.Core.LevelValidator.PipeShape)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         // housingAtStart is read only for Doors; a stray true on another type is ignored.
         [Test]
         public void ToModel_HousingOnHardPixel_Ignored()

@@ -21,11 +21,11 @@ namespace LoopBlast.Tests
             CollectionAssert.IsEmpty(config.Validate());
         }
 
-        // Module 22 pass 1 values named in the spec.
+        // Module 22 pass 1 values named in the spec; the projectile flight is 0.10 since Module 28.
         [Test]
         public void Defaults_ShotAndPop_MatchTheSpec()
         {
-            Assert.AreEqual(0.15f, config.ProjectileSeconds, Tolerance);
+            Assert.AreEqual(0.10f, config.ProjectileSeconds, Tolerance);
             Assert.AreEqual(0.7f, config.ProjectileSizeCells, Tolerance);
             Assert.AreEqual(0.55f, config.ProjectileCoreFraction, Tolerance);
             Assert.AreEqual(0.6f, config.ProjectileTrailLength, Tolerance);
@@ -191,6 +191,83 @@ namespace LoopBlast.Tests
         public void PopSeconds_DebrisOutlastsTheCube_IsTheDebrisTime()
         {
             Assert.AreEqual(config.DebrisSeconds, config.PopSeconds, Tolerance);
+        }
+
+        // Module 28 values named in the spec, with the owner's count floor (plan answer A: 0.45, under Bot Ammo).
+        [Test]
+        public void Defaults_ReadableElements_MatchTheSpec()
+        {
+            Assert.AreEqual(0.7f, config.CountBoxWidthFraction, Tolerance);
+            Assert.AreEqual(0.3f, config.CountBoxHeightFraction, Tolerance);
+            Assert.AreEqual(0.3f, config.CountMinWorldHeight, Tolerance);
+            Assert.AreEqual(0.6f, config.HardPixelCountWidthFraction, Tolerance);
+            Assert.AreEqual(0.35f, config.HardPixelCountHeightFraction, Tolerance);
+            Assert.AreEqual(0.3f, config.CountOutlineWidth, Tolerance);
+            Assert.AreEqual((Color)new Color32(0x10, 0x10, 0x18, 0xFF), config.CountOutlineColor);
+            Assert.AreEqual(1.5f, config.KeyCellScale, Tolerance);
+            Assert.AreEqual(1f, config.KeyMinWorldSize, Tolerance);
+            Assert.AreEqual(1f, config.SurpriseCellScale, Tolerance);
+            Assert.AreEqual(0.6f, config.SurpriseMinWorldSize, Tolerance);
+            Assert.AreEqual(0.8f, config.SnakeMarkMinWorldSize, Tolerance);
+            Assert.AreEqual(1.6f, config.DoorHousingBarScale, Tolerance);
+            Assert.AreEqual(1.2f, config.DoorBarCellFraction, Tolerance);
+            Assert.AreEqual(0.35f, config.DoorBarMinWorldThickness, Tolerance);
+        }
+
+        // Module 28 follow-up: the Door edge and the housing's count face.
+        [Test]
+        public void Defaults_DoorEdgeAndHousingFace_MatchThePlan()
+        {
+            Assert.AreEqual(0.12f, config.DoorEdgeWidthFraction, Tolerance);
+            Assert.AreEqual(0.45f, config.DoorEdgeDarkness, Tolerance);
+            Assert.AreEqual(0.5f, config.DoorHousingCountFraction, Tolerance);
+        }
+
+        // Module 28 third follow-up: the Hard Pixel warning threshold (answer A) and its edge (answer B).
+        [Test]
+        public void Defaults_HardPixelWarningAndEdge_MatchThePlan()
+        {
+            Assert.AreEqual(0.2f, config.HardPixelCountWarnMinWorldHeight, Tolerance);
+            Assert.AreEqual(0.1f, config.HardPixelEdgeWidthFraction, Tolerance);
+            Assert.AreEqual(0.45f, config.HardPixelEdgeDarkness, Tolerance);
+        }
+
+        // Module 28: each new value that would break the drawing is reported by name.
+        [TestCase("countBoxWidthFraction", "0")]
+        [TestCase("countBoxWidthFraction", "1.5")]
+        [TestCase("countBoxHeightFraction", "0")]
+        [TestCase("countMinWorldHeight", "0")]
+        [TestCase("countOutlineWidth", "1.5")]
+        [TestCase("keyCellScale", "0")]
+        [TestCase("keyMinWorldSize", "-1")]
+        [TestCase("surpriseCellScale", "0")]
+        [TestCase("surpriseMinWorldSize", "0")]
+        [TestCase("snakeMarkMinWorldSize", "0")]
+        [TestCase("doorHousingBarScale", "0")]
+        [TestCase("doorBarCellFraction", "0")]
+        [TestCase("hardPixelCountWidthFraction", "0")]
+        [TestCase("hardPixelCountWidthFraction", "1.5")]
+        [TestCase("hardPixelCountHeightFraction", "0")]
+        [TestCase("hardPixelCountWarnMinWorldHeight", "0")]
+        [TestCase("hardPixelEdgeWidthFraction", "-0.1")]
+        [TestCase("hardPixelEdgeWidthFraction", "0.5")]
+        [TestCase("hardPixelEdgeDarkness", "-0.1")]
+        [TestCase("hardPixelEdgeDarkness", "1.5")]
+        [TestCase("doorBarMinWorldThickness", "0")]
+        [TestCase("doorEdgeWidthFraction", "-0.1")]
+        [TestCase("doorEdgeWidthFraction", "1.5")]
+        [TestCase("doorEdgeDarkness", "-0.1")]
+        [TestCase("doorEdgeDarkness", "1.5")]
+        [TestCase("doorHousingCountFraction", "0")]
+        [TestCase("doorHousingCountFraction", "1.2")]
+        public void Validate_BadReadableElementValue_ReportsIt(string field, string value)
+        {
+            JsonUtility.FromJsonOverwrite("{\"" + field + "\":" + value + "}", config);
+
+            var errors = config.Validate();
+
+            Assert.AreEqual(1, errors.Count);
+            StringAssert.Contains(field, errors[0]);
         }
 
         [Test]

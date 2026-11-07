@@ -433,7 +433,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 var isKey = type == ElementType.Key;
                 // A Door is a line along the drag's longer axis with its housing at the press Cell (D37).
                 var isDoor = type == ElementType.Door;
-                // A Pipe is 3x3 with the press Cell as its top-left corner, click or drag (D38).
+                // A Pipe is a square from the press Cell, its side the drag's longer side, 3 to 8 (D62).
                 var isPipe = type == ElementType.Pipe;
                 // A Wall is any rectangle without a Color, a click is 1x1 (D39).
                 var isWall = type == ElementType.Wall;
@@ -450,7 +450,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                         : isDoor
                             ? ElementTools.CreateDoor(d, color, start.X, start.Y, end.X, end.Y)
                             : isPipe
-                                ? ElementTools.CreatePipe(d, color, start.X, start.Y)
+                                ? ElementTools.CreatePipe(d, color, start.X, start.Y, end.X, end.Y)
                                 : isWall
                                     ? ElementTools.CreateWall(d, start.X, start.Y, end.X, end.Y)
                                     : isIce
@@ -748,8 +748,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                 }
                 else if (stroke.Tool == BoardTool.Element && elementType == ElementType.Pipe)
                 {
-                    // The 3x3 the release will create at the press Cell, clipped to the board.
-                    var pipe = ElementTools.PipeRect(stroke.Start.X, stroke.Start.Y);
+                    // The square the release will create from the press Cell, clipped to the board.
+                    var pipe = ElementTools.PipeRect(stroke.Start.X, stroke.Start.Y, stroke.Current.X, stroke.Current.Y);
                     for (var y = Math.Max(0, pipe.Y); y < Math.Min(draft.Height, pipe.Y + pipe.Height); y++)
                     {
                         for (var x = Math.Max(0, pipe.X); x < Math.Min(draft.Width, pipe.X + pipe.Width); x++)

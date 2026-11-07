@@ -461,6 +461,31 @@ namespace LoopBlast.Tests
             Assert.AreEqual(2, removed);
         }
 
+        // Module 28 spec: dev_pipe_sizes validates, holds Pipes of 8, 5 and 3 Cells (the 3x3 a two-stage chain),
+        // and every default policy wins it with hits equal to its Hit Demand (D21).
+        [TestCaseSource(nameof(DefaultPolicyNames))]
+        public void Playable_DevPipeSizes_ValidAndWonWithHitDemandMatchUnderEveryDefaultPolicy(string policyName)
+        {
+            var level = DevPipeSizes();
+            CollectionAssert.IsEmpty(LevelValidator.Validate(level));
+            var sides = new List<int>();
+            foreach (var element in level.Elements)
+            {
+                Assert.AreEqual(ElementType.Pipe, element.Type);
+                sides.Add(element.Width);
+            }
+
+            CollectionAssert.AreEqual(new[] { 8, 5, 3 }, sides);
+            Assert.AreEqual(2, level.Elements[2].Stages.Count, "the 3x3 is a chain");
+
+            var result = LevelSolver.Playable(level, Config, PolicyNamed(policyName));
+
+            TestContext.WriteLine($"{result.PolicyName}: {result.Outcome} at tick {result.WonTick}, hits {result.Hits}");
+            Assert.AreEqual(PlayOutcome.Won, result.Outcome);
+            Assert.AreEqual(HitDemand.Total(level), result.Hits);
+            Assert.IsTrue(result.HitDemandMatches);
+        }
+
         // Module 20: the chain level leaves dev_pipes as it was: three one-stage Pipes of three Colours.
         [Test]
         public void DevPipes_AfterChains_StillThreeOneStagePipes()

@@ -78,7 +78,7 @@ namespace LoopBlast.Runtime
         /// <summary>Fixed Hammer (D56), drawn tilted with its head at the top right.</summary>
         public Sprite Hammer => hammer;
 
-        /// <summary>Tinted 3x3 Pipe with its hole.</summary>
+        /// <summary>Tinted Pipe with its hole, drawn at any side from 3 to 8 Cells by uniform scaling (D62).</summary>
         public Sprite Pipe => pipe;
 
         /// <summary>Tinted Door bar, 1 unit thick, sliced along its length.</summary>

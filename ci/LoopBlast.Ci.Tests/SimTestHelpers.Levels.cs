@@ -53,6 +53,9 @@ namespace LoopBlast.Tests
         /// <summary>The Module 20 Pipe colour chain test level, Resources/Levels/dev_pipe_chain.json.</summary>
         public static LevelData DevPipeChain() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_pipe_chain")));
 
+        /// <summary>The Module 28 Pipe size test level, Resources/Levels/dev_pipe_sizes.json: Pipes of 8, 5 and 3 Cells.</summary>
+        public static LevelData DevPipeSizes() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_pipe_sizes")));
+
         /// <summary>The Module 24 WebGL performance level, Resources/Levels/dev_perf.json.</summary>
         public static LevelData DevPerf() => LevelMapper.ToModel(LevelJson.Read(LevelJsonText("dev_perf")));
 

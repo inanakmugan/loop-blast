@@ -1,12 +1,16 @@
+using LoopBlast.Core;
 using TMPro;
 using UnityEngine;
 
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// One pooled Pipe (D38, D47, D49): the pipe sprite over its 3x3 Cells
-    /// (inset like Cubes), tinted with its current stage's Color, and the
-    /// capacity left over all its stages as a number in its hole. The root is
+    /// One pooled Pipe (D38, D47, D49, D62): the one generated pipe sprite scaled
+    /// uniformly over its N x N Cells (3 to 8; every LitShapes Pipe proportion is
+    /// a share of the side, so the look is the same at every size), inset like
+    /// Cubes, tinted with its current stage's Color, and the capacity left over
+    /// all its stages as a number in its hole, sized by <see cref="CountStyle"/>
+    /// for the digits of its starting total (Module 28). The root is
     /// scaled to one board cell, so sizes and the font are in cell units.
     /// Colour and number always come from the simulation (start, restart,
     /// CubeRefilled, PipeStageChanged); a change of Colour flashes from
@@ -33,7 +37,7 @@ namespace LoopBlast.Runtime
             root.SetParent(parent, false);
             body = SpriteLibrary.MakeTinted(root, "Body", SpriteLibrary.Art.Pipe, Color.white, Layout.Sorting.Board);
             shadow = SpriteLibrary.MakeShadow(body, Layout.Sorting.BoardShadow);
-            label = SpriteLibrary.MakeNumberText(root, "Capacity", Layout.ElementFontSizePerUnit, Layout.Sorting.ElementText);
+            label = SpriteLibrary.MakeNumberText(root, "Capacity", 1f, Layout.Sorting.ElementText);
             root.gameObject.SetActive(false);
         }
 
@@ -56,9 +60,10 @@ namespace LoopBlast.Runtime
         /// Shows the Pipe centred at <paramref name="center"/>, covering
         /// <paramref name="widthCells"/> x <paramref name="heightCells"/> cells of
         /// <paramref name="cellSize"/>, in <paramref name="stageColor"/> with
-        /// <paramref name="capacity"/> on it, without a flash.
+        /// <paramref name="capacity"/> on it, sized for the digits of
+        /// <paramref name="startTotal"/>, without a flash.
         /// </summary>
-        public void Show(Vector2 center, int widthCells, int heightCells, float cellSize, Color stageColor, int capacity)
+        public void Show(Vector2 center, int widthCells, int heightCells, float cellSize, Color stageColor, int capacity, int startTotal)
         {
             stageChange.Stop();
             this.cellSize = cellSize;
@@ -68,6 +73,7 @@ namespace LoopBlast.Runtime
             body.transform.localScale = SpriteLibrary.FitScale(body.sprite, widthCells - gap, heightCells - gap);
             SpriteLibrary.SyncShadow(shadow, body);
             label.transform.localPosition = HoleOffset(widthCells, heightCells);
+            SpriteLibrary.Counts.Fit(label, ElementType.Pipe, widthCells, heightCells, ElementMarks.DigitCount(startTotal), cellSize);
             color = stageColor;
             body.color = color;
             SetCapacity(capacity);

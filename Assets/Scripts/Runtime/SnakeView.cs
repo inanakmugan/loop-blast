@@ -38,6 +38,9 @@ namespace LoopBlast.Runtime
         private int headIndex;
         private float cellSize;
         private float headLength;
+
+        // The head as drawn (Module 28): headLength, or longer when SnakeMarkMinWorldSize wins.
+        private float drawnHeadLength;
         private float headDistance;
         private float fromDistance;
         private float toDistance;
@@ -96,7 +99,8 @@ namespace LoopBlast.Runtime
             // The nest's opening (its left side) faces the Cell before it, and its measured hole sits exactly on
             // the last Cell's centre, where the body's centreline ends.
             var nestPoint = strip.PointAt(strip.Length, out var nestTangent);
-            var nestSize = cellSize * Layout.TrimmedFillFraction;
+            // Module 28: the nest and head never shrink below SnakeMarkMinWorldSize; the body stays on its Cells.
+            var nestSize = ElementMarks.IconSize(cellSize, Layout.TrimmedFillFraction, config.SnakeMarkMinWorldSize);
             var nestRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(nestTangent.y, nestTangent.x) * Mathf.Rad2Deg);
             var hole = SpriteLibrary.Art.SnakeNestHoleCenter;
             var holeOffset = (Vector2)(nestRotation * new Vector2((hole.x - 0.5f) * nestSize, (0.5f - hole.y) * nestSize));
@@ -107,9 +111,12 @@ namespace LoopBlast.Runtime
             nest.color = snakeColor;
 
             // The neckless head: its back edge as thick as the body, its length scaled on its own to SnakeHeadLengthCells.
+            // Below the floor it grows uniformly, its snout kept at the head Cell's far edge, so it overlaps the body behind.
             var headHeight = cellSize * Layout.SnakeBodyThickness / SpriteLibrary.Art.SnakeHeadBackFraction;
             headLength = cellSize * Layout.SnakeHeadLengthCells;
-            head.transform.localScale = SpriteLibrary.FitScale(head.sprite, headLength, headHeight);
+            drawnHeadLength = ElementMarks.IconSize(cellSize, Layout.SnakeHeadLengthCells, config.SnakeMarkMinWorldSize);
+            var grow = drawnHeadLength / headLength;
+            head.transform.localScale = SpriteLibrary.FitScale(head.sprite, drawnHeadLength, headHeight * grow);
             head.color = snakeColor;
             headScale = head.transform.localScale;
             nestScale = nest.transform.localScale;
@@ -227,7 +234,7 @@ namespace LoopBlast.Runtime
 
             var point = strip.PointAt(headDistance, out var tangent);
             var facing = -tangent;
-            head.transform.localPosition = point + facing * (cellSize * 0.5f - headLength * 0.5f);
+            head.transform.localPosition = point + facing * (cellSize * 0.5f - drawnHeadLength * 0.5f);
             head.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(facing.y, facing.x) * Mathf.Rad2Deg);
             SpriteLibrary.SyncShadow(headShadow, head);
         }

@@ -25,6 +25,32 @@ namespace LoopBlast.Tests
             Assert.IsTrue(model.IsSolvable);
         }
 
+        // Module 28 follow-ups: readability warnings are listed beside a valid level, never as errors.
+        [Test]
+        public void Observe_DevBig40WithCountRule_WarningsButSolvable()
+        {
+            var model = new LivePanelModel(CountFitWarningsTests.Rule);
+
+            model.Observe(1, LevelDraft.FromLevel(ShippedLevel("dev_big40")), 0);
+
+            Assert.IsTrue(model.ChecksCounts);
+            Assert.AreEqual(5, model.CountWarnings.Count);
+            Assert.AreEqual(0, model.ValidatorLines.Count);
+            Assert.IsTrue(model.IsSolvable);
+        }
+
+        // Without a rule (the window could not load the game's assets) the panel lists none.
+        [Test]
+        public void Observe_WithoutCountRule_NoWarnings()
+        {
+            var model = new LivePanelModel();
+
+            model.Observe(1, LevelDraft.FromLevel(ShippedLevel("dev_big40")), 0);
+
+            Assert.IsFalse(model.ChecksCounts);
+            CollectionAssert.IsEmpty(model.CountWarnings);
+        }
+
         [Test]
         public void Observe_DraftWithAmmoShortfall_ValidatorLineShowsTheI1Delta()
         {

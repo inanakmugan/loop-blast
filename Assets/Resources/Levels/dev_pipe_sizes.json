@@ -1,0 +1,331 @@
+{
+    "formatVersion": 1,
+    "id": "dev_pipe_sizes",
+    "name": "Dev Pipe Sizes",
+    "palette": [
+        {
+            "id": 0,
+            "name": "sky",
+            "symbol": "B",
+            "hex": "#4FC3F7"
+        },
+        {
+            "id": 1,
+            "name": "sun",
+            "symbol": "Y",
+            "hex": "#FDD835"
+        },
+        {
+            "id": 2,
+            "name": "grass",
+            "symbol": "G",
+            "hex": "#43A047"
+        },
+        {
+            "id": 3,
+            "name": "pond",
+            "symbol": "U",
+            "hex": "#1E63D6"
+        },
+        {
+            "id": 4,
+            "name": "flower",
+            "symbol": "P",
+            "hex": "#F063B0"
+        }
+    ],
+    "board": {
+        "width": 24,
+        "height": 24,
+        "rows": [
+            "........BBBBBBBBBBYYBBBB",
+            "........BBBBBBBBBBBBBBBB",
+            "........BBBBBBBBBBYYBBBB",
+            "........BBBBBBBBBYYYYBBB",
+            "........BBBBBBYBYYYYYYBY",
+            "........BBBBBBYBYYYYYYBY",
+            "........BBBBBBBBBYYYYBBB",
+            "........BBBBBBBBBBYYBBBB",
+            "BBBBBBBBBBBBBBBBBBBBBBBB",
+            "BBBBBBBBGGGGBBBBBBBBGGGG",
+            "GBBBBBGGGGGGGGBBBBGGGGGG",
+            "GGGGGGGGGGGGGGGGGGGGGGGG",
+            "GGGGGGGGGGGGGGGGGGGGGGGG",
+            "GGPGGGGPGGPGGGGPGGGPGGPG",
+            "GGGGGGGGGGGGGGGGGGGGGGGG",
+            "GGGGPGGGGGGUUUUUGGGGGPGG",
+            "GGGGGGGGGUUUUUUUUUGGGGGG",
+            "GGGGGGPGGUUUUUUUUUGGGGGG",
+            "GGGGGGGGGUUUUUUUUUGGPGGG",
+            ".....GGGGUUUUUUUUUGGGGGG",
+            ".....GGGGGGUUUUUGGGG...G",
+            ".....GGGGGGGGGGGGGGG...G",
+            ".....GGGPGGGGGGGGPGG...G",
+            ".....GGGGGGGGGGGGGGGGGGG"
+        ]
+    },
+    "queue": {
+        "columnCount": 4,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 3,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 2,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 3,
+                "color": 0,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 4,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 0,
+                "row": 5,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 1,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 1,
+                "color": 0,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 2,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 3,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 1,
+                "row": 4,
+                "color": 2,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 2,
+                "ammo": 10,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 1,
+                "color": 2,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 2,
+                "color": 0,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 3,
+                "color": 0,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 2,
+                "row": 4,
+                "color": 2,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 4,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 1,
+                "color": 3,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 2,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 3,
+                "color": 2,
+                "ammo": 50,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            },
+            {
+                "column": 3,
+                "row": 4,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1,
+                "locked": false,
+                "tube": []
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 5,
+    "elements": [
+        {
+            "type": "pipe",
+            "color": 0,
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 8,
+            "hitCount": 23,
+            "housingAtStart": false,
+            "path": [],
+            "stages": []
+        },
+        {
+            "type": "pipe",
+            "color": 2,
+            "x": 0,
+            "y": 19,
+            "width": 5,
+            "height": 5,
+            "hitCount": 27,
+            "housingAtStart": false,
+            "path": [],
+            "stages": []
+        },
+        {
+            "type": "pipe",
+            "color": 3,
+            "x": 20,
+            "y": 20,
+            "width": 3,
+            "height": 3,
+            "hitCount": 32,
+            "housingAtStart": false,
+            "path": [],
+            "stages": [
+                {
+                    "color": 3,
+                    "capacity": 14
+                },
+                {
+                    "color": 4,
+                    "capacity": 18
+                }
+            ]
+        }
+    ]
+}
