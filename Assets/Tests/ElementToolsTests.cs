@@ -254,11 +254,147 @@ namespace LoopBlast.Tests
             Assert.AreEqual(8, built[0].HitCount);
         }
 
-        // D38: a Pipe is 3x3 with the press Cell as its top-left corner, whatever the drag.
+        // D62: a click places the smallest Pipe with the press Cell as its top-left corner.
         [Test]
-        public void PipeRect_PressCell_TopLeftThreeByThree()
+        public void PipeRect_Click_TopLeftThreeByThree()
         {
-            Assert.AreEqual((2, 5, 3, 3), ElementTools.PipeRect(2, 5));
+            Assert.AreEqual((2, 5, 3, 3), ElementTools.PipeRect(2, 5, 2, 5));
+        }
+
+        // D62: the side is the drag's longer side; the square grows from the press Cell toward the drag.
+        [TestCase(10, 10, 15, 12, 10, 10, 6)]
+        [TestCase(10, 10, 5, 12, 5, 10, 6)]
+        [TestCase(10, 10, 12, 5, 10, 5, 6)]
+        [TestCase(10, 10, 4, 4, 4, 4, 7)]
+        [TestCase(10, 10, 11, 10, 10, 10, 3)]
+        public void PipeRect_Drag_SquareFromPressCellTowardTheDrag(int px, int py, int cx, int cy, int x, int y, int side)
+        {
+            Assert.AreEqual((x, y, side, side), ElementTools.PipeRect(px, py, cx, cy));
+        }
+
+        // D62: a drag longer than 8 Cells still places an 8x8 Pipe.
+        [Test]
+        public void PipeRect_LongDrag_ClampedToMaxSize()
+        {
+            Assert.AreEqual((0, 0, ElementRules.PipeMaxSize, ElementRules.PipeMaxSize), ElementTools.PipeRect(0, 0, 20, 3));
+            Assert.AreEqual((12, 19, 8, 8), ElementTools.PipeRect(19, 19, 0, 19));
+        }
+
+        // D62: a dragged 6x6 Pipe clears the Cubes under it and builds with its size.
+        [Test]
+        public void CreatePipe_Drag_SixBySixCubesClearedBuilds()
+        {
+            var draft = Draft("AAAAAAAA", "AAAAAAAA", "AAAAAAAA", "AAAAAAAA", "AAAAAAAA", "AAAAAAAA", "AAAAAAAA", "AAAAAAAA");
+
+            var index = ElementTools.CreatePipe(draft, B, 1, 1, 6, 4);
+
+            Assert.AreEqual((1, 1, 6, 6), (draft.Elements[index].X, draft.Elements[index].Y, draft.Elements[index].Width, draft.Elements[index].Height));
+            CollectionAssert.AreEqual(
+                new[] { "AAAAAAAA", "A......A", "A......A", "A......A", "A......A", "A......A", "A......A", "AAAAAAAA" }, Rows(draft));
+            Assert.IsTrue(draft.TryBuildElements(out var built, out _));
+            Assert.AreEqual(6, built[0].Width);
+            Assert.AreEqual(6, built[0].Height);
+        }
+
+        // D62: a dragged Pipe that would leave the board or overlap an element is refused with a message.
+        [Test]
+        public void DraftEditor_CreatePipeDragNotFittingOrOverlapping_FailureWithMessageNoStep()
+        {
+            var editor = new DraftEditor(Draft("........", "........", "........", "........", "........", "........"));
+            editor.Apply("Create Key", d => ElementTools.CreateKey(d, 7, 5));
+            var before = editor.Current;
+
+            var offBoard = editor.Apply("Create Pipe", d => ElementTools.CreatePipe(d, A, 0, 0, 6, 6));
+            var overlapping = editor.Apply("Create Pipe", d => ElementTools.CreatePipe(d, A, 7, 5, 3, 1));
+
+            Assert.IsFalse(offBoard.IsSuccess);
+            StringAssert.Contains("does not fit", offBoard.Error);
+            Assert.IsFalse(overlapping.IsSuccess);
+            StringAssert.Contains("overlap", overlapping.Error);
+            Assert.IsTrue(editor.Current.ContentEquals(before));
+        }
+
+        // D62: the size field resizes a Pipe from its top-left corner, one undo step per change.
+        [Test]
+        public void DraftEditor_SetPipeSize_GrowsShrinksAndUndoes()
+        {
+            var editor = new DraftEditor(Draft("AAAAAA", "AAAAAA", "AAAAAA", "AAAAAA", "AAAAAA", "AAAAAA"));
+            editor.Apply("Create Pipe", d => ElementTools.CreatePipe(d, B, 0, 0));
+            var small = editor.Current;
+
+            var grown = editor.Apply("Pipe size", d => ElementTools.SetPipeSize(d, 0, 5));
+
+            Assert.IsTrue(grown.IsSuccess);
+            Assert.AreEqual(5, editor.Current.Elements[0].Width);
+            Assert.AreEqual(5, editor.Current.Elements[0].Height);
+            CollectionAssert.AreEqual(new[] { ".....A", ".....A", ".....A", ".....A", ".....A", "AAAAAA" }, Rows(editor.Current));
+
+            editor.Apply("Pipe size", d => ElementTools.SetPipeSize(d, 0, 4));
+            Assert.AreEqual(4, editor.Current.Elements[0].Width);
+            // The Cells it gave up stay empty.
+            CollectionAssert.AreEqual(new[] { ".....A", ".....A", ".....A", ".....A", ".....A", "AAAAAA" }, Rows(editor.Current));
+
+            editor.Undo();
+            editor.Undo();
+            Assert.IsTrue(editor.Current.ContentEquals(small));
+        }
+
+        // D62: a size outside 3..8, off the board or onto another element is refused and changes nothing.
+        [Test]
+        public void DraftEditor_SetPipeSizeInvalid_FailureWithMessageNoStep()
+        {
+            var editor = new DraftEditor(Draft("......", "......", "......", "......", "......", "......"));
+            editor.Apply("Create Pipe", d => ElementTools.CreatePipe(d, A, 0, 0));
+            editor.Apply("Create Key", d => ElementTools.CreateKey(d, 4, 4));
+            var before = editor.Current;
+
+            var tooSmall = editor.Apply("Pipe size", d => ElementTools.SetPipeSize(d, 0, 2));
+            var tooLarge = editor.Apply("Pipe size", d => ElementTools.SetPipeSize(d, 0, 9));
+            var offBoard = editor.Apply("Pipe size", d => ElementTools.SetPipeSize(d, 0, 7));
+            var overlapping = editor.Apply("Pipe size", d => ElementTools.SetPipeSize(d, 0, 5));
+            var notPipe = editor.Apply("Pipe size", d => ElementTools.SetPipeSize(d, 1, 3));
+
+            Assert.IsFalse(tooSmall.IsSuccess);
+            StringAssert.Contains("3 to 8", tooSmall.Error);
+            Assert.IsFalse(tooLarge.IsSuccess);
+            Assert.IsFalse(offBoard.IsSuccess);
+            StringAssert.Contains("does not fit", offBoard.Error);
+            Assert.IsFalse(overlapping.IsSuccess);
+            StringAssert.Contains("overlap", overlapping.Error);
+            Assert.IsFalse(notPipe.IsSuccess);
+            Assert.IsTrue(editor.Current.ContentEquals(before));
+        }
+
+        // D62: resizing a Pipe keeps its stages.
+        [Test]
+        public void SetPipeSize_Chain_KeepsStages()
+        {
+            var draft = Draft("......", "......", "......", "......", "......", "......");
+            ElementTools.CreatePipe(draft, A, 0, 0);
+            ElementTools.AddPipeStage(draft, 0);
+            ElementTools.SetPipeStageColor(draft, 0, 1, B);
+
+            ElementTools.SetPipeSize(draft, 0, 6);
+
+            Assert.AreEqual(2, draft.Elements[0].Stages.Count);
+            Assert.AreEqual(A, draft.Elements[0].Stages[0].ColorIndex);
+            Assert.AreEqual(B, draft.Elements[0].Stages[1].ColorIndex);
+        }
+
+        // D62: mirroring moves a 6x6 Pipe across the board and keeps its size; a resize that cuts it drops it.
+        [Test]
+        public void BoardTools_MirrorAndResize_CarryTheBigPipe()
+        {
+            var draft = Draft("........", "........", "........", "........", "........", "........", "........", "........");
+            ElementTools.CreatePipe(draft, A, 0, 0, 5, 5);
+
+            BoardTools.MirrorHorizontal(draft);
+
+            Assert.AreEqual((2, 0, 6, 6), (draft.Elements[0].X, draft.Elements[0].Y, draft.Elements[0].Width, draft.Elements[0].Height));
+            BoardTools.Resize(draft, 6, 8, ResizeAnchor.TopRight);
+            Assert.AreEqual((0, 0, 6, 6), (draft.Elements[0].X, draft.Elements[0].Y, draft.Elements[0].Width, draft.Elements[0].Height));
+            BoardTools.Resize(draft, 5, 8, ResizeAnchor.TopLeft);
+            CollectionAssert.IsEmpty(draft.Elements);
         }
 
         // D38: a new Pipe has DefaultPipeCapacity as its hit count; Cubes under it are cleared.
