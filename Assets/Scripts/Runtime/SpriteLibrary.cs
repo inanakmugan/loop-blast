@@ -77,6 +77,7 @@ namespace LoopBlast.Runtime
         private const int FadeTextureWidth = 32;
         private static Material outlineMaterial;
         private static Material numberOutlineMaterial;
+        private static Material countMaterial;
 
         /// <summary>A 1 x 1 world-unit white square, pivot at its centre.</summary>
         public static Sprite Square { get; private set; }
@@ -269,6 +270,7 @@ namespace LoopBlast.Runtime
             DestroyIfAny(SnakeShadowMaterial);
             DestroyIfAny(outlineMaterial);
             DestroyIfAny(numberOutlineMaterial);
+            DestroyIfAny(countMaterial);
             DestroyIfAny(SnakeMaterial);
             Square = null;
             texture = null;
@@ -291,6 +293,8 @@ namespace LoopBlast.Runtime
             SnakeShadowMaterial = null;
             outlineMaterial = null;
             numberOutlineMaterial = null;
+            countMaterial = null;
+            Counts = null;
             SnakeMaterial = null;
             SpriteMaterial = null;
             Art = null;
@@ -523,6 +527,24 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
+        /// The shared look and size rule of every element count (Module 28), or
+        /// null before <see cref="SetUpCounts"/>.
+        /// </summary>
+        public static CountStyle Counts { get; private set; }
+
+        /// <summary>
+        /// Builds <see cref="Counts"/> after <see cref="Initialize"/>: one outlined
+        /// number material with <paramref name="config"/>'s count outline, shared
+        /// by every count, and the number font's metrics. Released by <see cref="Release"/>.
+        /// </summary>
+        public static void SetUpCounts(EffectsConfig config)
+        {
+            DestroyIfAny(countMaterial);
+            countMaterial = MakeOutlineMaterial(Art.NumberFont, "LoopBlastCountOutline", config.CountOutlineWidth, config.CountOutlineColor);
+            Counts = new CountStyle(Art.NumberFont, countMaterial, config);
+        }
+
+        /// <summary>
         /// Cuts the Lock into shackle and body, and the Ice and the Plank each into a
         /// <paramref name="iceColumns"/> x <paramref name="iceRows"/> grid of shards
         /// (Module 22 pass 2, Module 25), as sprites sharing the gameplay atlas texture, so
@@ -750,12 +772,15 @@ namespace LoopBlast.Runtime
             MakeText(parent, name, fontSize, sortingOrder, Art.NumberFont, numberOutlineMaterial);
 
         // One outline material per font, shared by every label in that font.
-        private static Material MakeOutlineMaterial(TMP_FontAsset font, string name)
+        private static Material MakeOutlineMaterial(TMP_FontAsset font, string name) =>
+            MakeOutlineMaterial(font, name, Layout.TextOutlineWidth, Layout.TextOutlineColor);
+
+        private static Material MakeOutlineMaterial(TMP_FontAsset font, string name, float outlineWidth, Color outlineColor)
         {
             var material = new Material(font.material) { name = name };
             material.EnableKeyword(ShaderUtilities.Keyword_Outline);
-            material.SetFloat(ShaderUtilities.ID_OutlineWidth, Layout.TextOutlineWidth);
-            material.SetColor(ShaderUtilities.ID_OutlineColor, Layout.TextOutlineColor);
+            material.SetFloat(ShaderUtilities.ID_OutlineWidth, outlineWidth);
+            material.SetColor(ShaderUtilities.ID_OutlineColor, outlineColor);
             return material;
         }
 

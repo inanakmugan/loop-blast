@@ -70,20 +70,27 @@ namespace LoopBlast.Runtime
         /// </summary>
         public const float TrimmedFillFraction = 0.96f;
 
-        /// <summary>Font size of a Board Element's hit count, per board cell.</summary>
-        public const float ElementFontSizePerUnit = 4f;
-
-        /// <summary>Font size of the "?" on a hidden Surprise Cube, per board cell (D39 placeholder).</summary>
+        /// <summary>
+        /// Font size of the "?" on a hidden Surprise Cube per unit of its mark size (D39): the mark is drawn for a
+        /// Cell of EffectsConfig.SurpriseCellScale Cells, never below SurpriseMinWorldSize (Module 28).
+        /// </summary>
         public const float SurpriseMarkFontSizePerUnit = 5f;
 
         /// <summary>The Cube sprite's tint on a hidden Surprise Cube until SurpriseRevealed (D39); a "?" sits on it.</summary>
         public static readonly Color SurpriseColor = new Color32(0x9A, 0x9A, 0xA2, 0xFF);
 
-        /// <summary>Thickness of a Door's bar across its length, in board cells (D49).</summary>
-        public const float DoorBarThickness = 0.7f;
+        /// <summary>
+        /// Camera-distance step between stacked Doors, in board-root units per Cell of distance from their Board
+        /// edge (Module 28 second follow-up): Door parts share sorting orders, so the outer Door, nearer the
+        /// camera, always draws over the inner one where their thick bars overlap. Orthographic, so nothing moves.
+        /// </summary>
+        public const float DoorStackDepthStep = 0.001f;
 
-        /// <summary>Size of a Door's housing in board cells; at most one Cell (D49).</summary>
-        public const float DoorHousingFraction = 0.96f;
+        /// <summary>
+        /// Centre of the round face on door_housing.png across its width, from its left edge (the slot side is
+        /// the right), measured from the image: the face ring spans pixels 27 to 94 of 128. The count sits there.
+        /// </summary>
+        public const float DoorHousingFaceCenterX = 0.473f;
 
         /// <summary>Thickness of a Snake's body strip, in board cells (D49); the head is scaled so its neck matches it.</summary>
         public const float SnakeBodyThickness = 0.7f;
@@ -586,12 +593,6 @@ namespace LoopBlast.Runtime
         public const float TubeSlideStartFraction = 0.5f;
 
 
-        /// <summary>Key sprite size as a fraction of a board cell.</summary>
-        public const float KeyCellFraction = 0.8f;
-
-        /// <summary>Key size in flight and while it waits, as a fraction of <see cref="QueueBotSize"/>.</summary>
-        public const float KeyFlightSizeFraction = 0.5f;
-
         /// <summary>Height of the Key's flight arc above the straight line, in world units.</summary>
         public const float KeyArcHeight = 2f;
 
@@ -601,12 +602,6 @@ namespace LoopBlast.Runtime
         /// <summary>Period of a waiting Key's idle bob.</summary>
         public const float KeyBobPeriodSeconds = 1f;
 
-        /// <summary>
-        /// Largest multiple of <see cref="ElementFontSizePerUnit"/> the Plank's count is drawn at (D56): the count
-        /// grows with the Plank's shorter side in Cells up to this, so it reads on a large slab; a 1-wide Plank
-        /// keeps the Hard Pixel and Door size.
-        /// </summary>
-        public const float PlankCountMaxScale = 2f;
 
         /// <summary>A Hammer's icon in its Queue cell, as a fraction of <see cref="QueueBotSize"/>.</summary>
         public const float HammerIconFraction = 0.75f;
@@ -778,26 +773,42 @@ namespace LoopBlast.Runtime
             /// <summary>The Tray stack at the gate.</summary>
             public const int GateTrays = 7;
 
-            /// <summary>A Snake's nest, under its body, which comes out of the hole.</summary>
-            public const int SnakeNest = 8;
+            /// <summary>
+            /// A Hard Pixel's dark edge (Module 28 third follow-up): under its inset body and the Cubes, inside its own
+            /// Cells, so neighbouring Cubes never cover it; every edge shares it and they draw as one batch.
+            /// </summary>
+            public const int HardPixelEdge = 8;
 
-            /// <summary>Snake body strips, over their nest and under every other Board sprite so they never split the Cube batch.</summary>
-            public const int SnakeBody = 9;
+            /// <summary>Cubes and Board Elements (Hard Pixel, Pipe, Wall); 9 since the Module 28 follow-up made room for <see cref="DoorEdge"/>.</summary>
+            public const int Board = 9;
 
-            /// <summary>Cubes and Board Elements.</summary>
-            public const int Board = 10;
+            // Module 28: the marks that may overflow their Cell (housing, nest, bar, head, "?") draw above the Cubes
+            // and the neighbouring elements, and the counts above them all, the Board Keys and the projectiles, but
+            // below the Conveyor Bots (21) and the Super Shooter flyover, which draws as a Bot.
 
-            /// <summary>A Door's housing, under its bar, which comes out of the slot; shares the Board's order, never on a Cube's Cell.</summary>
-            public const int DoorHousing = 10;
+            /// <summary>
+            /// The dark edge behind a Door's bar and housing (Module 28 follow-up): above the Cubes, Ice and Planks
+            /// it may overflow onto, below the housing and bar it outlines.
+            /// </summary>
+            public const int DoorEdge = 11;
+
+            /// <summary>A Door's housing, under its bar, which comes out of the slot; above the Cubes it may overflow onto.</summary>
+            public const int DoorHousing = 12;
+
+            /// <summary>A Snake's nest, under its body, which comes out of the hole; shares the housing's order, never on the same Cells.</summary>
+            public const int SnakeNest = 12;
 
             /// <summary>A Door's bar, over its housing.</summary>
-            public const int DoorBar = 11;
+            public const int DoorBar = 13;
 
-            /// <summary>An Ice Block, above the Cubes it covers and shows again while it fades; shares DoorBar's order, never on the same Cell as an element.</summary>
-            public const int Ice = 11;
+            /// <summary>Snake body strips, over their nest; shares DoorBar's order, never on the same Cells. Above the Cubes, so the Cube batch at <see cref="Board"/> stays whole.</summary>
+            public const int SnakeBody = 13;
+
+            /// <summary>An Ice Block, above the Cubes it covers and shows again while it fades; never on the same Cell as an element.</summary>
+            public const int Ice = 10;
 
             /// <summary>The Plank (D56): an opaque slab over its Cubes, like Ice; never shares a Cell with Ice.</summary>
-            public const int Plank = 11;
+            public const int Plank = 10;
 
             /// <summary>Hammer icons in the Queue, at the Bots' order (a Hammer is never linked or in a Tube).</summary>
             public const int QueueHammer = 21;
@@ -808,30 +819,46 @@ namespace LoopBlast.Runtime
             /// <summary>Hammers in flight, with the Keys, above Bots and Tube labels.</summary>
             public const int HammerFlight = 27;
 
-            /// <summary>The dark ramp over a Door bar's end inside its slot; shares ElementText's order, never on the housing's number.</summary>
-            public const int DoorBarFade = 12;
+            /// <summary>The dark ramp over a Door bar's end inside its slot, over the bar.</summary>
+            public const int DoorBarFade = 14;
 
-            /// <summary>A Snake's head, above its body and nest; shares ElementText's order, never on the same Cell as a number.</summary>
-            public const int SnakeHead = 12;
+            /// <summary>A Snake's head, above its body and nest; shares DoorBarFade's order, never on the same Cells.</summary>
+            public const int SnakeHead = 14;
 
-            /// <summary>Board Element hit counts, above the element and a Door's housing.</summary>
-            public const int ElementText = 12;
-
-            /// <summary>The "?" on a hidden Surprise Cube; shares ElementText's order, never on the same Cell.</summary>
-            public const int SurpriseMark = 12;
+            /// <summary>The "?" on a hidden Surprise Cube, above the neighbouring Cubes and elements it may overflow onto.</summary>
+            public const int SurpriseMark = 15;
 
             /// <summary>
-            /// A refilled Cube flying from its Pipe, above Cubes, elements and their numbers; popping Cubes and
-            /// debris share it (Module 22), so all three batch as one (same sprite atlas and tinted material).
+            /// A refilled Cube flying from its Pipe, above Cubes and elements; debris share it (Module 22), so
+            /// they batch as one (same sprite atlas and tinted material). Shares SurpriseMark's order (a TMP mark).
             /// </summary>
-            public const int RefillFlight = 13;
+            public const int RefillFlight = 15;
 
             /// <summary>
             /// A popping Cube (Module 22), just above its debris at <see cref="RefillFlight"/>: the debris start at
             /// the Cell centre and come out from under it instead of drawing as a smaller square inside it.
-            /// Same atlas and tinted material, so it stays in the same batch.
+            /// Shares BeltTray's value, which only draws inside a Conveyor Bot's sorting group.
             /// </summary>
-            public const int PopCube = 14;
+            public const int PopCube = 16;
+
+            /// <summary>A Key in its Board Cell or waiting there; shares the Slots' order, never over a Slot. In flight it moves to <see cref="Keys"/>.</summary>
+            public const int BoardKey = 17;
+
+            /// <summary>
+            /// Projectile halos and trails (Module 22), above the Board, its marks and Keys, below the counts and
+            /// the Conveyor Bots they leave from. Shares the Queue-only BotShadow and connector rim order.
+            /// </summary>
+            public const int ProjectileGlow = 18;
+
+            /// <summary>The near-white projectile cores, over their halos.</summary>
+            public const int ProjectileGlowCore = 19;
+
+            /// <summary>
+            /// Board Element counts (Module 28): above the Board, its marks, Board Keys and projectiles, below the
+            /// Conveyor Bots at <see cref="Bots"/>. Shares the Queue-only order of connector bolts, Tube pockets and
+            /// Bot outlines, which never draw over the Board.
+            /// </summary>
+            public const int ElementText = 20;
 
 
             /// <summary>The Tray under each Conveyor Bot, above the belt and the Board.</summary>
@@ -879,16 +906,17 @@ namespace LoopBlast.Runtime
             /// <summary>The "x{n}" on a Tube's label pill.</summary>
             public const int TubeCount = 26;
 
-            /// <summary>Keys on the Board and in flight, above Bots and Tube labels so a landing Key shows over its Lock.</summary>
+            /// <summary>Keys in flight (and fading), above Bots and Tube labels so a landing Key shows over its Lock; on the Board a Key draws at <see cref="BoardKey"/>.</summary>
             public const int Keys = 27;
 
             /// <summary>
-            /// Every glow of Module 22 (projectiles, muzzle flashes, antenna LEDs, vanish puffs): one soft round
-            /// sprite at one order, outside the Bots' sorting groups, so they all draw in one batch above the Bots.
+            /// The Module 22 glows on and around the Bots (muzzle flashes, antenna LEDs, vanish puffs, Key trails):
+            /// one soft round sprite at one order, outside the Bots' sorting groups, so they draw in one batch
+            /// above the Bots. Projectiles draw lower, at <see cref="ProjectileGlow"/> (Module 28).
             /// </summary>
             public const int EffectGlow = 28;
 
-            /// <summary>The near-white cores of projectiles and antenna LEDs, over their coloured halos.</summary>
+            /// <summary>The near-white cores of antenna LEDs, over their coloured halos.</summary>
             public const int EffectGlowCore = 29;
 
             /// <summary>
@@ -901,7 +929,7 @@ namespace LoopBlast.Runtime
             /// Shards of a broken Ice Block, over the Cubes it uncovers; shares the Ice order and the plain atlas
             /// material (the slab itself is gone).
             /// </summary>
-            public const int IceShards = 11;
+            public const int IceShards = 10;
 
             /// <summary>The Add Tray flight, over the booster bar it leaves.</summary>
             public const int TrayFlight = 58;

@@ -42,7 +42,7 @@ namespace LoopBlast.Runtime
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
             root = new GameObject("Key").transform;
             root.SetParent(parent, false);
-            body = SpriteLibrary.MakeSprite(root, "Body", SpriteLibrary.Art.Key, Color.white, Layout.Sorting.Keys);
+            body = SpriteLibrary.MakeSprite(root, "Body", SpriteLibrary.Art.Key, Color.white, Layout.Sorting.BoardKey);
             body.transform.localScale = SpriteLibrary.FitInside(body.sprite, 1f);
             root.gameObject.SetActive(false);
 
@@ -58,12 +58,17 @@ namespace LoopBlast.Runtime
         /// <summary>The Queue column the Key flies to, or -1 unless it is flying.</summary>
         public int TargetColumn => phase == Phase.Flying ? targetColumn : -1;
 
-        /// <summary>Shows the Key in its Cell at <paramref name="cellCenter"/>, <paramref name="size"/> world units wide.</summary>
+        /// <summary>
+        /// Shows the Key in its Cell at <paramref name="cellCenter"/>, its longest side
+        /// <paramref name="size"/> world units (Module 28: it may overflow its Cell); it keeps
+        /// that size while it waits and leaves the Board with it.
+        /// </summary>
         public void ShowOnBoard(Vector2 cellCenter, float size)
         {
             home = cellCenter;
             boardSize = size;
             phase = Phase.OnBoard;
+            SetSortingOrder(Layout.Sorting.BoardKey);
             SetPose(home, size, 1f);
             root.gameObject.SetActive(true);
         }
@@ -98,6 +103,9 @@ namespace LoopBlast.Runtime
             flightArrivalTick = arrivalTick;
             targetColumn = column;
             phase = Phase.Flying;
+
+            // Off the Board it flies over the Bots to its Lock.
+            SetSortingOrder(Layout.Sorting.Keys);
         }
 
         /// <summary>KeyDiscarded: the Key fades out where it is.</summary>
@@ -191,7 +199,16 @@ namespace LoopBlast.Runtime
         private Vector2 FlightPoint(float t, Vector2 target) =>
             Vector2.Lerp(flightFrom, target, t) + new Vector2(0f, Mathf.Sin(Mathf.PI * t) * Layout.KeyArcHeight);
 
-        private float FlightSize(float t) => Mathf.Lerp(boardSize, Layout.QueueBotSize * Layout.KeyFlightSizeFraction, t);
+        // From its Board size to the Lock icon's size as it lands (Module 28).
+        private float FlightSize(float t) => Mathf.Lerp(boardSize, Layout.QueueBotSize * Layout.LockSizeFraction, t);
+
+        private void SetSortingOrder(int order)
+        {
+            if (body.sortingOrder != order)
+            {
+                body.sortingOrder = order;
+            }
+        }
 
         private void HideTrail()
         {

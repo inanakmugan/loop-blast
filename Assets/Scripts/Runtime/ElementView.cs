@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LoopBlast.Core;
 using TMPro;
 using UnityEngine;
 
@@ -7,9 +8,13 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// One pooled rectangular Board Element (D49): a Hard Pixel is the tinted
     /// hard_pixel sprite sliced over its Cells (inset like Cubes) with its hits
-    /// left as a number; a Wall is one wall sprite per Cell; an Ice Block is the
+    /// left as a number, and a darker tint of its Colour as an edge inside its
+    /// Cells, so it reads against Cubes of its own Colour (Module 28 third
+    /// follow-up); a Wall is one wall sprite per Cell; an Ice Block is the
     /// ice sprite sliced over its full Cells with its count; the Plank (D56) is
-    /// the plank sprite the same way, its count larger on a larger Plank. The root is scaled
+    /// the plank sprite the same way. Every count is sized by
+    /// <see cref="CountStyle"/> from the element's rect and the digit count of
+    /// the value it starts with (Module 28). The root is scaled
     /// to one board cell, so sizes and the font are in cell units. Text is only
     /// rewritten when the shown value changes. A hit squashes the block about
     /// its centre (<see cref="Punch"/>, Module 22).
@@ -22,20 +27,34 @@ namespace LoopBlast.Runtime
         private float punchAmount;
         private readonly SpriteRenderer body;
         private readonly SpriteRenderer bodyShadow;
+        private readonly SpriteRenderer edge;
+        private readonly SpriteRenderer edgeShadow;
         private readonly List<SpriteRenderer> wallShadows = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> wallCells = new List<SpriteRenderer>();
         private readonly TextMeshPro label;
+        private readonly EffectsConfig config;
         private int shownHits = int.MinValue;
 
-        /// <summary>Creates an inactive element view under <paramref name="parent"/>; its hit squash carries <paramref name="levelId"/>.</summary>
-        public ElementView(Transform parent, object levelId)
+        /// <summary>
+        /// Creates an inactive element view under <paramref name="parent"/>, its Hard Pixel edge sized by
+        /// <paramref name="config"/>; its hit squash carries <paramref name="levelId"/>.
+        /// </summary>
+        public ElementView(Transform parent, EffectsConfig config, object levelId)
         {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
             punch = new ProgressTween(levelId, ApplyPunch, null);
             root = new GameObject("Element").transform;
             root.SetParent(parent, false);
             body = SpriteLibrary.MakeSliced(root, "Body", SpriteLibrary.Art.HardPixel, Color.white, Layout.Sorting.Board);
             bodyShadow = SpriteLibrary.MakeShadow(body, Layout.Sorting.BoardShadow);
-            label = SpriteLibrary.MakeNumberText(root, "Hits", Layout.ElementFontSizePerUnit, Layout.Sorting.ElementText);
+
+            // A Hard Pixel's dark edge (Module 28 third follow-up): the same sliced sprite and tinted material over its
+            // full Cells, under the body, which is inset by the edge width; one order for every edge, so they batch.
+            edge = SpriteLibrary.MakeSliced(root, "Edge", SpriteLibrary.Art.HardPixel, Color.black, Layout.Sorting.HardPixelEdge);
+            edge.sharedMaterial = SpriteLibrary.TintedMaterial;
+            edgeShadow = SpriteLibrary.MakeShadow(edge, Layout.Sorting.BoardShadow);
+            edge.gameObject.SetActive(false);
+            label = SpriteLibrary.MakeNumberText(root, "Hits", 1f, Layout.Sorting.ElementText);
             root.gameObject.SetActive(false);
         }
 
@@ -45,15 +64,27 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Shows a Hard Pixel centred at <paramref name="center"/>, covering
         /// <paramref name="widthCells"/> x <paramref name="heightCells"/> cells of
-        /// <paramref name="cellSize"/>, tinted <paramref name="color"/>, with <paramref name="hitsLeft"/> on it.
+        /// <paramref name="cellSize"/>, tinted <paramref name="color"/>, with <paramref name="hitsLeft"/> on it,
+        /// its count sized for the digits of <paramref name="startCount"/>.
         /// </summary>
-        public void Show(Vector2 center, int widthCells, int heightCells, float cellSize, Color color, int hitsLeft)
+        public void Show(Vector2 center, int widthCells, int heightCells, float cellSize, Color color, int hitsLeft, int startCount)
         {
             Place(center, cellSize);
             var gap = 1f - Layout.CubeFillFraction;
-            ShowBody(SpriteLibrary.Art.HardPixel, new Vector2(widthCells - gap, heightCells - gap), color, Layout.Sorting.Board, true);
+            var full = new Vector2(widthCells - gap, heightCells - gap);
+
+            // The edge keeps the element's full rect, inside its own Cells, and casts the shadow; the body shrinks.
+            var inset = 2f * config.HardPixelEdgeWidthFraction;
+            ShowBody(SpriteLibrary.Art.HardPixel, full - new Vector2(inset, inset), color, Layout.Sorting.Board, true);
+            bodyShadow.gameObject.SetActive(false);
+            var edgeColor = new Color(color.r, color.g, color.b, 1f) * (1f - config.HardPixelEdgeDarkness);
+            edgeColor.a = color.a;
+            edge.color = edgeColor;
+            SetSliced(edge, full);
+            SpriteLibrary.SyncShadow(edgeShadow, edge);
+            edge.gameObject.SetActive(true);
             HideWallCells(0);
-            SetLabelScale(1f);
+            FitLabel(ElementType.HardPixel, widthCells, heightCells, startCount);
             SetHits(hitsLeft);
             root.gameObject.SetActive(true);
         }
@@ -66,6 +97,7 @@ namespace LoopBlast.Runtime
         {
             Place(center, cellSize);
             body.gameObject.SetActive(false);
+            edge.gameObject.SetActive(false);
             var count = widthCells * heightCells;
             var wall = SpriteLibrary.Art.Wall;
             while (wallCells.Count < count)
@@ -95,14 +127,16 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Shows an unbroken Ice Block (D42): the ice sprite sliced over the full
-        /// Cells it covers, opaque, above the Cubes, with <paramref name="count"/> on it.
+        /// Cells it covers, opaque, above the Cubes, with <paramref name="count"/> on it,
+        /// sized for the digits of <paramref name="startCount"/>.
         /// </summary>
-        public void ShowIce(Vector2 center, int widthCells, int heightCells, float cellSize, int count)
+        public void ShowIce(Vector2 center, int widthCells, int heightCells, float cellSize, int count, int startCount)
         {
             Place(center, cellSize);
             ShowBody(SpriteLibrary.Art.Ice, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Ice, false);
+            HideEdge();
             HideWallCells(0);
-            SetLabelScale(1f);
+            FitLabel(ElementType.Ice, widthCells, heightCells, startCount);
             SetHits(count);
             root.gameObject.SetActive(true);
         }
@@ -110,14 +144,15 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Shows the unbroken Plank (D56): the plank sprite sliced over the full
         /// Cells it covers, opaque, above the Cubes, with <paramref name="count"/>
-        /// on it, grown with the Plank's shorter side up to <see cref="Layout.PlankCountMaxScale"/>.
+        /// on it, sized for the digits of <paramref name="startCount"/> like every count.
         /// </summary>
-        public void ShowPlank(Vector2 center, int widthCells, int heightCells, float cellSize, int count)
+        public void ShowPlank(Vector2 center, int widthCells, int heightCells, float cellSize, int count, int startCount)
         {
             Place(center, cellSize);
             ShowBody(SpriteLibrary.Art.Plank, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Plank, false);
+            HideEdge();
             HideWallCells(0);
-            SetLabelScale(Mathf.Min(Mathf.Min(widthCells, heightCells), Layout.PlankCountMaxScale));
+            FitLabel(ElementType.Plank, widthCells, heightCells, startCount);
             SetHits(count);
             root.gameObject.SetActive(true);
         }
@@ -201,31 +236,36 @@ namespace LoopBlast.Runtime
                 body.sharedMaterial = material;
             }
 
-            // A body smaller than its two borders (a 1x1 Plank) is drawn scaled down, so its corners shrink to fit
-            // instead of overlapping; otherwise at scale 1 with SpriteRenderer.size in cells.
-            var border = sprite.border / sprite.pixelsPerUnit;
-            var fit = Mathf.Min(1f, FitBorders(size.x, border.x + border.z), FitBorders(size.y, border.y + border.w));
-            body.transform.localScale = new Vector3(fit, fit, 1f);
-            body.size = size / fit;
+            SetSliced(body, size);
             body.color = color;
             bodyShadow.color = new Color(0f, 0f, 0f, Layout.ShadowAlpha);
             body.sortingOrder = sortingOrder;
             SpriteLibrary.SyncShadow(bodyShadow, body);
+            bodyShadow.gameObject.SetActive(true);
             body.gameObject.SetActive(true);
         }
+
+        // A sliced renderer smaller than its sprite's two borders (a 1x1 Plank, an inset Hard Pixel body) is drawn
+        // scaled down, so its corners shrink to fit instead of overlapping; otherwise at scale 1 with
+        // SpriteRenderer.size in cells.
+        private static void SetSliced(SpriteRenderer renderer, Vector2 size)
+        {
+            var sprite = renderer.sprite;
+            var border = sprite.border / sprite.pixelsPerUnit;
+            var fit = Mathf.Min(1f, FitBorders(size.x, border.x + border.z), FitBorders(size.y, border.y + border.w));
+            renderer.transform.localScale = new Vector3(fit, fit, 1f);
+            renderer.size = size / fit;
+        }
+
+        private void HideEdge() => edge.gameObject.SetActive(false);
 
         // The scale at which a side of the given length fits its two borders; 1 when it already does.
         private static float FitBorders(float length, float borders) => borders > length ? length / borders : 1f;
 
-        // The number at scale times the element number size (Hard Pixel and Door size at 1).
-        private void SetLabelScale(float scale)
-        {
-            var fontSize = Layout.ElementFontSizePerUnit * scale;
-            if (!Mathf.Approximately(label.fontSize, fontSize))
-            {
-                label.fontSize = fontSize;
-            }
-        }
+        // The count fitted to its type's box on an element of the given Cells (Module 28): the rule the Level Editor
+        // warns with, so a Hard Pixel uses its own fractions and inset.
+        private void FitLabel(ElementType type, int widthCells, int heightCells, int startCount) =>
+            SpriteLibrary.Counts.Fit(label, type, widthCells, heightCells, ElementMarks.DigitCount(startCount), cellSize);
 
         private void HideWallCells(int from)
         {

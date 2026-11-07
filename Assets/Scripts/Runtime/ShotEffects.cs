@@ -289,12 +289,13 @@ namespace LoopBlast.Runtime
             {
                 this.owner = owner;
                 this.index = index;
-                halo = SpriteLibrary.MakeSprite(owner.root, "Projectile" + index, SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlow);
-                core = SpriteLibrary.MakeSprite(owner.root, "ProjectileCore" + index, SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlowCore);
+                // Below the element counts and the Conveyor Bots (Module 28).
+                halo = SpriteLibrary.MakeSprite(owner.root, "Projectile" + index, SpriteLibrary.Glow, Color.white, Layout.Sorting.ProjectileGlow);
+                core = SpriteLibrary.MakeSprite(owner.root, "ProjectileCore" + index, SpriteLibrary.Glow, Color.white, Layout.Sorting.ProjectileGlowCore);
                 trail = new SpriteRenderer[owner.Config.MaxProjectileTrail];
                 for (var i = 0; i < trail.Length; i++)
                 {
-                    trail[i] = SpriteLibrary.MakeSprite(owner.root, "ProjectileTrail" + index + "_" + i, SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlow);
+                    trail[i] = SpriteLibrary.MakeSprite(owner.root, "ProjectileTrail" + index + "_" + i, SpriteLibrary.Glow, Color.white, Layout.Sorting.ProjectileGlow);
                 }
 
                 Hide();

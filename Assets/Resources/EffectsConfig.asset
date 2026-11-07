@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eb4393e78517f0c47baa58cfb8a5630c, type: 3}
   m_Name: EffectsConfig
   m_EditorClassIdentifier: LoopBlast.Runtime::LoopBlast.Runtime.EffectsConfig
-  projectileSeconds: 0.15
+  projectileSeconds: 0.1
   projectileSizeCells: 0.7
   projectileAlpha: 0.95
   projectileCoreColor: {r: 1, g: 1, b: 0.94, a: 1}
@@ -66,6 +66,10 @@ MonoBehaviour:
   iceShardSpinDegrees: 90
   maxIceShards: 6
   iceShatterPoolCap: 4
+  plankShatterSeconds: 0.35
+  plankLandPunch: 0.15
+  plankLandPunchSeconds: 0.15
+  hammerFlightSpinDegrees: 360
   keyTrailCount: 3
   maxKeyTrail: 4
   keyTrailSpacing: 0.06
@@ -105,6 +109,35 @@ MonoBehaviour:
   trayCounterPunchSeconds: 0.15
   addTrayCounterMaxDelaySeconds: 0.6
   trayFlightPoolCap: 2
+  beltSpeedTweenSeconds: 0.25
+  pipeRefillFlightSeconds: 0.2
+  shuffleLerpSeconds: 0.5
+  rejectShakeSeconds: 0.3
+  handPulsePeriodSeconds: 0.8
+  tubeFadeSeconds: 0.15
+  keyFadeSeconds: 0.4
+  autoRestartDelaySeconds: 1
+  countBoxWidthFraction: 0.7
+  countBoxHeightFraction: 0.3
+  countMinWorldHeight: 0.3
+  hardPixelCountWidthFraction: 0.6
+  hardPixelCountHeightFraction: 0.35
+  hardPixelCountWarnMinWorldHeight: 0.2
+  hardPixelEdgeWidthFraction: 0.1
+  hardPixelEdgeDarkness: 0.45
+  countOutlineWidth: 0.3
+  countOutlineColor: {r: 0.0627451, g: 0.0627451, b: 0.09411765, a: 1}
+  keyCellScale: 1.5
+  keyMinWorldSize: 1
+  surpriseCellScale: 1
+  surpriseMinWorldSize: 0.6
+  snakeMarkMinWorldSize: 0.8
+  doorHousingBarScale: 1.6
+  doorBarCellFraction: 1.2
+  doorBarMinWorldThickness: 0.35
+  doorEdgeWidthFraction: 0.12
+  doorEdgeDarkness: 0.45
+  doorHousingCountFraction: 0.5
   projectilePoolCap: 32
   popPoolCap: 48
   puffPoolCap: 16

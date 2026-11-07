@@ -71,6 +71,9 @@ namespace LoopBlast.Runtime
         private Rect extent;
         private float cellSize;
 
+        // The "?" mark is drawn as on a Cell of this many world units (Module 28): SurpriseCellScale Cells, never below the floor.
+        private float markSize;
+
         /// <summary>Creates an empty board renderer under <paramref name="parent"/> that pops Cubes through <paramref name="effects"/>.</summary>
         public BoardRenderer(Transform parent, ShotEffects effects)
         {
@@ -96,6 +99,7 @@ namespace LoopBlast.Runtime
             var board = level.Board;
             palette = level.Palette;
             cellSize = Layout.CellSize(board.Width, board.Height);
+            markSize = ElementMarks.IconSize(cellSize, effects.Config.SurpriseCellScale, effects.Config.SurpriseMinWorldSize);
             extent = Layout.BoardExtent(board.Width, board.Height);
             cubeAt = new CubeView[board.Width, board.Height];
             markAt = new TextMeshPro[board.Width, board.Height];
@@ -140,7 +144,7 @@ namespace LoopBlast.Runtime
             pendingHits.Resize(board.Width, board.Height);
             while (elementPool.Count < elements.Count)
             {
-                elementPool.Add(new ElementView(root, effects.LevelId));
+                elementPool.Add(new ElementView(root, effects.Config, effects.LevelId));
             }
 
             for (var i = 0; i < elementPool.Count; i++)
@@ -341,7 +345,7 @@ namespace LoopBlast.Runtime
                         // The current stage's Colour and the total left over all stages (D47).
                         pipeAt[i].Show(
                             ElementCenter(element), element.Width, element.Height, cellSize,
-                            SpriteLibrary.ParseHex(palette[board.PipeCurrentColor(i)].Hex), board.ElementHitsLeft(i));
+                            SpriteLibrary.ParseHex(palette[board.PipeCurrentColor(i)].Hex), board.ElementHitsLeft(i), element.HitCount);
                     }
 
                     continue;
@@ -356,7 +360,9 @@ namespace LoopBlast.Runtime
                     }
                     else
                     {
-                        keyAt[i].ShowOnBoard(CellToWorld(element.X, element.Y), cellSize * Layout.KeyCellFraction);
+                        var config = effects.Config;
+                        keyAt[i].ShowOnBoard(
+                            CellToWorld(element.X, element.Y), ElementMarks.IconSize(cellSize, config.KeyCellScale, config.KeyMinWorldSize));
                     }
 
                     continue;
@@ -407,7 +413,7 @@ namespace LoopBlast.Runtime
                     }
                     else
                     {
-                        elementPool[i].ShowIce(ElementCenter(element), element.Width, element.Height, cellSize, board.ElementHitsLeft(i));
+                        elementPool[i].ShowIce(ElementCenter(element), element.Width, element.Height, cellSize, board.ElementHitsLeft(i), element.HitCount);
                     }
 
                     continue;
@@ -422,7 +428,7 @@ namespace LoopBlast.Runtime
                     }
                     else
                     {
-                        elementPool[i].ShowPlank(ElementCenter(element), element.Width, element.Height, cellSize, board.ElementHitsLeft(i));
+                        elementPool[i].ShowPlank(ElementCenter(element), element.Width, element.Height, cellSize, board.ElementHitsLeft(i), element.HitCount);
                     }
 
                     continue;
@@ -442,7 +448,8 @@ namespace LoopBlast.Runtime
                 }
 
                 elementPool[i].Show(
-                    ElementCenter(element), element.Width, element.Height, cellSize, SpriteLibrary.ParseHex(palette[element.Color.Value].Hex), board.ElementHitsLeft(i));
+                    ElementCenter(element), element.Width, element.Height, cellSize, SpriteLibrary.ParseHex(palette[element.Color.Value].Hex), board.ElementHitsLeft(i),
+                    element.HitCount);
             }
 
             for (var y = 0; y < board.Height; y++)
@@ -721,7 +728,7 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
-                mark.transform.localScale = new Vector3(cellSize * EffectCurves.FlipScaleX(progress), cellSize, 1f);
+                mark.transform.localScale = new Vector3(markSize * EffectCurves.FlipScaleX(progress), markSize, 1f);
             }
         }
 
@@ -809,7 +816,7 @@ namespace LoopBlast.Runtime
             }
 
             mark.transform.localPosition = CellToWorld(x, y);
-            mark.transform.localScale = new Vector3(cellSize, cellSize, 1f);
+            mark.transform.localScale = new Vector3(markSize, markSize, 1f);
             mark.gameObject.SetActive(true);
             markAt[x, y] = mark;
         }
@@ -1103,13 +1110,20 @@ namespace LoopBlast.Runtime
             var towardFarEnd = isHorizontal
                 ? new Vector2(door.HousingAtStart ? 1f : -1f, 0f)
                 : new Vector2(0f, door.HousingAtStart ? -1f : 1f);
+
+            // Its line's distance from the nearer Board edge across it: 0 for the outer Door of a stack (Module 28).
+            var stackDepth = isHorizontal
+                ? Mathf.Min(door.Y, board.Height - 1 - door.Y)
+                : Mathf.Min(door.X, board.Width - 1 - door.X);
             doorAt[i].Show(
                 CellToWorld(housingX, housingY),
                 towardFarEnd,
                 board.DoorLength(i),
                 cellSize,
                 SpriteLibrary.ParseHex(palette[door.Color.Value].Hex),
-                board.ElementHitsLeft(i));
+                board.ElementHitsLeft(i),
+                door.HitCount,
+                stackDepth);
         }
 
         /// <summary>The view of Key element <paramref name="elementId"/>, or null when that element is not a Key.</summary>

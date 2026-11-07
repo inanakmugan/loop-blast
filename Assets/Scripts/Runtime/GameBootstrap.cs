@@ -139,6 +139,7 @@ namespace LoopBlast.Runtime
 
             SpriteLibrary.Initialize(spriteMaterial, gameplaySprites);
             SpriteLibrary.CutEffectSprites(effectsConfig.IceShardColumns, effectsConfig.IceShardRows);
+            SpriteLibrary.SetUpCounts(effectsConfig);
 
             // Under this object, not under a level's "Game" object, so voices and music outlive restarts and the level
             // list. Browsers block audio until the first user gesture, so on WebGL the music waits for the first tap.
