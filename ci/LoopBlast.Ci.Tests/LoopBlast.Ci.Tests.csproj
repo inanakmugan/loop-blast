@@ -80,6 +80,7 @@
     <Compile Include="$(AssetsDir)Tests/PaletteTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ParkAndLossTests.cs" />
     <Compile Include="$(AssetsDir)Tests/PipeChainTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/PipeSizeTests.cs" />
     <Compile Include="$(AssetsDir)Tests/PipeTests.cs" />
     <Compile Include="$(AssetsDir)Tests/PlankTests.cs" />
     <Compile Include="$(AssetsDir)Tests/PlatformSmokeTests.cs" />

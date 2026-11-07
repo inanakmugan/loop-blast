@@ -145,7 +145,7 @@ namespace LoopBlast.Tests
         [Test]
         public void NearestLivePipe_EveryLevelInResources_SameAsTheCentreCellRule()
         {
-            var folder = System.IO.Path.Combine("Assets", "Resources", "Levels");
+            var folder = LevelsFolder();
             var files = System.IO.Directory.GetFiles(folder, "*.json");
             Assert.IsNotEmpty(files);
             foreach (var file in files)
@@ -238,6 +238,26 @@ namespace LoopBlast.Tests
             }
 
             return nearest;
+        }
+
+        // Unity runs tests from the project root; the Unity-free CI project runs them from its build folder.
+        // Walk up from both until Assets/Resources/Levels is found.
+        private static string LevelsFolder()
+        {
+            foreach (var start in new[] { System.IO.Directory.GetCurrentDirectory(), TestContext.CurrentContext.TestDirectory })
+            {
+                for (var dir = new System.IO.DirectoryInfo(start); dir != null; dir = dir.Parent)
+                {
+                    var candidate = System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Levels");
+                    if (System.IO.Directory.Exists(candidate))
+                    {
+                        return candidate;
+                    }
+                }
+            }
+
+            Assert.Fail("Assets/Resources/Levels not found.");
+            return null;
         }
     }
 }
