@@ -108,7 +108,7 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            fadeLeft = Layout.KeyFadeSeconds;
+            fadeLeft = config.KeyFadeSeconds;
             phase = Phase.Fading;
             HideTrail();
         }
@@ -139,7 +139,7 @@ namespace LoopBlast.Runtime
                     }
                     else
                     {
-                        SetPose(root.localPosition, boardSize, fadeLeft / Layout.KeyFadeSeconds);
+                        SetPose(root.localPosition, boardSize, fadeLeft / config.KeyFadeSeconds);
                     }
 
                     break;

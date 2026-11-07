@@ -142,6 +142,18 @@ namespace LoopBlast.Runtime
         [SerializeField] private float addTrayCounterMaxDelaySeconds = 0.6f;
         [SerializeField] private int trayFlightPoolCap = 2;
 
+        [Header("Belt, refill, Queue and Key timing")]
+        [SerializeField] private float beltSpeedTweenSeconds = 0.25f;
+        [SerializeField] private float pipeRefillFlightSeconds = 0.2f;
+        [SerializeField] private float shuffleLerpSeconds = 0.5f;
+        [SerializeField] private float rejectShakeSeconds = 0.3f;
+        [SerializeField] private float handPulsePeriodSeconds = 0.8f;
+        [SerializeField] private float tubeFadeSeconds = 0.15f;
+        [SerializeField] private float keyFadeSeconds = 0.4f;
+
+        [Header("Development")]
+        [SerializeField] private float autoRestartDelaySeconds = 1f;
+
         [Header("Pools")]
         [SerializeField] private int projectilePoolCap = 32;
         [SerializeField] private int popPoolCap = 48;
@@ -468,6 +480,36 @@ namespace LoopBlast.Runtime
         /// <summary>Seconds one shot's kick on its Bot lasts: the longest of the recoil, muzzle flash and LED pulse.</summary>
         public float ShotKickSeconds => Mathf.Max(botRecoilSeconds, Mathf.Max(muzzleFlashSeconds, ledPulseSeconds));
 
+        /// <summary>
+        /// Seconds the view-side belt speed takes to reach a new simulation speed (Finale) or to stop (Won or
+        /// Lost); MECHANICS 8 default. Bots always keep their simulation positions.
+        /// </summary>
+        public float BeltSpeedTweenSeconds => beltSpeedTweenSeconds;
+
+        /// <summary>Seconds a refilled Cube takes to fly from its Pipe's hole to its Cell after CubeRefilled.</summary>
+        public float PipeRefillFlightSeconds => pipeRefillFlightSeconds;
+
+        /// <summary>Seconds a shuffled Queue Bot takes to move to its new cell.</summary>
+        public float ShuffleLerpSeconds => shuffleLerpSeconds;
+
+        /// <summary>Seconds of the shake on a refused Hand pick or colour pick.</summary>
+        public float RejectShakeSeconds => rejectShakeSeconds;
+
+        /// <summary>Period of the pickable-entry outline pulse in Hand mode.</summary>
+        public float HandPulsePeriodSeconds => handPulsePeriodSeconds;
+
+        /// <summary>Seconds a Shooter Tube's pocket and count take to fade out once the last Shooter is out.</summary>
+        public float TubeFadeSeconds => tubeFadeSeconds;
+
+        /// <summary>Seconds a discarded Key takes to fade out.</summary>
+        public float KeyFadeSeconds => keyFadeSeconds;
+
+        /// <summary>
+        /// Seconds the win or loss overlay stays up before development autoplay restarts the level and keeps
+        /// playing (Module 24 plan answer).
+        /// </summary>
+        public float AutoRestartDelaySeconds => autoRestartDelaySeconds;
+
         /// <summary>Seconds a pop lasts: the Cube's grow and shrink, or the debris flight if that is longer.</summary>
         public float PopSeconds => Mathf.Max(cubePopGrowSeconds + cubePopShrinkSeconds, debrisSeconds);
 
@@ -578,6 +620,14 @@ namespace LoopBlast.Runtime
             Positive(errors, nameof(trayCounterPunchSeconds), trayCounterPunchSeconds);
             NotNegative(errors, nameof(addTrayCounterMaxDelaySeconds), addTrayCounterMaxDelaySeconds);
             AtLeastOne(errors, nameof(trayFlightPoolCap), trayFlightPoolCap);
+            Positive(errors, nameof(beltSpeedTweenSeconds), beltSpeedTweenSeconds);
+            Positive(errors, nameof(pipeRefillFlightSeconds), pipeRefillFlightSeconds);
+            Positive(errors, nameof(shuffleLerpSeconds), shuffleLerpSeconds);
+            Positive(errors, nameof(rejectShakeSeconds), rejectShakeSeconds);
+            Positive(errors, nameof(handPulsePeriodSeconds), handPulsePeriodSeconds);
+            Positive(errors, nameof(tubeFadeSeconds), tubeFadeSeconds);
+            Positive(errors, nameof(keyFadeSeconds), keyFadeSeconds);
+            NotNegative(errors, nameof(autoRestartDelaySeconds), autoRestartDelaySeconds);
             AtLeastOne(errors, nameof(projectilePoolCap), projectilePoolCap);
             AtLeastOne(errors, nameof(popPoolCap), popPoolCap);
             AtLeastOne(errors, nameof(puffPoolCap), puffPoolCap);

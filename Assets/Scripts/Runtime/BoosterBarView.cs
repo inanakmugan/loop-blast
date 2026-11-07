@@ -21,24 +21,27 @@ namespace LoopBlast.Runtime
         private readonly TextMeshPro[] countLabels = new TextMeshPro[BoosterKinds.Count];
         private readonly int[] shownCounts = new int[BoosterKinds.Count];
         private readonly bool[] shownEnabled = new bool[BoosterKinds.Count];
+        private readonly SpriteRenderer strip;
+        private readonly SpriteRenderer edge;
+
+        // How far the buttons sit from their 9:16 place, and the strip's top in the root's frame.
+        private float offsetY;
+        private float stripTopLocalY = Layout.BoosterBarTopY;
 
         /// <summary>True while the bar is showing (it hides during the colour pick).</summary>
         public bool IsVisible => root.gameObject.activeSelf;
 
-        /// <summary>Creates the bar under <paramref name="parent"/>.</summary>
+        /// <summary>Creates the bar under <paramref name="parent"/>, laid out for 9:16 until <see cref="ApplyLayout"/>.</summary>
         public BoosterBarView(Transform parent)
         {
             root = new GameObject("BoosterBar").transform;
             root.SetParent(parent, false);
 
-            // The strip reaches far below its top so tall screens, which get margin below the reference area, show no gap.
-            var stripWidth = Layout.BoosterBarWidth;
-            var strip = SpriteLibrary.MakeSquare(
-                root, "Strip", Layout.BoosterBarColor, new Vector2(stripWidth, Layout.BoosterBarDepth), Layout.Sorting.BoosterStrip);
-            strip.transform.localPosition = new Vector2(0f, Layout.BoosterBarTopY - Layout.BoosterBarDepth / 2f);
-            var edge = SpriteLibrary.MakeSquare(
-                root, "StripEdge", Layout.BoosterBarEdgeColor, new Vector2(stripWidth, Layout.BoosterBarEdgeHeight), Layout.Sorting.BoosterStrip);
-            edge.transform.localPosition = new Vector2(0f, Layout.BoosterBarTopY - Layout.BoosterBarEdgeHeight / 2f);
+            // Built at the 9:16 positions under the root; ApplyLayout moves the root and resizes the strip.
+            strip = SpriteLibrary.MakeSquare(root, "Strip", Layout.BoosterBarColor, Vector2.one, Layout.Sorting.BoosterStrip);
+            edge = SpriteLibrary.MakeSquare(
+                root, "StripEdge", Layout.BoosterBarEdgeColor, new Vector2(Layout.BoosterBarWidth, Layout.BoosterBarEdgeHeight), Layout.Sorting.BoosterStrip);
+            PlaceStrip();
 
             var discSize = Layout.BoosterButtonSize * (1f - 2f * Layout.BoosterRimFraction);
             for (var i = 0; i < BoosterKinds.Count; i++)
@@ -58,6 +61,37 @@ namespace LoopBlast.Runtime
                 shownCounts[i] = int.MinValue;
                 shownEnabled[i] = true;
             }
+        }
+
+        /// <summary>
+        /// Moves the bar to <paramref name="layout"/>: the buttons to <see cref="ScreenLayout.BoosterBarY"/>, the
+        /// strip's top to <see cref="ScreenLayout.BoosterStripTopY"/>. Its depth still reaches past the screen bottom.
+        /// </summary>
+        public void ApplyLayout(in ScreenLayout layout)
+        {
+            offsetY = layout.BoosterBarY - Layout.BoosterBarY;
+            stripTopLocalY = layout.BoosterStripTopY - offsetY;
+            var position = new Vector3(0f, offsetY, 0f);
+            if (root.localPosition != position)
+            {
+                root.localPosition = position;
+            }
+
+            PlaceStrip();
+        }
+
+        /// <summary>World centre of the button of <paramref name="kind"/> (where an Add Tray flight starts).</summary>
+        public Vector2 ButtonCenter(BoosterKind kind) =>
+            Layout.BoosterButtonCenter((int)kind, BoosterKinds.Count) + new Vector2(0f, offsetY);
+
+        // In the root's frame: from the strip top down BoosterBarDepth, past the screen bottom.
+        private void PlaceStrip()
+        {
+            var top = stripTopLocalY;
+            var height = Layout.BoosterBarDepth;
+            strip.transform.localScale = new Vector3(Layout.BoosterBarWidth, height, 1f);
+            strip.transform.localPosition = new Vector2(0f, top - height / 2f);
+            edge.transform.localPosition = new Vector2(0f, top - Layout.BoosterBarEdgeHeight / 2f);
         }
 
         /// <summary>Shows or hides the whole bar.</summary>
@@ -104,7 +138,7 @@ namespace LoopBlast.Runtime
             var half = Layout.BoosterButtonSize / 2f;
             for (var i = 0; i < BoosterKinds.Count; i++)
             {
-                var center = Layout.BoosterButtonCenter(i, BoosterKinds.Count);
+                var center = ButtonCenter((BoosterKind)i);
                 if (Mathf.Abs(worldPoint.x - center.x) <= half && Mathf.Abs(worldPoint.y - center.y) <= half)
                 {
                     return (BoosterKind)i;

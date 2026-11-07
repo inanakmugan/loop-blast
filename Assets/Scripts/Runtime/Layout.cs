@@ -24,7 +24,12 @@ namespace LoopBlast.Runtime
         /// <summary>The Queue row that peeks above the booster strip outside Hand mode (rows count from the front, 0).</summary>
         public const int QueuePeekRow = 2;
 
-        /// <summary>How much of a <see cref="QueuePeekRow"/> Bot shows above the strip top (its antennae and screen top), as a fraction of <see cref="QueueBotSize"/>.</summary>
+        /// <summary>
+        /// How much of a <see cref="QueuePeekRow"/> Bot shows above the strip top on 9:16 (its antennae and screen top),
+        /// as a fraction of <see cref="QueueBotSize"/>: the least any peek row shows. On taller screens the peek row
+        /// absorbs the Queue area's rounding up to the whole Bot (<see cref="ScreenLayout.PeekVisibleHeight"/>); the
+        /// Hand-mode partial row always shows exactly this.
+        /// </summary>
         public const float QueuePeekFraction = 0.4f;
 
         /// <summary>
@@ -98,9 +103,6 @@ namespace LoopBlast.Runtime
         /// <summary>Straight segments that make up the quarter turn of a Snake's body inside a corner Cell.</summary>
         public const int SnakeArcSteps = 6;
 
-        /// <summary>Seconds a refilled Cube takes to fly from its Pipe's hole to its Cell after CubeRefilled.</summary>
-        public const float PipeRefillFlightSeconds = 0.2f;
-
         /// <summary>Size of the flying refill Cube as a share of a Cube on the Board.</summary>
         public const float PipeFlightCubeScale = 0.6f;
 
@@ -169,12 +171,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>Offset from one gate Tray to the next one up the stack.</summary>
         public static readonly Vector2 GateTrayStackStep = new Vector2(0f, 0.12f);
-
-        /// <summary>
-        /// Seconds the view-side belt speed takes to reach a new simulation speed (Finale) or to stop (Won or
-        /// Lost); MECHANICS 8 default. Bots always keep their simulation positions.
-        /// </summary>
-        public const float BeltSpeedTweenSeconds = 0.25f;
 
         /// <summary>Background panel behind the Board, filling the track's inner edge; its corner radius follows the track's.</summary>
         public static readonly Color BoardPanelColor = new Color32(0x3A, 0x3E, 0x68, 0xFF);
@@ -284,15 +280,45 @@ namespace LoopBlast.Runtime
         /// <summary>The strip's lighter top edge.</summary>
         public static readonly Color BoosterBarEdgeColor = new Color32(0xA0, 0xD7, 0xFA, 0xFF);
 
-        /// <summary>Top of the booster strip; it reaches below the bottom of any screen.</summary>
+        /// <summary>
+        /// Top of the booster strip on a 9:16 screen; it reaches below the bottom of any screen. On taller screens
+        /// <see cref="ScreenLayout"/> keeps the strip <see cref="StripSafeHeightFraction"/> of the safe height above
+        /// the bottom safe edge.
+        /// </summary>
         public const float BoosterBarTopY = -13.095f;
+
+        /// <summary>
+        /// The booster strip's height above the bottom safe edge as a share of the safe height (Module 27): the
+        /// 9:16 strip over the 32-unit reference height (about 0.091), so 9:16 is unchanged and every taller aspect
+        /// keeps the same proportion.
+        /// </summary>
+        public const float StripSafeHeightFraction = (BoosterBarTopY + ReferenceHalfHeight) / (2f * ReferenceHalfHeight);
+
+        /// <summary>
+        /// Share of a tall screen's extra safe height (above the reference 32) that opens between the title row
+        /// and the board block (Module 27).
+        /// </summary>
+        public const float TopGapShareOfExtra = 0.1f;
+
+        /// <summary>
+        /// Share of a tall screen's extra safe height that opens between the Conveyor and the Slot row (Module 27).
+        /// Half of what the Queue's peek row cannot take of the leftover below whole rows is added to it.
+        /// </summary>
+        public const float SlotGapShareOfExtra = 0.08f;
+
+        /// <summary>
+        /// Share of a tall screen's extra safe height that opens between the Slot row and the Queue's front row
+        /// (Module 27), plus the same extra as the Slot gap. The rest of the extra height goes to the Queue area and
+        /// the strip.
+        /// </summary>
+        public const float QueueGapShareOfExtra = 0.15f;
 
         /// <summary>Height of the strip's lighter top edge.</summary>
         public const float BoosterBarEdgeHeight = 0.12f;
 
         /// <summary>
-        /// How far below the strip's top it is drawn: past the bottom of the tallest screen, since the camera keeps
-        /// the reference area and adds margin below it on tall screens.
+        /// How far below its top the strip is drawn: past the screen bottom under the safe area and the
+        /// colour-pick pull-back, at every aspect up to <see cref="TallestSupportedAspect"/>.
         /// </summary>
         public const float BoosterBarDepth = 20f;
 
@@ -321,15 +347,19 @@ namespace LoopBlast.Runtime
         public static readonly Vector2 BoosterBadgeOffset = new Vector2(0.74f, -0.66f);
 
         /// <summary>
-        /// Least gap between the lowest point of a booster button or badge and the bottom of the safe visible area,
-        /// so nothing is cut off at the screen edge or covered by a home indicator.
+        /// Gap on a 9:16 screen between the lowest point of a booster button or badge and the bottom of the safe
+        /// visible area, and between the strip top and the button tops; taller screens centre the buttons in a
+        /// taller strip, so both gaps are equal and at least this.
         /// </summary>
         public const float BoosterBarBottomMargin = 0.4f;
 
         /// <summary>Offset of the tray counter text from the gate.</summary>
         public static readonly Vector2 TrayCounterOffset = new Vector2(-0.29f, -1.3f);
 
-        /// <summary>Vertical centre of the Slot row: under the Conveyor, raised with it.</summary>
+        /// <summary>
+        /// Vertical centre of the Slot row on a 9:16 screen: under the Conveyor, raised with it. Taller screens move
+        /// it down by <see cref="ScreenLayout.SlotGap"/>; views place Slots through <see cref="ScreenLayout.SlotCenter"/>.
+        /// </summary>
         public const float SlotRowY = UnshiftedSlotRowY + ConveyorTopShift;
 
         /// <summary>Side length of one Slot frame.</summary>
@@ -340,7 +370,8 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Vertical centre of the Queue's front row, raised with the Conveyor: its top clears the Slots, row 1 clears
-        /// the booster strip and <see cref="QueuePeekRow"/> peeks above it.
+        /// the booster strip and <see cref="QueuePeekRow"/> peeks above it. A 9:16 value: taller screens move it down
+        /// by the Slot and Queue gaps (<see cref="ScreenLayout.QueueFrontRowY"/>).
         /// </summary>
         public const float QueueFrontRowY = UnshiftedQueueFrontRowY + ConveyorTopShift;
 
@@ -357,7 +388,7 @@ namespace LoopBlast.Runtime
         /// <summary>Gap between Queue rows as a fraction of <see cref="QueueBotSize"/>.</summary>
         public const float QueueRowGapFraction = 0.08f;
 
-        /// <summary>Position of the "Level N" label.</summary>
+        /// <summary>Position of the "Level N" label at 9:16; it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>).</summary>
         public static readonly Vector2 LevelLabelPosition = new Vector2(0f, 14.9f);
 
         /// <summary>Position of the overlay title.</summary>
@@ -419,13 +450,8 @@ namespace LoopBlast.Runtime
         public const float QueueBackRowDarken = 0.35f;
 
         /// <summary>
-        /// Queue rows whose centre is below this are hidden outside Hand mode: the front row, the one behind it and
-        /// the top of <see cref="QueuePeekRow"/> (the strip covers the rest of it) show; the rows behind are not drawn.
-        /// </summary>
-        public const float NormalQueueBottomY = -14.5f;
-
-        /// <summary>
-        /// Vertical centre of the booster buttons: centred in the strip on a 9:16 screen, with
+        /// Vertical centre of the booster buttons on a 9:16 screen (taller screens centre the same group in their
+        /// taller strip, <see cref="ScreenLayout.BoosterBarY"/>): centred in the strip, with
         /// <see cref="BoosterBarBottomMargin"/> both between the strip top and the button tops and between the badges'
         /// lowest point and the bottom of the reference area.
         /// </summary>
@@ -443,26 +469,34 @@ namespace LoopBlast.Runtime
         /// <summary>Alpha of a booster button that cannot be used now.</summary>
         public const float BoosterDisabledAlpha = 0.35f;
 
-        /// <summary>Top edge of the grown Queue area in Hand mode: over the Slots and the lower board edge.</summary>
-        public const float HandPanelTopY = -2.4f;
+        /// <summary>
+        /// Full Queue rows Hand mode shows (D29, "about five"), plus a row peeking <see cref="QueuePeekFraction"/>
+        /// above the strip; deeper rows scroll into view. On taller screens more may fit.
+        /// </summary>
+        public const int HandFullRows = 5;
 
-        /// <summary>Bottom edge of the grown Queue area in Hand mode: the top of the booster bar.</summary>
-        public const float HandPanelBottomY = BoosterBarY + BoosterButtonSize / 2f + 0.2f;
+        /// <summary>How far below the Hand panel's top the "HAND" banner and its close button are centred.</summary>
+        public const float HandBannerBelowPanelTop = 0.9f;
 
-        /// <summary>Vertical centre of the "HAND" banner and its close button.</summary>
-        public const float HandBannerY = -3.3f;
+        /// <summary>Least distance from the Hand panel's top down to the centre of the Hand-mode front row (room for the banner).</summary>
+        public const float HandFrontRowBelowPanelTop = 2.9f;
 
-        /// <summary>Vertical centre of the Queue's front row in Hand mode.</summary>
-        public const float HandQueueFrontRowY = -5.3f;
+        /// <summary>
+        /// Highest top of the Hand panel: what <see cref="HandFullRows"/> rows plus the peek row need on a 9:16
+        /// screen (y 1.73, over the lower part of the Board). No aspect needs more, since taller screens show at
+        /// least as many normal Queue rows, which puts the strip no higher.
+        /// </summary>
+        public const float HandPanelMaxTopY =
+            BoosterBarTopY + QueuePeekFraction * QueueBotSize - QueueBotSize / 2f + HandFullRows * QueueRowPitch + HandFrontRowBelowPanelTop;
 
-        /// <summary>Lowest Queue row centre shown in Hand mode; rows below scroll into view.</summary>
-        public const float HandQueueBottomY = -12.2f;
+        /// <summary>
+        /// The tallest screen aspect (width over height) the layout is checked at, 9:21: the booster strip and the
+        /// background reach the screen bottom there.
+        /// </summary>
+        public const float TallestSupportedAspect = 9f / 21f;
 
         /// <summary>Horizontal centre of the close button on a mode banner.</summary>
         public const float BannerCloseX = 7.4f;
-
-        /// <summary>Vertical centre of the "Pick a color" banner: where the hidden booster bar was.</summary>
-        public const float PickBannerY = BoosterBarY;
 
         /// <summary>Side length of a banner's close button.</summary>
         public const float CloseButtonSize = 1.4f;
@@ -473,21 +507,11 @@ namespace LoopBlast.Runtime
         /// <summary>Camera orthographic size multiplier while picking a Super Shooter colour (slight pull-back).</summary>
         public const float ColorPickZoom = 1.12f;
 
-        /// <summary>Seconds a shuffled Queue Bot takes to move to its new cell.</summary>
-        public const float ShuffleLerpSeconds = 0.5f;
-
-
-        /// <summary>Seconds of the shake on a refused Hand pick.</summary>
-        public const float RejectShakeSeconds = 0.3f;
-
         /// <summary>Horizontal amplitude of the refusal shake.</summary>
         public const float RejectShakeAmplitude = 0.2f;
 
         /// <summary>Full left-right cycles in one refusal shake.</summary>
         public const float RejectShakeCycles = 3f;
-
-        /// <summary>Period of the pickable-entry outline pulse in Hand mode.</summary>
-        public const float HandPulsePeriodSeconds = 0.8f;
 
         /// <summary>Outline size relative to the Queue Bot in Hand mode.</summary>
         public const float HandOutlineScale = 1.15f;
@@ -561,9 +585,6 @@ namespace LoopBlast.Runtime
         /// <summary>How far below its place the rising Shooter starts, as a fraction of <see cref="QueueBotSize"/>.</summary>
         public const float TubeSlideStartFraction = 0.5f;
 
-        /// <summary>Seconds the pocket and its count take to fade out once the last Shooter is out.</summary>
-        public const float TubeFadeSeconds = 0.15f;
-
 
         /// <summary>Key sprite size as a fraction of a board cell.</summary>
         public const float KeyCellFraction = 0.8f;
@@ -579,9 +600,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>Period of a waiting Key's idle bob.</summary>
         public const float KeyBobPeriodSeconds = 1f;
-
-        /// <summary>Seconds a discarded Key takes to fade out.</summary>
-        public const float KeyFadeSeconds = 0.4f;
 
         /// <summary>
         /// Largest multiple of <see cref="ElementFontSizePerUnit"/> the Plank's count is drawn at (D56): the count
@@ -647,21 +665,38 @@ namespace LoopBlast.Runtime
         /// <summary>Text of a level row whose level failed to load or validate.</summary>
         public static readonly Color PickerErrorColor = new Color32(0xFF, 0x5A, 0x5A, 0xFF);
 
-        /// <summary>Centre of the in-game "Levels" button: top-left, clear of the centred level label.</summary>
-        public static readonly Vector2 LevelsButtonPosition = new Vector2(-7.2f, 14.9f);
+        /// <summary>
+        /// Centre of the development "Dev" button (Module 27): top left on the title row, mirroring the mute
+        /// button, clear of the centred level label. A 9:16 world position: on taller screens the whole title row
+        /// moves up by <see cref="ScreenLayout.TopGap"/>, so it stays on the top safe edge.
+        /// </summary>
+        public static readonly Vector2 DevButtonPosition = new Vector2(-7.6f, 14.9f);
 
-        /// <summary>Size of the "Levels" button.</summary>
-        public static readonly Vector2 LevelsButtonSize = new Vector2(2.8f, 1.2f);
+        /// <summary>Size of the "Dev" button.</summary>
+        public static readonly Vector2 DevButtonSize = new Vector2(2f, 1.2f);
 
-        /// <summary>Font size of the "Levels" button label.</summary>
+        /// <summary>Gap between the "Dev" button's bottom and the top of its panel.</summary>
+        public const float DevPanelGap = 0.2f;
+
+        /// <summary>Padding inside the Dev panel, around and between its buttons.</summary>
+        public const float DevPanelPadding = 0.2f;
+
+        /// <summary>Size of each button in the Dev panel ("Levels", "Auto").</summary>
+        public static readonly Vector2 DevItemSize = new Vector2(2.8f, 1.2f);
+
+        /// <summary>The Dev panel's backing.</summary>
+        public static readonly Color DevPanelColor = new Color32(0x24, 0x28, 0x44, 0xF0);
+
+        /// <summary>Font size of the development button labels.</summary>
         public const float LevelsButtonFontSize = 4.5f;
 
-        /// <summary>"Levels" button fill.</summary>
+        /// <summary>Fill of the development buttons ("Dev", "Levels", "Auto" while off).</summary>
         public static readonly Color LevelsButtonColor = new Color32(0x5B, 0x6C, 0xD9, 0xFF);
 
         /// <summary>
-        /// Centre of the mute button (Module 23): top right, mirroring the "Levels" button, clear of the centred
-        /// level label, the Conveyor top (y 13.17) and the reference area's edges (x 9, y 16).
+        /// Centre of the mute button (Module 23): top right, mirroring the "Dev" button, clear of the centred
+        /// level label, the Conveyor top (y 13.17) and the reference area's edges (x 9, y 16). A 9:16 world
+        /// position; it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>).
         /// </summary>
         public static readonly Vector2 MuteButtonPosition = new Vector2(7.6f, 14.9f);
 
@@ -674,26 +709,17 @@ namespace LoopBlast.Runtime
         /// <summary>Speaker icon colour on the mute button's light disc.</summary>
         public static readonly Color MuteIconColor = new Color32(0x3C, 0x4A, 0x8C, 0xFF);
 
-        /// <summary>
-        /// Centre of the development "Auto" button (Module 24): right of the "Levels" button with a 0.3 gap, left of
-        /// the centred level label. Long development level names may reach it; development builds only.
-        /// </summary>
-        public static readonly Vector2 AutoButtonPosition = new Vector2(-4.4f, 14.9f);
-
-        /// <summary>Size of the "Auto" button.</summary>
-        public static readonly Vector2 AutoButtonSize = new Vector2(2.2f, 1.2f);
-
-        /// <summary>"Auto" button fill while autoplay is on; off it uses <see cref="LevelsButtonColor"/>.</summary>
+        /// <summary>Fill of the "Auto" item and of the "Dev" button while autoplay is on; off they use <see cref="LevelsButtonColor"/>.</summary>
         public static readonly Color AutoButtonOnColor = new Color32(0x3F, 0xA3, 0x4D, 0xFF);
 
         /// <summary>
-        /// Left edge of the development FPS readout (Module 24), lined up with the "Levels" button's left edge.
+        /// Left edge of the development FPS readout (Module 24), lined up with the "Dev" button's left edge.
         /// </summary>
         public const float PerfReadoutLeftX = -8.6f;
 
         /// <summary>
-        /// Vertical centre of the FPS readout: in the strip between the "Levels" button's bottom (y 14.3) and the
-        /// Conveyor's outer top (y 13.17).
+        /// Vertical centre of the FPS readout at 9:16: under the "Dev" button, in the strip between its bottom
+        /// (y 14.3) and the Conveyor's outer top (y 13.17); it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>).
         /// </summary>
         public const float PerfReadoutY = 13.75f;
 
@@ -709,12 +735,6 @@ namespace LoopBlast.Runtime
         /// <summary>Completed blocks the worst frame time is taken over: 4 x 0.5 s, the last 2 s.</summary>
         public const int PerfWorstBlocks = 4;
 
-        /// <summary>
-        /// Seconds the win or loss overlay stays up before autoplay restarts the level and keeps playing
-        /// (Module 24 plan answer).
-        /// </summary>
-        public const float AutoRestartDelaySeconds = 1f;
-
         /// <summary>Where the Super Shooter Bot appears: the bottom centre of the Conveyor.</summary>
         public static Vector2 SuperShooterBotPosition => new Vector2(ConveyorCenterline.center.x, ConveyorCenterline.yMin);
 
@@ -723,16 +743,10 @@ namespace LoopBlast.Runtime
             new Vector2((index - (count - 1) / 2f) * BoosterButtonPitch, BoosterBarY);
 
         /// <summary>Distance between Queue row centres.</summary>
-        public static float QueueRowPitch => QueueBotSize * (1f + QueueRowGapFraction);
+        public const float QueueRowPitch = QueueBotSize * (1f + QueueRowGapFraction);
 
-        /// <summary>
-        /// Centre of Queue cell (column, row) in Hand mode, scrolled up by
-        /// <paramref name="scrollOffset"/> world units.
-        /// </summary>
-        public static Vector2 HandQueueCellCenter(int column, int row, int columnCount, float scrollOffset) =>
-            new Vector2(
-                (column - (columnCount - 1) / 2f) * QueueColumnPitch,
-                HandQueueFrontRowY - row * QueueRowPitch + scrollOffset);
+        /// <summary>Horizontal centre of Queue column <paramref name="column"/> of <paramref name="columnCount"/>, centred on x = 0.</summary>
+        public static float QueueColumnX(int column, int columnCount) => (column - (columnCount - 1) / 2f) * QueueColumnPitch;
 
         /// <summary>Sorting orders; higher draws on top.</summary>
         public static class Sorting
@@ -889,29 +903,32 @@ namespace LoopBlast.Runtime
             /// </summary>
             public const int IceShards = 11;
 
-            /// <summary>The Add Tray flight, over the booster bar it leaves and under the Hand panel.</summary>
-            public const int TrayFlight = 37;
+            /// <summary>The Add Tray flight, over the booster bar it leaves.</summary>
+            public const int TrayFlight = 58;
 
             /// <summary>HUD text.</summary>
             public const int Hud = 30;
 
-            /// <summary>The booster strip and its lighter top edge.</summary>
-            public const int BoosterStrip = 31;
+            /// <summary>
+            /// The booster strip and its lighter top edge, above the Hand-mode Queue layers (Module 27) so it covers
+            /// the Hand-mode peek row the same way it covers the normal one.
+            /// </summary>
+            public const int BoosterStrip = 52;
 
             /// <summary>Booster rim discs, on the strip.</summary>
-            public const int BoosterBar = 32;
+            public const int BoosterBar = 53;
 
             /// <summary>Booster light discs, inside their rims.</summary>
-            public const int BoosterDisc = 33;
+            public const int BoosterDisc = 54;
 
             /// <summary>Booster icons, on their discs.</summary>
-            public const int BoosterIcon = 34;
+            public const int BoosterIcon = 55;
 
             /// <summary>Booster count badges, over the disc's bottom right.</summary>
-            public const int BoosterBadge = 35;
+            public const int BoosterBadge = 56;
 
             /// <summary>Booster names and counts.</summary>
-            public const int BoosterBarText = 36;
+            public const int BoosterBarText = 57;
 
             /// <summary>The grown Queue area's dim in Hand mode, over the Slots and Conveyor Bots.</summary>
             public const int HandPanel = 40;
@@ -952,11 +969,11 @@ namespace LoopBlast.Runtime
             /// <summary>The "x{n}" on a Tube's label pill in Hand mode.</summary>
             public const int HandTubeCount = 49;
 
-            /// <summary>Mode banners and their close buttons, above the Hand-mode Queue that scrolls under them.</summary>
-            public const int Banner = 50;
+            /// <summary>Mode banners and their close buttons, above the Hand-mode Queue that scrolls under them and the booster strip.</summary>
+            public const int Banner = 59;
 
             /// <summary>Banner and close-button text.</summary>
-            public const int BannerText = 51;
+            public const int BannerText = 60;
 
             /// <summary>Overlay dim.</summary>
             public const int Overlay = 100;
@@ -967,11 +984,20 @@ namespace LoopBlast.Runtime
             /// <summary>Overlay button label.</summary>
             public const int OverlayText = 102;
 
-            /// <summary>The development "Levels" button, above the overlay so it works on the win and loss screens.</summary>
-            public const int LevelsButton = 103;
+            /// <summary>The development "Dev" button, above the overlay so it works on the win and loss screens.</summary>
+            public const int DevButton = 103;
 
-            /// <summary>The "Levels" button label.</summary>
-            public const int LevelsButtonText = 104;
+            /// <summary>The "Dev" button label.</summary>
+            public const int DevButtonText = 104;
+
+            /// <summary>The Dev panel's backing, over the FPS readout it opens across.</summary>
+            public const int DevPanel = 105;
+
+            /// <summary>The "Levels" and "Auto" buttons in the Dev panel.</summary>
+            public const int DevItem = 106;
+
+            /// <summary>The Dev panel's button labels.</summary>
+            public const int DevItemText = 107;
 
             /// <summary>The mute button's rim, above the overlay so sound can be switched on the win and loss screens.</summary>
             public const int MuteButton = 103;
@@ -981,12 +1007,6 @@ namespace LoopBlast.Runtime
 
             /// <summary>The mute button's speaker icon.</summary>
             public const int MuteButtonIcon = 105;
-
-            /// <summary>The development "Auto" button, above the overlay like the "Levels" button.</summary>
-            public const int AutoButton = 103;
-
-            /// <summary>The "Auto" button label.</summary>
-            public const int AutoButtonText = 104;
 
             /// <summary>The development FPS readout, above the overlay so it reads on the win and loss screens.</summary>
             public const int PerfReadout = 104;
@@ -1000,34 +1020,11 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Orthographic size that keeps the whole 18 x 32 reference area visible
-        /// (contain): taller screens get margin above and below, wider screens at
-        /// the sides.
+        /// (contain), for the development level list; gameplay frames through
+        /// <see cref="ScreenLayout"/>.
         /// </summary>
         public static float OrthographicSize(float aspect) =>
             Mathf.Max(ReferenceHalfHeight, ReferenceHalfWidth / aspect);
-
-        /// <summary>
-        /// Camera framing that keeps the whole 18 x 32 reference area inside the device's safe area (contain), so a
-        /// notch or home indicator never covers the HUD or the booster bar: the orthographic size, and where the
-        /// camera sits so the reference area is centred in the safe rect. <paramref name="safeArea"/> is in screen
-        /// pixels (origin bottom left, as Screen.safeArea); a safe area covering the whole screen gives
-        /// <see cref="OrthographicSize"/> and a camera at the origin.
-        /// </summary>
-        public static (float OrthographicSize, Vector2 CameraPosition) CameraFraming(Vector2 screenSize, Rect safeArea)
-        {
-            if (screenSize.x <= 0f || screenSize.y <= 0f || safeArea.width <= 0f || safeArea.height <= 0f)
-            {
-                return (ReferenceHalfHeight, Vector2.zero);
-            }
-
-            // World units per pixel w: the safe rect must hold the reference area, w * safe >= reference.
-            var unitsPerPixel = Mathf.Max(2f * ReferenceHalfHeight / safeArea.height, 2f * ReferenceHalfWidth / safeArea.width);
-            var size = unitsPerPixel * screenSize.y / 2f;
-
-            // World origin at the safe rect's centre: the camera sits that far from it, the other way.
-            var offset = (screenSize / 2f - safeArea.center) * unitsPerPixel;
-            return (size, offset);
-        }
 
         /// <summary>The Conveyor's centreline as a rect; Bots ride its perimeter.</summary>
         public static Rect ConveyorCenterline
@@ -1065,21 +1062,19 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Length of the exit stub a Bot follows past lap end while its linked
         /// group finishes the lap: from the bottom centreline straight down to the
-        /// top of the Slot row.
+        /// top of the Slot row on a 9:16 screen (<see cref="ScreenLayout.ExitStubLength"/> adds the Slot gap).
         /// </summary>
         public static float ExitStubLength => ConveyorCenterline.yMin - (SlotRowY + SlotSize / 2f);
 
         /// <summary>World position of the gate marker: the bottom-left corner of the centreline.</summary>
         public static Vector2 GatePosition => ConveyorCenterline.min;
 
-        /// <summary>Centre of Slot <paramref name="index"/> of <paramref name="count"/>, centred on x = 0.</summary>
+        /// <summary>Centre of Slot <paramref name="index"/> of <paramref name="count"/> on a 9:16 screen, centred on x = 0.</summary>
         public static Vector2 SlotCenter(int index, int count) =>
             new Vector2((index - (count - 1) / 2f) * SlotPitch, SlotRowY);
 
-        /// <summary>Centre of Queue cell (column, row) for a Queue of <paramref name="columnCount"/> columns.</summary>
+        /// <summary>Centre of Queue cell (column, row) for a Queue of <paramref name="columnCount"/> columns on a 9:16 screen.</summary>
         public static Vector2 QueueCellCenter(int column, int row, int columnCount) =>
-            new Vector2(
-                (column - (columnCount - 1) / 2f) * QueueColumnPitch,
-                QueueFrontRowY - row * QueueBotSize * (1f + QueueRowGapFraction));
+            new Vector2(QueueColumnX(column, columnCount), QueueFrontRowY - row * QueueRowPitch);
     }
 }

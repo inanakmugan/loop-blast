@@ -17,6 +17,9 @@ namespace LoopBlast.Runtime
         private readonly ProgressTween pulse;
         private int slotCount;
 
+        // Where the row is drawn on this screen (Module 27); 9:16 until the first ApplyLayout.
+        private ScreenLayout screen = ScreenLayout.Reference;
+
         /// <summary>Creates an empty Slot row under <paramref name="parent"/>; its warning pulse carries <paramref name="levelId"/>.</summary>
         public SlotsView(Transform parent, EffectsConfig config, object levelId)
         {
@@ -42,19 +45,25 @@ namespace LoopBlast.Runtime
 
             for (var i = 0; i < frames.Count; i++)
             {
-                var isUsed = i < count;
-                frames[i].gameObject.SetActive(isUsed);
-                if (isUsed)
-                {
-                    frames[i].transform.localPosition = SlotAnchor(i);
-                }
+                frames[i].gameObject.SetActive(i < count);
             }
 
+            PlaceFrames();
             SetWarning(false);
         }
 
+        /// <summary>
+        /// The screen changed (Module 27): the row moves to <paramref name="layout"/>'s Slot row. Parked Bots follow
+        /// through <see cref="SlotAnchor"/>, taps through <see cref="HitTest"/>. Changes nothing but the drawing.
+        /// </summary>
+        public void ApplyLayout(in ScreenLayout layout)
+        {
+            screen = layout;
+            PlaceFrames();
+        }
+
         /// <summary>World centre of Slot <paramref name="index"/>, where a parked Bot sits.</summary>
-        public Vector2 SlotAnchor(int index) => Layout.SlotCenter(index, slotCount);
+        public Vector2 SlotAnchor(int index) => screen.SlotCenter(index, slotCount);
 
         /// <summary>Starts or stops the Slots-full pulse (MECHANICS section 7); stopped, the frames are white.</summary>
         public void SetWarning(bool isActive)
@@ -88,6 +97,18 @@ namespace LoopBlast.Runtime
             }
 
             return null;
+        }
+
+        private void PlaceFrames()
+        {
+            for (var i = 0; i < slotCount && i < frames.Count; i++)
+            {
+                Vector3 position = SlotAnchor(i);
+                if (frames[i].transform.localPosition != position)
+                {
+                    frames[i].transform.localPosition = position;
+                }
+            }
         }
 
         private void ApplyPulse() =>

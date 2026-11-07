@@ -2,7 +2,7 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// Decides whether the development performance tools of Module 24 (the FPS
-    /// readout and the "Auto" button) exist and show. They are created in
+    /// readout and Auto, which lives in the Dev panel since Module 27) exist and show. They are created in
     /// development builds and the Editor only, so a release build has no object
     /// for them. Development player builds always show them; in the Editor they
     /// are hidden unless Loop Blast > Dev > Show Perf Tools is checked, so they

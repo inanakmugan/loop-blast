@@ -42,14 +42,7 @@ namespace LoopBlast.Tests
             Assert.IsFalse(QueueScroll.IsVisible(-13f, -5f, -12f));
         }
 
-        // With the shipped layout (Queue Bots 2.25 since the Module 21 restyle), a 3-row Queue fits and a 4-row one scrolls.
-        [Test]
-        public void MaxOffset_ShippedLayout_ThreeRowsFitFourScroll()
-        {
-            var span = Layout.HandQueueFrontRowY - Layout.HandQueueBottomY;
-
-            Assert.AreEqual(0f, QueueScroll.MaxOffset(3, Layout.QueueRowPitch, span));
-            Assert.Greater(QueueScroll.MaxOffset(4, Layout.QueueRowPitch, span), 0f);
-        }
+        // The shipped-layout case (rows that fit before Hand mode scrolls) moved to ScreenLayoutTests in Module 27,
+        // since the Hand-mode span now depends on the screen.
     }
 }

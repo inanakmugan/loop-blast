@@ -20,12 +20,18 @@ namespace LoopBlast.Runtime
     /// the list, starts the music (on WebGL at the first tap) and pauses audio
     /// with the application on Android.
     /// Module 24: in development builds and the Editor it also owns the FPS
-    /// readout and the "Auto" button (shown per <see cref="PerfTools"/>). While
+    /// readout and Auto (shown per <see cref="PerfTools"/>). While
     /// Auto is on, <see cref="AutoplayRule"/> picks an ordinary SimInput each
     /// tick and it goes through the same driver call as a tap; a Won or Lost
     /// level restarts after its overlay has shown for
-    /// <see cref="Layout.AutoRestartDelaySeconds"/> and Auto stays on. A tap on
+    /// <see cref="EffectsConfig.AutoRestartDelaySeconds"/> and Auto stays on. A tap on
     /// Auto, the player's restart and the way back to the list turn it off.
+    /// Module 27: Levels and Auto live in one <see cref="DevMenuView"/>. The
+    /// screen layout (<see cref="ScreenLayout"/>) is computed at level start and
+    /// again whenever the screen size or safe area changes, found by comparing
+    /// cached values each frame; a relayout moves views only and never touches
+    /// the simulation. Development builds log the screen size and safe area each
+    /// time, for reading in a phone browser's console.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -47,16 +53,21 @@ namespace LoopBlast.Runtime
         private SimDriver driver;
         private TapInput tapInput;
 
-        // Both null unless the level list is active; never created in a release build.
+        // Null unless the level list is active; never created in a release build.
         private LevelPickerView picker;
-        private LevelsButtonView levelsButton;
 
-        // All three null in a release build: the Module 24 performance tools exist only when Debug.isDebugBuild.
+        // All null in a release build: the development tools exist only when Debug.isDebugBuild.
+        private DevMenuView devMenu;
         private FpsReadoutView fpsReadout;
-        private AutoButtonView autoButton;
         private AutoplayRule autoplay;
         private bool isAutoOn;
         private float autoRestartSeconds;
+
+        // The screen the current layout was computed for (Module 27); compared each frame, no allocation.
+        private int lastScreenWidth = -1;
+        private int lastScreenHeight = -1;
+        private Rect lastSafeArea;
+        private ScreenLayout screenLayout = ScreenLayout.Reference;
 
         private void Awake()
         {
@@ -133,18 +144,22 @@ namespace LoopBlast.Runtime
             // list. Browsers block audio until the first user gesture, so on WebGL the music waits for the first tap.
             sound = new SoundPlayer(transform, soundConfig, Application.platform == RuntimePlatform.WebGLPlayer);
 
+            var isPickerActive = IsPickerActive();
             if (PerfTools.IsCreated(Debug.isDebugBuild))
             {
-                // Under this object like the Levels button, so they outlive restarts; hidden until a level starts.
+                // Under this object, so they outlive restarts; hidden until a level starts.
                 fpsReadout = new FpsReadoutView(transform);
-                autoButton = new AutoButtonView(transform);
                 autoplay = new AutoplayRule();
             }
 
-            if (IsPickerActive())
+            if (PerfTools.IsCreated(Debug.isDebugBuild) || isPickerActive)
+            {
+                devMenu = new DevMenuView(transform);
+            }
+
+            if (isPickerActive)
             {
                 picker = new LevelPickerView(transform, RuntimeLevelCatalog.List());
-                levelsButton = new LevelsButtonView(transform);
                 picker.Show(true);
                 Debug.Log("Dev: starting with level list");
                 return;
@@ -195,17 +210,18 @@ namespace LoopBlast.Runtime
 #endif
         }
 
-        private void ShowPerfTools(bool isVisible)
+        // The readout and the Dev menu's offers: Levels while a level runs from the list, Auto with the perf tools.
+        private void ShowDevTools(bool arePerfToolsShown, bool isInLevel)
         {
-            fpsReadout?.Show(isVisible);
-            autoButton?.Show(isVisible);
+            fpsReadout?.Show(arePerfToolsShown);
+            devMenu?.SetItems(picker != null && isInLevel, arePerfToolsShown && autoplay != null);
         }
 
         // Every way autoplay is switched; the rule forgets its round-robin position each time.
         private void SetAuto(bool isOn)
         {
-            isAutoOn = isOn && autoButton != null && autoButton.IsVisible;
-            autoButton?.SetOn(isAutoOn);
+            isAutoOn = isOn && devMenu != null && devMenu.HasAuto;
+            devMenu?.SetAutoOn(isAutoOn);
             autoplay?.Reset();
             autoRestartSeconds = 0f;
         }
@@ -240,7 +256,7 @@ namespace LoopBlast.Runtime
             }
 
             autoRestartSeconds += Time.unscaledDeltaTime;
-            if (autoRestartSeconds < Layout.AutoRestartDelaySeconds)
+            if (autoRestartSeconds < effectsConfig.AutoRestartDelaySeconds)
             {
                 return false;
             }
@@ -266,8 +282,9 @@ namespace LoopBlast.Runtime
                 driver = new SimDriver(view);
                 tapInput = new TapInput(
                     viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board,
-                    view.MuteButton, levelsButton, autoButton);
-                ShowPerfTools(ArePerfToolsShown());
+                    view.MuteButton, devMenu);
+                ShowDevTools(ArePerfToolsShown(), true);
+                UpdateScreenLayout(true);
                 Restart();
             }
             catch
@@ -278,8 +295,6 @@ namespace LoopBlast.Runtime
 
             // From the first level start the music loops for the whole session (on WebGL from the first tap).
             sound.StartMusic();
-
-            levelsButton?.Show(true);
         }
 
         /// <summary>
@@ -310,8 +325,7 @@ namespace LoopBlast.Runtime
             DestroyGame();
             sound.StopEffects();
             SetAuto(false);
-            ShowPerfTools(false);
-            levelsButton.Show(false);
+            ShowDevTools(false, false);
             picker.Show(true);
         }
 
@@ -325,7 +339,7 @@ namespace LoopBlast.Runtime
             {
                 // The row shows one line; the console keeps every validator line.
                 Debug.LogException(exception);
-                ShowPerfTools(false);
+                ShowDevTools(false, false);
                 picker.ShowError(index, exception.Message);
                 return;
             }
@@ -338,6 +352,40 @@ namespace LoopBlast.Runtime
         {
             viewCamera.orthographicSize = Layout.OrthographicSize(viewCamera.aspect);
             SetCameraPosition(Vector2.zero);
+        }
+
+        /// <summary>
+        /// Recomputes the screen layout when the screen size or safe area differs from the cached one (browser
+        /// resize, rotation, a mobile browser bar), or always with <paramref name="force"/> (level start): frames
+        /// the camera and moves the views that follow the screen edges. Comparing ints and a Rect allocates
+        /// nothing; the log line of a development build is written only on a change.
+        /// </summary>
+        private void UpdateScreenLayout(bool force)
+        {
+            var width = Screen.width;
+            var height = Screen.height;
+            var safeArea = Screen.safeArea;
+            if (!force && width == lastScreenWidth && height == lastScreenHeight && safeArea == lastSafeArea)
+            {
+                return;
+            }
+
+            lastScreenWidth = width;
+            lastScreenHeight = height;
+            lastSafeArea = safeArea;
+            screenLayout = ScreenLayout.Compute(new Vector2(width, height), safeArea);
+            viewCamera.orthographicSize = screenLayout.OrthographicSize * view.CameraZoom;
+            SetCameraPosition(screenLayout.CameraPosition);
+            view.ApplyLayout(screenLayout);
+
+            // Under this object, not the level's, so the level view cannot place them.
+            devMenu?.ApplyLayout(screenLayout);
+            fpsReadout?.ApplyLayout(screenLayout);
+
+            if (Debug.isDebugBuild)
+            {
+                Debug.Log($"Screen {width}x{height}, safe area {safeArea}");
+            }
         }
 
         private void SetCameraPosition(Vector2 position)
@@ -376,11 +424,11 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            // Keeps the reference area inside the safe area when the window or device rotates;
-            // pulled back slightly during the Super Shooter colour pick.
-            var framing = Layout.CameraFraming(new Vector2(Screen.width, Screen.height), Screen.safeArea);
-            viewCamera.orthographicSize = framing.OrthographicSize * view.CameraZoom;
-            SetCameraPosition(framing.CameraPosition);
+            // Follows the window, a rotation or a browser bar (Module 27); pulled back slightly during the Super
+            // Shooter colour pick.
+            UpdateScreenLayout(false);
+            viewCamera.orthographicSize = screenLayout.OrthographicSize * view.CameraZoom;
+            SetCameraPosition(screenLayout.CameraPosition);
 
             var tap = tapInput.Poll(view.Mode);
             view.Queue.Scroll(tapInput.ScrollDelta);
@@ -406,8 +454,12 @@ namespace LoopBlast.Runtime
 
                     break;
                 case TapKind.Auto:
-                    // Development only, and silent: Module 24 changes no audio.
+                    // Development only, and silent: Module 24 changes no audio. The panel stays open to show the state.
                     SetAuto(!isAutoOn);
+                    break;
+                case TapKind.DevMenu:
+                    // The Dev button, or a press outside the open panel, which only closes it.
+                    devMenu.SetOpen(!devMenu.IsOpen);
                     break;
                 case TapKind.Slot:
                     driver.Enqueue(SimInput.LaunchFromSlot(tap.Index));

@@ -25,6 +25,7 @@ namespace LoopBlast.Runtime
         private const float QuarterTurnDegrees = 90f;
 
         private readonly Camera camera;
+        private readonly SpriteRenderer background;
         private readonly Transform botRoot;
         private readonly EffectsConfig effectsConfig;
         private readonly SoundPlayer sound;
@@ -52,6 +53,9 @@ namespace LoopBlast.Runtime
         private DevBoosterCounts initialCounts = new DevBoosterCounts();
         private Palette palette;
         private ConveyorVisualPath visualPath;
+
+        // The last screen layout (Module 27): the exit stub reaches its Slot row.
+        private ScreenLayout screenLayout = ScreenLayout.Reference;
 
         // Arc length of each launched Shooter on the visual path this frame, by Shooter id.
         private readonly List<float> arcs = new List<float>();
@@ -116,8 +120,8 @@ namespace LoopBlast.Runtime
             effects = new ShotEffects(parent, effectsConfig, levelId, OnShotLanded, OnTrayLanded);
             zoomTween = new ProgressTween(levelId, null, null);
 
-            // A subtle vertical gradient behind everything, large enough for any aspect.
-            var background = SpriteLibrary.MakeSprite(parent, "Background", SpriteLibrary.BackgroundGradient, Color.white, Layout.Sorting.BackgroundGradient);
+            // A subtle vertical gradient behind everything, stretched over the whole screen by ApplyLayout.
+            background = SpriteLibrary.MakeSprite(parent, "Background", SpriteLibrary.BackgroundGradient, Color.white, Layout.Sorting.BackgroundGradient);
             background.transform.localScale = SpriteLibrary.FitScale(background.sprite, Layout.BackgroundGradientWidth, Layout.BackgroundGradientHeight);
             Conveyor = new ConveyorView(parent, effectsConfig, levelId);
             Board = new BoardRenderer(parent, effects);
@@ -128,11 +132,45 @@ namespace LoopBlast.Runtime
             superShooterBot = new BotView(botRoot, "SuperShooterBot", effectsConfig, levelId);
             Hud = new HudView(parent, Conveyor.TrayCounterAnchor, effectsConfig, levelId);
             BoosterBar = new BoosterBarView(parent);
-            HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, Layout.HandBannerY, true);
-            PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, Layout.PickBannerY, false);
+            HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, true);
+            PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, false);
             Overlay = new OverlayView(parent);
             MuteButton = new MuteButtonView(parent);
             MuteButton.SetMuted(sound.IsMuted);
+        }
+
+        /// <summary>
+        /// Places the views that follow the screen edges (Module 27): the title row ("Level N", mute) on the top
+        /// safe edge, the Slot row under its gap, the booster bar, the Queue's cells, cut-off and Hand-mode area,
+        /// both mode banners, the background over the whole visible rect and a showing overlay's dim; a running
+        /// level's Bots take the exit stub down to the moved Slots. The board block does not move in world space;
+        /// the camera does. Call after the camera took <paramref name="layout"/>'s framing; it never touches the
+        /// simulation, so it is safe at any moment of a level.
+        /// </summary>
+        public void ApplyLayout(in ScreenLayout layout)
+        {
+            screenLayout = layout;
+            if (state != null)
+            {
+                // Only the Bots' path: the loop is the same, so the chevrons keep theirs and do not jump.
+                visualPath = BotPath(state, layout);
+            }
+
+            Hud.ApplyLayout(layout);
+            MuteButton.ApplyLayout(layout);
+            Slots.ApplyLayout(layout);
+            BoosterBar.ApplyLayout(layout);
+            Queue.ApplyLayout(layout);
+            HandBanner.ApplyLayout(layout);
+            PickBanner.ApplyLayout(layout);
+            Overlay.Refit(camera);
+
+            // The sprite's gradient spans the reference height inside BackgroundGradientHeight; scaled so it spans the
+            // visible height instead, centred on it (exactly the 9:16 placement on a 9:16 screen).
+            var visible = layout.VisibleRect;
+            var height = Layout.BackgroundGradientHeight * visible.height / (2f * Layout.ReferenceHalfHeight);
+            background.transform.localScale = SpriteLibrary.FitScale(background.sprite, Layout.BackgroundGradientWidth, height);
+            background.transform.localPosition = new Vector2(visible.center.x, visible.center.y);
         }
 
         /// <summary>
@@ -175,7 +213,7 @@ namespace LoopBlast.Runtime
         public void Rebuild(SimState newState)
         {
             state = newState ?? throw new ArgumentNullException(nameof(newState));
-            visualPath = new ConveyorVisualPath(ConveyorPath.ForLevel(state.Lap), state.Lap, Layout.TrackCenterlineRadius, Layout.ExitStubLength);
+            visualPath = BotPath(state, screenLayout);
             Conveyor.SetPath(visualPath);
             Conveyor.SnapSpeed(BeltSpeed());
 
@@ -371,7 +409,7 @@ namespace LoopBlast.Runtime
                 case TraysAdded _:
                     // The counter keeps the old count until a Tray lands on the Gate stack (view only, capped).
                     var token = pendingTrays.Add(effectsConfig.AddTrayCounterMaxDelaySeconds);
-                    var button = Layout.BoosterButtonCenter((int)BoosterKind.AddTray, BoosterKinds.Count);
+                    var button = BoosterBar.ButtonCenter(BoosterKind.AddTray);
                     if (!effects.FlyTray(button, Conveyor.TopGateTrayPosition, token))
                     {
                         // No flight to wait for: the Tray counts, and sounds, at once.
@@ -861,6 +899,11 @@ namespace LoopBlast.Runtime
                 links[i].Show(bots[i].Position, bots[i + 1].Position, bodyHalf, 0f, false);
             }
         }
+
+        // The rounded lap of the level with an exit stub down to the layout's Slot row. View only: lap positions,
+        // firing and the sharp path come from the simulation's lap geometry, which no layout changes.
+        private static ConveyorVisualPath BotPath(SimState forState, in ScreenLayout layout) =>
+            new ConveyorVisualPath(ConveyorPath.ForLevel(forState.Lap), forState.Lap, Layout.TrackCenterlineRadius, layout.ExitStubLength);
 
         private static bool AreJoined(ShooterInstance a, ShooterInstance b) =>
             a.GroupId == b.GroupId && a.Location == b.Location &&

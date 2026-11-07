@@ -134,10 +134,11 @@ when its exit check passes in the Unity Editor.
 - Before the phase: Module 25, Plank and Hammer (Done, D56), an element
   module in the Phase 6 pattern, added so the cloud level drafts can
   use it.
-- First: Module 27, tall-screen layout and Hand rows: top row pinned
-  to the top safe edge, booster strip to the bottom one, extra height to
-  the Queue, Hand mode with about five full rows, development buttons
-  in one Dev panel. Menus follow the same anchoring.
+- First: Module 27, tall-screen layout and Hand rows (Done): on screens
+  taller than 9:16 the strip and the gaps are fixed shares of the screen
+  and the Queue gets the rest; Hand mode shows five full rows; one Dev
+  panel for Levels and Auto. Menus use the same ScreenLayout and the
+  same rule: values that grow are proportions, not leftovers.
 - Already built ahead of the phase (cloud sessions, merged): Meta core
   and MetaSession with the owner's economy defaults, continue flow in
   the Simulation (D25), a UI flow draft (Claude outputs/meta-core).
@@ -149,8 +150,8 @@ when its exit check passes in the Unity Editor.
 - Code review fixes (Claude outputs/review): D59 Pipe refill; a missing
   linkId read as -1; validator for unlaunchable link groups and
   out-of-board elements; one shared Key release order; the stall check
-  under the queue-empty Finale trigger; SpriteLibrary statics and
-  hardcoded durations in Layout.
+  under the queue-empty Finale trigger; SpriteLibrary statics. (The
+  hardcoded durations in Layout moved to EffectsConfig in Module 27.)
 - Second code review (docs/portfolio/CODE-REVIEW-2.md), not covered
   above: the validator must never throw (StallDetector over 64 Locks,
   MaxAdvance over 31 columns); a bound on the stall search cost; Bots
@@ -160,14 +161,14 @@ when its exit check passes in the Unity Editor.
   parked group scored by its spent members; Tube member flags lost on
   round trip; the number font deleted before its rebuild; DraftRecovery
   catch too narrow and PixelImport ties resolved silently; a stable
-  Coord hash. Rule fixes: remaining magic numbers (belt, refill, shuffle,
-  shake, Hand pulse, Tube and Key fades, auto-restart, solver max ticks)
-  to config; view state diffs in QueueView and BoardRenderer; unused
+  Coord hash. Rule fixes: the solver's max ticks to config (the view
+  durations moved in Module 27); view state diffs in QueueView and BoardRenderer; unused
   SimConfig TrayCount and SlotCount; launch allocations; ParseHex per
   frame; GameObjects created lazily during play. Dead code listed in the
   review removed. Tests: a Play Mode smoke test; PatientPolicy and
   RandomPolicy tests; FrontFirst labelled as a baseline in reports.
-- Scope per D24: hearts, coins, booster inventory, continue flow (D25),
+- Scope per D24: hearts, coins, booster inventory, continue flow (D25;
+  its screen also draws the temporary Slot row, which no view draws yet),
   level map with difficulty tiers, tutorials and intro cards, settings,
   representative shop and leaderboard, daily rewards.
 - Event framework with Pixel Pass and Win Streak; Pixel Race last and
@@ -175,7 +176,11 @@ when its exit check passes in the Unity Editor.
 - Art prompts for menus, shop and avatars (D26). Menu music separate
   from gameplay music (Module 23, Later).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists.
-- Exit: full session loop from main menu through several levels.
+- Exit: full session loop from main menu through several levels. Then
+  one device pass with the menus: a development WebGL build on the
+  iPhone 13 Pro (Safari) and the Galaxy A72 (Chrome), normal and Hand
+  mode with the browser bar shown and hidden, and the logged screen and
+  safe area values (Module 27 steps 6 and 9).
 
 ## Phase 9 - Content and release
 

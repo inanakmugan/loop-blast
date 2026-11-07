@@ -85,6 +85,34 @@ namespace LoopBlast.Tests
             CollectionAssert.IsEmpty(config.Validate());
         }
 
+        // Module 27: the durations CODE-REVIEW-2 R3 found in Layout moved here with the values they had there.
+        [Test]
+        public void Defaults_DurationsMovedFromLayout_KeepTheirValues()
+        {
+            Assert.AreEqual(0.25f, config.BeltSpeedTweenSeconds, Tolerance);
+            Assert.AreEqual(0.2f, config.PipeRefillFlightSeconds, Tolerance);
+            Assert.AreEqual(0.5f, config.ShuffleLerpSeconds, Tolerance);
+            Assert.AreEqual(0.3f, config.RejectShakeSeconds, Tolerance);
+            Assert.AreEqual(0.8f, config.HandPulsePeriodSeconds, Tolerance);
+            Assert.AreEqual(0.15f, config.TubeFadeSeconds, Tolerance);
+            Assert.AreEqual(0.4f, config.KeyFadeSeconds, Tolerance);
+            Assert.AreEqual(1f, config.AutoRestartDelaySeconds, Tolerance);
+        }
+
+        [TestCase("beltSpeedTweenSeconds")]
+        [TestCase("shuffleLerpSeconds")]
+        [TestCase("handPulsePeriodSeconds")]
+        [TestCase("keyFadeSeconds")]
+        public void Validate_MovedDurationZero_ReportsIt(string field)
+        {
+            JsonUtility.FromJsonOverwrite("{\"" + field + "\":0}", config);
+
+            var errors = config.Validate();
+
+            Assert.AreEqual(1, errors.Count);
+            StringAssert.Contains(field, errors[0]);
+        }
+
         [Test]
         public void Validate_PlankShatterSecondsZero_ReportsIt()
         {

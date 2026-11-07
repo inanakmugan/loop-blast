@@ -49,7 +49,7 @@ namespace LoopBlast.Runtime
         private readonly List<SnakeView> snakePool = new List<SnakeView>();
         private SnakeView[] snakeAt = new SnakeView[0];
         private readonly List<Vector2> snakePath = new List<Vector2>();
-        private readonly RefillFlights flights = new RefillFlights(Layout.PipeRefillFlightSeconds);
+        private readonly RefillFlights flights;
         private readonly List<Coord> landedFlights = new List<Coord>();
         private readonly List<SpriteRenderer> flightSprites = new List<SpriteRenderer>();
         private Vector2[,] flightFrom;
@@ -75,6 +75,7 @@ namespace LoopBlast.Runtime
         public BoardRenderer(Transform parent, ShotEffects effects)
         {
             this.effects = effects ?? throw new System.ArgumentNullException(nameof(effects));
+            flights = new RefillFlights(effects.Config.PipeRefillFlightSeconds);
             root = new GameObject("Board").transform;
             root.SetParent(parent, false);
         }
@@ -750,14 +751,14 @@ namespace LoopBlast.Runtime
             }
 
             shakeElapsed += deltaSeconds;
-            if (shakeElapsed >= Layout.RejectShakeSeconds)
+            if (shakeElapsed >= effects.Config.RejectShakeSeconds)
             {
                 StopShake();
                 return;
             }
 
             var cell = shakeCell.Value;
-            var t = shakeElapsed / Layout.RejectShakeSeconds;
+            var t = shakeElapsed / effects.Config.RejectShakeSeconds;
             var position = CellToWorld(cell.X, cell.Y);
             position.x += Mathf.Sin(t * Layout.RejectShakeCycles * 2f * Mathf.PI) * Layout.RejectShakeAmplitude * (1f - t);
             cubeAt[cell.X, cell.Y].Move(position);
