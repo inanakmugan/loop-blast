@@ -138,3 +138,52 @@ helper, every new config field with its default, what replaced
 PlankCountMaxScale, how the Pipe body is drawn at any size, the editor
 Pipe tool, dev_pipe_sizes summary, test count, owner steps in order,
 deviations with reasons.
+
+## Resolved during implementation
+
+- Counts: ElementMarks.CountFitRule (pure) holds the fit for the view and
+  the Level Editor. Ice, Plank and Pipe counts fit 0.7 of the element
+  width and 0.3 of its height, never below countMinWorldHeight 0.3.
+  Hard Pixel counts have no floor: digits and outline fit 0.35 of the
+  height and 0.6 of the width, so a count never leaves its element. The
+  size is fixed at Show from the starting digit count; count changes stay
+  allocation-free. One shared outlined material (CountStyle, owned by
+  SpriteLibrary); the TMP outline scales with each label.
+- Rejected on the way: a 0.9 and then 0.45 world floor for every count
+  (counts covered small elements); a Door housing grown until its count
+  fits (it overflowed the Board corner, covered Cubes and looked broken
+  next to the bar); badges behind counts. Owner decision: on big Boards
+  the designer uses bigger elements, and the editor says when one is too
+  small.
+- Marks: Key max(1.5 Cells, 1.0 world), shrinking to the Lock icon on
+  landing; Surprise mark floor 0.6; Snake head and nest floor 0.8.
+- Doors: bar max(1.2 Cells, 0.35 world) with a darker edge; housing 1.6 x
+  the bar; the count sits on the housing face and is hidden when it would
+  fall below the floor (the bar length shows progress). Stacked Doors are
+  ordered by camera distance, the outer Door on top.
+- Hard Pixels: a darker edge of 0.1 Cell inside the element, one batch
+  for all edges.
+- Pipes (D62): squares of 3 to 8 Cells; PipeShape in the validator;
+  square drag and a Size field in the Level Editor; NearestLivePipe
+  measures from the true centre in doubled integer coordinates (same
+  result as before for odd sides and every shipped level); one 256 px
+  sprite scaled uniformly.
+- Level Editor Readability warnings (never errors): an element whose
+  count falls below the floor (Hard Pixel threshold
+  hardPixelCountWarnMinWorldHeight 0.2) with the smallest size that
+  fits; a Door with a busy neighbouring line or Cells past its housing
+  (parallel Doors exempt); a hidden Door count.
+- Sorting: Hard Pixel edge 8, Board 9, Ice and Plank 10, Door edge 11,
+  housing and nest 12 up to counts 20, Conveyor Bots 21; counts draw
+  above the Board, Keys and projectiles and below the Bots.
+- Projectiles 0.10 s. Levels with fewer Slots already draw only their
+  Slots.
+- Test levels: dev_pipe_sizes (24x24, Pipes of 3, 5 and 8 with a chain);
+  dev_big40_elements (dev_big40's picture with 4x4 Pipes, 2x2, 3x3 and
+  6x2 Hard Pixels and the Door's column cleared; Lookahead, GreedyExposed
+  and Patient win). dev_big40 stays the performance fixture.
+- Frame rate: no change; the low readings in the owner's screenshots came
+  from the screen capture tool. About 270 fps in the Editor on dev_big40.
+- Campaign levels flagged by the Readability warnings are listed in the
+  ROADMAP for level tuning.
+- Tests green in Unity.

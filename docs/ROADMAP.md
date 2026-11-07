@@ -148,7 +148,14 @@ when its exit check passes in the Unity Editor.
   faster projectiles, dev_big30 and dev_big40 checked on desktop. Then
   Module 29, the code review fixes below. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots.
+  draw fewer Slots. Module 28 is Done.
+- Level tuning from the Level Editor Readability warnings (owner, in the
+  editor): Doors with a busy neighbouring line in level_016 (0, 16),
+  level_017 (0, 0) and (18, 0), level_018 (0, 18), level_024 (1, 18),
+  level_040 (5, 20), level_043 (0, 21), level_048 (0, 20); Hard Pixels
+  too small for their count in level_039 (10, 15), level_046 (22, 12)
+  and (18, 11), level_047 (9, 5). Validate and run the Solver Report
+  after each change.
 - Code review fixes (Claude outputs/review): D59 Pipe refill; a missing
   linkId read as -1; validator for unlaunchable link groups and
   out-of-board elements; one shared Key release order; the stall check
