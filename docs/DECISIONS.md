@@ -1063,3 +1063,24 @@ congestion principle.
 **Rejected.** Requiring GreedyExposed to win (it forbids exactly the
 levels that need careful play); fixed 5 Slots everywhere (difficulty
 then needs much longer Queues).
+
+## D61: Tall screens grow by fixed shares
+
+**Decision.** On screens taller than the 9:16 reference the board keeps
+its size and every value that grows is a fixed share of the screen: the
+booster strip is a fixed fraction of the safe height, and the top gap,
+the Conveyor-to-Slot gap and the Slot-to-Queue gap are fixed shares of
+the extra height (0.1, 0.08 and 0.15 to start). The Queue takes the
+rest in whole rows, and its last visible row absorbs the rounding (from
+0.4 of a row to a whole Bot). Shorter and wider screens keep the 9:16
+layout with side bands. Menus and later screens follow the same rule.
+
+**Rationale.** Each rule that handed the rounding leftover to one
+element made that element jump between aspects and needed a hand fix
+after every play-test (Module 27, three rounds). Fixed shares look the
+same in proportion on every phone, and a partly shown last row reads as
+the Queue continuing, as in the reference.
+
+**Rejected.** All extra height to the Queue (the board pinned to the
+top over an empty Queue area); the leftover in the strip, the top gap or
+the Slot gap (each jumped between aspects); a row-spacing stretch.
