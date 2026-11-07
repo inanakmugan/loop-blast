@@ -1098,3 +1098,26 @@ landmark. Nothing in the refill rule depends on the size.
 
 **Rejected.** Rectangular Pipes (the body is designed as a square);
 sides of 2 (too small to carry a readable count) or above 8.
+
+## D63: Code review rules (Module 29)
+
+**Decision.**
+- A linked group with more members than the level's Tray count, or more
+  than its Slot count, is a validator error.
+- A linked layout with no launch order that empties the Queue is a
+  validator error.
+- When the stall search reaches its state bound without a verdict, the
+  level is treated as not stalled and play goes on.
+- SimConfigData.TrayCount and SlotCount are removed; Tray and Slot counts
+  come only from the level.
+- FrontFirst stays among the default solver policies, labelled a
+  baseline; its timeouts say nothing about a level.
+
+**Rationale.** A level must be winnable without boosters, and a group
+that needs more Trays or Slots than the level has can never launch or
+park. Ending a level wrongly is worse than letting a rare dead state run
+on. Config values that nothing reads mislead. FrontFirst is a useful
+lower bound but cycles on Hard levels.
+
+**Rejected.** A warning for oversized groups because Add Tray can rescue
+them (boosters are not part of a level's design, D23).

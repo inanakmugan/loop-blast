@@ -146,7 +146,10 @@ when its exit check passes in the Unity Editor.
   their element with a minimum screen size, Key, "?", Snake and Door
   marks with a floor, thicker Doors, square Pipes from 3 to 8 (D62),
   faster projectiles, dev_big30 and dev_big40 checked on desktop. Then
-  Module 29, the code review fixes below. The level 3 Slots-full
+  Module 29, rules and correctness (the Core, Simulation, Solver and
+  Serialization findings below, D59, D63), and Module 30, the Runtime
+  and Editor findings below plus a world-size floor for projectiles on
+  big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
   draw fewer Slots. Module 28 is Done.
 - Level tuning from the Level Editor Readability warnings (owner, in the
