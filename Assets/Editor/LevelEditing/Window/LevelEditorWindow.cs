@@ -167,7 +167,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             masterColors = master.Colors;
             masterError = master.Error;
             session = new EditorSession(LevelCatalog.DefaultFolder, MasterPalette.Starter(masterColors));
-            live = new LivePanelModel();
+            live = new LivePanelModel(LoadCountRule(out countRuleError));
             syncedVersion = -1;
 
             // After a domain reload the reload file restores the draft exactly; a fresh open (menu, Play Level > Edit,

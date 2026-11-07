@@ -73,6 +73,7 @@ namespace LoopBlast.EditorTools.LevelEditing
         private GUIStyle amberBoldStyle;
         private GUIStyle redBoldStyle;
         private GUIStyle greyMiniStyle;
+        private string countRuleError;
         private GUIStyle amberMiniStyle;
 
         private void DrawMessageLine()
@@ -91,6 +92,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             if (isLiveOpen)
             {
                 DrawProblems();
+                DrawCountWarnings();
                 DrawDemand(rowWidth);
                 EditorGUILayout.LabelField(live.KeysAndLocksLine, live.KeyCount == live.LockCount ? EditorStyles.label : AmberBold);
                 if (live.HasHammersLine)
@@ -130,6 +132,50 @@ namespace LoopBlast.EditorTools.LevelEditing
             {
                 EditorGUILayout.LabelField(line, ErrorLabel);
             }
+        }
+
+        // Module 28 follow-ups: counts the floor sizes, Doors that cover busy Cells or hide their count. Warnings, never errors.
+        private void DrawCountWarnings()
+        {
+            if (!live.ChecksCounts)
+            {
+                EditorGUILayout.LabelField($"Readability check unavailable: {countRuleError}", GreyMini);
+                return;
+            }
+
+            if (live.CountWarnings.Count == 0)
+            {
+                return;
+            }
+
+            EditorGUILayout.LabelField($"Readability: {live.CountWarnings.Count} warning(s)", AmberBold);
+            foreach (var line in live.CountWarnings)
+            {
+                EditorGUILayout.LabelField(line, WarningLabel);
+            }
+        }
+
+        // The count fit the game sizes counts with, from the same EffectsConfig and number font (Module 28 follow-up);
+        // null, with the reason in error, when either asset is missing.
+        private static CountFitRule? LoadCountRule(out string error)
+        {
+            var config = AssetDatabase.LoadAssetAtPath<EffectsConfig>(SceneSetup.EffectsConfigPath);
+            if (config == null)
+            {
+                error = $"no EffectsConfig at {SceneSetup.EffectsConfigPath}.";
+                return null;
+            }
+
+            const string spritesPath = LoopBlast.EditorTools.Art.BuildGameplaySprites.AssetPath;
+            var sprites = AssetDatabase.LoadAssetAtPath<GameplaySprites>(spritesPath);
+            if (sprites == null || sprites.NumberFont == null)
+            {
+                error = $"no number font in {spritesPath}.";
+                return null;
+            }
+
+            error = null;
+            return CountStyle.RuleFor(sprites.NumberFont, config);
         }
 
         private void DrawDemand(float rowWidth)

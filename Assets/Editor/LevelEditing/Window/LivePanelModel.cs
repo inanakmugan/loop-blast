@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LoopBlast.Core;
+using LoopBlast.Runtime;
 using LoopBlast.Solver;
 
 namespace LoopBlast.EditorTools.LevelEditing
@@ -150,9 +151,30 @@ namespace LoopBlast.EditorTools.LevelEditing
 
         private static readonly IReadOnlyList<string> None = Array.AsReadOnly(new string[0]);
 
+        private readonly CountFitRule? countRule;
         private int observedVersion = -1;
         private int attemptedVersion = -1;
         private double lastChangeTime;
+
+        /// <summary>A panel without count warnings.</summary>
+        public LivePanelModel()
+        {
+        }
+
+        /// <summary>
+        /// A panel that also lists the count warnings of <see cref="CountFitWarnings"/> under
+        /// <paramref name="countRule"/>; null lists none (the window could not load the game's assets).
+        /// </summary>
+        public LivePanelModel(CountFitRule? countRule)
+        {
+            this.countRule = countRule;
+        }
+
+        /// <summary>True when the panel checks counts; false when the window had no rule to give it.</summary>
+        public bool ChecksCounts => countRule.HasValue;
+
+        /// <summary>Count warnings of the observed draft (Module 28 follow-up); never errors, and empty without a rule.</summary>
+        public IReadOnlyList<string> CountWarnings { get; private set; } = None;
 
         /// <summary>The draft version last observed.</summary>
         public int Version => observedVersion;
@@ -227,6 +249,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             ValidatorLines = build.Succeeded ? Lines(LevelValidator.Validate(build.Level)) : None;
             Demand = DemandOf(draft);
             CountKeysAndLocks(draft);
+            CountWarnings = countRule.HasValue ? CountFitWarnings.For(draft, countRule.Value) : None;
         }
 
         private void CountKeysAndLocks(LevelDraft draft)
