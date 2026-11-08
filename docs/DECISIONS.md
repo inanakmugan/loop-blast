@@ -1136,3 +1136,44 @@ and cannot spiral.
 
 **Rejected.** Unlimited catch-up (frame spikes grow with the backlog);
 a fixed per-frame tick count (game speed would follow the frame rate).
+
+## D65: Menus and meta screens
+
+**Decision.**
+- Four modules: 31 UI foundation, map and level loop; 32 in-level meta;
+  33 tutorials and intro cards; 34 daily rewards, events and
+  leaderboard. Level tuning comes after them, before the device pass.
+- Map: a vertical path of rounded square nodes in the Slot pad look;
+  won, current and locked states; Hard and Very Hard levels show
+  "Hard" or "Very Hard" under the node. No best time.
+- Tiers: no tier card. Hard and Very Hard levels tint the level UI
+  (level label, buttons, booster strip, the level's dialogs) with a
+  red family colour; colours are UI config tokens.
+- Hearts: a loss on a replayed won level costs a heart like any other.
+  Restart on levels 1 to 3 is free. Ad hearts have no daily cap.
+- Shop: demo packs, unlimited, labelled demo; opening it in a level
+  pauses the simulation. The coin-pack card needs a second tap on the
+  original purchase after buying coins (D25).
+- Boosters: purchase offered only at 0. The D34 development counts stay
+  behind a Dev toggle in development builds.
+- Win: x2 appears from level 10, as an unlock schedule entry; after a
+  win the player returns to the map (no Next level button).
+- Continue: unlimited per attempt, 2900 repeating (Meta core).
+- Settings: a separate save record, not MetaState; music and effects
+  sliders; no vibration setting on WebGL.
+- Daily rewards: calendar rewards shown openly.
+- Events: Win Streak always on; Pixel Pass in 14-day seasons with ids
+  from a data file.
+- Tutorials and New Feature cards: seen and done flags saved in
+  MetaState; a forced step not finished repeats after a restart; during
+  the first step only the target Shooter accepts input.
+- Art: UI built in Unity from code-drawn shapes (D51); image prompts
+  (D26) only for illustrations and icons.
+
+**Rationale.** A tint and a label mark difficulty without an extra tap.
+Open calendar rewards give a reason to return. Settings outlive a save
+reset. The demo shop and unlimited ad hearts show the economy without
+pretending to sell.
+
+**Rejected.** A start card for Hard levels; hexagon nodes; a Next level
+button; best time per level; hidden calendar boxes.
