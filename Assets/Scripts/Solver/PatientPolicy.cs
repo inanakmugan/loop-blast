@@ -7,9 +7,9 @@ namespace LoopBlast.Solver
 {
     /// <summary>
     /// A careful player: picks like <see cref="GreedyExposedPolicy"/>, but
-    /// waits out the park delay of a parked Shooter whose Color is exposed
-    /// instead of spending a Tray elsewhere, and launches blind only with
-    /// Slot and Tray headroom to spare.
+    /// launches blind (no Color of the group exposed) only with Slot and Tray
+    /// headroom to spare: at least <see cref="MinFreeSlots"/> free Slots and
+    /// more than <see cref="MinFreeTrays"/> Trays left after the launch.
     /// </summary>
     public sealed class PatientPolicy : IPolicy
     {
@@ -56,11 +56,6 @@ namespace LoopBlast.Solver
             }
 
             candidates.Collect(state, true);
-            if (IsWaitingForParkDelay(state))
-            {
-                return PolicyCandidates.NoInputs;
-            }
-
             var best = candidates.BestExposed();
             if (best >= 0)
             {
@@ -76,23 +71,6 @@ namespace LoopBlast.Solver
             var candidate = candidates.List[blind];
             var isAllowed = state.FreeSlots >= MinFreeSlots && state.FreeTrays - candidate.MemberCount > MinFreeTrays;
             return isAllowed ? PolicyCandidates.Tap(candidate.Input) : PolicyCandidates.NoInputs;
-        }
-
-        // A parked Shooter with an exposed Color that is still inside its park delay.
-        private bool IsWaitingForParkDelay(SimState state)
-        {
-            for (var slot = 0; slot < state.SlotCount; slot++)
-            {
-                var shooter = state.ParkedAt(slot);
-                if (shooter != null
-                    && state.Tick - shooter.ParkedAtTick < state.ParkDelayTicks
-                    && candidates.ExposedCubes(shooter.Color) > 0)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

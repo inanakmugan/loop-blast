@@ -38,7 +38,7 @@ namespace LoopBlast.Solver
 
             Seed = seed;
             ActProbabilityPercent = actProbabilityPercent;
-            Name = string.Format(CultureInfo.InvariantCulture, "Random({0})", seed);
+            Name = string.Format(CultureInfo.InvariantCulture, "Random({0},{1}%)", seed, actProbabilityPercent);
             Reset();
         }
 

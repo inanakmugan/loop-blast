@@ -35,7 +35,6 @@ namespace LoopBlast.Solver
     {
         public static readonly IReadOnlyList<SimInput> NoInputs = Array.AsReadOnly(new SimInput[0]);
 
-        private static readonly Edge[] AllEdges = { Edge.Bottom, Edge.Right, Edge.Top, Edge.Left };
 
         private readonly List<Candidate> candidates = new List<Candidate>();
         private readonly HashSet<int> seenGroups = new HashSet<int>();
@@ -77,12 +76,17 @@ namespace LoopBlast.Solver
                     continue;
                 }
 
+                // L3: a member that has spent its Ammo cannot hit, so it adds no score, as in the Queue branch.
                 var score = 0;
                 if (isScored)
                 {
                     for (var k = 0; k < group.MemberCount; k++)
                     {
-                        score = Math.Max(score, ExposedCubes(state.Shooters[group.MemberIds[k]].Color));
+                        var member = state.Shooters[group.MemberIds[k]];
+                        if (member.Ammo > 0)
+                        {
+                            score = Math.Max(score, ExposedCubes(member.Color));
+                        }
                     }
                 }
 
@@ -153,8 +157,10 @@ namespace LoopBlast.Solver
         {
             exposedCubes.Clear();
             seenCells.Clear();
-            foreach (var edge in AllEdges)
+            var edges = Edges.All;
+            for (var e = 0; e < edges.Count; e++)
             {
+                var edge = edges[e];
                 var count = RayGeometry.RayCount(edge, board.Width, board.Height);
                 for (var index = 0; index < count; index++)
                 {

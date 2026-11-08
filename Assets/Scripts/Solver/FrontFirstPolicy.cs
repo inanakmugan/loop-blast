@@ -7,9 +7,10 @@ namespace LoopBlast.Solver
     /// The baseline player from Module 02: at most one tap per tick, only when
     /// a Tray is free; relaunch the lowest relaunchable Slot, else launch the
     /// leftmost launchable front group that fits. It ignores the Board, so it
-    /// shows how a level plays for someone who taps without looking.
+    /// shows how a level plays for someone who taps without looking. A baseline
+    /// (D63): it cycles on some Hard levels, so its Timeouts are not level problems.
     /// </summary>
-    public sealed class FrontFirstPolicy : IPolicy
+    public sealed class FrontFirstPolicy : IBaselinePolicy
     {
         private readonly PolicyCandidates candidates = new PolicyCandidates();
 
