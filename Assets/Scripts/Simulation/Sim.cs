@@ -433,12 +433,13 @@ namespace LoopBlast.Simulation
             for (var i = 0; i < advanced.Count; i++)
             {
                 var entry = advanced[i];
-                events.Add(new TubeAdvanced(tick, entry.Id, entry.Shooter.Color, entry.Ammo, entry.InsideCount));
+                events.Add(new TubeAdvanced(tick, entry.Id, entry.Shooter.Color, entry.Ammo, entry.InsideCount, entry.VanishedColor));
             }
 
             for (var i = 0; i < changedColumns.Count; i++)
             {
-                events.Add(new QueueChanged(tick, changedColumns[i]));
+                var column = changedColumns[i];
+                events.Add(new QueueChanged(tick, column, state.Queue.FirstMovedRow(column)));
             }
 
             AddRevealed(revealed, tick);

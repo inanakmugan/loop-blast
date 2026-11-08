@@ -230,17 +230,30 @@ namespace LoopBlast.Simulation
     /// <param name="ShownColor">Color of the Shooter now shown.</param>
     /// <param name="ShownAmmo">Its Ammo.</param>
     /// <param name="RemainingInside">Shooters still inside behind it.</param>
-    public sealed record TubeAdvanced(int Tick, int EntryId, ColorId ShownColor, int ShownAmmo, int RemainingInside) : SimEvent(Tick);
+    /// <param name="VanishedColor">
+    /// The Colour of the shown Shooter that left by vanishing at 0 Ammo (D40,
+    /// D45), so the view can flash it before the next one rises (R4); null when
+    /// it left by a launch or a Hand pick. A Tube is never hidden (TubeHidden),
+    /// so the flash always shows this Colour.
+    /// </param>
+    public sealed record TubeAdvanced(
+        int Tick, int EntryId, ColorId ShownColor, int ShownAmmo, int RemainingInside, ColorId? VanishedColor = null) : SimEvent(Tick);
 
     /// <summary>
     /// Entries left a Queue column (launch, Hand pick, or an entry at 0 Ammo
     /// vanishing at the front) and the column closed up. Emitted once per
     /// affected column per change, after the ShooterRemoved of the entries that
-    /// vanished; the view re-lays the column out from QueueState.
+    /// vanished; the view re-lays the column out from QueueState and slides
+    /// the entries that moved up (R4), never comparing rows itself.
     /// </summary>
     /// <param name="Tick">Tick of the change.</param>
     /// <param name="Column">Queue column.</param>
-    public sealed record QueueChanged(int Tick, int Column) : SimEvent(Tick);
+    /// <param name="FirstMovedRow">
+    /// The topmost row taken out of the column in this change: every entry now
+    /// at this row or behind it moved up. The column's entry count when only
+    /// its last entries left, so nothing moved.
+    /// </param>
+    public sealed record QueueChanged(int Tick, int Column, int FirstMovedRow) : SimEvent(Tick);
 
     /// <summary>Add Tray was accepted (MECHANICS 9).</summary>
     /// <param name="Tick">Tick of the use.</param>
