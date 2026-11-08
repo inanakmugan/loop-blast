@@ -108,8 +108,8 @@ both the game and the solver run.
      (default, D19), RemainingAtMostTrays (reference) or QueueEmpty)
      and phase Normal -> phase = Finale, speed x2.
   6. Board empty -> phase = Won.
-  7. Stall check (D15): when a full lap has passed with zero hits, or on
-     a park/launch event, run `StallDetector.IsStalled(state)`: a BFS
+  7. Stall check (D15): when a full lap has passed with zero hits, and on
+     a continue tick, run `StallDetector.IsStalled(state)`: a BFS
      over (queue index per column, shooters on conveyor vs slots) with
      moves park / relaunch / launch-from-front-row (link rule applied),
      looking for any reachable launch of a Shooter whose Color is in the
@@ -117,7 +117,9 @@ both the game and the solver run.
      edges), with a Vanish move for all-zero groups; the shortcut and the
      exact move set are in docs/Modules/02-simulation.md. Boosters are
      not moves (D23). If stalled -> phase = Lost with LossReason.Stall,
-     presented as "Locked".
+     presented as "Locked". The search is bounded by
+     MaxStallSearchStates; at the bound the state counts as not stalled
+     (D63).
 - Events: the sim emits a compact event list per tick (CubeDestroyed,
   ShooterLaunched, ShooterParked, ShooterVanished, SlotsFullWarning,
   FinaleEntered, Won, Lost). Runtime consumes events; it never

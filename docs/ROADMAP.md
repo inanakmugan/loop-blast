@@ -151,28 +151,30 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 and 29 are Done.
-- Module 30, Runtime and Editor cleanup (spec:
-  docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a ceiling on count size (an element count never
-  taller than it is on a 4-Cell element; set in config next to the
-  Module 28 count values; Pipes, Hard Pixels, Ice and Planks), the vanish
-  flash for a Tube's shown Shooter at 0 Ammo (Module 29 sends only
-  TubeAdvanced there), and the stall search cost at its 1000-state bound
-  watched in the device pass.
+  draw fewer Slots. Modules 28, 29 and 30 are Done.
+- Module 30 (Done), Runtime and Editor cleanup (spec:
+  docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
+  ceiling on count size (an element count never taller than it is on a
+  4-Cell element; set in config next to the Module 28 count values;
+  Pipes, Hard Pixels, Ice and Planks), the vanish flash for a Tube's
+  shown Shooter at 0 Ammo (Module 29 sends only TubeAdvanced there),
+  and the stall search cost at its 1000-state bound watched in the
+  device pass.
 - Module 31, level tuning (separate module after Module 30; the edits
   may be done by the owner, Claude or Claude Code). From the Level
-  Editor Readability warnings: Doors with a busy neighbouring line in level_016 (0, 16),
-  level_017 (0, 0) and (18, 0), level_018 (0, 18), level_024 (1, 18),
-  level_040 (5, 20), level_043 (0, 21), level_048 (0, 20); Hard Pixels
-  too small for their count in level_039 (10, 15), level_046 (22, 12)
-  and (18, 11), level_047 (9, 5). Also review the Module 29 changes:
-  GreedyExposed and Patient now lose on level_024, 030 and 043 and win
-  on level_036. Solver metrics: count Doors and Snakes by their hit
-  count in the trapped remainder, as Hard Pixels already are. Validate
-  and run the Solver Report after each change.
+  Editor Readability warnings: Doors with a busy neighbouring line in
+  level_016 (0, 16), level_017 (0, 0) and (18, 0), level_018 (0, 18),
+  level_024 (1, 18), level_040 (5, 20), level_043 (0, 21), level_048
+  (0, 20); Hard Pixels too small for their count in level_039 (10,
+  15), level_046 (22, 12) and (18, 11), level_047 (9, 5). Also review
+  the Module 29 changes: GreedyExposed and Patient now lose on
+  level_024, 030 and 043 and win on level_036. Solver metrics: count
+  Doors and Snakes by their hit count in the trapped remainder, as
+  Hard Pixels already are. Validate and run the Solver Report after
+  each change.
 - The two code review lists below: Module 29 closed the Core,
-  Simulation, Solver and Serialization items; the Runtime and Editor
-  items are Module 30.
+  Simulation, Solver and Serialization items; Module 30 (Done) closed
+  the Runtime and Editor items.
 - Code review fixes (Claude outputs/review): D59 Pipe refill; a missing
   linkId read as -1; validator for unlaunchable link groups and
   out-of-board elements; one shared Key release order; the stall check

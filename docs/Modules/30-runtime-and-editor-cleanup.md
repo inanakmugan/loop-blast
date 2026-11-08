@@ -97,8 +97,8 @@ proposal in the report if a fix makes one of these obvious.
   leaves the old font in place and logs the reason.
 - L6: DraftRecovery.Read catches every exception, deletes the bad draft
   file and logs it, so the window always finishes OnEnable. PixelImport
-  flags a pixel that is within tolerance of two palette entries at the
-  same distance instead of picking one silently.
+  flags a pixel that is within tolerance of two or more palette entries
+  instead of picking one silently.
 
 ## 6. Play Mode smoke test
 
@@ -146,3 +146,60 @@ Plain text: files created and modified, each fix with its test, the new
 config fields with defaults, the event fields added, pool sizes, the
 proposed projectile floor, stall search frequency and allocation in
 play, test counts, owner steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- SpriteLibrary: a sealed IDisposable instance; GameBootstrap creates it,
+  passes it to every view and disposes it in OnDestroy (safe twice). Only
+  pure static helpers remain (FitScale, SyncShadow, SetRoundedRect,
+  FitInside, MakeMesh); a reflection test checks there is no static
+  state. No Editor code used it, so no Editor instance was needed.
+- Event payloads: QueueChanged.FirstMovedRow (topmost row taken out of the
+  column; the new entry count when only the last entries left) drives
+  QueueView slides through QueueSlides. TubeAdvanced.VanishedColor (null
+  after a launch or a Hand pick) drives a pooled ghost Bot that shows 0,
+  vanishes with the puff, then the next Shooter rises. No hidden flag:
+  hidden Tubes are a validator error. Each record is 8 B larger; no
+  per-tick allocation. A valid level cannot remove two non-adjacent rows
+  of one column in one change (LinkDeadlock), so the test uses a Hand
+  pick and a front launch on the same tick.
+- Refill pops: BoardRenderer keeps a Cube-presence grid fed by
+  CubeDestroyed and CubeRefilled; no Simulation field was needed. The
+  landing no longer checks IsHidden or IsCovered (a hit Cell is always
+  revealed and never covered).
+- FrameClock holds the accumulator, the step cap (SimConfig
+  maxStepsPerFrame 4, D64) and the alpha; Freeze keeps the last shown
+  alpha when the level ends. Loop Blast > Config > Update Sim Config
+  Asset wrote the missing keys and removed trayCount and slotCount with
+  every value unchanged.
+- Pools built at Build: refill flights (the smaller of total stage
+  capacity and Cells starting with a stage Colour; up to 82 on
+  dev_pipe_sizes), link bars (0 to 2), Tube sleeves and vanish ghosts
+  (one per Tube cell), Hammer icons (one per Hammer) and Surprise marks
+  (one per Surprise Cell; found during the work).
+- Count ceiling: the fit of a 4x4 element of the same type and digit
+  count (countMaxElementCells 4); Doors use the Ice, Plank and Pipe box
+  and never bind. Changed: dev_pipe_sizes 8x8 and 5x5 Pipes to 1.20
+  Cells, the 10x4 Ice of 400 on dev_big40 1.20 to 1.15, level_045 Plank
+  1.50 to 1.20. Readability warnings unchanged.
+- Projectiles: projectileSizeCells code default 1.2 (the owner's value);
+  projectileMinWorldSize 0.5 lifts dev_big40 from 0.396 to 0.5; boards up
+  to 31 Cells unchanged. Editor frame rate on dev_big40 about 220 fps
+  (270 before; not investigated, far above target; watch in the device
+  pass).
+- R3: vanishPuffStartFraction and linkBoltReachFraction in EffectsConfig;
+  SnakeStrip's corner radius and straight test are named consts
+  (geometry, not tuning).
+- Number font: built in memory, then copied into the existing asset so
+  the GUID stays; Loop Blast > Art > Rebuild Number Font forces it.
+- PixelImport: no palette in the project has two entries within 48 RGB,
+  so the new rule flags 0 pixels on all 82 project pictures.
+- Stall search in play: runs only after a lap with no hit and on a
+  continue tick, never on park or launch. With the dev Auto rule: 0 runs
+  on won levels, about 100 on levels the rule loops on; 8 to 14 KB and
+  under 0.4 ms per run.
+- Play Mode: LoopBlast.PlayModeTests, GameSmokeTests records level_001
+  with AutoplayRule and plays it to Won at 4 ticks per frame; Unity
+  only. Test hooks are internal (InternalsVisibleTo).
+- Solver and validator results byte-identical on every level. Edit Mode
+  2684 green, Play Mode green on two runs, CI green.
