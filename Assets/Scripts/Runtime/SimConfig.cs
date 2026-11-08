@@ -15,8 +15,6 @@ namespace LoopBlast.Runtime
         [SerializeField] private double lapDurationSeconds = SimConfigData.DefaultLapDurationSeconds;
         [SerializeField] private double finaleSpeedMultiplier = SimConfigData.DefaultFinaleSpeedMultiplier;
         [SerializeField] private double parkDelaySeconds = SimConfigData.DefaultParkDelaySeconds;
-        [SerializeField] private int trayCount = SimConfigData.DefaultTrayCount;
-        [SerializeField] private int slotCount = SimConfigData.DefaultSlotCount;
         [SerializeField] private FinaleTriggerRule finaleTrigger = SimConfigData.DefaultFinaleTrigger;
         [SerializeField] private double cornerWeightCells = SimConfigData.DefaultCornerWeightCells;
         [SerializeField] private double gateWeightCells = SimConfigData.DefaultGateWeightCells;
@@ -40,8 +38,6 @@ namespace LoopBlast.Runtime
             lapDurationSeconds,
             finaleSpeedMultiplier,
             parkDelaySeconds,
-            trayCount,
-            slotCount,
             finaleTrigger,
             cornerWeightCells,
             gateWeightCells,

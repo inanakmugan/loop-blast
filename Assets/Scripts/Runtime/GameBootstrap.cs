@@ -166,7 +166,18 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            StartLevel(ResolveLevelName());
+            // A malformed or invalid level file (Loop Blast > Dev > Play Level..., Module 29) is reported as a
+            // failed level with its message; Update does nothing without a view.
+            var levelName = ResolveLevelName();
+            try
+            {
+                StartLevel(levelName);
+            }
+            catch (Exception exception) when (exception is ArgumentException || exception is FormatException
+                || exception is InvalidOperationException || exception is System.IO.FileNotFoundException)
+            {
+                Debug.LogError($"Level '{levelName}' could not be started: {exception.Message}");
+            }
         }
 
         private static bool IsPickerActive()
