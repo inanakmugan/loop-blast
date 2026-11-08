@@ -109,11 +109,29 @@ namespace LoopBlast.EditorTools.LevelEditing
                     dto.selectedColor);
                 return RecoveryOutcome.Restored;
             }
-            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException ||
-                                              exception is ArgumentException || exception is FormatException)
+            catch (Exception exception)
             {
-                warning = $"Level Editor: could not restore the draft from '{path}' ({exception.Message}); reopening the last level instead.";
+                // L6 (Module 30): whatever rebuilding the draft throws, the window must finish OnEnable; the bad
+                // file goes, so the next reload does not hit it again.
+                session = null;
+                var deleted = TryDelete(path) ? "deleted it" : "could not delete it";
+                warning = $"Level Editor: could not restore the draft from '{path}' ({exception.GetType().Name}: {exception.Message}); " +
+                          $"{deleted} and reopened the last level instead.";
                 return RecoveryOutcome.Unreadable;
+            }
+        }
+
+        // Deletes the file without throwing; false when it could not be removed.
+        private static bool TryDelete(string path)
+        {
+            try
+            {
+                Delete(path);
+                return !File.Exists(path);
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+                return false;
             }
         }
 

@@ -79,8 +79,11 @@ namespace LoopBlast.EditorTools.LevelEditing
                         continue;
                     }
 
+                    // The nearest entry (the lower index on an exact tie) and the next nearest.
                     var nearest = -1;
                     var nearestSquared = int.MaxValue;
+                    var second = -1;
+                    var secondSquared = int.MaxValue;
                     for (var i = 0; i < entries.Length; i++)
                     {
                         var dr = rgba[p] - entries[i].R;
@@ -89,12 +92,22 @@ namespace LoopBlast.EditorTools.LevelEditing
                         var squared = dr * dr + dg * dg + db * db;
                         if (squared < nearestSquared)
                         {
+                            second = nearest;
+                            secondSquared = nearestSquared;
                             nearest = i;
                             nearestSquared = squared;
                         }
+                        else if (squared < secondSquared)
+                        {
+                            second = i;
+                            secondSquared = squared;
+                        }
                     }
 
-                    if (nearest >= 0 && nearestSquared <= toleranceSquared)
+                    // L6 (Module 30): a pixel within tolerance of two or more entries is ambiguous, whatever their
+                    // distances; it is flagged with the nearest two instead of taking the nearest silently (D10).
+                    var isAmbiguous = second >= 0 && secondSquared <= toleranceSquared;
+                    if (nearest >= 0 && nearestSquared <= toleranceSquared && !isAmbiguous)
                     {
                         cells[x, y] = nearest;
                         continue;
@@ -102,7 +115,10 @@ namespace LoopBlast.EditorTools.LevelEditing
 
                     cells[x, y] = LevelDraft.EmptyCell;
                     var distance = nearest >= 0 ? Math.Sqrt(nearestSquared) : double.PositiveInfinity;
-                    outliers.Add(new PixelOutlier(x, y, PaletteTools.FormatHex(rgba[p], rgba[p + 1], rgba[p + 2]), nearest, distance));
+                    var hex = PaletteTools.FormatHex(rgba[p], rgba[p + 1], rgba[p + 2]);
+                    outliers.Add(isAmbiguous
+                        ? new PixelOutlier(x, y, hex, nearest, distance, second, Math.Sqrt(secondSquared))
+                        : new PixelOutlier(x, y, hex, nearest, distance));
                 }
             }
 
