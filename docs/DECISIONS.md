@@ -1121,3 +1121,18 @@ lower bound but cycles on Hard levels.
 
 **Rejected.** A warning for oversized groups because Add Tray can rescue
 them (boosters are not part of a level's design, D23).
+
+## D64: Slow down rather than catch up (Module 30)
+
+**Decision.** The runtime runs at most MaxStepsPerFrame simulation ticks
+per rendered frame (SimConfig, default 4). When a frame takes longer,
+the missing time is dropped: the game slows down for that moment instead
+of catching up.
+
+**Rationale.** Outcome depends on ticks only, so determinism is safe. On
+a weak phone browser or after a GC pause, a burst of catch-up ticks
+makes Bots jump and shots land unseen; a short slowdown reads better
+and cannot spiral.
+
+**Rejected.** Unlimited catch-up (frame spikes grow with the backlog);
+a fixed per-frame tick count (game speed would follow the frame rate).

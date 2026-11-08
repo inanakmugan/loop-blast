@@ -152,7 +152,8 @@ when its exit check passes in the Unity Editor.
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
   draw fewer Slots. Modules 28 and 29 are Done.
-- Module 30 additions: a ceiling on count size (an element count never
+- Module 30, Runtime and Editor cleanup (spec:
+  docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a ceiling on count size (an element count never
   taller than it is on a 4-Cell element; set in config next to the
   Module 28 count values; Pipes, Hard Pixels, Ice and Planks), the vanish
   flash for a Tube's shown Shooter at 0 Ammo (Module 29 sends only
@@ -194,7 +195,10 @@ when its exit check passes in the Unity Editor.
   RandomPolicy tests; FrontFirst labelled as a baseline in reports.
 - Proposals, not scheduled: split Sim.cs (Pipe, boosters, Keys,
   overlays) and replace the LevelJson.cs mirror classes with one writer
-  that drops unused optional keys, guarded by the round-trip test.
+  that drops unused optional keys, guarded by the round-trip test; split
+  GameView and BoardRenderer; tests for the Editor menu commands; one
+  level catalog for Editor and Runtime; Undo history across a domain
+  reload.
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25;
   its screen also draws the temporary Slot row, which no view draws yet),
   level map with difficulty tiers, tutorials and intro cards, settings,
