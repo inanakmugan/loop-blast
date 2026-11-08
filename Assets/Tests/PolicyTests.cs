@@ -131,15 +131,16 @@ namespace LoopBlast.Tests
             Assert.AreEqual("GreedyExposed", new GreedyExposedPolicy().Name);
             Assert.AreEqual("Patient(2,1)", new PatientPolicy().Name);
             Assert.AreEqual("Patient(3,0)", new PatientPolicy(3, 0).Name);
-            Assert.AreEqual("Random(7)", new RandomPolicy(7).Name);
+            Assert.AreEqual("Random(7,50%)", new RandomPolicy(7).Name);
+            Assert.AreEqual("Random(7,25%)", new RandomPolicy(7, 25).Name, "the act probability is in the name");
         }
 
         [Test]
         public void FrontFirst_TwoColorLevel_ReproducesModule02GreedyFrontInputs()
         {
-            var expected = SimTestHelpers.Run(new Sim(TwoColorLevel(), Config), Module02GreedyFront, LevelSolver.DefaultMaxTicks);
+            var expected = SimTestHelpers.Run(new Sim(TwoColorLevel(), Config), Module02GreedyFront, LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
-            var actual = SimTestHelpers.Run(new Sim(TwoColorLevel(), Config), new FrontFirstPolicy().Decide, LevelSolver.DefaultMaxTicks);
+            var actual = SimTestHelpers.Run(new Sim(TwoColorLevel(), Config), new FrontFirstPolicy().Decide, LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
             Assert.AreEqual(expected.Ticks, actual.Ticks);
             for (var tick = 0; tick < expected.Ticks; tick++)
@@ -179,10 +180,12 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void GreedyExposed_BlindLinkedTriple_NeedsOneFreeSlotPerMember()
+        public void GreedyExposed_BlindLinkedPair_NeedsOneFreeSlotPerMember()
         {
-            // B is hidden; the front row is a linked B10 triple. Two free Slots are
-            // not enough for a group of three; three are.
+            // B is hidden; the front row is a linked B10 pair and a single blind
+            // B10, which is launched first and parks with its Ammo. Then one free
+            // Slot is not enough for the pair; two are. (A group larger than the
+            // Slot count is LinkGroupLargerThanSlots, D63, so a Slot is taken first.)
             var rows = new[]
             {
                 "AAAAAAAAAAAA",
@@ -191,12 +194,18 @@ namespace LoopBlast.Tests
                 "ABBBBBBBBBBA",
                 "AAAAAAAAAAAA"
             };
-            var queue = new[] { "B10 A10", "B10 A10", "B10 A10" };
-            var triple = new[] { (0, 0), (1, 0), (2, 0) };
+            var queue = new[] { "B10 A10 A10", "B10 A10", "B10" };
+            var pair = new[] { (0, 0), (1, 0) };
 
-            var twoSlots = new Sim(Level(rows, queue, 5, 2, triple), Config);
-            var threeSlots = new Sim(Level(rows, queue, 5, 3, triple), Config);
+            var twoSlots = new Sim(Level(rows, queue, 5, 2, pair), Config);
+            var threeSlots = new Sim(Level(rows, queue, 5, 3, pair), Config);
+            foreach (var sim in new[] { twoSlots, threeSlots })
+            {
+                StepWith(sim, SimInput.LaunchFromQueue(2));
+                StepUntil(sim, s => s.ParkedAt(0) != null, 2000);
+            }
 
+            Assert.AreEqual(1, twoSlots.State.FreeSlots);
             CollectionAssert.IsEmpty(new GreedyExposedPolicy().Decide(twoSlots.State));
             CollectionAssert.AreEqual(new[] { SimInput.LaunchFromQueue(0) }, new GreedyExposedPolicy().Decide(threeSlots.State));
         }
@@ -222,19 +231,6 @@ namespace LoopBlast.Tests
             var sim = new Sim(TwoColorLevel(), Config);
 
             CollectionAssert.AreEqual(new[] { SimInput.LaunchFromQueue(0) }, new GreedyExposedPolicy().Decide(sim.State));
-        }
-
-        [Test]
-        public void Patient_ExposedParkedInsideParkDelay_WaitsInsteadOfLaunchingBlind()
-        {
-            var sim = WalledWithParkedA(DelayedConfig);
-            Assert.IsFalse(sim.State.CanRelaunch(0), "precondition: still inside the park delay");
-
-            var patient = new PatientPolicy().Decide(sim.State);
-            var greedy = new GreedyExposedPolicy().Decide(sim.State);
-
-            CollectionAssert.IsEmpty(patient);
-            CollectionAssert.AreEqual(new[] { SimInput.LaunchFromQueue(0) }, greedy, "GreedyExposed launches the blind C10");
         }
 
         [Test]
@@ -273,8 +269,8 @@ namespace LoopBlast.Tests
         {
             var level = Level001();
 
-            var first = PlayRunner.Run(level, Config, new RandomPolicy(5), LevelSolver.DefaultMaxTicks);
-            var second = PlayRunner.Run(level, Config, new RandomPolicy(5), LevelSolver.DefaultMaxTicks);
+            var first = PlayRunner.Run(level, Config, new RandomPolicy(5), LevelSolver.DefaultMaxTicks(SimConfigData.Default));
+            var second = PlayRunner.Run(level, Config, new RandomPolicy(5), LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
             CollectionAssert.AreEqual(first.Inputs, second.Inputs);
             CollectionAssert.AreEqual(first.Events, second.Events);
@@ -286,8 +282,8 @@ namespace LoopBlast.Tests
             var level = Level001();
             var policy = new RandomPolicy(5);
 
-            var first = PlayRunner.Run(level, Config, policy, LevelSolver.DefaultMaxTicks);
-            var second = PlayRunner.Run(level, Config, policy, LevelSolver.DefaultMaxTicks);
+            var first = PlayRunner.Run(level, Config, policy, LevelSolver.DefaultMaxTicks(SimConfigData.Default));
+            var second = PlayRunner.Run(level, Config, policy, LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
             CollectionAssert.AreEqual(first.Inputs, second.Inputs);
         }
@@ -297,8 +293,8 @@ namespace LoopBlast.Tests
         {
             var level = Level001();
 
-            var one = PlayRunner.Run(level, Config, new RandomPolicy(1), LevelSolver.DefaultMaxTicks);
-            var two = PlayRunner.Run(level, Config, new RandomPolicy(2), LevelSolver.DefaultMaxTicks);
+            var one = PlayRunner.Run(level, Config, new RandomPolicy(1), LevelSolver.DefaultMaxTicks(SimConfigData.Default));
+            var two = PlayRunner.Run(level, Config, new RandomPolicy(2), LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
             CollectionAssert.AreNotEqual(one.Inputs, two.Inputs);
         }

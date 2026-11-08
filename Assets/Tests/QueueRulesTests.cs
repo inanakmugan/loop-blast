@@ -99,5 +99,44 @@ namespace LoopBlast.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => QueueRules.IsGroupLaunchable(new[] { Cell(2, 0) }, new[] { 0, 0 }));
         }
+
+        // D63: two crossed diagonal pairs each wait for the other's column.
+        [Test]
+        public void FindDeadlockedLinks_InterlockedPairs_BothIds()
+        {
+            var layout = new QueueLayout(2, new[] { Cell(0, 0, 0), Cell(1, 1, 0), Cell(1, 0, 1), Cell(0, 1, 1) });
+
+            CollectionAssert.AreEqual(new[] { 0, 1 }, QueueRules.FindDeadlockedLinks(layout));
+        }
+
+        // D20: a far link opens once the unlinked cells in front of it leave.
+        [Test]
+        public void FindDeadlockedLinks_FarLinkBehindUnlinked_Empty()
+        {
+            var layout = new QueueLayout(2, new[] { Cell(0, 0, 0), Cell(1, 0, null), Cell(1, 1, null), Cell(1, 2, 0) });
+
+            CollectionAssert.IsEmpty(QueueRules.FindDeadlockedLinks(layout));
+        }
+
+        // D20: a vertical pair and a horizontal pair launch; nothing is left.
+        [Test]
+        public void FindDeadlockedLinks_VerticalAndHorizontalPairs_Empty()
+        {
+            var layout = new QueueLayout(2, new[] { Cell(0, 0, 0), Cell(0, 1, 0), Cell(0, 2, 1), Cell(1, 0, 1) });
+
+            CollectionAssert.IsEmpty(QueueRules.FindDeadlockedLinks(layout));
+        }
+
+        // D63: every group left waiting at a column front is named, also one that waits on a deadlocked column.
+        [Test]
+        public void FindDeadlockedLinks_GroupWaitingOnADeadlockedColumn_AlsoNamed()
+        {
+            var layout = new QueueLayout(3, new[]
+            {
+                Cell(0, 0, 0), Cell(1, 1, 0), Cell(1, 0, 1), Cell(0, 1, 1), Cell(2, 0, null), Cell(0, 2, 2), Cell(2, 1, 2)
+            });
+
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, QueueRules.FindDeadlockedLinks(layout));
+        }
     }
 }

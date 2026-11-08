@@ -66,22 +66,25 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, sim.State.Shooters[1].AheadId, "the front-most member boards first");
         }
 
-        // D29: not enough free Trays for the whole group refuses the pick and spends nothing.
+        // D29: not enough free Trays for the whole group refuses the pick and spends nothing. Two Trays
+        // (a group larger than the Trays is LinkGroupLargerThanTrays, D63); a launch first takes one.
         [Test]
         public void UseHand_GroupLargerThanFreeTrays_RejectedNothingChanged()
         {
             var level = Level(
                 new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" },
                 new[] { "A10 B10", "B10 A10" },
-                trays: 1,
+                trays: 2,
                 links: new[] { (0, 0), (1, 1) });
             var sim = new Sim(level, Config);
+            StepWith(sim, SimInput.LaunchFromQueue(1));
 
-            var events = StepWith(sim, SimInput.UseHand(1, 1));
+            var events = StepWith(sim, SimInput.UseHand(1, 0));
 
-            CollectionAssert.AreEqual(new[] { new InputRejected(0, SimInput.UseHand(1, 1), InputRejectReason.NotEnoughTrays) }, events);
-            Assert.AreEqual(4, sim.State.Queue.Remaining);
-            Assert.AreEqual(0, sim.State.Shooters.Count);
+            CollectionAssert.AreEqual(new[] { new InputRejected(1, SimInput.UseHand(1, 0), InputRejectReason.NotEnoughTrays) }, OfType<InputRejected>(events));
+            Assert.IsEmpty(OfType<HandUsed>(events));
+            Assert.AreEqual(3, sim.State.Queue.Remaining);
+            Assert.AreEqual(1, sim.State.Shooters.Count);
             Assert.AreEqual(1, sim.State.FreeTrays);
         }
 

@@ -60,8 +60,6 @@ namespace LoopBlast.Tests
                 lapDurationSeconds ?? d.LapDurationSeconds,
                 finaleSpeedMultiplier ?? d.FinaleSpeedMultiplier,
                 parkDelaySeconds ?? d.ParkDelaySeconds,
-                d.TrayCount,
-                d.SlotCount,
                 finaleTrigger ?? d.FinaleTrigger,
                 cornerWeightCells ?? d.CornerWeightCells,
                 gateWeightCells ?? d.GateWeightCells,
@@ -69,6 +67,29 @@ namespace LoopBlast.Tests
                 stallCheckLaps ?? d.StallCheckLaps,
                 keyFlightSeconds ?? d.KeyFlightSeconds,
                 hammerFlightSeconds ?? d.HammerFlightSeconds);
+        }
+
+        /// <summary>
+        /// The Assets/Resources/Levels folder on disk, for tests that list or read
+        /// every level file. Unity runs tests from the project root; the Unity-free
+        /// CI project runs them from its build folder, so this walks up from both.
+        /// </summary>
+        public static string LevelsFolder()
+        {
+            foreach (var start in new[] { System.IO.Directory.GetCurrentDirectory(), TestContext.CurrentContext.TestDirectory })
+            {
+                for (var dir = new System.IO.DirectoryInfo(start); dir != null; dir = dir.Parent)
+                {
+                    var candidate = System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Levels");
+                    if (System.IO.Directory.Exists(candidate))
+                    {
+                        return candidate;
+                    }
+                }
+            }
+
+            Assert.Fail("Assets/Resources/Levels not found.");
+            return null;
         }
 
         /// <summary>Joins the Shooters of a Tube token in a queue column string, e.g. "A10+B20" (Module 18).</summary>

@@ -66,7 +66,7 @@ namespace LoopBlast.Tests
             }
 
             CollectionAssert.AreEqual(
-                new[] { "FrontFirst", "GreedyExposed", "Patient(2,1)", "Random(1)", "Random(2)", "Random(3)" },
+                new[] { "FrontFirst", "GreedyExposed", "Patient(2,1)", "Random(1,50%)", "Random(2,50%)", "Random(3,50%)" },
                 names);
             CollectionAssert.AllItemsAreUnique(names);
         }
@@ -547,7 +547,9 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(6, report.Runs.Count);
             Assert.AreEqual("FrontFirst", report.Runs[0].PolicyName);
-            Assert.AreEqual("Random(3)", report.Runs[5].PolicyName);
+            Assert.AreEqual("Random(3,50%)", report.Runs[5].PolicyName);
+            Assert.IsTrue(report.Runs[0].IsBaseline, "FrontFirst is the baseline (D63)");
+            Assert.IsFalse(report.Runs[5].IsBaseline);
             Assert.AreEqual(2, report.Static.Colors.Count);
         }
 
@@ -557,7 +559,7 @@ namespace LoopBlast.Tests
             var level = Level001();
 
             var viaFacade = LevelSolver.Playable(level, Config, new GreedyExposedPolicy());
-            var direct = PlayRunner.Run(level, Config, new GreedyExposedPolicy(), LevelSolver.DefaultMaxTicks);
+            var direct = PlayRunner.Run(level, Config, new GreedyExposedPolicy(), LevelSolver.DefaultMaxTicks(Config));
 
             CollectionAssert.AreEqual(direct.Events, viaFacade.Events);
         }
