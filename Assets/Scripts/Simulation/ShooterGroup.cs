@@ -24,10 +24,12 @@ namespace LoopBlast.Simulation
         /// <summary>Number of members; also the Trays it needs to launch and the Slots it needs to park.</summary>
         public int MemberCount => MemberIds.Count;
 
+        // Takes ownership of memberIds (R6): the caller allocates a new array for
+        // this group and never writes or reuses it, so no two groups share one.
         internal ShooterGroup(int groupId, int[] memberIds, int? linkId)
         {
             GroupId = groupId;
-            MemberIds = Array.AsReadOnly((int[])memberIds.Clone());
+            MemberIds = Array.AsReadOnly(memberIds ?? throw new ArgumentNullException(nameof(memberIds)));
             LinkId = linkId;
         }
     }

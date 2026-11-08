@@ -144,6 +144,23 @@ namespace LoopBlast.Simulation
         // one inside with Ammo comes out in the same cell; those at 0 before it
         // are skipped without being shown (D45). False, with nothing left inside,
         // when no Shooter with Ammo was left: the entry then leaves the Queue.
+        // True when a Shooter with Ammo is still inside the Tube, so TryAdvanceTube would show it.
+        internal bool HasInsideWithAmmo
+        {
+            get
+            {
+                for (var k = 0; k < insideAmmo.Count; k++)
+                {
+                    if (insideAmmo[k] > 0)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
         internal bool TryAdvanceTube()
         {
             while (insideShooters.Count > 0)

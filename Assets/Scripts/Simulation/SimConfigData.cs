@@ -29,12 +29,6 @@ namespace LoopBlast.Simulation
         /// </summary>
         public const double DefaultParkDelaySeconds = 0;
 
-        /// <summary>Default for <see cref="TrayCount"/>.</summary>
-        public const int DefaultTrayCount = 5;
-
-        /// <summary>Default for <see cref="SlotCount"/>.</summary>
-        public const int DefaultSlotCount = 5;
-
         /// <summary>Default for <see cref="FinaleTrigger"/> (D19).</summary>
         public const FinaleTriggerRule DefaultFinaleTrigger = FinaleTriggerRule.RemainingAtMostSlots;
 
@@ -67,8 +61,6 @@ namespace LoopBlast.Simulation
             DefaultLapDurationSeconds,
             DefaultFinaleSpeedMultiplier,
             DefaultParkDelaySeconds,
-            DefaultTrayCount,
-            DefaultSlotCount,
             DefaultFinaleTrigger,
             DefaultCornerWeightCells,
             DefaultGateWeightCells,
@@ -88,12 +80,6 @@ namespace LoopBlast.Simulation
 
         /// <summary>Time from parking in a Slot until the Shooter can be relaunched. At least 0 and finite; 0 means at once.</summary>
         public readonly double ParkDelaySeconds;
-
-        /// <summary>Tray total used when a level does not override it. At least 1.</summary>
-        public readonly int TrayCount;
-
-        /// <summary>Slot count used when a level does not override it. At least 1.</summary>
-        public readonly int SlotCount;
 
         /// <summary>Condition that starts Finale. Must be a defined rule.</summary>
         public readonly FinaleTriggerRule FinaleTrigger;
@@ -139,8 +125,6 @@ namespace LoopBlast.Simulation
             double lapDurationSeconds,
             double finaleSpeedMultiplier,
             double parkDelaySeconds,
-            int trayCount,
-            int slotCount,
             FinaleTriggerRule finaleTrigger,
             double cornerWeightCells,
             double gateWeightCells,
@@ -153,8 +137,6 @@ namespace LoopBlast.Simulation
             RequireDuration(lapDurationSeconds, nameof(lapDurationSeconds), nameof(LapDurationSeconds));
             RequireMultiplier(finaleSpeedMultiplier, nameof(finaleSpeedMultiplier), nameof(FinaleSpeedMultiplier));
             RequireNonNegative(parkDelaySeconds, nameof(parkDelaySeconds), nameof(ParkDelaySeconds));
-            RequireCount(trayCount, nameof(trayCount), nameof(TrayCount));
-            RequireCount(slotCount, nameof(slotCount), nameof(SlotCount));
             if (!Enum.IsDefined(typeof(FinaleTriggerRule), finaleTrigger))
             {
                 throw new ArgumentOutOfRangeException(nameof(finaleTrigger), finaleTrigger,
@@ -181,8 +163,6 @@ namespace LoopBlast.Simulation
             LapDurationSeconds = lapDurationSeconds;
             FinaleSpeedMultiplier = finaleSpeedMultiplier;
             ParkDelaySeconds = parkDelaySeconds;
-            TrayCount = trayCount;
-            SlotCount = slotCount;
             FinaleTrigger = finaleTrigger;
             CornerWeightCells = cornerWeightCells;
             GateWeightCells = gateWeightCells;

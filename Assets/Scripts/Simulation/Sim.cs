@@ -22,6 +22,16 @@ namespace LoopBlast.Simulation
         private readonly int hammerFlightTicks;
         private readonly List<KeyInstance> releasedThisTick = new List<KeyInstance>();
         private readonly List<bool> freeLockColumns = new List<bool>();
+
+        // R6: scratch lists for launches and Queue changes, cleared before each use
+        // like releasedThisTick, and the cached Sort comparison.
+        private readonly List<QueueEntry> launchMembers = new List<QueueEntry>();
+        private readonly List<QueueEntry> hammerScratch = new List<QueueEntry>(1);
+        private readonly List<int> changedColumns = new List<int>();
+        private readonly List<QueueEntry> revealedEntries = new List<QueueEntry>();
+        private readonly List<QueueEntry> vanishedEntries = new List<QueueEntry>();
+        private readonly List<QueueEntry> advancedEntries = new List<QueueEntry>();
+        private readonly Comparison<ShooterInstance> byLapProgress = CompareByLapProgress;
         private bool hitThisTick;
 
         // Cubes destroyed so far this tick; SettleIce lowers every unbroken Ice by it (D42, D46).
@@ -183,6 +193,10 @@ namespace LoopBlast.Simulation
             // complete a group at lap end here; the guard stays as a safety net.
             if (!IsOver)
             {
+                // D59: after inputs, so a stage drained by Super Shooter this tick
+                // does not catch up before the next one.
+                RefillPending(tick);
+
                 // After inputs, so a Hammer that a launch brought to the front
                 // leaves this tick; one per column per tick (D56).
                 DepartHammers(tick);
@@ -276,13 +290,16 @@ namespace LoopBlast.Simulation
                         case InputKind.LaunchFromTemporarySlot:
                             reason = TryLaunchFromTemporarySlot(input.Arg, tick);
                             break;
+                        case InputKind.UseSuperShooter:
+                            reason = TryUseSuperShooter(input.Arg, tick);
+                            break;
                         case InputKind.Continue:
                             // A continue is applied before the input step, and only while Lost.
                             reason = InputRejectReason.NotLost;
                             break;
                         default:
-                            reason = TryUseSuperShooter(input.Arg, tick);
-                            break;
+                            // SimInput's factories make only the kinds above.
+                            throw new ArgumentOutOfRangeException(nameof(inputs), input.Kind, "Unknown input kind.");
                     }
                 }
 
@@ -316,13 +333,13 @@ namespace LoopBlast.Simulation
                 return InputRejectReason.GroupNotLaunchable;
             }
 
-            var members = queue.GroupOf(queue.Front(column));
-            if (members.Count > state.FreeTrays)
+            queue.FillGroup(queue.Front(column), launchMembers);
+            if (launchMembers.Count > state.FreeTrays)
             {
                 return InputRejectReason.NotEnoughTrays;
             }
 
-            LaunchEntries(members, tick);
+            LaunchEntries(launchMembers, tick);
             return null;
         }
 
@@ -344,11 +361,24 @@ namespace LoopBlast.Simulation
         // wherever they are in the Queue: one Shooter and one Tray per member,
         // the first boarding first. A member at 0 Ammo (D40) rides with its
         // group like a member that has spent its Ammo; the caller has checked at
-        // least one has Ammo. The columns close up once and every column whose
+        // least one has Ammo. A member still hidden (the back of a vertical pair)
+        // reveals first (L1). The columns close up once and every column whose
         // new front is a hidden entry reveals it (D20, MECHANICS 5.1).
         private void LaunchEntries(IReadOnlyList<QueueEntry> members, int tick)
         {
+            for (var k = 0; k < members.Count; k++)
+            {
+                var member = members[k];
+                if (!member.IsHammer && !member.IsRevealed)
+                {
+                    state.Queue.Reveal(member);
+                    events.Add(new ShooterRevealed(tick, member.Column, member.Row, member.Shooter.Color, member.Ammo));
+                }
+            }
+
             var groupId = state.Groups.Count;
+
+            // A new array for every group: ShooterGroup keeps it (R6), so it is never a scratch array.
             var memberIds = new int[members.Count];
             for (var k = 0; k < members.Count; k++)
             {
@@ -367,23 +397,26 @@ namespace LoopBlast.Simulation
             state.TraysInUse += memberIds.Length;
             state.AliveCount += memberIds.Length;
 
-            var changedColumns = new List<int>();
-            var revealed = new List<QueueEntry>();
-            var vanished = new List<QueueEntry>();
-            var advanced = new List<QueueEntry>();
-            state.Queue.Remove(members, changedColumns, revealed, vanished, advanced);
-            ReportQueueChange(changedColumns, revealed, vanished, advanced, tick);
+            ClearQueueScratch();
+            state.Queue.Remove(members, changedColumns, revealedEntries, vanishedEntries, advancedEntries);
+            ReportQueueChange(changedColumns, revealedEntries, vanishedEntries, advancedEntries, tick);
         }
 
         // D40: front entries at 0 Ammo vanish (after a sweep or an opened Lock).
         private void SettleQueue(int tick)
         {
-            var changedColumns = new List<int>();
-            var revealed = new List<QueueEntry>();
-            var vanished = new List<QueueEntry>();
-            var advanced = new List<QueueEntry>();
-            state.Queue.Settle(changedColumns, revealed, vanished, advanced);
-            ReportQueueChange(changedColumns, revealed, vanished, advanced, tick);
+            ClearQueueScratch();
+            state.Queue.Settle(changedColumns, revealedEntries, vanishedEntries, advancedEntries);
+            ReportQueueChange(changedColumns, revealedEntries, vanishedEntries, advancedEntries, tick);
+        }
+
+        // The Queue-change scratch lists are shared by every Queue change; none nests in another.
+        private void ClearQueueScratch()
+        {
+            changedColumns.Clear();
+            revealedEntries.Clear();
+            vanishedEntries.Clear();
+            advancedEntries.Clear();
         }
 
         // Reports a Queue change: each entry that vanished at 0 Ammo
@@ -457,7 +490,8 @@ namespace LoopBlast.Simulation
                 return null;
             }
 
-            var members = queue.GroupOf(entry);
+            var members = launchMembers;
+            queue.FillGroup(entry, members);
             for (var k = 0; k < members.Count; k++)
             {
                 if (members[k].IsLocked)
@@ -504,14 +538,11 @@ namespace LoopBlast.Simulation
 
             var rng = new Random(BoosterRules.ShuffleSeed(tick, state.ShufflesUsed));
             var moves = new List<ShuffleMove>();
-            var changedColumns = new List<int>();
-            var revealed = new List<QueueEntry>();
-            var vanished = new List<QueueEntry>();
-            var advanced = new List<QueueEntry>();
-            queue.Shuffle(rng, moves, changedColumns, revealed, vanished, advanced);
+            ClearQueueScratch();
+            queue.Shuffle(rng, moves, changedColumns, revealedEntries, vanishedEntries, advancedEntries);
             state.ShufflesUsed++;
             events.Add(new Shuffled(tick, moves.AsReadOnly()));
-            ReportQueueChange(changedColumns, revealed, vanished, advanced, tick);
+            ReportQueueChange(changedColumns, revealedEntries, vanishedEntries, advancedEntries, tick);
             return null;
         }
 
@@ -530,7 +561,7 @@ namespace LoopBlast.Simulation
         private InputRejectReason? TryUseSuperShooter(int colorValue, int tick)
         {
             var board = state.BoardView;
-            if (colorValue < 0 || board.CubeCount(new ColorId(colorValue)) == 0 || !HasUncoveredCube(board, new ColorId(colorValue)))
+            if (colorValue < 0 || !HasUncoveredCube(board, new ColorId(colorValue)))
             {
                 return InputRejectReason.ColorNotOnBoard;
             }
@@ -586,7 +617,7 @@ namespace LoopBlast.Simulation
                 }
 
                 removed += drained;
-                if (board.PipeStageLeft(i) == 0 && !board.AdvancePipeStage(i))
+                if (board.PipeStageLeft(i) == 0 && !board.AdvancePipeStage(i, tick))
                 {
                     board.RemoveElement(i);
                     events.Add(new ElementRemoved(tick, i));
@@ -673,12 +704,11 @@ namespace LoopBlast.Simulation
             state.HammerFlightList.Add(new HammerFlight(hammer.Id, arrival));
             events.Add(new HammerLaunched(tick, hammer.Id, hammer.Column, arrival));
 
-            var changedColumns = new List<int>();
-            var revealed = new List<QueueEntry>();
-            var vanished = new List<QueueEntry>();
-            var advanced = new List<QueueEntry>();
-            state.Queue.Remove(new[] { hammer }, changedColumns, revealed, vanished, advanced);
-            ReportQueueChange(changedColumns, revealed, vanished, advanced, tick);
+            hammerScratch.Clear();
+            hammerScratch.Add(hammer);
+            ClearQueueScratch();
+            state.Queue.Remove(hammerScratch, changedColumns, revealedEntries, vanishedEntries, advancedEntries);
+            ReportQueueChange(changedColumns, revealedEntries, vanishedEntries, advancedEntries, tick);
         }
 
         // D56: Hammers due this tick land in departure order, each lowering the
@@ -737,7 +767,7 @@ namespace LoopBlast.Simulation
                 }
             }
 
-            launched.Sort(CompareByLapProgress);
+            launched.Sort(byLapProgress);
             for (var i = 0; i < shooters.Count; i++)
             {
                 if (shooters[i].Location == ShooterLocation.Pending && shooters[i].Color == color && shooters[i].Ammo > 0)
@@ -917,11 +947,10 @@ namespace LoopBlast.Simulation
                 return;
             }
 
-            releasedThisTick.Sort(CompareByReleasePosition);
+            releasedThisTick.Sort(KeyReleaseOrder.Instance);
             for (var i = 0; i < releasedThisTick.Count; i++)
             {
                 var key = releasedThisTick[i];
-                key.ReleaseOrder = state.NextReleaseOrder++;
                 key.IsWaitingAnnounced = false;
                 state.WaitingKeyList.Add(key);
                 events.Add(new KeyReleased(tick, key.ElementId, key.Cell));
@@ -961,16 +990,6 @@ namespace LoopBlast.Simulation
                     }
                 }
             }
-        }
-
-        private static int CompareByReleasePosition(KeyInstance a, KeyInstance b)
-        {
-            if (a.Cell.X != b.Cell.X)
-            {
-                return a.Cell.X.CompareTo(b.Cell.X);
-            }
-
-            return a.Cell.Y != b.Cell.Y ? a.Cell.Y.CompareTo(b.Cell.Y) : a.ElementId.CompareTo(b.ElementId);
         }
 
         // True when one of the four straight lines from cell to a Board edge
@@ -1662,7 +1681,9 @@ namespace LoopBlast.Simulation
         // empty the Pipe moves to its next stage in the same step, so a later
         // destruction this tick already sees it; after the last stage it leaves
         // and its Cells are empty for the Key release later in the tick. Only
-        // Cubes are refilled.
+        // Cubes are refilled. A Pipe catching up on earlier destroyed Cells
+        // (D59) is not live: the Cube joins its Colour's list instead and is
+        // refilled in order by RefillPending.
         private void RefillFromPipe(Coord cell, ColorId color, int tick)
         {
             var board = state.BoardView;
@@ -1674,12 +1695,49 @@ namespace LoopBlast.Simulation
 
             var stageLeft = board.RefillCube(cell, color, pipeId);
             events.Add(new CubeRefilled(tick, cell, color, pipeId, stageLeft, board.ElementHitsLeft(pipeId)));
-            if (stageLeft > 0)
+            if (stageLeft == 0)
             {
-                return;
+                AdvanceOrRemovePipe(pipeId, tick);
             }
+        }
 
-            if (board.AdvancePipeStage(pipeId))
+        // D59: every Pipe catching up on earlier destroyed Cells of its stage's
+        // Colour refills one of them, the earliest destroyed, in element id
+        // order, from the tick after its stage changed. Runs after the inputs and
+        // before movement, so the Cube is on the Board for this tick's rays.
+        // Events as for a refill in firing.
+        private void RefillPending(int tick)
+        {
+            var board = state.BoardView;
+            var elements = board.Elements;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                if (elements[i].Type != ElementType.Pipe || !board.IsCatchUpDue(i, tick))
+                {
+                    continue;
+                }
+
+                var cell = board.CatchUpRefill(i);
+                if (!cell.HasValue)
+                {
+                    continue;
+                }
+
+                var stageLeft = board.PipeStageLeft(i);
+                events.Add(new CubeRefilled(tick, cell.Value, board.PipeCurrentColor(i), i, stageLeft, board.ElementHitsLeft(i)));
+                if (stageLeft == 0)
+                {
+                    AdvanceOrRemovePipe(i, tick);
+                }
+            }
+        }
+
+        // A Pipe whose current stage is used up moves to its next stage
+        // (PipeStageChanged) or, after the last, leaves the Board (ElementRemoved).
+        private void AdvanceOrRemovePipe(int pipeId, int tick)
+        {
+            var board = state.BoardView;
+            if (board.AdvancePipeStage(pipeId, tick))
             {
                 events.Add(new PipeStageChanged(tick, pipeId, board.PipeCurrentColor(pipeId), board.ElementHitsLeft(pipeId)));
             }
