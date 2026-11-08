@@ -33,7 +33,6 @@ namespace LoopBlast.Runtime
         // Per element id: projectiles flying to it, and whether its last hit hides it when they have landed.
         private int[] elementShotsInFlight = new int[0];
         private bool[] isHiddenOnLanding = new bool[0];
-        private BoardView boardView;
         private readonly List<CubeView> cubePool = new List<CubeView>();
         private readonly List<ElementView> elementPool = new List<ElementView>();
         private readonly List<KeyView> keyPool = new List<KeyView>();
@@ -67,7 +66,14 @@ namespace LoopBlast.Runtime
         private TextMeshPro[,] markAt;
         private Coord? shakeCell;
         private float shakeElapsed;
-        private Palette palette;
+        private readonly SpriteLibrary sprites;
+
+        // The level's palette as drawing colours, parsed once per level (R7).
+        private IReadOnlyList<Color> colors = new Color[0];
+
+        // R4: per Cell, whether the simulation holds a Cube there, kept from events (CubeDestroyed clears it,
+        // CubeRefilled sets it) after ResetFrom; the projectile landing reads it instead of the BoardView.
+        private bool[,] hasCube;
         private Rect extent;
         private float cellSize;
 
@@ -78,6 +84,7 @@ namespace LoopBlast.Runtime
         public BoardRenderer(Transform parent, ShotEffects effects)
         {
             this.effects = effects ?? throw new System.ArgumentNullException(nameof(effects));
+            sprites = effects.Sprites;
             flights = new RefillFlights(effects.Config.PipeRefillFlightSeconds);
             root = new GameObject("Board").transform;
             root.SetParent(parent, false);
@@ -92,18 +99,29 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Sizes the board for <paramref name="level"/> and assigns a pooled
         /// CubeView to every non-empty cell, creating views only when the pool is
-        /// too small. Cubes stay hidden until <see cref="ResetFrom"/>.
+        /// too small, tinted from <paramref name="paletteColors"/> (R7). Every
+        /// object the level can show is created here (R8): a refill flight
+        /// sprite per possible flight and a "?" mark per Surprise Cell. Cubes
+        /// stay hidden until <see cref="ResetFrom"/>.
         /// </summary>
-        public void Build(LevelData level)
+        public void Build(LevelData level, IReadOnlyList<Color> paletteColors)
         {
             var board = level.Board;
-            palette = level.Palette;
+            colors = paletteColors ?? throw new System.ArgumentNullException(nameof(paletteColors));
+            hasCube = new bool[board.Width, board.Height];
             cellSize = Layout.CellSize(board.Width, board.Height);
             markSize = ElementMarks.IconSize(cellSize, effects.Config.SurpriseCellScale, effects.Config.SurpriseMinWorldSize);
             extent = Layout.BoardExtent(board.Width, board.Height);
             cubeAt = new CubeView[board.Width, board.Height];
             markAt = new TextMeshPro[board.Width, board.Height];
             freeMarks.Clear();
+            while (markPool.Count < board.SurpriseCount)
+            {
+                var mark = sprites.MakeNumberText(root, "SurpriseMark", Layout.SurpriseMarkFontSizePerUnit, Layout.Sorting.SurpriseMark);
+                mark.SetText(SurpriseMarkText);
+                markPool.Add(mark);
+            }
+
             for (var i = 0; i < markPool.Count; i++)
             {
                 markPool[i].gameObject.SetActive(false);
@@ -124,7 +142,7 @@ namespace LoopBlast.Runtime
 
                     if (used == cubePool.Count)
                     {
-                        cubePool.Add(new CubeView(root, effects.LevelId));
+                        cubePool.Add(new CubeView(root, effects.LevelId, sprites));
                     }
 
                     cubeAt[x, y] = cubePool[used];
@@ -144,7 +162,7 @@ namespace LoopBlast.Runtime
             pendingHits.Resize(board.Width, board.Height);
             while (elementPool.Count < elements.Count)
             {
-                elementPool.Add(new ElementView(root, effects.Config, effects.LevelId));
+                elementPool.Add(new ElementView(root, effects.Config, effects.LevelId, sprites));
             }
 
             for (var i = 0; i < elementPool.Count; i++)
@@ -164,7 +182,7 @@ namespace LoopBlast.Runtime
 
                 if (keys == keyPool.Count)
                 {
-                    keyPool.Add(new KeyView(root, effects.Config));
+                    keyPool.Add(new KeyView(root, effects.Config, sprites));
                 }
 
                 keyAt[i] = keyPool[keys];
@@ -195,7 +213,7 @@ namespace LoopBlast.Runtime
 
             while (hammerFlights.Count < hammers)
             {
-                hammerFlights.Add(new HammerFlightView(root, effects.Config));
+                hammerFlights.Add(new HammerFlightView(root, effects.Config, sprites));
             }
 
             for (var i = 0; i < hammerFlights.Count; i++)
@@ -215,7 +233,7 @@ namespace LoopBlast.Runtime
 
                 if (doors == doorPool.Count)
                 {
-                    doorPool.Add(new DoorView(root, effects.Config, effects.LevelId));
+                    doorPool.Add(new DoorView(root, effects.Config, effects.LevelId, sprites));
                 }
 
                 doorAt[i] = doorPool[doors];
@@ -239,7 +257,7 @@ namespace LoopBlast.Runtime
 
                 if (pipes == pipePool.Count)
                 {
-                    pipePool.Add(new PipeView(root, effects.Config, effects.LevelId));
+                    pipePool.Add(new PipeView(root, effects.Config, effects.LevelId, sprites));
                 }
 
                 pipeAt[i] = pipePool[pipes];
@@ -263,7 +281,7 @@ namespace LoopBlast.Runtime
 
                 if (snakes == snakePool.Count)
                 {
-                    snakePool.Add(new SnakeView(root, effects.Config, effects.LevelId));
+                    snakePool.Add(new SnakeView(root, effects.Config, effects.LevelId, sprites));
                 }
 
                 snakeAt[i] = snakePool[snakes];
@@ -277,8 +295,62 @@ namespace LoopBlast.Runtime
 
             flightFrom = new Vector2[board.Width, board.Height];
             flightColor = new Color[board.Width, board.Height];
+            var flightCount = RefillFlightPoolSize(level);
+            while (flightSprites.Count < flightCount)
+            {
+                flightSprites.Add(sprites.MakeTinted(root, "RefillFlight", sprites.Art.Cube, Color.white, Layout.Sorting.RefillFlight));
+            }
+
             ClearFlights();
         }
+
+        /// <summary>
+        /// Most refill flights <paramref name="level"/> can have in the air at once (R8): at most one per Cell, so
+        /// no more than the Cells that start with a Cube of some Pipe stage's Colour (a Cell's Colour never
+        /// changes), and no more than the Pipes' total capacity over all stages. 0 without Pipes.
+        /// </summary>
+        public static int RefillFlightPoolSize(LevelData level)
+        {
+            var capacity = 0;
+            var stageColors = new HashSet<int>();
+            foreach (var element in level.Elements)
+            {
+                if (element.Type != ElementType.Pipe)
+                {
+                    continue;
+                }
+
+                foreach (var stage in element.Stages)
+                {
+                    capacity += stage.Capacity;
+                    stageColors.Add(stage.Color.Value);
+                }
+            }
+
+            if (capacity == 0)
+            {
+                return 0;
+            }
+
+            var board = level.Board;
+            var cells = 0;
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    var color = board[x, y];
+                    if (color.HasValue && stageColors.Contains(color.Value.Value))
+                    {
+                        cells++;
+                    }
+                }
+            }
+
+            return System.Math.Min(capacity, cells);
+        }
+
+        /// <summary>Refill flight sprites built for the current level (R8: never more during play).</summary>
+        public int RefillFlightSpriteCount => flightSprites.Count;
 
         /// <summary>World centre of cell (x, y); row 0 is the top row.</summary>
         public Vector2 CellToWorld(int x, int y) =>
@@ -309,7 +381,14 @@ namespace LoopBlast.Runtime
         /// <summary>Shows exactly the Cubes and elements still on <paramref name="board"/>; used at start and on restart.</summary>
         public void ResetFrom(BoardView board)
         {
-            boardView = board;
+            for (var y = 0; y < board.Height; y++)
+            {
+                for (var x = 0; x < board.Width; x++)
+                {
+                    hasCube[x, y] = board[x, y].HasValue;
+                }
+            }
+
             ClearFlights();
             StopShake();
             pendingHits.Clear();
@@ -345,7 +424,7 @@ namespace LoopBlast.Runtime
                         // The current stage's Colour and the total left over all stages (D47).
                         pipeAt[i].Show(
                             ElementCenter(element), element.Width, element.Height, cellSize,
-                            SpriteLibrary.ParseHex(palette[board.PipeCurrentColor(i)].Hex), board.ElementHitsLeft(i), element.HitCount);
+                            ColorOf(board.PipeCurrentColor(i)), board.ElementHitsLeft(i), element.HitCount);
                     }
 
                     continue;
@@ -398,7 +477,7 @@ namespace LoopBlast.Runtime
                             snakePath.Add(CellToWorld(cell.X, cell.Y));
                         }
 
-                        snakeAt[i].Show(snakePath, board.SnakeLength(i), cellSize, SpriteLibrary.ParseHex(palette[element.Color.Value].Hex));
+                        snakeAt[i].Show(snakePath, board.SnakeLength(i), cellSize, ColorOf(element.Color.Value));
                     }
 
                     continue;
@@ -448,7 +527,7 @@ namespace LoopBlast.Runtime
                 }
 
                 elementPool[i].Show(
-                    ElementCenter(element), element.Width, element.Height, cellSize, SpriteLibrary.ParseHex(palette[element.Color.Value].Hex), board.ElementHitsLeft(i),
+                    ElementCenter(element), element.Width, element.Height, cellSize, ColorOf(element.Color.Value), board.ElementHitsLeft(i),
                     element.HitCount);
             }
 
@@ -486,7 +565,7 @@ namespace LoopBlast.Runtime
             }
             else if (color.HasValue)
             {
-                view.Show(CellToWorld(x, y), cellSize * Layout.CubeFillFraction, SpriteLibrary.ParseHex(palette[color.Value].Hex));
+                view.Show(CellToWorld(x, y), cellSize * Layout.CubeFillFraction, ColorOf(color.Value));
             }
             else
             {
@@ -657,9 +736,16 @@ namespace LoopBlast.Runtime
             effects.Pop(CellToWorld(cell.X, cell.Y), cellSize, view.Color, cell, view.IsShown, config.DebrisCount);
         }
 
-        // No projectile is flying to the Cell any more: it shows the simulation's Cube, if it has one there and no
-        // refill flight is still bringing it. A Cube there now came back from a Pipe while the hit was in flight, so
-        // it scales in like a refill landing.
+        /// <summary>
+        /// The simulation destroyed the Cube at <paramref name="cell"/> (every CubeDestroyed, a shot's or Super
+        /// Shooter's): the view's Cube-presence grid forgets it until a CubeRefilled brings one back (R4).
+        /// </summary>
+        public void NoteCubeDestroyed(Coord cell) => hasCube[cell.X, cell.Y] = false;
+
+        // No projectile is flying to the Cell any more: it shows a Cube if the events left one there (a Pipe refilled
+        // it while the hit was in flight, R4) and no refill flight is still bringing it; that Cube scales in like a
+        // refill landing, in the refill's Colour. A Cell that was hit was revealed first (D39) and a refill never
+        // hides one, and no hit reaches a covered Cell, so neither needs a check.
         private void ShowSettledCube(Coord cell)
         {
             var view = cubeAt[cell.X, cell.Y];
@@ -668,22 +754,14 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            var hasCube = boardView != null && boardView[cell.X, cell.Y].HasValue && !boardView.IsCovered(cell.X, cell.Y);
-            if (!PendingCubeHits.IsCubeShown(0, hasCube, flights.IsFlying(cell)))
+            if (!PendingCubeHits.IsCubeShown(0, hasCube[cell.X, cell.Y], flights.IsFlying(cell)))
             {
                 view.Hide();
                 return;
             }
 
-            if (boardView.IsHidden(cell.X, cell.Y))
-            {
-                ShowCube(cell.X, cell.Y, boardView);
-                return;
-            }
-
             view.PopIn(
-                CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeFillFraction,
-                SpriteLibrary.ParseHex(palette[boardView[cell.X, cell.Y].Value].Hex), effects.Config.RefillPopInSeconds);
+                CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeFillFraction, flightColor[cell.X, cell.Y], effects.Config.RefillPopInSeconds);
         }
 
         /// <summary>
@@ -701,7 +779,7 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            view.Flip(SpriteLibrary.ParseHex(palette[color].Hex), effects.Config.SurpriseFlipSeconds);
+            view.Flip(ColorOf(color), effects.Config.SurpriseFlipSeconds);
             if (markAt[cell.X, cell.Y] != null && view.FlipProgress < 0.5f)
             {
                 flippingMarks.Add(cell);
@@ -765,9 +843,8 @@ namespace LoopBlast.Runtime
             }
 
             var cell = shakeCell.Value;
-            var t = shakeElapsed / effects.Config.RejectShakeSeconds;
             var position = CellToWorld(cell.X, cell.Y);
-            position.x += Mathf.Sin(t * Layout.RejectShakeCycles * 2f * Mathf.PI) * Layout.RejectShakeAmplitude * (1f - t);
+            position.x += EffectCurves.ShakeOffset(shakeElapsed, effects.Config.RejectShakeSeconds, Layout.RejectShakeCycles, Layout.RejectShakeAmplitude);
             cubeAt[cell.X, cell.Y].Move(position);
             var mark = markAt[cell.X, cell.Y];
             if (mark != null)
@@ -803,17 +880,13 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            TextMeshPro mark;
-            if (freeMarks.Count > 0)
+            // Build made one mark per Surprise Cell (R8), so the pool never runs dry; nothing is created during play.
+            if (freeMarks.Count == 0)
             {
-                mark = freeMarks.Pop();
+                return;
             }
-            else
-            {
-                mark = SpriteLibrary.MakeNumberText(root, "SurpriseMark", Layout.SurpriseMarkFontSizePerUnit, Layout.Sorting.SurpriseMark);
-                mark.SetText(SurpriseMarkText);
-                markPool.Add(mark);
-            }
+
+            var mark = freeMarks.Pop();
 
             mark.transform.localPosition = CellToWorld(x, y);
             mark.transform.localScale = new Vector3(markSize, markSize, 1f);
@@ -858,10 +931,21 @@ namespace LoopBlast.Runtime
                 cubeAt[cell.X, cell.Y]?.Hide();
             }
 
+            hasCube[cell.X, cell.Y] = true;
             var pipeElement = elements[pipeElementId];
-            flightFrom[cell.X, cell.Y] = ElementCenter(pipeElement) + PipeView.HoleOffset(pipeElement.Width, pipeElement.Height) * cellSize;
-            flightColor[cell.X, cell.Y] = SpriteLibrary.ParseHex(palette[color].Hex);
-            flights.Start(cell);
+            flightFrom[cell.X, cell.Y] = ElementCenter(pipeElement) + PipeView.HoleOffset(sprites.Art.PipeHoleCenter, pipeElement.Width, pipeElement.Height) * cellSize;
+            flightColor[cell.X, cell.Y] = ColorOf(color);
+
+            // RefillFlightPoolSize bounds the flights in the air, so a sprite is always free; should one not be, the
+            // Cube shows at once instead of flying (an exhausted pool skips the effect, D52).
+            if (flights.IsFlying(cell) || flights.Count < flightSprites.Count)
+            {
+                flights.Start(cell);
+            }
+            else if (pendingHits.Count(cell) == 0)
+            {
+                cubeAt[cell.X, cell.Y]?.Show(CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeFillFraction, flightColor[cell.X, cell.Y]);
+            }
         }
 
         /// <summary>
@@ -871,7 +955,7 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void SetPipeStage(int pipeElementId, ColorId color, int totalLeft)
         {
-            pipeAt[pipeElementId]?.SetStage(SpriteLibrary.ParseHex(palette[color].Hex), totalLeft);
+            pipeAt[pipeElementId]?.SetStage(ColorOf(color), totalLeft);
         }
 
         /// <summary>
@@ -895,11 +979,6 @@ namespace LoopBlast.Runtime
                         CellToWorld(cell.X, cell.Y), cellSize * Layout.CubeFillFraction, flightColor[cell.X, cell.Y], effects.Config.RefillPopInSeconds);
                     poppedIn++;
                 }
-            }
-
-            while (flightSprites.Count < flights.Count)
-            {
-                flightSprites.Add(SpriteLibrary.MakeTinted(root, "RefillFlight", SpriteLibrary.Art.Cube, Color.white, Layout.Sorting.RefillFlight));
             }
 
             var size = cellSize * Layout.CubeFillFraction * Layout.PipeFlightCubeScale;
@@ -980,7 +1059,7 @@ namespace LoopBlast.Runtime
 
             if (element.Color.HasValue)
             {
-                var color = SpriteLibrary.ParseHex(palette[element.Color.Value].Hex);
+                var color = ColorOf(element.Color.Value);
                 effects.Pop(CellToWorld(cell.X, cell.Y), cellSize, color, cell, false, config.ElementDebrisCount);
             }
 
@@ -1087,6 +1166,8 @@ namespace LoopBlast.Runtime
             }
         }
 
+        private Color ColorOf(ColorId color) => colors[color.Value];
+
         private Vector2 ElementCenter(BoardElement element) =>
             (CellToWorld(element.X, element.Y) + CellToWorld(element.X + element.Width - 1, element.Y + element.Height - 1)) * 0.5f;
 
@@ -1120,7 +1201,7 @@ namespace LoopBlast.Runtime
                 towardFarEnd,
                 board.DoorLength(i),
                 cellSize,
-                SpriteLibrary.ParseHex(palette[door.Color.Value].Hex),
+                ColorOf(door.Color.Value),
                 board.ElementHitsLeft(i),
                 door.HitCount,
                 stackDepth);

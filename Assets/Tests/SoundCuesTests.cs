@@ -112,7 +112,7 @@ namespace LoopBlast.Tests
         public void ForEvent_QuietEvents_None()
         {
             Assert.AreEqual(SoundCue.None, SoundCues.ForEvent(new ShooterEntered(1, 0)));
-            Assert.AreEqual(SoundCue.None, SoundCues.ForEvent(new QueueChanged(1, 0)));
+            Assert.AreEqual(SoundCue.None, SoundCues.ForEvent(new QueueChanged(1, 0, 0)));
             Assert.AreEqual(SoundCue.None, SoundCues.ForEvent(new KeyReleased(1, 2, Cell)));
             Assert.AreEqual(SoundCue.None, SoundCues.ForEvent(new KeyWaiting(1, 2)));
             Assert.AreEqual(SoundCue.None, SoundCues.ForEvent(new ShooterRevealed(0, 0, 0, Red, 10)));

@@ -51,7 +51,10 @@ namespace LoopBlast.Runtime
         private readonly List<PipeStageChanged> sweptStages = new List<PipeStageChanged>();
         private readonly BotView superShooterBot;
         private DevBoosterCounts initialCounts = new DevBoosterCounts();
-        private Palette palette;
+        private readonly SpriteLibrary sprites;
+
+        // The level's palette as drawing colours, parsed once in Build (R7); shared by every view that tints.
+        private Color[] paletteColors = new Color[0];
         private ConveyorVisualPath visualPath;
 
         // The last screen layout (Module 27): the exit stub reaches its Slot row.
@@ -107,35 +110,37 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Creates every sub-view under <paramref name="parent"/>, with the shot
         /// effect pools sized by <paramref name="effectsConfig"/>; nothing shows until <see cref="Build"/>.
-        /// Cues play through <paramref name="sound"/>, which outlives this view (Module 23).
+        /// Cues play through <paramref name="sound"/>, which outlives this view (Module 23). Every view draws
+        /// with <paramref name="sprites"/>, which GameBootstrap owns (R1).
         /// </summary>
-        public GameView(Transform parent, Camera camera, EffectsConfig effectsConfig, SoundPlayer sound)
+        public GameView(Transform parent, Camera camera, EffectsConfig effectsConfig, SoundPlayer sound, SpriteLibrary sprites)
         {
             this.camera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
             this.effectsConfig = effectsConfig != null ? effectsConfig : throw new ArgumentNullException(nameof(effectsConfig));
             this.sound = sound ?? throw new ArgumentNullException(nameof(sound));
+            this.sprites = sprites ?? throw new ArgumentNullException(nameof(sprites));
 
             // One id object per level view: every tween of this level carries it.
             var levelId = new object();
-            effects = new ShotEffects(parent, effectsConfig, levelId, OnShotLanded, OnTrayLanded);
+            effects = new ShotEffects(parent, effectsConfig, levelId, OnShotLanded, OnTrayLanded, sprites);
             zoomTween = new ProgressTween(levelId, null, null);
 
             // A subtle vertical gradient behind everything, stretched over the whole screen by ApplyLayout.
-            background = SpriteLibrary.MakeSprite(parent, "Background", SpriteLibrary.BackgroundGradient, Color.white, Layout.Sorting.BackgroundGradient);
+            background = sprites.MakeSprite(parent, "Background", sprites.BackgroundGradient, Color.white, Layout.Sorting.BackgroundGradient);
             background.transform.localScale = SpriteLibrary.FitScale(background.sprite, Layout.BackgroundGradientWidth, Layout.BackgroundGradientHeight);
-            Conveyor = new ConveyorView(parent, effectsConfig, levelId);
+            Conveyor = new ConveyorView(parent, effectsConfig, levelId, sprites);
             Board = new BoardRenderer(parent, effects);
-            Slots = new SlotsView(parent, effectsConfig, levelId);
+            Slots = new SlotsView(parent, effectsConfig, levelId, sprites);
             Queue = new QueueView(parent, effects);
             botRoot = new GameObject("Bots").transform;
             botRoot.SetParent(parent, false);
-            superShooterBot = new BotView(botRoot, "SuperShooterBot", effectsConfig, levelId);
-            Hud = new HudView(parent, Conveyor.TrayCounterAnchor, effectsConfig, levelId);
-            BoosterBar = new BoosterBarView(parent);
-            HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, true);
-            PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, false);
-            Overlay = new OverlayView(parent);
-            MuteButton = new MuteButtonView(parent);
+            superShooterBot = new BotView(botRoot, "SuperShooterBot", effectsConfig, levelId, sprites);
+            Hud = new HudView(parent, Conveyor.TrayCounterAnchor, effectsConfig, levelId, sprites);
+            BoosterBar = new BoosterBarView(parent, sprites);
+            HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, true, sprites);
+            PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, false, sprites);
+            Overlay = new OverlayView(parent, sprites);
+            MuteButton = new MuteButtonView(parent, sprites);
             MuteButton.SetMuted(sound.IsMuted);
         }
 
@@ -182,12 +187,12 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void Build(LevelData level, DevBoosterCounts counts)
         {
-            palette = level.Palette;
+            paletteColors = PaletteColors.Parse(level.Palette);
             initialCounts = counts ?? throw new ArgumentNullException(nameof(counts));
             boardWidth = level.Board.Width;
-            botSize = Layout.ConveyorBotSize(SpriteLibrary.Art.BotBodyWidthFraction);
-            Board.Build(level);
-            Queue.Build(level);
+            botSize = Layout.ConveyorBotSize(sprites.Art.BotBodyWidthFraction);
+            Board.Build(level, paletteColors);
+            Queue.Build(level, paletteColors);
             Hud.SetLevel(level);
             EnsureBots(ShooterCellCount(level.Queue));
         }
@@ -282,6 +287,8 @@ namespace LoopBlast.Runtime
             switch (simEvent)
             {
                 case CubeDestroyed destroyed:
+                    // R4: the Board's Cube-presence grid follows the events, never the BoardView.
+                    Board.NoteCubeDestroyed(destroyed.Cell);
                     if (destroyed.ShooterId < 0)
                     {
                         // Super Shooter: already gone in the simulation, hidden by the sweep.
@@ -373,23 +380,36 @@ namespace LoopBlast.Runtime
                     }
 
                     break;
+                case QueueChanged changed:
+                    // R4: the event names the rows that moved up; they slide before the column re-lays out.
+                    Queue.Shift(state.Queue, changed.Column, changed.FirstMovedRow);
+                    Queue.Refresh(state.Queue);
+                    break;
                 case ShooterLaunched _:
-                case QueueChanged _:
                 case ShooterRevealed _:
                     Queue.Refresh(state.Queue);
                     break;
-                case ShooterAmmoChanged changed:
+                case ShooterAmmoChanged ammoChanged:
                     // Launched Bots read their Ammo every frame; a Queue entry shows its new number, or keeps "?" (D40).
                     // Shooters inside a Tube (TubeIndex above 0) are not shown, so nothing changes on screen for them.
-                    if (changed.EntryId >= 0 && changed.TubeIndex == 0)
+                    if (ammoChanged.EntryId >= 0 && ammoChanged.TubeIndex == 0)
                     {
                         Queue.Refresh(state.Queue);
                     }
 
                     break;
                 case TubeAdvanced advanced:
-                    // The next Shooter came out in the same cell (D41); the count reads from QueueState.
-                    Queue.BeginTubeSlide(advanced.EntryId, advanced.RemainingInside);
+                    // The next Shooter came out in the same cell (D41); the count reads from QueueState. After a vanish
+                    // at 0 Ammo the old Shooter flashes first (R4, Module 30).
+                    if (advanced.VanishedColor.HasValue)
+                    {
+                        Queue.BeginTubeVanish(advanced.EntryId, advanced.VanishedColor.Value, advanced.RemainingInside);
+                    }
+                    else
+                    {
+                        Queue.BeginTubeSlide(advanced.EntryId, advanced.RemainingInside);
+                    }
+
                     Queue.Refresh(state.Queue);
                     break;
                 case Shuffled shuffled:
@@ -589,7 +609,7 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
-                bots[i].Apply(shooter, palette, visualPath, arcs[i], wrapLap, Slots, botSize);
+                bots[i].Apply(shooter, paletteColors, visualPath, arcs[i], wrapLap, Slots, botSize);
                 RefreshGlow(i, shooter);
             }
 
@@ -762,7 +782,7 @@ namespace LoopBlast.Runtime
                 effects.ToParentSpace(bot.AntennaLeft),
                 effects.ToParentSpace(bot.AntennaRight),
                 effects.ToParentSpace(bot.Front),
-                SpriteLibrary.ParseHex(palette[shooter.Color].Hex),
+                paletteColors[shooter.Color.Value],
                 botSize,
                 bot.KickElapsed,
                 effectsConfig);
@@ -784,7 +804,7 @@ namespace LoopBlast.Runtime
                     var bot = bots[shot.ShooterId];
                     bot.Kick(effectsConfig.BotRecoilDistance * cellSize);
                     sound.Play(SoundCue.Shot);
-                    var color = SpriteLibrary.ParseHex(palette[state.Shooters[shot.ShooterId].Color].Hex);
+                    var color = paletteColors[state.Shooters[shot.ShooterId].Color.Value];
                     isFlying = effects.Fire(effects.ToParentSpace(bot.Front), target, color, cellSize, shot.Cell, shot.ElementId);
                 }
 
@@ -872,12 +892,12 @@ namespace LoopBlast.Runtime
         {
             while (bots.Count < count)
             {
-                var bot = new BotView(botRoot, "Bot" + bots.Count, effectsConfig, effects.LevelId);
+                var bot = new BotView(botRoot, "Bot" + bots.Count, effectsConfig, effects.LevelId, sprites);
                 bot.DrawAsOneUnit();
-                glows.Add(new BotGlowView(effects.Root, "Bot" + bots.Count));
+                glows.Add(new BotGlowView(effects.Root, "Bot" + bots.Count, sprites));
                 bots.Add(bot);
                 arcs.Add(0f);
-                links.Add(new LinkConnectorView(botRoot, "LinkConnector" + links.Count));
+                links.Add(new LinkConnectorView(botRoot, "LinkConnector" + links.Count, sprites, effectsConfig));
             }
         }
 
@@ -885,7 +905,7 @@ namespace LoopBlast.Runtime
         // while both ride the Conveyor or both are parked; connector i joins Shooters i and i + 1.
         private void RefreshLinks(IReadOnlyList<ShooterInstance> shooters)
         {
-            var art = SpriteLibrary.Art;
+            var bodyWidthFraction = sprites.Art.BotBodyWidthFraction;
             for (var i = 0; i < links.Count; i++)
             {
                 if (i + 1 >= shooters.Count || !AreJoined(shooters[i], shooters[i + 1]) || bots[i].IsVanishing || bots[i + 1].IsVanishing)
@@ -895,7 +915,7 @@ namespace LoopBlast.Runtime
                 }
 
                 var size = shooters[i].Location == ShooterLocation.Parked ? Layout.SlotBotSize : botSize;
-                var bodyHalf = size * Layout.BotSpriteScale * art.BotBodyWidthFraction * 0.5f;
+                var bodyHalf = LinkConnectorView.BodyHalf(size, bodyWidthFraction);
                 links[i].Show(bots[i].Position, bots[i + 1].Position, bodyHalf, 0f, false);
             }
         }

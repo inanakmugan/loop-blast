@@ -36,22 +36,27 @@ namespace LoopBlast.Runtime
         /// Creates a hidden banner titled <paramref name="title"/>; with <paramref name="isHandBanner"/> it is the
         /// Hand banner, which also dims the grown Queue area. Laid out for 9:16 until <see cref="ApplyLayout"/>.
         /// </summary>
-        public ModeBannerView(Transform parent, string name, string title, bool isHandBanner)
+        public ModeBannerView(Transform parent, string name, string title, bool isHandBanner, SpriteLibrary sprites)
         {
+            if (sprites == null)
+            {
+                throw new System.ArgumentNullException(nameof(sprites));
+            }
+
             isHand = isHandBanner;
             root = new GameObject(name).transform;
             root.SetParent(parent, false);
 
             if (isHand)
             {
-                panel = SpriteLibrary.MakeSquare(root, "Panel", Layout.HandPanelColor, Vector2.one, Layout.Sorting.HandPanel);
+                panel = sprites.MakeSquare(root, "Panel", Layout.HandPanelColor, Vector2.one, Layout.Sorting.HandPanel);
             }
 
-            titleText = SpriteLibrary.MakeText(root, "Title", Layout.BannerFontSize, Layout.Sorting.BannerText);
+            titleText = sprites.MakeText(root, "Title", Layout.BannerFontSize, Layout.Sorting.BannerText);
             titleText.SetText(title);
 
-            close = SpriteLibrary.MakeSquare(root, "Close", Layout.CloseButtonColor, Vector2.one * Layout.CloseButtonSize, Layout.Sorting.Banner);
-            closeText = SpriteLibrary.MakeText(root, "CloseLabel", Layout.BannerFontSize, Layout.Sorting.BannerText);
+            close = sprites.MakeSquare(root, "Close", Layout.CloseButtonColor, Vector2.one * Layout.CloseButtonSize, Layout.Sorting.Banner);
+            closeText = sprites.MakeText(root, "CloseLabel", Layout.BannerFontSize, Layout.Sorting.BannerText);
             closeText.SetText(CloseLabel);
 
             ApplyLayout(ScreenLayout.Reference);

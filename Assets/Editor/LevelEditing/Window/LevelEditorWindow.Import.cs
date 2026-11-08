@@ -90,14 +90,20 @@ namespace LoopBlast.EditorTools.LevelEditing
             EditorGUILayout.LabelField($"{import.Outliers.Count} outlier pixel(s) left empty:", WarningLabel);
             foreach (var group in import.Groups)
             {
-                var nearest = group.NearestIndex >= 0 && group.NearestIndex < draft.Palette.Count ? draft.Palette[group.NearestIndex].Name : "?";
+                var nearest = PaletteName(draft, group.NearestIndex);
                 var first = group.Positions[0];
-                EditorGUILayout.LabelField(
-                    FormattableString.Invariant(
-                        $"{group.Hex} x{group.Positions.Count}, first at ({first.X}, {first.Y}), nearest {nearest} at distance {group.NearestDistance:0.0}"),
-                    WarningLabel);
+                var text = group.IsAmbiguous
+                    ? FormattableString.Invariant(
+                        $"{group.Hex} x{group.Positions.Count}, first at ({first.X}, {first.Y}), ambiguous: within tolerance of {nearest} at distance {group.NearestDistance:0.0} and {PaletteName(draft, group.SecondIndex)} at {group.SecondDistance:0.0}")
+                    : FormattableString.Invariant(
+                        $"{group.Hex} x{group.Positions.Count}, first at ({first.X}, {first.Y}), nearest {nearest} at distance {group.NearestDistance:0.0}");
+                EditorGUILayout.LabelField(text, WarningLabel);
             }
         }
+
+        // The palette entry's name, or "?" for no entry.
+        private static string PaletteName(LevelDraft draft, int index) =>
+            index >= 0 && index < draft.Palette.Count ? draft.Palette[index].Name : "?";
 
         private void ImportPngCommand()
         {

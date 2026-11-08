@@ -43,7 +43,7 @@ namespace LoopBlast.Tests
             var events = StepWith(sim, SimInput.LaunchFromQueue(0));
 
             Assert.AreEqual(new ShooterLaunched(0, 0, 0, a, 10, null), events[0]);
-            Assert.AreEqual(new QueueChanged(0, 0), events[1]);
+            Assert.AreEqual(new QueueChanged(0, 0, 0), events[1]);
             Assert.AreEqual(new ShooterEntered(0, 0), events[2]);
             Assert.AreEqual(4, sim.State.FreeTrays);
             Assert.AreEqual(ShooterLocation.OnConveyor, sim.State.Shooters[0].Location);
@@ -157,7 +157,7 @@ namespace LoopBlast.Tests
             var launched = OfType<ShooterLaunched>(events);
             Assert.AreEqual(0, launched[0].ShooterId);
             Assert.AreEqual(1, launched[1].ShooterId);
-            CollectionAssert.AreEqual(new[] { new QueueChanged(0, 0), new QueueChanged(0, 1) }, OfType<QueueChanged>(events));
+            CollectionAssert.AreEqual(new[] { new QueueChanged(0, 0, 0), new QueueChanged(0, 1, 0) }, OfType<QueueChanged>(events));
         }
 
         // MECHANICS 5.2 / D20: a vertical pair launches together. It takes one Tray
@@ -182,7 +182,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(b, launched[1].Color);
             Assert.AreEqual(3, sim.State.FreeTrays);
             Assert.AreEqual(1, sim.State.Queue.RowCount(0));
-            CollectionAssert.AreEqual(new[] { new QueueChanged(0, 0) }, OfType<QueueChanged>(events));
+            CollectionAssert.AreEqual(new[] { new QueueChanged(0, 0, 0) }, OfType<QueueChanged>(events));
             Assert.AreEqual(ShooterLocation.OnConveyor, sim.State.Shooters[0].Location);
             Assert.AreEqual(ShooterLocation.Pending, sim.State.Shooters[1].Location);
             Assert.AreEqual(0, sim.State.Shooters[1].AheadId, "boards behind the front member");
@@ -240,7 +240,7 @@ namespace LoopBlast.Tests
 
             var events = StepWith(sim, SimInput.LaunchFromQueue(0));
 
-            var advancedAt = events.IndexOf(new QueueChanged(0, 0));
+            var advancedAt = events.IndexOf(new QueueChanged(0, 0, 0));
             var revealedAt = events.IndexOf(new ShooterRevealed(0, 0, 0, b, 10));
             Assert.GreaterOrEqual(advancedAt, 0);
             Assert.AreEqual(advancedAt + 1, revealedAt);

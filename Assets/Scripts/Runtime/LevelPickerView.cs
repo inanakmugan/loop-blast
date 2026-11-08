@@ -34,14 +34,19 @@ namespace LoopBlast.Runtime
         /// <summary>True while the list is showing.</summary>
         public bool IsVisible => root.gameObject.activeSelf;
 
-        /// <summary>Creates the hidden list of <paramref name="levels"/> under <paramref name="parent"/>.</summary>
-        public LevelPickerView(Transform parent, IReadOnlyList<string> levels)
+        /// <summary>Creates the hidden list of <paramref name="levels"/> under <paramref name="parent"/>, drawn from <paramref name="sprites"/>.</summary>
+        public LevelPickerView(Transform parent, IReadOnlyList<string> levels, SpriteLibrary sprites)
         {
             this.levels = levels ?? throw new ArgumentNullException(nameof(levels));
+            if (sprites == null)
+            {
+                throw new ArgumentNullException(nameof(sprites));
+            }
+
             root = new GameObject("LevelPicker").transform;
             root.SetParent(parent, false);
 
-            var title = SpriteLibrary.MakeText(root, "Title", Layout.PickerTitleFontSize, Layout.Sorting.PickerText);
+            var title = sprites.MakeText(root, "Title", Layout.PickerTitleFontSize, Layout.Sorting.PickerText);
             title.transform.localPosition = Layout.PickerTitlePosition;
             title.SetText(Title);
 
@@ -52,10 +57,10 @@ namespace LoopBlast.Runtime
                 // Square and label share a parent, so a row moves and hides as one.
                 rows[i] = new GameObject("Row" + i).transform;
                 rows[i].SetParent(root, false);
-                SpriteLibrary.MakeSquare(
+                sprites.MakeSquare(
                     rows[i], "Back", Layout.PickerRowColor, new Vector2(Layout.PickerRowWidth, Layout.PickerRowHeight), Layout.Sorting.PickerRow);
 
-                labels[i] = SpriteLibrary.MakeText(rows[i], "Label", Layout.PickerRowFontSize, Layout.Sorting.PickerText);
+                labels[i] = sprites.MakeText(rows[i], "Label", Layout.PickerRowFontSize, Layout.Sorting.PickerText);
                 labels[i].overflowMode = TextOverflowModes.Ellipsis;
                 labels[i].rectTransform.sizeDelta = new Vector2(Layout.PickerRowTextWidth, Layout.PickerRowHeight);
                 labels[i].SetText(levels[i]);

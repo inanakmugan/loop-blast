@@ -111,8 +111,41 @@ namespace LoopBlast.Tests
         [Test]
         public void PuffSize_GrowsFromHalfToFull()
         {
-            Assert.AreEqual(0.5f, EffectCurves.PuffSize(0f, 0.2f), Tolerance);
-            Assert.AreEqual(1f, EffectCurves.PuffSize(0.2f, 0.2f), Tolerance);
+            Assert.AreEqual(0.5f, EffectCurves.PuffSize(0f, 0.2f, 0.5f), Tolerance);
+            Assert.AreEqual(1f, EffectCurves.PuffSize(0.2f, 0.2f, 0.5f), Tolerance);
+        }
+
+        // R3 (Module 30): the start is EffectsConfig.VanishPuffStartFraction; its default keeps the half.
+        [Test]
+        public void PuffSize_StartFraction_StartsThereEndsFull()
+        {
+            Assert.AreEqual(0.25f, EffectCurves.PuffSize(0f, 0.2f, 0.25f), Tolerance);
+            Assert.AreEqual(1f, EffectCurves.PuffSize(0.2f, 0.2f, 0.25f), Tolerance);
+            var config = ScriptableObject.CreateInstance<EffectsConfig>();
+            try
+            {
+                Assert.AreEqual(0.5f, config.VanishPuffStartFraction, Tolerance);
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        // Module 30: one reject shake for the Board and the Queue: none at the start and the end, the old formula between.
+        [TestCase(0f)]
+        [TestCase(0.25f)]
+        [TestCase(0.05f)]
+        [TestCase(0.12f)]
+        public void ShakeOffset_MatchesTheFormerFormula(float elapsed)
+        {
+            const float seconds = 0.25f;
+            const float cycles = 3f;
+            const float amplitude = 0.2f;
+            var t = elapsed / seconds;
+            var expected = Mathf.Sin(t * cycles * 2f * Mathf.PI) * amplitude * (1f - t);
+
+            Assert.AreEqual(expected, EffectCurves.ShakeOffset(elapsed, seconds, cycles, amplitude), Tolerance);
         }
 
         [Test]

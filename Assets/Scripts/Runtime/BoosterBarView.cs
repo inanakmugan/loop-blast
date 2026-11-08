@@ -31,15 +31,18 @@ namespace LoopBlast.Runtime
         /// <summary>True while the bar is showing (it hides during the colour pick).</summary>
         public bool IsVisible => root.gameObject.activeSelf;
 
-        /// <summary>Creates the bar under <paramref name="parent"/>, laid out for 9:16 until <see cref="ApplyLayout"/>.</summary>
-        public BoosterBarView(Transform parent)
+        private readonly SpriteLibrary sprites;
+
+        /// <summary>Creates the bar under <paramref name="parent"/> from <paramref name="sprites"/>, laid out for 9:16 until <see cref="ApplyLayout"/>.</summary>
+        public BoosterBarView(Transform parent, SpriteLibrary sprites)
         {
+            this.sprites = sprites ?? throw new System.ArgumentNullException(nameof(sprites));
             root = new GameObject("BoosterBar").transform;
             root.SetParent(parent, false);
 
             // Built at the 9:16 positions under the root; ApplyLayout moves the root and resizes the strip.
-            strip = SpriteLibrary.MakeSquare(root, "Strip", Layout.BoosterBarColor, Vector2.one, Layout.Sorting.BoosterStrip);
-            edge = SpriteLibrary.MakeSquare(
+            strip = sprites.MakeSquare(root, "Strip", Layout.BoosterBarColor, Vector2.one, Layout.Sorting.BoosterStrip);
+            edge = sprites.MakeSquare(
                 root, "StripEdge", Layout.BoosterBarEdgeColor, new Vector2(Layout.BoosterBarWidth, Layout.BoosterBarEdgeHeight), Layout.Sorting.BoosterStrip);
             PlaceStrip();
 
@@ -50,13 +53,13 @@ namespace LoopBlast.Runtime
                 rims[i] = Disc("Rim" + i, center, Layout.BoosterButtonSize, Layout.BoosterRimColor, Layout.Sorting.BoosterBar);
                 discs[i] = Disc("Disc" + i, center, discSize, Layout.BoosterDiscColor, Layout.Sorting.BoosterDisc);
 
-                icons[i] = SpriteLibrary.MakeSprite(root, "Icon" + i, Icon((BoosterKind)i), Color.white, Layout.Sorting.BoosterIcon);
+                icons[i] = sprites.MakeSprite(root, "Icon" + i, Icon((BoosterKind)i), Color.white, Layout.Sorting.BoosterIcon);
                 icons[i].transform.localPosition = center;
                 icons[i].transform.localScale = SpriteLibrary.FitInside(icons[i].sprite, Layout.BoosterButtonSize * Layout.BoosterIconFraction);
 
                 badges[i] = Disc("Badge" + i, center + Layout.BoosterBadgeOffset, Layout.BoosterBadgeSize, Layout.BoosterBadgeColor, Layout.Sorting.BoosterBadge);
 
-                countLabels[i] = SpriteLibrary.MakeNumberText(root, "Count" + i, Layout.BoosterCountFontSize, Layout.Sorting.BoosterBarText);
+                countLabels[i] = sprites.MakeNumberText(root, "Count" + i, Layout.BoosterCountFontSize, Layout.Sorting.BoosterBarText);
                 countLabels[i].transform.localPosition = center + Layout.BoosterBadgeOffset;
                 shownCounts[i] = int.MinValue;
                 shownEnabled[i] = true;
@@ -148,9 +151,9 @@ namespace LoopBlast.Runtime
             return null;
         }
 
-        private static Sprite Icon(BoosterKind kind)
+        private Sprite Icon(BoosterKind kind)
         {
-            var art = SpriteLibrary.Art;
+            var art = sprites.Art;
             switch (kind)
             {
                 case BoosterKind.AddTray:
@@ -172,7 +175,7 @@ namespace LoopBlast.Runtime
 
         private SpriteRenderer Disc(string name, Vector2 center, float diameter, Color color, int sortingOrder)
         {
-            var disc = SpriteLibrary.MakeSprite(root, name, SpriteLibrary.Circle, color, sortingOrder);
+            var disc = sprites.MakeSprite(root, name, sprites.Circle, color, sortingOrder);
             disc.transform.localPosition = center;
             disc.transform.localScale = new Vector3(diameter, diameter, 1f);
             return disc;

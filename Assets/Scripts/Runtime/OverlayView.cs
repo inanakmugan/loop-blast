@@ -34,21 +34,26 @@ namespace LoopBlast.Runtime
         public bool IsVisible => root.gameObject.activeSelf;
 
         /// <summary>Creates the hidden overlay under <paramref name="parent"/>.</summary>
-        public OverlayView(Transform parent)
+        public OverlayView(Transform parent, SpriteLibrary sprites)
         {
+            if (sprites == null)
+            {
+                throw new System.ArgumentNullException(nameof(sprites));
+            }
+
             root = new GameObject("Overlay").transform;
             root.SetParent(parent, false);
 
-            dim = SpriteLibrary.MakeSquare(root, "Dim", Layout.OverlayDimColor, Vector2.one, Layout.Sorting.Overlay);
+            dim = sprites.MakeSquare(root, "Dim", Layout.OverlayDimColor, Vector2.one, Layout.Sorting.Overlay);
 
-            title = SpriteLibrary.MakeText(root, "Title", Layout.OverlayTitleFontSize, Layout.Sorting.OverlayContent);
+            title = sprites.MakeText(root, "Title", Layout.OverlayTitleFontSize, Layout.Sorting.OverlayContent);
             title.transform.localPosition = Layout.OverlayTitlePosition;
 
-            var button = SpriteLibrary.MakeSquare(
+            var button = sprites.MakeSquare(
                 root, "Button", Layout.OverlayButtonColor, Layout.OverlayButtonSize, Layout.Sorting.OverlayContent);
             button.transform.localPosition = Layout.OverlayButtonPosition;
 
-            buttonLabel = SpriteLibrary.MakeText(root, "ButtonLabel", Layout.OverlayButtonFontSize, Layout.Sorting.OverlayText);
+            buttonLabel = sprites.MakeText(root, "ButtonLabel", Layout.OverlayButtonFontSize, Layout.Sorting.OverlayText);
             buttonLabel.transform.localPosition = Layout.OverlayButtonPosition;
 
             root.gameObject.SetActive(false);

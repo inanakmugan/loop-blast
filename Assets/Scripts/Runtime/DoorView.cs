@@ -42,6 +42,7 @@ namespace LoopBlast.Runtime
         private int shownHits = int.MinValue;
         private readonly ProgressTween punch;
         private readonly EffectsConfig config;
+        private readonly SpriteLibrary sprites;
         private float punchAmount;
 
         // The bar's thickness across its length, in Cells, for the shown Door's Cell size (Module 28).
@@ -51,9 +52,10 @@ namespace LoopBlast.Runtime
         private float edgeFraction;
 
         /// <summary>Creates an inactive Door view under <paramref name="parent"/>; its hit squash carries <paramref name="levelId"/>.</summary>
-        public DoorView(Transform parent, EffectsConfig config, object levelId)
+        public DoorView(Transform parent, EffectsConfig config, object levelId, SpriteLibrary sprites)
         {
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            this.sprites = sprites ?? throw new System.ArgumentNullException(nameof(sprites));
             punch = new ProgressTween(levelId, ApplyPunch, null);
             root = new GameObject("Door").transform;
             root.SetParent(parent, false);
@@ -62,22 +64,22 @@ namespace LoopBlast.Runtime
             // ends (the slice border) keep their shape and SpriteRenderer.size counts in thicknesses.
             barFrame = new GameObject("BarFrame").transform;
             barFrame.SetParent(root, false);
-            bar = SpriteLibrary.MakeSliced(barFrame, "Bar", SpriteLibrary.Art.DoorBar, Color.white, Layout.Sorting.DoorBar);
-            bar.sharedMaterial = SpriteLibrary.TintedMaterial;
-            barShadow = SpriteLibrary.MakeShadow(bar, Layout.Sorting.BoardShadow);
+            bar = sprites.MakeSliced(barFrame, "Bar", sprites.Art.DoorBar, Color.white, Layout.Sorting.DoorBar);
+            bar.sharedMaterial = sprites.TintedMaterial;
+            barShadow = sprites.MakeShadow(bar, Layout.Sorting.BoardShadow);
 
             // The dark edge (Module 28 follow-up): the same sliced sprite and tinted material, a little thicker and
             // longer, behind the bar in the bar's frame, so its round ends stay concentric and it swells with a hit.
-            barEdge = SpriteLibrary.MakeSliced(barFrame, "BarEdge", SpriteLibrary.Art.DoorBar, Color.black, Layout.Sorting.DoorEdge);
-            barEdge.sharedMaterial = SpriteLibrary.TintedMaterial;
+            barEdge = sprites.MakeSliced(barFrame, "BarEdge", sprites.Art.DoorBar, Color.black, Layout.Sorting.DoorEdge);
+            barEdge.sharedMaterial = sprites.TintedMaterial;
 
-            housing = SpriteLibrary.MakeTinted(root, "Housing", SpriteLibrary.Art.DoorHousing, Color.white, Layout.Sorting.DoorHousing);
-            housingShadow = SpriteLibrary.MakeShadow(housing, Layout.Sorting.BoardShadow);
-            housingEdge = SpriteLibrary.MakeTinted(root, "HousingEdge", SpriteLibrary.Art.DoorHousing, Color.black, Layout.Sorting.DoorEdge);
+            housing = sprites.MakeTinted(root, "Housing", sprites.Art.DoorHousing, Color.white, Layout.Sorting.DoorHousing);
+            housingShadow = sprites.MakeShadow(housing, Layout.Sorting.BoardShadow);
+            housingEdge = sprites.MakeTinted(root, "HousingEdge", sprites.Art.DoorHousing, Color.black, Layout.Sorting.DoorEdge);
 
             // The bar's last stretch darkens into the slot: the ramp's opaque end sits on the slot.
-            fade = SpriteLibrary.MakeSprite(root, "BarFade", SpriteLibrary.FadeRamp, Layout.OpeningColor, Layout.Sorting.DoorBarFade);
-            label = SpriteLibrary.MakeNumberText(root, "Hits", 1f, Layout.Sorting.ElementText);
+            fade = sprites.MakeSprite(root, "BarFade", sprites.FadeRamp, Layout.OpeningColor, Layout.Sorting.DoorBarFade);
+            label = sprites.MakeNumberText(root, "Hits", 1f, Layout.Sorting.ElementText);
             root.gameObject.SetActive(false);
         }
 
@@ -115,7 +117,7 @@ namespace LoopBlast.Runtime
             // Module 28 second follow-up: the bar is a Cell multiple with a world floor and the housing a multiple of the
             // bar, both from the rule the Level Editor warns with, in Cells under the Cell-scaled root. The count is
             // fitted to the housing's round face and hidden when even the count floor would not fit there.
-            var rule = SpriteLibrary.Counts.Rule;
+            var rule = sprites.Counts.Rule;
             barThickness = rule.DoorBarThickness(cellSize) / cellSize;
             barFrame.localScale = new Vector3(barThickness, barThickness, 1f);
             edgeFraction = config.DoorEdgeWidthFraction;
@@ -130,7 +132,7 @@ namespace LoopBlast.Runtime
             label.gameObject.SetActive(isCountShown);
             if (isCountShown)
             {
-                SpriteLibrary.Counts.FitHeight(label, rule.DoorCountHeight(cellSize, digits), cellSize);
+                sprites.Counts.FitHeight(label, rule.DoorCountHeight(cellSize, digits), cellSize);
             }
 
             // The housing's slot is on its right: mirrored for a bar to the left, turned for a vertical Door.
@@ -145,7 +147,7 @@ namespace LoopBlast.Runtime
 
             // The measured slot, in cells from the housing's centre once mirrored and turned. The housing moves
             // across the bar so the slot lies on the bar's centreline; the bar then ends at the slot.
-            var slot = SpriteLibrary.Art.DoorHousingSlotCenter;
+            var slot = sprites.Art.DoorHousingSlotCenter;
             var slotLocal = new Vector2((slot.x - 0.5f) * size * (isMirrored ? -1f : 1f), (0.5f - slot.y) * size);
             slotLocal = Quaternion.Euler(0f, 0f, turn) * slotLocal;
             slotAlong = Vector2.Dot(slotLocal, direction);

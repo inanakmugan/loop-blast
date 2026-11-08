@@ -123,7 +123,7 @@ namespace LoopBlast.EditorTools.Art
             }
 
             EnsureAtlas(images, changes);
-            var numberFont = EnsureNumberFont(changes);
+            var numberFont = EnsureNumberFont(changes, false);
             if (numberFont == null)
             {
                 return;
@@ -441,10 +441,35 @@ namespace LoopBlast.EditorTools.Art
             }
         }
 
+        /// <summary>
+        /// Loop Blast > Art > Rebuild Number Font (Module 30): builds the number font again from its source even
+        /// when it is up to date, through the same build-then-swap path as Build Gameplay Sprites, so the swap can
+        /// be checked. A failure leaves the old font in place and logs the reason; the asset keeps its GUID.
+        /// </summary>
+        [MenuItem("Loop Blast/Art/Rebuild Number Font")]
+        private static void RebuildNumberFont()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorUtility.DisplayDialog(CommandName, "Exit Play mode first.", "OK");
+                return;
+            }
+
+            var changes = new List<string>();
+            EnsureNumberFont(changes, true);
+            foreach (var change in changes)
+            {
+                Debug.Log($"{CommandName}: {change}");
+            }
+        }
+
         // The number font: a static TMP font asset from the owner's Fredoka file, holding every character the
-        // numbers need, so WebGL never generates glyphs at runtime. Rebuilt only when it is missing, was made from
-        // another source file or lacks a character. Returns null (after a dialog) when the source font is missing.
-        private static TMP_FontAsset EnsureNumberFont(List<string> changes)
+        // numbers need, so WebGL never generates glyphs at runtime. Rebuilt when it is missing, was made from
+        // another source file or lacks a character, or always with isForced. L5 (Module 30): the new font is built in
+        // memory first and swapped into the existing asset file only once it is complete, so the asset keeps its GUID
+        // and a failure leaves the old font in place, logged. Returns null (after a dialog) when the source font is
+        // missing, or when there is no font at all after a failure.
+        private static TMP_FontAsset EnsureNumberFont(List<string> changes, bool isForced)
         {
             var font = AssetDatabase.LoadAssetAtPath<Font>(NumberFontSource);
             if (font == null)
@@ -455,48 +480,183 @@ namespace LoopBlast.EditorTools.Art
 
             var sourceGuid = AssetDatabase.AssetPathToGUID(NumberFontSource);
             var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
-            if (existing != null && existing.creationSettings.sourceFontFileGUID == sourceGuid && existing.HasCharacters(NumberCharacters))
+            if (!isForced && existing != null && existing.creationSettings.sourceFontFileGUID == sourceGuid && existing.HasCharacters(NumberCharacters))
             {
                 return existing;
             }
 
-            if (existing != null)
+            TMP_FontAsset candidate;
+            try
             {
-                AssetDatabase.DeleteAsset(NumberFontPath);
+                candidate = BuildNumberFont(font, sourceGuid);
+            }
+            catch (Exception exception)
+            {
+                ReportFontFailure("could not be built", exception, existing != null);
+                return existing;
             }
 
+            if (existing == null)
+            {
+                CreateNumberFont(candidate);
+                changes.Add($"created {NumberFontPath} from {NumberFontSource}");
+                return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
+            }
+
+            var guid = AssetDatabase.AssetPathToGUID(NumberFontPath);
+            try
+            {
+                SwapNumberFont(existing, candidate);
+            }
+            catch (Exception exception)
+            {
+                ReportFontFailure("could not be swapped in", exception, true);
+                return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
+            }
+
+            var rebuilt = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
+            if (rebuilt == null || AssetDatabase.AssetPathToGUID(NumberFontPath) != guid || !rebuilt.HasCharacters(NumberCharacters))
+            {
+                Debug.LogError($"{CommandName}: after rebuilding, {NumberFontPath} is missing characters or changed its GUID.");
+                return rebuilt;
+            }
+
+            changes.Add($"rebuilt {NumberFontPath} from {NumberFontSource} in place (GUID {guid} kept)");
+            return rebuilt;
+        }
+
+        // A complete static number font in memory, not yet an asset; destroyed again when any step fails.
+        private static TMP_FontAsset BuildNumberFont(Font font, string sourceGuid)
+        {
+            var asset = TMP_FontAsset.CreateFontAsset(
+                font, NumberFontSamplingSize, NumberFontPadding, GlyphRenderMode.SDFAA, NumberFontAtlasSize, NumberFontAtlasSize,
+                AtlasPopulationMode.Dynamic, false);
+            if (asset == null)
+            {
+                throw new InvalidOperationException($"TMP could not create a font asset from {NumberFontSource}.");
+            }
+
+            try
+            {
+                if (!asset.TryAddCharacters(NumberCharacters, out var missing) || !string.IsNullOrEmpty(missing))
+                {
+                    throw new InvalidOperationException($"{NumberFontSource} could not supply every number character (missing '{missing}').");
+                }
+
+                var settings = asset.creationSettings;
+                settings.sourceFontFileGUID = sourceGuid;
+                settings.sourceFontFileName = font.name;
+                asset.creationSettings = settings;
+                asset.atlasPopulationMode = AtlasPopulationMode.Static;
+                asset.name = Path.GetFileNameWithoutExtension(NumberFontPath);
+                asset.atlasTextures[0].name = asset.name + " Atlas";
+                asset.material.name = asset.name + " Material";
+                return asset;
+            }
+            catch
+            {
+                DestroyFontObjects(asset);
+                throw;
+            }
+        }
+
+        // A new font asset file; the atlas texture and material live inside it.
+        private static void CreateNumberFont(TMP_FontAsset asset)
+        {
             var folder = Path.GetDirectoryName(NumberFontPath)?.Replace('\\', '/');
             if (!AssetDatabase.IsValidFolder(folder))
             {
                 AssetDatabase.CreateFolder(Path.GetDirectoryName(folder)?.Replace('\\', '/'), Path.GetFileName(folder));
             }
 
-            var asset = TMP_FontAsset.CreateFontAsset(
-                font, NumberFontSamplingSize, NumberFontPadding, GlyphRenderMode.SDFAA, NumberFontAtlasSize, NumberFontAtlasSize,
-                AtlasPopulationMode.Dynamic, false);
-            if (asset == null || !asset.TryAddCharacters(NumberCharacters, out var missing) || !string.IsNullOrEmpty(missing))
-            {
-                throw new InvalidOperationException($"{NumberFontSource} could not supply every number character.");
-            }
-
-            var settings = asset.creationSettings;
-            settings.sourceFontFileGUID = sourceGuid;
-            settings.sourceFontFileName = font.name;
-            asset.creationSettings = settings;
-            asset.atlasPopulationMode = AtlasPopulationMode.Static;
-            asset.name = Path.GetFileNameWithoutExtension(NumberFontPath);
             AssetDatabase.CreateAsset(asset, NumberFontPath);
-
-            // The atlas texture and material live inside the font asset file.
-            var atlas = asset.atlasTextures[0];
-            atlas.name = asset.name + " Atlas";
-            AssetDatabase.AddObjectToAsset(atlas, asset);
-            asset.material.name = asset.name + " Material";
+            AssetDatabase.AddObjectToAsset(asset.atlasTextures[0], asset);
             AssetDatabase.AddObjectToAsset(asset.material, asset);
             EditorUtility.SetDirty(asset);
             AssetDatabase.SaveAssets();
-            changes.Add($"{(existing != null ? "rebuilt" : "created")} {NumberFontPath} from {NumberFontSource}");
-            return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
+        }
+
+        // Moves the candidate's content into the existing font asset, which keeps its file, GUID and main object (so
+        // every reference to it stays valid): its atlas and material become sub-assets first, then the font data is
+        // copied over, and only then are the old atlas and material removed. A failure before the copy removes the new
+        // sub-assets again, so the old font stays as it was.
+        private static void SwapNumberFont(TMP_FontAsset existing, TMP_FontAsset candidate)
+        {
+            var oldAtlases = existing.atlasTextures != null ? (Texture2D[])existing.atlasTextures.Clone() : new Texture2D[0];
+            var oldMaterial = existing.material;
+            var newAtlas = candidate.atlasTextures[0];
+            var newMaterial = candidate.material;
+            AssetDatabase.AddObjectToAsset(newAtlas, existing);
+            AssetDatabase.AddObjectToAsset(newMaterial, existing);
+            try
+            {
+                var name = existing.name;
+                EditorUtility.CopySerialized(candidate, existing);
+                existing.name = name;
+            }
+            catch
+            {
+                AssetDatabase.RemoveObjectFromAsset(newAtlas);
+                AssetDatabase.RemoveObjectFromAsset(newMaterial);
+                DestroyFontObjects(candidate);
+                throw;
+            }
+
+            foreach (var oldAtlas in oldAtlases)
+            {
+                if (oldAtlas != null && oldAtlas != newAtlas)
+                {
+                    AssetDatabase.RemoveObjectFromAsset(oldAtlas);
+                    UnityEngine.Object.DestroyImmediate(oldAtlas, true);
+                }
+            }
+
+            if (oldMaterial != null && oldMaterial != newMaterial)
+            {
+                AssetDatabase.RemoveObjectFromAsset(oldMaterial);
+                UnityEngine.Object.DestroyImmediate(oldMaterial, true);
+            }
+
+            existing.ReadFontAssetDefinition();
+            EditorUtility.SetDirty(existing);
+            AssetDatabase.SaveAssets();
+
+            // The candidate's atlas and material now belong to the existing asset; only its main object goes.
+            UnityEngine.Object.DestroyImmediate(candidate);
+        }
+
+        // Destroys a font asset that never became an asset file, with its atlas texture and material.
+        private static void DestroyFontObjects(TMP_FontAsset asset)
+        {
+            if (asset == null)
+            {
+                return;
+            }
+
+            if (asset.material != null)
+            {
+                UnityEngine.Object.DestroyImmediate(asset.material);
+            }
+
+            if (asset.atlasTextures != null)
+            {
+                foreach (var atlas in asset.atlasTextures)
+                {
+                    if (atlas != null)
+                    {
+                        UnityEngine.Object.DestroyImmediate(atlas);
+                    }
+                }
+            }
+
+            UnityEngine.Object.DestroyImmediate(asset);
+        }
+
+        private static void ReportFontFailure(string what, Exception exception, bool hasOldFont)
+        {
+            var kept = hasOldFont ? "The old font stays in place." : "There is no number font yet.";
+            Debug.LogError($"{CommandName}: the number font {what}: {exception.Message} {kept}");
+            EditorUtility.DisplayDialog(CommandName, $"The number font {what}:\n{exception.Message}\n\n{kept}", "OK");
         }
 
         // The one material every tinted sprite and the Snake body use: LoopBlast/Tinted Sprite. Created once and

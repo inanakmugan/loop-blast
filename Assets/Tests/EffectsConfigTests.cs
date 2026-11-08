@@ -26,7 +26,7 @@ namespace LoopBlast.Tests
         public void Defaults_ShotAndPop_MatchTheSpec()
         {
             Assert.AreEqual(0.10f, config.ProjectileSeconds, Tolerance);
-            Assert.AreEqual(0.7f, config.ProjectileSizeCells, Tolerance);
+            Assert.AreEqual(1.2f, config.ProjectileSizeCells, Tolerance, "Module 30: the owner's tuned size is the default");
             Assert.AreEqual(0.55f, config.ProjectileCoreFraction, Tolerance);
             Assert.AreEqual(0.6f, config.ProjectileTrailLength, Tolerance);
             Assert.AreEqual(0.35f, config.DebrisSizeCells, Tolerance);
@@ -97,6 +97,30 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0.15f, config.TubeFadeSeconds, Tolerance);
             Assert.AreEqual(0.4f, config.KeyFadeSeconds, Tolerance);
             Assert.AreEqual(1f, config.AutoRestartDelaySeconds, Tolerance);
+        }
+
+        // Module 30: the new fields' defaults (today's look for the R3 shapes; the floor and ceiling are visible changes).
+        [Test]
+        public void Defaults_Module30Fields_MatchThePlan()
+        {
+            Assert.AreEqual(0.5f, config.ProjectileMinWorldSize, Tolerance);
+            Assert.AreEqual(4, config.CountMaxElementCells);
+            Assert.AreEqual(0.5f, config.VanishPuffStartFraction, Tolerance);
+            Assert.AreEqual(0.75f, config.LinkBoltReachFraction, Tolerance);
+        }
+
+        [TestCase("{\"projectileMinWorldSize\":-0.1}", "projectileMinWorldSize")]
+        [TestCase("{\"countMaxElementCells\":0}", "countMaxElementCells")]
+        [TestCase("{\"vanishPuffStartFraction\":1.5}", "vanishPuffStartFraction")]
+        [TestCase("{\"linkBoltReachFraction\":-1}", "linkBoltReachFraction")]
+        public void Validate_Module30FieldOutOfRange_ReportsIt(string json, string field)
+        {
+            JsonUtility.FromJsonOverwrite(json, config);
+
+            var errors = config.Validate();
+
+            Assert.AreEqual(1, errors.Count);
+            StringAssert.Contains(field, errors[0]);
         }
 
         [TestCase("beltSpeedTweenSeconds")]

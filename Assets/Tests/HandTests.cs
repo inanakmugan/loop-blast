@@ -22,7 +22,7 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(new HandUsed(0, 0, 1), events[0]);
             Assert.AreEqual(new ShooterLaunched(0, 0, 0, b, 10, null), events[1]);
-            Assert.AreEqual(new QueueChanged(0, 0), events[2]);
+            Assert.AreEqual(new QueueChanged(0, 0, 1), events[2], "R4: the entries from row 1 on moved up");
             Assert.AreEqual(ColorOf(level, 'A'), sim.State.Queue.Front(0).Shooter.Color);
             Assert.AreEqual(ColorOf(level, 'C'), sim.State.Queue.EntryAt(0, 1).Shooter.Color);
             Assert.AreEqual(3, sim.State.Queue.RowCount(0));
@@ -64,6 +64,34 @@ namespace LoopBlast.Tests
             Assert.AreEqual(ColorOf(level, 'B'), sim.State.Queue.Front(0).Shooter.Color);
             Assert.AreEqual(ColorOf(level, 'B'), sim.State.Queue.Front(1).Shooter.Color);
             Assert.AreEqual(0, sim.State.Shooters[1].AheadId, "the front-most member boards first");
+        }
+
+        // R4 (Module 30): two non-adjacent rows of one column leave in one tick: a Hand pick at row 2, then a launch
+        // of the front. (One change cannot take out two non-adjacent rows: a link with a gap in its column is
+        // LinkDeadlock.) Each change has its own QueueChanged, in input order, naming the row it closed up from.
+        [Test]
+        public void UseHandThenLaunchFront_SameTick_TwoQueueChangedWithTheirOwnRows()
+        {
+            var level = Level(FourColorRows, new[] { "A10 B10 C10 D10" });
+            var sim = new Sim(level, Config);
+
+            var events = StepWith(sim, SimInput.UseHand(0, 2), SimInput.LaunchFromQueue(0));
+
+            CollectionAssert.AreEqual(new[] { new QueueChanged(0, 0, 2), new QueueChanged(0, 0, 0) }, OfType<QueueChanged>(events));
+            Assert.AreEqual(1, sim.State.Queue.Front(0).Id, "B from row 1 is the front");
+            Assert.AreEqual(3, sim.State.Queue.EntryAt(0, 1).Id, "D from row 3 is now in row 1");
+        }
+
+        // R4: a Hand pick of the last entry of a column moves nothing; FirstMovedRow is the new entry count.
+        [Test]
+        public void UseHand_LastEntryOfColumn_FirstMovedRowIsTheEntryCount()
+        {
+            var level = Level(FourColorRows, new[] { "A10 B10 C10 D10" });
+            var sim = new Sim(level, Config);
+
+            var events = StepWith(sim, SimInput.UseHand(0, 3));
+
+            CollectionAssert.AreEqual(new[] { new QueueChanged(0, 0, 3) }, OfType<QueueChanged>(events));
         }
 
         // D29: not enough free Trays for the whole group refuses the pick and spends nothing. Two Trays

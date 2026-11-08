@@ -107,8 +107,23 @@ namespace LoopBlast.Runtime
             return 1f - elapsed / seconds;
         }
 
-        /// <summary>The vanish puff's diameter as a share of its final size: from half, easing out to all of it.</summary>
-        public static float PuffSize(float elapsed, float seconds) => 0.5f + 0.5f * EaseOut(Fraction(elapsed, seconds));
+        /// <summary>
+        /// The vanish puff's diameter as a share of its final size: from <paramref name="startFraction"/>
+        /// (EffectsConfig.VanishPuffStartFraction, a half by default), easing out to all of it.
+        /// </summary>
+        public static float PuffSize(float elapsed, float seconds, float startFraction) =>
+            startFraction + (1f - startFraction) * EaseOut(Fraction(elapsed, seconds));
+
+        /// <summary>
+        /// The refusal shake's sideways offset <paramref name="elapsed"/> seconds into a shake of
+        /// <paramref name="seconds"/>: <paramref name="cycles"/> sine swings of <paramref name="amplitude"/>
+        /// dying out linearly to 0 at the end. One rule for the Board's Cube and the Queue entry shakes.
+        /// </summary>
+        public static float ShakeOffset(float elapsed, float seconds, float cycles, float amplitude)
+        {
+            var t = Fraction(elapsed, seconds);
+            return Mathf.Sin(t * cycles * 2f * Mathf.PI) * amplitude * (1f - t);
+        }
 
         /// <summary>An element's hit squash: 1 + <paramref name="amount"/> at the middle of <paramref name="seconds"/>, 1 at both ends.</summary>
         public static float Punch(float elapsed, float seconds, float amount) =>

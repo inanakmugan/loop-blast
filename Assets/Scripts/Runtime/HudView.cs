@@ -23,18 +23,23 @@ namespace LoopBlast.Runtime
         /// Creates the HUD under <paramref name="parent"/>; the tray counter sits at
         /// <paramref name="trayCounterAnchor"/>, and its punch carries <paramref name="levelId"/>.
         /// </summary>
-        public HudView(Transform parent, Vector2 trayCounterAnchor, EffectsConfig config, object levelId)
+        public HudView(Transform parent, Vector2 trayCounterAnchor, EffectsConfig config, object levelId, SpriteLibrary sprites)
         {
+            if (sprites == null)
+            {
+                throw new System.ArgumentNullException(nameof(sprites));
+            }
+
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
             counterPunch = new ProgressTween(levelId, ApplyPunch, ApplyPunch);
             var root = new GameObject("Hud").transform;
             root.SetParent(parent, false);
 
-            levelLabel = SpriteLibrary.MakeText(root, "LevelLabel", Layout.LevelLabelFontSize, Layout.Sorting.Hud);
+            levelLabel = sprites.MakeText(root, "LevelLabel", Layout.LevelLabelFontSize, Layout.Sorting.Hud);
             levelLabel.transform.localPosition = Layout.LevelLabelPosition;
             levelLabel.fontStyle = FontStyles.Bold;
 
-            trayCounter = SpriteLibrary.MakeNumberText(root, "TrayCounter", Layout.GateCounterFontSize, Layout.Sorting.Hud);
+            trayCounter = sprites.MakeNumberText(root, "TrayCounter", Layout.GateCounterFontSize, Layout.Sorting.Hud);
             trayCounter.fontStyle = FontStyles.Bold;
             trayCounter.transform.localPosition = trayCounterAnchor;
         }

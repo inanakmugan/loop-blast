@@ -45,6 +45,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private SoundConfig soundConfig;
 
         private SimConfigData config;
+        private SpriteLibrary sprites;
         private SoundPlayer sound;
         private LevelData level;
         private Camera viewCamera;
@@ -91,6 +92,11 @@ namespace LoopBlast.Runtime
             }
 
             config = simConfig.ToData();
+            var simConfigErrors = simConfig.Validate();
+            if (simConfigErrors.Count > 0)
+            {
+                throw new InvalidOperationException($"SimConfig is invalid: {string.Join(" ", simConfigErrors)}");
+            }
 
             if (effectsConfig == null)
             {
@@ -137,9 +143,8 @@ namespace LoopBlast.Runtime
             transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             transform.localScale = Vector3.one;
 
-            SpriteLibrary.Initialize(spriteMaterial, gameplaySprites);
-            SpriteLibrary.CutEffectSprites(effectsConfig.IceShardColumns, effectsConfig.IceShardRows);
-            SpriteLibrary.SetUpCounts(effectsConfig);
+            // R1: the one drawing-resource owner of the session; every view gets it, OnDestroy disposes it.
+            sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, effectsConfig);
 
             // Under this object, not under a level's "Game" object, so voices and music outlive restarts and the level
             // list. Browsers block audio until the first user gesture, so on WebGL the music waits for the first tap.
@@ -149,18 +154,18 @@ namespace LoopBlast.Runtime
             if (PerfTools.IsCreated(Debug.isDebugBuild))
             {
                 // Under this object, so they outlive restarts; hidden until a level starts.
-                fpsReadout = new FpsReadoutView(transform);
+                fpsReadout = new FpsReadoutView(transform, sprites);
                 autoplay = new AutoplayRule();
             }
 
             if (PerfTools.IsCreated(Debug.isDebugBuild) || isPickerActive)
             {
-                devMenu = new DevMenuView(transform);
+                devMenu = new DevMenuView(transform, sprites);
             }
 
             if (isPickerActive)
             {
-                picker = new LevelPickerView(transform, RuntimeLevelCatalog.List());
+                picker = new LevelPickerView(transform, RuntimeLevelCatalog.List(), sprites);
                 picker.Show(true);
                 Debug.Log("Dev: starting with level list");
                 return;
@@ -289,9 +294,9 @@ namespace LoopBlast.Runtime
             gameRoot.SetParent(transform, false);
             try
             {
-                view = new GameView(gameRoot, viewCamera, effectsConfig, sound);
+                view = new GameView(gameRoot, viewCamera, effectsConfig, sound, sprites);
                 view.Build(level, simConfig.BoosterCounts);
-                driver = new SimDriver(view);
+                driver = new SimDriver(view, simConfig.MaxStepsPerFrame);
                 tapInput = new TapInput(
                     viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board,
                     view.MuteButton, devMenu);
@@ -544,8 +549,21 @@ namespace LoopBlast.Runtime
         {
             view?.Dispose();
             sound?.Dispose();
-            SpriteLibrary.Release();
+            sprites?.Dispose();
+            sprites = null;
         }
+
+        /// <summary>Test hook (Module 30 Play Mode smoke test): the driver of the running level, or null.</summary>
+        internal SimDriver Driver => driver;
+
+        /// <summary>Test hook: the running level's data, or null.</summary>
+        internal LevelData Level => level;
+
+        /// <summary>Test hook: the simulation configuration the levels run with.</summary>
+        internal SimConfigData Config => config;
+
+        /// <summary>Test hook: true while the Won or Lost overlay shows.</summary>
+        internal bool IsOverlayVisible => view != null && view.Overlay.IsVisible;
 
         /// <summary>
         /// Starts the level over: a fresh Sim from the same LevelData, every view

@@ -48,6 +48,7 @@ namespace LoopBlast.Runtime
         private Color32 color;
         private readonly ProgressTween punch;
         private readonly EffectsConfig config;
+        private readonly SpriteLibrary sprites;
         private Transform punched;
         private Vector3 punchedScale;
         private Vector3 headScale;
@@ -55,21 +56,22 @@ namespace LoopBlast.Runtime
         private float punchAmount;
 
         /// <summary>Creates an inactive Snake view under <paramref name="parent"/>; its hit squash carries <paramref name="levelId"/>.</summary>
-        public SnakeView(Transform parent, EffectsConfig config, object levelId)
+        public SnakeView(Transform parent, EffectsConfig config, object levelId, SpriteLibrary sprites)
         {
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            this.sprites = sprites ?? throw new System.ArgumentNullException(nameof(sprites));
             punch = new ProgressTween(levelId, ApplyPunch, null);
             root = new GameObject("Snake").transform;
             root.SetParent(parent, false);
-            mesh = SpriteLibrary.MakeMesh(root, "Body", SpriteLibrary.SnakeMaterial, Layout.Sorting.SnakeBody, out _);
+            mesh = SpriteLibrary.MakeMesh(root, "Body", sprites.SnakeMaterial, Layout.Sorting.SnakeBody, out _);
 
             // The body's shadow: the same strip in black at a softer alpha, offset like every shadow.
-            shadowMesh = SpriteLibrary.MakeMesh(root, "BodyShadow", SpriteLibrary.SnakeShadowMaterial, Layout.Sorting.BoardShadow, out var shadowRenderer);
+            shadowMesh = SpriteLibrary.MakeMesh(root, "BodyShadow", sprites.SnakeShadowMaterial, Layout.Sorting.BoardShadow, out var shadowRenderer);
             shadowRenderer.transform.localPosition = Layout.ShadowOffset;
-            nest = SpriteLibrary.MakeTinted(root, "Nest", SpriteLibrary.Art.SnakeNest, Color.white, Layout.Sorting.SnakeNest);
-            nestShadow = SpriteLibrary.MakeShadow(nest, Layout.Sorting.BoardShadow);
-            head = SpriteLibrary.MakeTinted(root, "Head", SpriteLibrary.Art.SnakeHead, Color.white, Layout.Sorting.SnakeHead);
-            headShadow = SpriteLibrary.MakeShadow(head, Layout.Sorting.BoardShadow);
+            nest = sprites.MakeTinted(root, "Nest", sprites.Art.SnakeNest, Color.white, Layout.Sorting.SnakeNest);
+            nestShadow = sprites.MakeShadow(nest, Layout.Sorting.BoardShadow);
+            head = sprites.MakeTinted(root, "Head", sprites.Art.SnakeHead, Color.white, Layout.Sorting.SnakeHead);
+            headShadow = sprites.MakeShadow(head, Layout.Sorting.BoardShadow);
             root.gameObject.SetActive(false);
         }
 
@@ -102,7 +104,7 @@ namespace LoopBlast.Runtime
             // Module 28: the nest and head never shrink below SnakeMarkMinWorldSize; the body stays on its Cells.
             var nestSize = ElementMarks.IconSize(cellSize, Layout.TrimmedFillFraction, config.SnakeMarkMinWorldSize);
             var nestRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(nestTangent.y, nestTangent.x) * Mathf.Rad2Deg);
-            var hole = SpriteLibrary.Art.SnakeNestHoleCenter;
+            var hole = sprites.Art.SnakeNestHoleCenter;
             var holeOffset = (Vector2)(nestRotation * new Vector2((hole.x - 0.5f) * nestSize, (0.5f - hole.y) * nestSize));
             nest.transform.localPosition = nestPoint - holeOffset;
             nest.transform.localRotation = nestRotation;
@@ -112,7 +114,7 @@ namespace LoopBlast.Runtime
 
             // The neckless head: its back edge as thick as the body, its length scaled on its own to SnakeHeadLengthCells.
             // Below the floor it grows uniformly, its snout kept at the head Cell's far edge, so it overlaps the body behind.
-            var headHeight = cellSize * Layout.SnakeBodyThickness / SpriteLibrary.Art.SnakeHeadBackFraction;
+            var headHeight = cellSize * Layout.SnakeBodyThickness / sprites.Art.SnakeHeadBackFraction;
             headLength = cellSize * Layout.SnakeHeadLengthCells;
             drawnHeadLength = ElementMarks.IconSize(cellSize, Layout.SnakeHeadLengthCells, config.SnakeMarkMinWorldSize);
             var grow = drawnHeadLength / headLength;
@@ -210,7 +212,7 @@ namespace LoopBlast.Runtime
         private void Rebuild()
         {
             var thickness = cellSize * Layout.SnakeBodyThickness;
-            var texture = SpriteLibrary.Art.SnakeBody;
+            var texture = sprites.Art.SnakeBody;
             var tileLength = thickness * texture.width / texture.height;
             var behindHead = headLength - cellSize * 0.5f - cellSize * Layout.SnakeHeadBlendCells;
             var start = headDistance + Mathf.Max(0f, behindHead);

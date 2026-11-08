@@ -20,6 +20,14 @@ namespace LoopBlast.Runtime
         // Two samples closer than this (world units) are the same point.
         private const float RepeatTolerance = 1e-5f;
 
+        // R3 (Module 30): geometry, not tuning. The centreline runs through Cell centres and edge midpoints, so a
+        // quarter turn bends around the Cell corner shared by its entry and exit edges at half a Cell.
+        private const float TurnRadiusCells = 0.5f;
+
+        // On a grid path two unit steps are either the same direction (dot 1) or a quarter turn (dot 0); anything
+        // above this midway value counts as straight through.
+        private const float StraightDotThreshold = 0.5f;
+
         private readonly int arcSteps;
         private readonly List<Vector2> points = new List<Vector2>();
         private readonly List<Vector2> tangents = new List<Vector2>();
@@ -67,7 +75,7 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            var radius = cellSize * 0.5f;
+            var radius = cellSize * TurnRadiusCells;
             Add(cellCentres[0], Direction(cellCentres[0], cellCentres[1]));
             cellDistances.Add(0f);
             for (var i = 1; i < count; i++)
@@ -84,7 +92,7 @@ namespace LoopBlast.Runtime
                 }
 
                 var outOf = Direction(cellCentres[i], cellCentres[i + 1]);
-                if (Vector2.Dot(into, outOf) > 0.5f)
+                if (Vector2.Dot(into, outOf) > StraightDotThreshold)
                 {
                     // Straight through: the exit edge is added as the next Cell's entry.
                     cellDistances.Add(entryDistance + radius);

@@ -60,6 +60,70 @@ namespace LoopBlast.Tests
             Assert.AreEqual("#00FF00", result.Groups[1].Hex);
         }
 
+        // Two shades closer together than the tolerance (24).
+        private static readonly IReadOnlyList<DraftColor> TwoReds = new[]
+        {
+            new DraftColor("red", 'R', "#FF0000"),
+            new DraftColor("darkRed", 'D', "#F00A00"),
+            new DraftColor("blue", 'B', "#0000FF")
+        };
+
+        // L6 (Module 30): a pixel within tolerance of two entries is flagged, never merged into the nearest silently;
+        // the report names the nearest two with their distances.
+        [Test]
+        public void Import_WithinToleranceOfTwoEntries_AmbiguousOutlierNamingBoth()
+        {
+            var rgba = Pixels((250, 4, 0, Opaque));
+
+            var result = PixelImport.Import(1, 1, rgba, TwoReds);
+
+            Assert.AreEqual(LevelDraft.EmptyCell, result[0, 0]);
+            var outlier = result.Outliers[0];
+            Assert.IsTrue(outlier.IsAmbiguous);
+            Assert.AreEqual(0, outlier.NearestIndex, "red is nearer");
+            Assert.AreEqual(System.Math.Sqrt(5 * 5 + 4 * 4), outlier.NearestDistance, 1e-9);
+            Assert.AreEqual(1, outlier.SecondIndex);
+            Assert.AreEqual(System.Math.Sqrt(10 * 10 + 6 * 6), outlier.SecondDistance, 1e-9);
+            Assert.IsTrue(result.Groups[0].IsAmbiguous);
+            Assert.AreEqual(1, result.Groups[0].SecondIndex);
+        }
+
+        // An exact colour is flagged too when another entry lies within tolerance of it, whatever the distances.
+        [Test]
+        public void Import_ExactColorNearAnotherEntry_FlaggedAmbiguous()
+        {
+            var result = PixelImport.Import(1, 1, Pixels((255, 0, 0, Opaque)), TwoReds);
+
+            Assert.AreEqual(1, result.Outliers.Count);
+            Assert.AreEqual(0, result.Outliers[0].NearestDistance, 1e-9);
+            Assert.IsTrue(result.Outliers[0].IsAmbiguous);
+        }
+
+        // An exact tie between two entries: the lower index is the nearest; Accept Nearest takes it as an explicit step.
+        [Test]
+        public void AcceptNearest_ExactTie_TakesTheLowerIndex()
+        {
+            var tied = new[] { new DraftColor("a", 'A', "#100000"), new DraftColor("b", 'B', "#000010") };
+            var report = PixelImport.Import(1, 1, Pixels((8, 0, 8, Opaque)), tied);
+            Assert.IsTrue(report.Outliers[0].IsAmbiguous);
+            Assert.AreEqual(report.Outliers[0].NearestDistance, report.Outliers[0].SecondDistance, 1e-9);
+
+            var accepted = PixelImport.AcceptNearest(report);
+
+            Assert.AreEqual(0, accepted[0, 0]);
+            Assert.AreEqual(0, accepted.Outliers.Count);
+        }
+
+        // A pixel within tolerance of one entry only still matches it.
+        [Test]
+        public void Import_WithinToleranceOfOneEntryOnly_NotAmbiguous()
+        {
+            var result = PixelImport.Import(1, 1, Pixels((0, 0, 240, Opaque)), TwoReds);
+
+            Assert.AreEqual(2, result[0, 0]);
+            Assert.AreEqual(0, result.Outliers.Count);
+        }
+
         [Test]
         public void Import_AlphaBelowCutoff_EmptyAndNotReported()
         {

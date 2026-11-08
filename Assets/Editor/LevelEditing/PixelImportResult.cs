@@ -41,7 +41,8 @@ namespace LoopBlast.EditorTools.LevelEditing
                 {
                     positions = new List<Coord>();
                     byColor.Add(outlier.Hex, positions);
-                    groups.Add(new OutlierGroup(outlier.Hex, outlier.NearestIndex, outlier.NearestDistance, positions.AsReadOnly()));
+                    groups.Add(new OutlierGroup(
+                        outlier.Hex, outlier.NearestIndex, outlier.NearestDistance, outlier.SecondIndex, outlier.SecondDistance, positions.AsReadOnly()));
                 }
 
                 positions.Add(new Coord(outlier.X, outlier.Y));
@@ -54,7 +55,11 @@ namespace LoopBlast.EditorTools.LevelEditing
         public int[,] ToGrid() => (int[,])cells.Clone();
     }
 
-    /// <summary>One pixel that matched no palette entry within tolerance.</summary>
+    /// <summary>
+    /// One pixel that matched no palette entry within tolerance, or that is
+    /// within tolerance of two or more entries (<see cref="IsAmbiguous"/>,
+    /// Module 30): both are left empty and reported, never merged silently.
+    /// </summary>
     public readonly struct PixelOutlier
     {
         /// <summary>Column, from the left.</summary>
@@ -72,13 +77,29 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>RGB Euclidean distance to <see cref="NearestIndex"/>.</summary>
         public double NearestDistance { get; }
 
+        /// <summary>For an ambiguous pixel the next nearest entry, also within tolerance; -1 otherwise.</summary>
+        public int SecondIndex { get; }
+
+        /// <summary>RGB Euclidean distance to <see cref="SecondIndex"/>; infinity when there is none.</summary>
+        public double SecondDistance { get; }
+
+        /// <summary>True when the pixel is within tolerance of two or more entries (the nearest two are named).</summary>
+        public bool IsAmbiguous => SecondIndex >= 0;
+
         internal PixelOutlier(int x, int y, string hex, int nearestIndex, double nearestDistance)
+            : this(x, y, hex, nearestIndex, nearestDistance, -1, double.PositiveInfinity)
+        {
+        }
+
+        internal PixelOutlier(int x, int y, string hex, int nearestIndex, double nearestDistance, int secondIndex, double secondDistance)
         {
             X = x;
             Y = y;
             Hex = hex;
             NearestIndex = nearestIndex;
             NearestDistance = nearestDistance;
+            SecondIndex = secondIndex;
+            SecondDistance = secondDistance;
         }
     }
 
@@ -97,11 +118,23 @@ namespace LoopBlast.EditorTools.LevelEditing
         /// <summary>Where the color occurs, row-major from the top-left.</summary>
         public IReadOnlyList<Coord> Positions { get; }
 
-        internal OutlierGroup(string hex, int nearestIndex, double nearestDistance, IReadOnlyList<Coord> positions)
+        /// <summary>For an ambiguous colour the next nearest entry, also within tolerance; -1 otherwise.</summary>
+        public int SecondIndex { get; }
+
+        /// <summary>RGB Euclidean distance to <see cref="SecondIndex"/>; infinity when there is none.</summary>
+        public double SecondDistance { get; }
+
+        /// <summary>True when the colour is within tolerance of two or more entries.</summary>
+        public bool IsAmbiguous => SecondIndex >= 0;
+
+        internal OutlierGroup(
+            string hex, int nearestIndex, double nearestDistance, int secondIndex, double secondDistance, IReadOnlyList<Coord> positions)
         {
             Hex = hex ?? throw new ArgumentNullException(nameof(hex));
             NearestIndex = nearestIndex;
             NearestDistance = nearestDistance;
+            SecondIndex = secondIndex;
+            SecondDistance = secondDistance;
             Positions = positions;
         }
     }

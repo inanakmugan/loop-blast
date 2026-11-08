@@ -37,12 +37,17 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>Creates an inactive Key view, with its hidden trail glows, under <paramref name="parent"/>.</summary>
-        public KeyView(Transform parent, EffectsConfig config)
+        public KeyView(Transform parent, EffectsConfig config, SpriteLibrary sprites)
         {
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            if (sprites == null)
+            {
+                throw new System.ArgumentNullException(nameof(sprites));
+            }
+
             root = new GameObject("Key").transform;
             root.SetParent(parent, false);
-            body = SpriteLibrary.MakeSprite(root, "Body", SpriteLibrary.Art.Key, Color.white, Layout.Sorting.BoardKey);
+            body = sprites.MakeSprite(root, "Body", sprites.Art.Key, Color.white, Layout.Sorting.BoardKey);
             body.transform.localScale = SpriteLibrary.FitInside(body.sprite, 1f);
             root.gameObject.SetActive(false);
 
@@ -50,7 +55,7 @@ namespace LoopBlast.Runtime
             trail = new SpriteRenderer[config.MaxKeyTrail];
             for (var i = 0; i < trail.Length; i++)
             {
-                trail[i] = SpriteLibrary.MakeSprite(parent, "KeyTrail" + i, SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlow);
+                trail[i] = sprites.MakeSprite(parent, "KeyTrail" + i, sprites.Glow, Color.white, Layout.Sorting.EffectGlow);
                 trail[i].gameObject.SetActive(false);
             }
         }

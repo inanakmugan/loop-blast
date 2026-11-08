@@ -162,7 +162,7 @@ namespace LoopBlast.Tests
             var removed = after.IndexOf(new ShooterRemoved(arrival, -1, 1));
             Assert.GreaterOrEqual(opened, 0);
             Assert.Greater(removed, opened);
-            Assert.Greater(after.IndexOf(new QueueChanged(arrival, 1)), removed);
+            Assert.Greater(after.IndexOf(new QueueChanged(arrival, 1, 0)), removed);
             Assert.AreEqual(0, sim.State.Queue.RowCount(1));
             CollectionAssert.IsEmpty(OfType<KeyDiscarded>(after));
         }

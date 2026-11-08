@@ -161,6 +161,16 @@ namespace LoopBlast.Simulation
             }
         }
 
+        /// <summary>
+        /// The Colour of the shown Shooter that vanished at 0 Ammo the last time
+        /// this Tube showed its next one, or null when that one left by a launch
+        /// or a Hand pick (R4: TubeAdvanced carries it, so the view can flash it).
+        /// </summary>
+        internal ColorId? VanishedColor { get; private set; }
+
+        // Records how the shown Shooter left, right after TryAdvanceTube succeeded.
+        internal void SetTubeAdvance(ColorId? vanishedColor) => VanishedColor = vanishedColor;
+
         internal bool TryAdvanceTube()
         {
             while (insideShooters.Count > 0)

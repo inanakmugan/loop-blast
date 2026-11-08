@@ -31,6 +31,7 @@ namespace LoopBlast.Simulation
         // R6: per-change scratch, cleared before each use; Queue changes never nest.
         private readonly bool[] isChangedScratch;
         private readonly bool[] isTakenScratch;
+        private readonly int[] firstMovedRows;
         private readonly List<QueueEntry> settleGroup = new List<QueueEntry>();
 
         /// <summary>Number of columns.</summary>
@@ -132,6 +133,7 @@ namespace LoopBlast.Simulation
             frontGroups = new IReadOnlyList<QueueCell>[layout.ColumnCount];
             isChangedScratch = new bool[layout.ColumnCount];
             isTakenScratch = new bool[layout.ColumnCount];
+            firstMovedRows = new int[layout.ColumnCount];
             for (var column = 0; column < columns.Length; column++)
             {
                 columns[column] = new List<QueueEntry>();
@@ -331,9 +333,31 @@ namespace LoopBlast.Simulation
         {
             var isChanged = isChangedScratch;
             Array.Clear(isChanged, 0, isChanged.Length);
-            TakeOut(removed, isChanged, advanced);
+            ClearFirstMovedRows();
+            TakeOut(removed, isChanged, advanced, false);
             SettleFronts(isChanged, vanished, advanced);
             Finish(isChanged, changedColumns, revealed);
+        }
+
+        /// <summary>
+        /// The first row of <paramref name="column"/> whose entries moved up in
+        /// the last Remove, Settle or Shuffle that changed the column (R4): the
+        /// topmost row taken out of it, so every entry now at that row or behind
+        /// it closed up; the column's entry count when only its last entries
+        /// left. Kept in a fixed array, valid until the next Queue change.
+        /// </summary>
+        internal int FirstMovedRow(int column)
+        {
+            RequireColumn(column);
+            return firstMovedRows[column];
+        }
+
+        private void ClearFirstMovedRows()
+        {
+            for (var column = 0; column < firstMovedRows.Length; column++)
+            {
+                firstMovedRows[column] = int.MaxValue;
+            }
         }
 
         // D40: while some column's front entry has 0 Ammo and no Lock, it
@@ -348,6 +372,7 @@ namespace LoopBlast.Simulation
         {
             var isChanged = isChangedScratch;
             Array.Clear(isChanged, 0, isChanged.Length);
+            ClearFirstMovedRows();
             SettleFronts(isChanged, vanished, advanced);
             Finish(isChanged, changedColumns, revealed);
         }
@@ -405,7 +430,7 @@ namespace LoopBlast.Simulation
                         vanished.AddRange(group);
                     }
 
-                    TakeOut(group, isChanged, advanced);
+                    TakeOut(group, isChanged, advanced, true);
                     isFound = true;
                 }
             }
@@ -427,16 +452,21 @@ namespace LoopBlast.Simulation
         // Removes entries and renumbers the changed columns. A Tube that still
         // holds a Shooter with Ammo shows it in the same cell instead and its
         // column does not change (D41). Groups leave whole (launch, or the
-        // all-0 vanish), so a link is never left with one member.
-        private void TakeOut(IReadOnlyList<QueueEntry> removed, bool[] isChanged, List<QueueEntry> advanced)
+        // all-0 vanish), so a link is never left with one member. isVanish: the
+        // entries leave at 0 Ammo (D40), so a Tube that advances records the
+        // Shooter that vanished for its TubeAdvanced (R4). Each removed entry's
+        // row lowers its column's first moved row.
+        private void TakeOut(IReadOnlyList<QueueEntry> removed, bool[] isChanged, List<QueueEntry> advanced, bool isVanish)
         {
             var isTaken = isTakenScratch;
             Array.Clear(isTaken, 0, isTaken.Length);
             for (var i = 0; i < removed.Count; i++)
             {
                 var entry = removed[i];
+                var leavingColor = entry.Shooter.Color;
                 if (entry.TryAdvanceTube())
                 {
+                    entry.SetTubeAdvance(isVanish ? leavingColor : (ColorId?)null);
                     advanced?.Add(entry);
                     continue;
                 }
@@ -444,6 +474,11 @@ namespace LoopBlast.Simulation
                 if (!columns[entry.Column].Remove(entry))
                 {
                     throw new InvalidOperationException($"Queue entry {entry.Id} is not in column {entry.Column}.");
+                }
+
+                if (entry.Row < firstMovedRows[entry.Column])
+                {
+                    firstMovedRows[entry.Column] = entry.Row;
                 }
 
                 entries.Remove(entry);
@@ -478,6 +513,10 @@ namespace LoopBlast.Simulation
                 if (isChanged[column])
                 {
                     changedColumns.Add(column);
+                    if (firstMovedRows[column] > columns[column].Count)
+                    {
+                        firstMovedRows[column] = columns[column].Count;
+                    }
                 }
             }
 
