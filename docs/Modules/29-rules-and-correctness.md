@@ -164,3 +164,60 @@ validator codes, the stall search numbers (largest visited count, the
 bound, allocation per search before and after), allocation per launch
 before and after, levels whose Solver result changed, test count, owner
 steps in order, deviations with reasons.
+
+## Resolved during implementation
+
+- D59 refill: RefillBacklog keeps, per later-stage Colour, the destroyed
+  Cells in destruction order in fixed arrays (no allocation per tick); a
+  serial per Cell skips Cells refilled by anything else. A Pipe catching
+  up is not live; RefillPending runs after the inputs and before
+  movement, one Cell per Pipe per tick. Cubes of the Colour destroyed
+  during the catch-up are appended to the list. Same CubeRefilled events.
+- PipeStageColourWithoutCubes was not added: PipeWithoutCubes already
+  checks every chain stage (D47); a regression test covers a later stage.
+- Sentinels: linkId and every Colour field default to -1; coordinates
+  and ids to LevelMapper.MissingValue (int.MinValue), since a negative x
+  is a real out-of-bounds case. LevelMapper names the element in every
+  rejection. Tube members carry Hidden, Locked and Hammer, written only
+  when a later member uses them. Every shipped level file round trips
+  byte-identical (test, in CI).
+- Element size below 1 or larger than the Board: LevelMapper throws a
+  named ArgumentException before any allocation; every owner load path
+  (Validate All Levels, Solver Report, Level Editor, level picker, Play
+  Level) shows it as a failed level. An element that only sticks out
+  still loads and gets ElementOutOfBounds.
+- LinkDeadlock: QueueRules.FindDeadlockedLinks launches any unlinked
+  front or launchable front group until nothing changes; a greedy order
+  is enough because two launchable groups cannot share a column front.
+- MaxAdvance: lifted, not rejected. Each column advance has 32 bits; no
+  QueueColumnTooDeep code. Search time +3.5 percent on the worst level.
+- Stall search: largest visited count over every level file, the default
+  policies and Lookahead is 19 (level_024, Random(3)). MaxStallSearchStates
+  is 1000, chosen so a search at the bound stays near 2 ms on desktop.
+  The worst synthetic snapshot needed 6.6 million states and 26 s before
+  the bound. Per state allocation fell from about 2,500 B to 320 B; per
+  search on the worst shipped level it rose from 10,400 B to 11,872 B
+  (per-cell table, wider state key). The Finale snapshot has no park move.
+- Key release order: KeyReleaseOrder.Instance, used by Sim and
+  StallDetector. TooManyLocks uses LevelValidator.MaxLockCount = 64.
+- L2: a Tube whose shown Shooter vanishes at 0 Ammo and shows its next one
+  sends only TubeAdvanced; ShooterRemoved is sent only when the entry
+  leaves the Queue. The view lost the vanish flash for that case
+  (Module 30).
+- Launch allocation per launch tick roughly halved (for example level_001
+  721 to 385 B). ShooterGroup owns a member array allocated per group.
+- Solver: tick budget TicksPerSecond x 600 s (36,000, unchanged).
+  FrontFirst implements IBaselinePolicy; reports print "baseline" and
+  "baseline timeout". The parked-group fix (L3) changed GreedyExposed and
+  Patient outcomes: level_024, 030 and 043 now lose with SlotOverflow,
+  level_036 now wins. D59 alone changed ticks only (level_040, 047,
+  dev_pipe_sizes, dev_big40_elements). Lookahead wins all 50 campaign
+  levels. Hard Pixel trapped remainder changed on dev_hard, level_012 and
+  level_046.
+- Exit check 2: Solver Report All Levels does not run Lookahead; its
+  results come from the CI level guard.
+- Known gaps kept: the Sim constructor's link-span check can still throw
+  under an extreme config; a Normal-phase stall search under the
+  QueueEmpty trigger does not model the Finale starting during its own
+  launches.
+- Edit Mode: 2609 tests green; CI green.
