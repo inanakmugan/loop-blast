@@ -21,10 +21,15 @@ namespace LoopBlast.Runtime
         private Color color = Color.white;
 
         /// <summary>Creates an inactive Cube under <paramref name="parent"/>; its pop-in and flip tweens carry <paramref name="levelId"/>.</summary>
-        public CubeView(Transform parent, object levelId)
+        public CubeView(Transform parent, object levelId, SpriteLibrary sprites)
         {
-            renderer = SpriteLibrary.MakeTinted(parent, "Cube", SpriteLibrary.Art.Cube, Color.white, Layout.Sorting.Board);
-            shadow = SpriteLibrary.MakeShadow(renderer, Layout.Sorting.BoardShadow);
+            if (sprites == null)
+            {
+                throw new System.ArgumentNullException(nameof(sprites));
+            }
+
+            renderer = sprites.MakeTinted(parent, "Cube", sprites.Art.Cube, Color.white, Layout.Sorting.Board);
+            shadow = sprites.MakeShadow(renderer, Layout.Sorting.BoardShadow);
             renderer.gameObject.SetActive(false);
             popIn = new ProgressTween(levelId, ApplyPopIn, null);
             flip = new ProgressTween(levelId, ApplyFlip, ApplyFlip);

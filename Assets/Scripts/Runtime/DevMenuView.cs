@@ -66,25 +66,30 @@ namespace LoopBlast.Runtime
         public bool HasAuto => IsVisible && hasAuto;
 
         /// <summary>Creates the hidden menu under <paramref name="parent"/>.</summary>
-        public DevMenuView(Transform parent)
+        public DevMenuView(Transform parent, SpriteLibrary sprites)
         {
+            if (sprites == null)
+            {
+                throw new System.ArgumentNullException(nameof(sprites));
+            }
+
             root = new GameObject("DevMenu").transform;
             root.SetParent(parent, false);
 
-            button = SpriteLibrary.MakeSquare(root, "Button", Layout.LevelsButtonColor, Layout.DevButtonSize, Layout.Sorting.DevButton);
+            button = sprites.MakeSquare(root, "Button", Layout.LevelsButtonColor, Layout.DevButtonSize, Layout.Sorting.DevButton);
             button.transform.localPosition = Layout.DevButtonPosition;
-            var label = SpriteLibrary.MakeText(root, "Label", Layout.LevelsButtonFontSize, Layout.Sorting.DevButtonText);
+            var label = sprites.MakeText(root, "Label", Layout.LevelsButtonFontSize, Layout.Sorting.DevButtonText);
             label.transform.localPosition = Layout.DevButtonPosition;
             label.SetText(Label);
 
             panelRoot = new GameObject("Panel").transform;
             panelRoot.SetParent(root, false);
-            panel = SpriteLibrary.MakeSquare(panelRoot, "Backing", Layout.DevPanelColor, Vector2.one, Layout.Sorting.DevPanel);
-            levelsItem = SpriteLibrary.MakeSquare(panelRoot, "Levels", Layout.LevelsButtonColor, Layout.DevItemSize, Layout.Sorting.DevItem);
-            levelsText = SpriteLibrary.MakeText(panelRoot, "LevelsLabel", Layout.LevelsButtonFontSize, Layout.Sorting.DevItemText);
+            panel = sprites.MakeSquare(panelRoot, "Backing", Layout.DevPanelColor, Vector2.one, Layout.Sorting.DevPanel);
+            levelsItem = sprites.MakeSquare(panelRoot, "Levels", Layout.LevelsButtonColor, Layout.DevItemSize, Layout.Sorting.DevItem);
+            levelsText = sprites.MakeText(panelRoot, "LevelsLabel", Layout.LevelsButtonFontSize, Layout.Sorting.DevItemText);
             levelsText.SetText(LevelsLabel);
-            autoItem = SpriteLibrary.MakeSquare(panelRoot, "Auto", Layout.LevelsButtonColor, Layout.DevItemSize, Layout.Sorting.DevItem);
-            autoText = SpriteLibrary.MakeText(panelRoot, "AutoLabel", Layout.LevelsButtonFontSize, Layout.Sorting.DevItemText);
+            autoItem = sprites.MakeSquare(panelRoot, "Auto", Layout.LevelsButtonColor, Layout.DevItemSize, Layout.Sorting.DevItem);
+            autoText = sprites.MakeText(panelRoot, "AutoLabel", Layout.LevelsButtonFontSize, Layout.Sorting.DevItemText);
             autoText.SetText(AutoLabel);
 
             panelRoot.gameObject.SetActive(false);

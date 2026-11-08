@@ -18,14 +18,19 @@ namespace LoopBlast.Runtime
         private readonly SpriteRenderer coreRight;
         private readonly SpriteRenderer muzzle;
 
-        /// <summary>Creates the hidden glows under <paramref name="parent"/>: per antenna a saturated halo and a near-white core over it.</summary>
-        public BotGlowView(Transform parent, string name)
+        /// <summary>Creates the hidden glows under <paramref name="parent"/> from <paramref name="sprites"/>: per antenna a saturated halo and a near-white core over it.</summary>
+        public BotGlowView(Transform parent, string name, SpriteLibrary sprites)
         {
-            ledLeft = SpriteLibrary.MakeSprite(parent, name + "LedLeft", SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlow);
-            ledRight = SpriteLibrary.MakeSprite(parent, name + "LedRight", SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlow);
-            coreLeft = SpriteLibrary.MakeSprite(parent, name + "LedCoreLeft", SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlowCore);
-            coreRight = SpriteLibrary.MakeSprite(parent, name + "LedCoreRight", SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlowCore);
-            muzzle = SpriteLibrary.MakeSprite(parent, name + "Muzzle", SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlow);
+            if (sprites == null)
+            {
+                throw new System.ArgumentNullException(nameof(sprites));
+            }
+
+            ledLeft = sprites.MakeSprite(parent, name + "LedLeft", sprites.Glow, Color.white, Layout.Sorting.EffectGlow);
+            ledRight = sprites.MakeSprite(parent, name + "LedRight", sprites.Glow, Color.white, Layout.Sorting.EffectGlow);
+            coreLeft = sprites.MakeSprite(parent, name + "LedCoreLeft", sprites.Glow, Color.white, Layout.Sorting.EffectGlowCore);
+            coreRight = sprites.MakeSprite(parent, name + "LedCoreRight", sprites.Glow, Color.white, Layout.Sorting.EffectGlowCore);
+            muzzle = sprites.MakeSprite(parent, name + "Muzzle", sprites.Glow, Color.white, Layout.Sorting.EffectGlow);
             Hide();
         }
 

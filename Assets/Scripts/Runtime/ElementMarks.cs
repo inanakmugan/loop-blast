@@ -97,14 +97,17 @@ namespace LoopBlast.Runtime
         /// threshold; <paramref name="digitInkHeightPerHeight"/> and <paramref name="outlinePerHeight"/> are the
         /// digits' drawn height and the outline's reach on each side, as multiples of the digit height;
         /// <paramref name="insetCells"/> is how much smaller than its Cells a Hard Pixel or Pipe is drawn;
-        /// <paramref name="boardWorldSize"/> is the longer Board side in world units.
+        /// <paramref name="boardWorldSize"/> is the longer Board side in world units;
+        /// <paramref name="maxElementCells"/> is the count ceiling's square element side in Cells (Module 30).
         /// </summary>
         public CountFitRule(
             float widthFraction, float heightFraction, float hardPixelWidthFraction, float hardPixelHeightFraction,
             float minHeight, float hardPixelWarnMinHeight, float digitAdvancePerHeight, float digitInkHeightPerHeight,
             float outlinePerHeight, float boardWorldSize, float insetCells,
-            float doorBarCellFraction, float doorBarMinWorldThickness, float doorHousingBarScale, float doorHousingFaceFraction)
+            float doorBarCellFraction, float doorBarMinWorldThickness, float doorHousingBarScale, float doorHousingFaceFraction,
+            int maxElementCells)
         {
+            MaxElementCells = Math.Max(1, maxElementCells);
             WidthFraction = widthFraction;
             HeightFraction = heightFraction;
             HardPixelWidthFraction = hardPixelWidthFraction;
@@ -167,6 +170,12 @@ namespace LoopBlast.Runtime
         /// <summary>Share of a Door housing's side its count may take both ways (its round face).</summary>
         public float DoorHousingFaceFraction { get; }
 
+        /// <summary>
+        /// The count ceiling (Module 30): a count is never taller than the same digits on an element of this many
+        /// Cells square, of the same type, on the same Board. The Door uses the Ice, Plank and Pipe box.
+        /// </summary>
+        public int MaxElementCells { get; }
+
         /// <summary>World size of one Cell of a <paramref name="boardWidth"/> x <paramref name="boardHeight"/> Board.</summary>
         public float CellSize(int boardWidth, int boardHeight) =>
             BoardWorldSize / Math.Max(1, Math.Max(boardWidth, boardHeight));
@@ -214,9 +223,20 @@ namespace LoopBlast.Runtime
             return Math.Max(0f, Math.Min(byHeight, byWidth));
         }
 
-        /// <summary>The digit height the view draws: the box fit, never below the type's floor.</summary>
+        /// <summary>
+        /// The tallest a count of <paramref name="digits"/> digits on <paramref name="type"/> may be on Cells of
+        /// <paramref name="cellSize"/>: its fit on a <see cref="MaxElementCells"/>-Cell square of that type.
+        /// </summary>
+        public float CeilingHeight(ElementType type, int digits, float cellSize) =>
+            FittedHeight(type, MaxElementCells, MaxElementCells, digits, cellSize);
+
+        /// <summary>The box fit capped by the ceiling, before the floor: the size the count's own box allows on this Board.</summary>
+        public float ShownFit(ElementType type, int widthCells, int heightCells, int digits, float cellSize) =>
+            Math.Min(FittedHeight(type, widthCells, heightCells, digits, cellSize), CeilingHeight(type, digits, cellSize));
+
+        /// <summary>The digit height the view draws: the box fit, no taller than the ceiling, never below the type's floor.</summary>
         public float Height(ElementType type, int widthCells, int heightCells, int digits, float cellSize) =>
-            Math.Max(FittedHeight(type, widthCells, heightCells, digits, cellSize), FloorFor(type));
+            Math.Max(ShownFit(type, widthCells, heightCells, digits, cellSize), FloorFor(type));
 
         /// <summary>
         /// True when the count is too small for the type's threshold, so the Level Editor warns: for Ice, Plank and
@@ -224,7 +244,7 @@ namespace LoopBlast.Runtime
         /// Pixel's count is drawn smaller than <see cref="HardPixelWarnMinHeight"/> (third follow-up).
         /// </summary>
         public bool FloorDecides(ElementType type, int widthCells, int heightCells, int digits, float cellSize) =>
-            FittedHeight(type, widthCells, heightCells, digits, cellSize) < WarnMinFor(type) * (1f - Tolerance);
+            ShownFit(type, widthCells, heightCells, digits, cellSize) < WarnMinFor(type) * (1f - Tolerance);
 
         /// <summary>Fewest Cells across a <paramref name="type"/> needs so a count of <paramref name="digits"/> digits does not warn.</summary>
         public int MinCellsWide(ElementType type, float cellSize, int digits) =>
@@ -242,12 +262,14 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Digit height of a Door count of <paramref name="digits"/> digits on its housing's face, without the
-        /// floor; below <see cref="MinHeight"/> the count is hidden.
+        /// floor and no taller than the ceiling of the Ice, Plank and Pipe box; below <see cref="MinHeight"/> the
+        /// count is hidden.
         /// </summary>
         public float DoorCountHeight(float cellSize, int digits)
         {
             var face = DoorHousingFaceFraction * DoorHousingSide(cellSize);
-            return ElementMarks.CountHeight(face, face, digits, DigitAdvancePerHeight, 1f, 1f, 0f);
+            var onFace = ElementMarks.CountHeight(face, face, digits, DigitAdvancePerHeight, 1f, 1f, 0f);
+            return Math.Min(onFace, CeilingHeight(ElementType.Pipe, digits, cellSize));
         }
 
         /// <summary>True when a Door count of <paramref name="digits"/> digits is shown on Cells of <paramref name="cellSize"/>.</summary>

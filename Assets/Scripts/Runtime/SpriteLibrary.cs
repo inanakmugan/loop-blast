@@ -14,8 +14,14 @@ namespace LoopBlast.Runtime
     /// body's Repeat texture, and one shared text outline material. Sprites
     /// differ only in SpriteRenderer.color, so each generated shape and
     /// everything in the atlas batches.
+    /// R1 (Module 30): an instance, not a static service. GameBootstrap creates
+    /// one, passes it to every view that draws and disposes it; nothing else
+    /// holds it, so no drawing resource outlives its owner. Only consts and pure
+    /// helpers (<see cref="FitScale"/>, <see cref="FitInside"/>,
+    /// <see cref="SetRoundedRect"/>, <see cref="SyncShadow"/>,
+    /// <see cref="MakeMesh"/>) are static.
     /// </summary>
-    public static class SpriteLibrary
+    public sealed class SpriteLibrary : IDisposable
     {
         // The rounded-rectangle texture: side in pixels and corner radius in pixels; the corners
         // are the 9-slice border, so they keep their size when the rectangle stretches. Large enough
@@ -61,56 +67,57 @@ namespace LoopBlast.Runtime
         private const float GlowCoreFraction = 0.2f;
         private const float GlowFalloffPower = 2f;
 
-        private static Texture2D texture;
-        private static Texture2D roundedTexture;
-        private static Texture2D circleTexture;
-        private static Texture2D chevronTexture;
-        private static Texture2D fadeTexture;
-        private static Texture2D gradientTexture;
-        private static Texture2D glowTexture;
-        private static Texture2D speakerTexture;
-        private static Texture2D speakerMutedTexture;
-        private static Sprite[] iceShards = new Sprite[0];
-        private static Sprite[] plankShards = new Sprite[0];
-
         // The fade ramp's width in pixels: opaque at its left end, clear at its right.
         private const int FadeTextureWidth = 32;
-        private static Material outlineMaterial;
-        private static Material numberOutlineMaterial;
-        private static Material countMaterial;
+
+        private Texture2D texture;
+        private Texture2D roundedTexture;
+        private Texture2D circleTexture;
+        private Texture2D chevronTexture;
+        private Texture2D fadeTexture;
+        private Texture2D gradientTexture;
+        private Texture2D glowTexture;
+        private Texture2D speakerTexture;
+        private Texture2D speakerMutedTexture;
+        private Sprite[] iceShards = new Sprite[0];
+        private Sprite[] plankShards = new Sprite[0];
+        private Material outlineMaterial;
+        private Material numberOutlineMaterial;
+        private Material countMaterial;
+        private bool isDisposed;
 
         /// <summary>A 1 x 1 world-unit white square, pivot at its centre.</summary>
-        public static Sprite Square { get; private set; }
+        public Sprite Square { get; private set; }
 
         /// <summary>A white rounded square for sliced SpriteRenderers; size it with <see cref="SetRoundedRect"/>.</summary>
-        public static Sprite RoundedSquare { get; private set; }
+        public Sprite RoundedSquare { get; private set; }
 
         /// <summary>A white disc 1 world unit across (booster buttons and badges).</summary>
-        public static Sprite Circle { get; private set; }
+        public Sprite Circle { get; private set; }
 
         /// <summary>A white chevron pointing right (+x), 1 world unit across (the track's arrows).</summary>
-        public static Sprite Chevron { get; private set; }
+        public Sprite Chevron { get; private set; }
 
         /// <summary>A white speaker with two sound arcs, 1 world unit across: the mute button with sound on.</summary>
-        public static Sprite Speaker { get; private set; }
+        public Sprite Speaker { get; private set; }
 
         /// <summary>The white speaker with a cross instead of the arcs: the mute button with sound off.</summary>
-        public static Sprite SpeakerMuted { get; private set; }
+        public Sprite SpeakerMuted { get; private set; }
 
         /// <summary>The sprite material (Sprite-Unlit-Default) assigned on GameBootstrap.</summary>
-        public static Material SpriteMaterial { get; private set; }
+        public Material SpriteMaterial { get; private set; }
 
         /// <summary>A copy of the sprite material showing the Snake body texture (Repeat), for the Snake strips.</summary>
-        public static Material SnakeMaterial { get; private set; }
+        public Material SnakeMaterial { get; private set; }
 
         /// <summary>A plain sprite material showing the Snake body texture, for its dark offset shadow strip.</summary>
-        public static Material SnakeShadowMaterial { get; private set; }
+        public Material SnakeShadowMaterial { get; private set; }
 
         /// <summary>The tinted sprite material (packed shade map and gloss mask) every tinted sprite uses.</summary>
-        public static Material TintedMaterial => Art.TintedMaterial;
+        public Material TintedMaterial => Art.TintedMaterial;
 
         /// <summary>A white ramp 1 world unit long, opaque at its left (-x) end and clear at its right: a Door bar's fade into its slot.</summary>
-        public static Sprite FadeRamp { get; private set; }
+        public Sprite FadeRamp { get; private set; }
 
         /// <summary>
         /// The background: 1 x 1 world unit, scaled to <see cref="Layout.BackgroundGradientWidth"/> x
@@ -118,45 +125,75 @@ namespace LoopBlast.Runtime
         /// <see cref="Layout.BackgroundBottomColor"/> at the reference area's bottom edge to
         /// <see cref="Layout.BackgroundTopColor"/> at its top, and holds those colours beyond.
         /// </summary>
-        public static Sprite BackgroundGradient { get; private set; }
+        public Sprite BackgroundGradient { get; private set; }
 
         /// <summary>
         /// A soft white disc 1 world unit across: opaque in its core, fading to clear at its edge. Every
         /// Module 22 glow (projectile, muzzle flash, antenna LED, vanish puff) is this sprite tinted toward
         /// white at partial alpha, the faked additive look of D52, drawn with the plain sprite material.
         /// </summary>
-        public static Sprite Glow { get; private set; }
+        public Sprite Glow { get; private set; }
 
         /// <summary>The Lock image above <see cref="Layout.LockShackleCut"/>: its shackle, pivot on its right leg's foot. Null when the Lock could not be cut.</summary>
-        public static Sprite LockShackle { get; private set; }
+        public Sprite LockShackle { get; private set; }
 
         /// <summary>The Lock image below the cut: its body, pivot on its top centre. Null when the Lock could not be cut.</summary>
-        public static Sprite LockBody { get; private set; }
+        public Sprite LockBody { get; private set; }
 
         /// <summary>
         /// The Ice image cut into a grid, row by row from the top-left, for the
         /// shatter (Module 22); empty when it could not be cut. <see cref="IceShardColumns"/> pieces per row.
         /// </summary>
-        public static IReadOnlyList<Sprite> IceShards => iceShards;
+        public IReadOnlyList<Sprite> IceShards => iceShards;
 
         /// <summary>
         /// The Plank image cut into the Ice shard grid (Module 25), row by row from the top; empty before
         /// <see cref="CutEffectSprites"/> or when the Plank could not be cut.
         /// </summary>
-        public static IReadOnlyList<Sprite> PlankShards => plankShards;
+        public IReadOnlyList<Sprite> PlankShards => plankShards;
 
         /// <summary>Columns of <see cref="IceShards"/>.</summary>
-        public static int IceShardColumns { get; private set; }
+        public int IceShardColumns { get; private set; }
 
-        /// <summary>The gameplay sprites assigned on GameBootstrap; complete once Initialize returned.</summary>
-        public static GameplaySprites Art { get; private set; }
+        /// <summary>The gameplay sprites assigned on GameBootstrap; complete once the constructor returned.</summary>
+        public GameplaySprites Art { get; private set; }
 
         /// <summary>
-        /// Creates the shared resources. Throws when the sprite material or the
-        /// gameplay sprites are missing or incomplete, or TMP Essential Resources
-        /// have not been imported, because the view cannot render correctly without them.
+        /// The shared look and size rule of every element count (Module 28),
+        /// built from <paramref name="config"/> in the constructor.
         /// </summary>
-        public static void Initialize(Material spriteMaterial, GameplaySprites art)
+        public CountStyle Counts { get; private set; }
+
+        /// <summary>
+        /// Creates the shared resources: the generated shapes, the materials, the
+        /// Lock, Ice and Plank pieces cut into <paramref name="config"/>'s shard
+        /// grid, and the count style. Throws when the sprite material, the
+        /// gameplay sprites or the config are missing or incomplete, or TMP
+        /// Essential Resources have not been imported, because the view cannot
+        /// render correctly without them.
+        /// </summary>
+        public SpriteLibrary(Material spriteMaterial, GameplaySprites art, EffectsConfig config)
+        {
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
+            try
+            {
+                Initialize(spriteMaterial, art);
+                CutEffectSprites(config.IceShardColumns, config.IceShardRows);
+                SetUpCounts(config);
+            }
+            catch
+            {
+                // Whatever was created before the failure goes with it.
+                Dispose();
+                throw;
+            }
+        }
+
+        private void Initialize(Material spriteMaterial, GameplaySprites art)
         {
             if (spriteMaterial == null)
             {
@@ -184,7 +221,6 @@ namespace LoopBlast.Runtime
                     "TextMeshPro has no default font; run Window > TextMeshPro > Import TMP Essential Resources.");
             }
 
-            Release();
             SpriteMaterial = spriteMaterial;
             Art = art;
             SnakeMaterial = new Material(art.TintedMaterial) { name = "LoopBlastSnakeBody", mainTexture = art.SnakeBody };
@@ -245,9 +281,18 @@ namespace LoopBlast.Runtime
             numberOutlineMaterial = MakeOutlineMaterial(art.NumberFont, "LoopBlastNumberOutline");
         }
 
-        /// <summary>Destroys the generated textures, sprites and materials; the assets themselves stay.</summary>
-        public static void Release()
+        /// <summary>
+        /// Destroys the generated textures, sprites and materials; the assets
+        /// themselves stay. Safe to call more than once: later calls do nothing.
+        /// </summary>
+        public void Dispose()
         {
+            if (isDisposed)
+            {
+                return;
+            }
+
+            isDisposed = true;
             DestroyIfAny(Square);
             DestroyIfAny(texture);
             DestroyIfAny(RoundedSquare);
@@ -305,7 +350,7 @@ namespace LoopBlast.Runtime
         /// <paramref name="parent"/>. The size is the GameObject's scale, so give a
         /// square no children that should keep their own size.
         /// </summary>
-        public static SpriteRenderer MakeSquare(Transform parent, string name, Color color, Vector2 size, int sortingOrder)
+        public SpriteRenderer MakeSquare(Transform parent, string name, Color color, Vector2 size, int sortingOrder)
         {
             var renderer = MakeSprite(parent, name, Square, color, sortingOrder);
             renderer.transform.localScale = new Vector3(size.x, size.y, 1f);
@@ -313,7 +358,7 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>Creates a simple SpriteRenderer showing <paramref name="sprite"/> under <paramref name="parent"/>, at scale 1.</summary>
-        public static SpriteRenderer MakeSprite(Transform parent, string name, Sprite sprite, Color color, int sortingOrder)
+        public SpriteRenderer MakeSprite(Transform parent, string name, Sprite sprite, Color color, int sortingOrder)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -329,7 +374,7 @@ namespace LoopBlast.Runtime
         /// Creates a SpriteRenderer for a tinted sprite: the packed shade map and
         /// gloss mask drawn by the tinted material, tinted with <paramref name="color"/>.
         /// </summary>
-        public static SpriteRenderer MakeTinted(Transform parent, string name, Sprite sprite, Color color, int sortingOrder)
+        public SpriteRenderer MakeTinted(Transform parent, string name, Sprite sprite, Color color, int sortingOrder)
         {
             var renderer = MakeSprite(parent, name, sprite, color, sortingOrder);
             renderer.sharedMaterial = TintedMaterial;
@@ -342,7 +387,7 @@ namespace LoopBlast.Runtime
         /// <see cref="SyncShadow"/> whenever the owner's sprite, size, flip, scale or
         /// rotation changes, so the shadow keeps its offset in world units.
         /// </summary>
-        public static SpriteRenderer MakeShadow(SpriteRenderer owner, int sortingOrder)
+        public SpriteRenderer MakeShadow(SpriteRenderer owner, int sortingOrder)
         {
             var shadow = MakeSprite(owner.transform, owner.name + "Shadow", owner.sprite, new Color(0f, 0f, 0f, Layout.ShadowAlpha), sortingOrder);
             SyncShadow(shadow, owner);
@@ -372,7 +417,7 @@ namespace LoopBlast.Runtime
         /// border keeps its size in the renderer's local units while
         /// SpriteRenderer.size stretches the middle.
         /// </summary>
-        public static SpriteRenderer MakeSliced(Transform parent, string name, Sprite sprite, Color color, int sortingOrder)
+        public SpriteRenderer MakeSliced(Transform parent, string name, Sprite sprite, Color color, int sortingOrder)
         {
             var renderer = MakeSprite(parent, name, sprite, color, sortingOrder);
             renderer.drawMode = SpriteDrawMode.Sliced;
@@ -380,7 +425,7 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>Creates a sliced <see cref="RoundedSquare"/>; size it with <see cref="SetRoundedRect"/>.</summary>
-        public static SpriteRenderer MakeRounded(Transform parent, string name, Color color, int sortingOrder) =>
+        public SpriteRenderer MakeRounded(Transform parent, string name, Color color, int sortingOrder) =>
             MakeSliced(parent, name, RoundedSquare, color, sortingOrder);
 
         /// <summary>
@@ -526,36 +571,21 @@ namespace LoopBlast.Runtime
             return gradient;
         }
 
-        /// <summary>
-        /// The shared look and size rule of every element count (Module 28), or
-        /// null before <see cref="SetUpCounts"/>.
-        /// </summary>
-        public static CountStyle Counts { get; private set; }
-
-        /// <summary>
-        /// Builds <see cref="Counts"/> after <see cref="Initialize"/>: one outlined
-        /// number material with <paramref name="config"/>'s count outline, shared
-        /// by every count, and the number font's metrics. Released by <see cref="Release"/>.
-        /// </summary>
-        public static void SetUpCounts(EffectsConfig config)
+        // Builds Counts after Initialize: one outlined number material with config's count outline, shared by every
+        // count, and the number font's metrics. Released by Dispose.
+        private void SetUpCounts(EffectsConfig config)
         {
             DestroyIfAny(countMaterial);
             countMaterial = MakeOutlineMaterial(Art.NumberFont, "LoopBlastCountOutline", config.CountOutlineWidth, config.CountOutlineColor);
             Counts = new CountStyle(Art.NumberFont, countMaterial, config);
         }
 
-        /// <summary>
-        /// Cuts the Lock into shackle and body, and the Ice and the Plank each into a
-        /// <paramref name="iceColumns"/> x <paramref name="iceRows"/> grid of shards
-        /// (Module 22 pass 2, Module 25), as sprites sharing the gameplay atlas texture, so
-        /// they batch with the rest. Call after <see cref="Initialize"/>; a second
-        /// call replaces the earlier pieces. A sprite whose atlas rect differs
-        /// from its own size (trimmed) is not cut, and its effect falls back:
-        /// the Lock fades whole, the Ice or Plank slab just disappears.
-        /// </summary>
-        public static void CutEffectSprites(int iceColumns, int iceRows)
+        // Cuts the Lock into shackle and body, and the Ice and the Plank each into an iceColumns x iceRows grid of
+        // shards (Module 22 pass 2, Module 25), as sprites sharing the gameplay atlas texture, so they batch with the
+        // rest. A sprite whose atlas rect differs from its own size (trimmed) is not cut, and its effect falls back:
+        // the Lock fades whole, the Ice or Plank slab just disappears.
+        private void CutEffectSprites(int iceColumns, int iceRows)
         {
-            ReleaseEffectSprites();
             var lockSprite = Art.Lock;
             if (TryGetFullRect(lockSprite, out var lockRect))
             {
@@ -626,7 +656,7 @@ namespace LoopBlast.Runtime
             return Mathf.Approximately(rect.width, sprite.rect.width) && Mathf.Approximately(rect.height, sprite.rect.height);
         }
 
-        private static void ReleaseEffectSprites()
+        private void ReleaseEffectSprites()
         {
             DestroyIfAny(LockShackle);
             DestroyIfAny(LockBody);
@@ -747,11 +777,22 @@ namespace LoopBlast.Runtime
             return Vector2.Distance(point, a + ab * t);
         }
 
+        // Destroy in play; outside play (an Edit Mode test or an editor tool owning an instance) Destroy is not
+        // allowed, so DestroyImmediate. Only objects this library created are passed here.
         private static void DestroyIfAny(UnityEngine.Object value)
         {
-            if (value != null)
+            if (value == null)
+            {
+                return;
+            }
+
+            if (Application.isPlaying)
             {
                 UnityEngine.Object.Destroy(value);
+            }
+            else
+            {
+                UnityEngine.Object.DestroyImmediate(value);
             }
         }
 
@@ -760,7 +801,7 @@ namespace LoopBlast.Runtime
         /// material. Never change outline settings on the returned text; that would
         /// instantiate a material per label.
         /// </summary>
-        public static TextMeshPro MakeText(Transform parent, string name, float fontSize, int sortingOrder) =>
+        public TextMeshPro MakeText(Transform parent, string name, float fontSize, int sortingOrder) =>
             MakeText(parent, name, fontSize, sortingOrder, TMP_Settings.defaultFontAsset, outlineMaterial);
 
         /// <summary>
@@ -768,7 +809,7 @@ namespace LoopBlast.Runtime
         /// in the number font (Fredoka) with its one shared outline material: Bot
         /// Ammo and "?", element numbers, the Tube count and booster counts.
         /// </summary>
-        public static TextMeshPro MakeNumberText(Transform parent, string name, float fontSize, int sortingOrder) =>
+        public TextMeshPro MakeNumberText(Transform parent, string name, float fontSize, int sortingOrder) =>
             MakeText(parent, name, fontSize, sortingOrder, Art.NumberFont, numberOutlineMaterial);
 
         // One outline material per font, shared by every label in that font.
@@ -800,9 +841,5 @@ namespace LoopBlast.Runtime
             text.sortingOrder = sortingOrder;
             return text;
         }
-
-        /// <summary>Parses a palette hex such as "#F063B0"; a bad value shows as <see cref="Layout.InvalidPaletteColor"/>.</summary>
-        public static Color ParseHex(string hex) =>
-            ColorUtility.TryParseHtmlString(hex, out var color) ? color : Layout.InvalidPaletteColor;
     }
 }

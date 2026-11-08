@@ -15,21 +15,40 @@ namespace LoopBlast.Runtime
         private readonly SpriteRenderer fill;
         private readonly SpriteRenderer boltFrom;
         private readonly SpriteRenderer boltTo;
+        private readonly float boltReachFraction;
 
-        /// <summary>Creates a hidden connector under <paramref name="parent"/>.</summary>
-        public LinkConnectorView(Transform parent, string name)
+        /// <summary>
+        /// Creates a hidden connector under <paramref name="parent"/> from
+        /// <paramref name="sprites"/>; its bolts sit
+        /// <see cref="EffectsConfig.LinkBoltReachFraction"/> of a bolt outside each Bot.
+        /// </summary>
+        public LinkConnectorView(Transform parent, string name, SpriteLibrary sprites, EffectsConfig config)
         {
+            if (sprites == null)
+            {
+                throw new System.ArgumentNullException(nameof(sprites));
+            }
+
+            boltReachFraction = config != null ? config.LinkBoltReachFraction : throw new System.ArgumentNullException(nameof(config));
             bar = new GameObject(name).transform;
             bar.SetParent(parent, false);
-            rim = SpriteLibrary.MakeRounded(bar, "Rim", Layout.LinkConnectorRimColor, Layout.Sorting.LinkConnectorRim);
-            fill = SpriteLibrary.MakeRounded(bar, "Fill", Layout.LinkConnectorFillColor, Layout.Sorting.LinkConnectorFill);
-            boltFrom = SpriteLibrary.MakeSprite(parent, name + "BoltFrom", SpriteLibrary.Circle, Layout.LinkConnectorBoltColor, Layout.Sorting.LinkConnectorBolt);
-            boltTo = SpriteLibrary.MakeSprite(parent, name + "BoltTo", SpriteLibrary.Circle, Layout.LinkConnectorBoltColor, Layout.Sorting.LinkConnectorBolt);
+            rim = sprites.MakeRounded(bar, "Rim", Layout.LinkConnectorRimColor, Layout.Sorting.LinkConnectorRim);
+            fill = sprites.MakeRounded(bar, "Fill", Layout.LinkConnectorFillColor, Layout.Sorting.LinkConnectorFill);
+            boltFrom = sprites.MakeSprite(parent, name + "BoltFrom", sprites.Circle, Layout.LinkConnectorBoltColor, Layout.Sorting.LinkConnectorBolt);
+            boltTo = sprites.MakeSprite(parent, name + "BoltTo", sprites.Circle, Layout.LinkConnectorBoltColor, Layout.Sorting.LinkConnectorBolt);
             var bolt = new Vector3(Layout.LinkConnectorBoltSize, Layout.LinkConnectorBoltSize, 1f);
             boltFrom.transform.localScale = bolt;
             boltTo.transform.localScale = bolt;
             Hide();
         }
+
+        /// <summary>
+        /// How far a linked Bot's body reaches from its centre for a Bot drawn
+        /// <paramref name="botSize"/> wide whose body is <paramref name="bodyWidthFraction"/>
+        /// of its sprite: the one rule the Queue and the Conveyor connectors share.
+        /// </summary>
+        public static float BodyHalf(float botSize, float bodyWidthFraction) =>
+            botSize * Layout.BotSpriteScale * bodyWidthFraction * 0.5f;
 
         /// <summary>
         /// Joins the Bots centred at <paramref name="from"/> and <paramref name="to"/>,
@@ -51,7 +70,7 @@ namespace LoopBlast.Runtime
             var inner = thickness - 2f * Layout.LinkConnectorRimWidth;
             SpriteLibrary.SetRoundedRect(fill, new Vector2(length + inner, inner), inner * 0.5f);
 
-            var boltReach = bodyHalf + Layout.LinkConnectorBoltSize * 0.75f;
+            var boltReach = bodyHalf + Layout.LinkConnectorBoltSize * boltReachFraction;
             boltFrom.transform.localPosition = from + direction * boltReach;
             boltTo.transform.localPosition = to - direction * boltReach;
 

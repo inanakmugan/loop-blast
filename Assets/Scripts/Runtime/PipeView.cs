@@ -23,21 +23,23 @@ namespace LoopBlast.Runtime
         private readonly SpriteRenderer shadow;
         private readonly TextMeshPro label;
         private readonly EffectsConfig config;
+        private readonly SpriteLibrary sprites;
         private readonly ProgressTween stageChange;
         private int shownCapacity = int.MinValue;
         private Color color;
         private float cellSize = 1f;
 
         /// <summary>Creates an inactive Pipe view under <paramref name="parent"/>; its stage-change tween carries <paramref name="levelId"/>.</summary>
-        public PipeView(Transform parent, EffectsConfig config, object levelId)
+        public PipeView(Transform parent, EffectsConfig config, object levelId, SpriteLibrary sprites)
         {
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            this.sprites = sprites ?? throw new System.ArgumentNullException(nameof(sprites));
             stageChange = new ProgressTween(levelId, ApplyStageChange, null);
             root = new GameObject("Pipe").transform;
             root.SetParent(parent, false);
-            body = SpriteLibrary.MakeTinted(root, "Body", SpriteLibrary.Art.Pipe, Color.white, Layout.Sorting.Board);
-            shadow = SpriteLibrary.MakeShadow(body, Layout.Sorting.BoardShadow);
-            label = SpriteLibrary.MakeNumberText(root, "Capacity", 1f, Layout.Sorting.ElementText);
+            body = sprites.MakeTinted(root, "Body", sprites.Art.Pipe, Color.white, Layout.Sorting.Board);
+            shadow = sprites.MakeShadow(body, Layout.Sorting.BoardShadow);
+            label = sprites.MakeNumberText(root, "Capacity", 1f, Layout.Sorting.ElementText);
             root.gameObject.SetActive(false);
         }
 
@@ -47,12 +49,12 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Where the hole of a Pipe drawn over <paramref name="widthCells"/> x
         /// <paramref name="heightCells"/> cells sits, in cells from its centre:
-        /// its number goes there and refill flights start there.
+        /// its number goes there and refill flights start there. <paramref name="hole"/> is the
+        /// Pipe sprite's hole centre (GameplaySprites.PipeHoleCenter, 0..1 from the top-left).
         /// </summary>
-        public static Vector2 HoleOffset(int widthCells, int heightCells)
+        public static Vector2 HoleOffset(Vector2 hole, int widthCells, int heightCells)
         {
             var gap = 1f - Layout.CubeFillFraction;
-            var hole = SpriteLibrary.Art.PipeHoleCenter;
             return new Vector2((hole.x - 0.5f) * (widthCells - gap), (0.5f - hole.y) * (heightCells - gap));
         }
 
@@ -72,8 +74,8 @@ namespace LoopBlast.Runtime
             var gap = 1f - Layout.CubeFillFraction;
             body.transform.localScale = SpriteLibrary.FitScale(body.sprite, widthCells - gap, heightCells - gap);
             SpriteLibrary.SyncShadow(shadow, body);
-            label.transform.localPosition = HoleOffset(widthCells, heightCells);
-            SpriteLibrary.Counts.Fit(label, ElementType.Pipe, widthCells, heightCells, ElementMarks.DigitCount(startTotal), cellSize);
+            label.transform.localPosition = HoleOffset(sprites.Art.PipeHoleCenter, widthCells, heightCells);
+            sprites.Counts.Fit(label, ElementType.Pipe, widthCells, heightCells, ElementMarks.DigitCount(startTotal), cellSize);
             color = stageColor;
             body.color = color;
             SetCapacity(capacity);

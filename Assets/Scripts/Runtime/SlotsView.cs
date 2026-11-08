@@ -14,6 +14,7 @@ namespace LoopBlast.Runtime
         private readonly Transform root;
         private readonly List<SpriteRenderer> frames = new List<SpriteRenderer>();
         private readonly EffectsConfig config;
+        private readonly SpriteLibrary sprites;
         private readonly ProgressTween pulse;
         private int slotCount;
 
@@ -21,9 +22,10 @@ namespace LoopBlast.Runtime
         private ScreenLayout screen = ScreenLayout.Reference;
 
         /// <summary>Creates an empty Slot row under <paramref name="parent"/>; its warning pulse carries <paramref name="levelId"/>.</summary>
-        public SlotsView(Transform parent, EffectsConfig config, object levelId)
+        public SlotsView(Transform parent, EffectsConfig config, object levelId, SpriteLibrary sprites)
         {
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            this.sprites = sprites ?? throw new System.ArgumentNullException(nameof(sprites));
             pulse = new ProgressTween(levelId, ApplyPulse, null);
             root = new GameObject("Slots").transform;
             root.SetParent(parent, false);
@@ -38,7 +40,7 @@ namespace LoopBlast.Runtime
             slotCount = count;
             while (frames.Count < count)
             {
-                var frame = SpriteLibrary.MakeSprite(root, "Slot" + frames.Count, SpriteLibrary.Art.Slot, Color.white, Layout.Sorting.Slots);
+                var frame = sprites.MakeSprite(root, "Slot" + frames.Count, sprites.Art.Slot, Color.white, Layout.Sorting.Slots);
                 frame.transform.localScale = SpriteLibrary.FitScale(frame.sprite, Layout.SlotSize, Layout.SlotSize);
                 frames.Add(frame);
             }

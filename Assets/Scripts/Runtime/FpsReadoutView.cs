@@ -23,12 +23,17 @@ namespace LoopBlast.Runtime
         public bool IsVisible => root.gameObject.activeSelf;
 
         /// <summary>Creates the hidden readout under <paramref name="parent"/>.</summary>
-        public FpsReadoutView(Transform parent)
+        public FpsReadoutView(Transform parent, SpriteLibrary sprites)
         {
+            if (sprites == null)
+            {
+                throw new System.ArgumentNullException(nameof(sprites));
+            }
+
             root = new GameObject("FpsReadout").transform;
             root.SetParent(parent, false);
 
-            text = SpriteLibrary.MakeText(root, "Text", Layout.PerfReadoutFontSize, Layout.Sorting.PerfReadout);
+            text = sprites.MakeText(root, "Text", Layout.PerfReadoutFontSize, Layout.Sorting.PerfReadout);
             text.alignment = TextAlignmentOptions.Left;
             text.rectTransform.sizeDelta = Layout.PerfReadoutBoxSize;
             text.transform.localPosition = new Vector2(Layout.PerfReadoutLeftX + Layout.PerfReadoutBoxSize.x / 2f, Layout.PerfReadoutY);

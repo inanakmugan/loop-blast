@@ -19,6 +19,7 @@ namespace LoopBlast.Runtime
     /// </summary>
     public sealed class ConveyorView
     {
+        private readonly SpriteLibrary sprites;
         private readonly Transform root;
         private readonly List<SpriteRenderer> chevrons = new List<SpriteRenderer>();
         private readonly SpriteRenderer[] gateTrays = new SpriteRenderer[Layout.GateTrayStackCount];
@@ -42,8 +43,9 @@ namespace LoopBlast.Runtime
         /// Creates the track under <paramref name="parent"/>; the chevrons come with
         /// <see cref="SetPath"/>. Its wave and squash tweens carry <paramref name="levelId"/>.
         /// </summary>
-        public ConveyorView(Transform parent, EffectsConfig config, object levelId)
+        public ConveyorView(Transform parent, EffectsConfig config, object levelId, SpriteLibrary sprites)
         {
+            this.sprites = sprites ?? throw new System.ArgumentNullException(nameof(sprites));
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
             wave = new ProgressTween(levelId, ColorChevrons, ColorChevrons);
             traySquash = new ProgressTween(levelId, ApplyTraySquash, ApplyTraySquash);
@@ -60,7 +62,7 @@ namespace LoopBlast.Runtime
             var traySize = Layout.TrayOnBeltFraction * Layout.ConveyorWidth;
             for (var i = 0; i < Layout.GateTrayStackCount; i++)
             {
-                var tray = SpriteLibrary.MakeTinted(root, "GateTray" + i, SpriteLibrary.Art.Tray, Layout.TrayTint, Layout.Sorting.GateTrays);
+                var tray = sprites.MakeTinted(root, "GateTray" + i, sprites.Art.Tray, Layout.TrayTint, Layout.Sorting.GateTrays);
                 tray.transform.localPosition = Layout.GatePosition + Layout.GateTrayStackStep * i;
                 tray.transform.localScale = SpriteLibrary.FitScale(tray.sprite, traySize, traySize);
                 gateTrays[i] = tray;
@@ -133,7 +135,7 @@ namespace LoopBlast.Runtime
             chevronSpacing = path.Length / chevronCount;
             while (chevrons.Count < chevronCount)
             {
-                var chevron = SpriteLibrary.MakeSprite(root, "Chevron" + chevrons.Count, SpriteLibrary.Chevron, Layout.ChevronColor, Layout.Sorting.Chevrons);
+                var chevron = sprites.MakeSprite(root, "Chevron" + chevrons.Count, sprites.Chevron, Layout.ChevronColor, Layout.Sorting.Chevrons);
                 chevron.transform.localScale = new Vector3(Layout.ChevronSize, Layout.ChevronSize, 1f);
                 chevrons.Add(chevron);
             }
@@ -210,7 +212,7 @@ namespace LoopBlast.Runtime
             var length = Mathf.Max(0f, side - 2f * cornerRadius);
             var depth = Layout.BoardPanelShadowWidth;
             var inward = side * 0.5f - depth * 0.5f;
-            var shadow = SpriteLibrary.MakeSprite(root, name, SpriteLibrary.FadeRamp, new Color(0f, 0f, 0f, Layout.BoardPanelShadowAlpha), Layout.Sorting.BoardPanelShadow);
+            var shadow = sprites.MakeSprite(root, name, sprites.FadeRamp, new Color(0f, 0f, 0f, Layout.BoardPanelShadowAlpha), Layout.Sorting.BoardPanelShadow);
 
             // The ramp is opaque at its -x end: turned so that end lies on the edge and the fade runs inward.
             shadow.transform.localPosition = Layout.ConveyorCenter + (isTop ? new Vector2(0f, inward) : new Vector2(-inward, 0f));
@@ -222,7 +224,7 @@ namespace LoopBlast.Runtime
         private void Layer(string name, Color color, int sortingOrder, float inset)
         {
             var side = Layout.ConveyorOuterSize - 2f * inset;
-            var layer = SpriteLibrary.MakeRounded(root, name, color, sortingOrder);
+            var layer = sprites.MakeRounded(root, name, color, sortingOrder);
             layer.transform.localPosition = Layout.ConveyorCenter;
             SpriteLibrary.SetRoundedRect(layer, new Vector2(side, side), Mathf.Max(0f, Layout.TrackCornerRadius - inset));
         }

@@ -27,6 +27,9 @@ namespace LoopBlast.Runtime
     /// When a column advances, the entries that moved up slide from where they
     /// were drawn to their new row over QueueShiftSeconds (Module 22): an offset
     /// that eases to nothing, so scroll, shake and the Hand layout still apply.
+    /// Which entries moved comes from QueueChanged.FirstMovedRow (R4); a Tube
+    /// whose shown Shooter vanished flashes it before the next rises. Every
+    /// object it draws is built in <see cref="Build"/> (R8).
     /// </summary>
     public sealed class QueueView
     {
@@ -42,14 +45,20 @@ namespace LoopBlast.Runtime
         private ProgressTween[] slides = new ProgressTween[0];
         private readonly List<BotView> botPool = new List<BotView>();
         private readonly List<LinkConnectorView> barPool = new List<LinkConnectorView>();
+        private readonly SpriteLibrary sprites;
 
-        // Per entry id, created the first time that entry is drawn as a Tube.
+        // Pools filled at Build (R8), one per Tube cell (sleeve and vanish ghost) and per Hammer (icon); reused
+        // across levels. Per entry id the index into them, or -1.
         private readonly List<SleeveView> sleeves = new List<SleeveView>();
-
-        // Per entry id, created the first time that entry is drawn as a Hammer (D56).
+        private readonly List<BotView> ghosts = new List<BotView>();
         private readonly List<SpriteRenderer> hammerIcons = new List<SpriteRenderer>();
+        private int[] tubeIndex = new int[0];
+        private int[] hammerIndex = new int[0];
+
+        // The link bars of the level, between consecutive members of each group in (column, row) order, by entry id;
+        // fixed for the level because linked members never change column or order (R6).
         private readonly List<(int From, int To)> bars = new List<(int, int)>();
-        private Palette palette;
+        private IReadOnlyList<Color> colors = new Color[0];
         private int columnCount;
         private QueueState queue;
         private bool isHandMode;
@@ -72,6 +81,9 @@ namespace LoopBlast.Runtime
         private float[] slideLeft = new float[0];
         private float[] fadeLeft = new float[0];
 
+        // Per entry id: seconds the next Tube Shooter waits, hidden, while the vanish flash of the one before plays.
+        private float[] riseDelay = new float[0];
+
         /// <summary>True while the grown Hand-mode layout is showing.</summary>
         public bool IsHandMode => isHandMode;
 
@@ -83,6 +95,7 @@ namespace LoopBlast.Runtime
         public QueueView(Transform parent, ShotEffects effects)
         {
             this.effects = effects ?? throw new System.ArgumentNullException(nameof(effects));
+            sprites = effects.Sprites;
             config = effects.Config;
             levelId = effects.LevelId;
             root = new GameObject("Queue").transform;
@@ -91,18 +104,63 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Assigns a pooled Bot to every Queue entry of <paramref name="level"/>,
-        /// creating views only when the pool is too small. Nothing shows until
-        /// <see cref="Reset"/>.
+        /// tinted from <paramref name="paletteColors"/> (R7), and builds every
+        /// object the level's Queue can show (R8): a link bar per pair of
+        /// consecutive group members, a sleeve and a vanish ghost per Tube and an
+        /// icon per Hammer, creating views only when a pool is too small.
+        /// Nothing shows until <see cref="Reset"/>.
         /// </summary>
-        public void Build(LevelData level)
+        public void Build(LevelData level, IReadOnlyList<Color> paletteColors)
         {
-            palette = level.Palette;
+            colors = paletteColors ?? throw new System.ArgumentNullException(nameof(paletteColors));
             columnCount = level.Queue.ColumnCount;
-            var count = level.Queue.Cells.Count;
+            var cells = level.Queue.Cells;
+            var count = cells.Count;
 
             while (botPool.Count < count)
             {
-                botPool.Add(new BotView(root, "QueueBot" + botPool.Count, config, levelId));
+                botPool.Add(new BotView(root, "QueueBot" + botPool.Count, config, levelId, sprites));
+            }
+
+            // Entry ids are layout cell indices (QueueState numbers its entries in Cells order).
+            tubeIndex = new int[count];
+            hammerIndex = new int[count];
+            var tubes = 0;
+            var hammers = 0;
+            for (var i = 0; i < count; i++)
+            {
+                tubeIndex[i] = cells[i].IsTube ? tubes++ : -1;
+                hammerIndex[i] = cells[i].IsHammer ? hammers++ : -1;
+            }
+
+            while (sleeves.Count < tubes)
+            {
+                sleeves.Add(new SleeveView(root, sleeves.Count, sprites));
+                ghosts.Add(new BotView(root, "TubeVanishBot" + ghosts.Count, config, levelId, sprites));
+            }
+
+            while (hammerIcons.Count < hammers)
+            {
+                var icon = sprites.MakeSprite(root, "QueueHammer" + hammerIcons.Count, sprites.Art.Hammer, Color.white, Layout.Sorting.QueueHammer);
+                icon.gameObject.SetActive(false);
+                hammerIcons.Add(icon);
+            }
+
+            BuildBars(level.Queue);
+            while (barPool.Count < bars.Count)
+            {
+                barPool.Add(new LinkConnectorView(root, "LinkConnector" + barPool.Count, sprites, config));
+            }
+
+            for (var i = 0; i < barPool.Count; i++)
+            {
+                barPool[i].Hide();
+            }
+
+            for (var i = 0; i < ghosts.Count; i++)
+            {
+                ghosts[i].ResetMotion();
+                ghosts[i].Hide();
             }
 
             for (var i = 0; i < slides.Length; i++)
@@ -133,14 +191,41 @@ namespace LoopBlast.Runtime
             lerpElapsed = new float[count];
             slideLeft = new float[count];
             fadeLeft = new float[count];
+            riseDelay = new float[count];
             for (var i = 0; i < sleeves.Count; i++)
             {
-                HideSleeve(i);
+                sleeves[i].Hide();
             }
 
             for (var i = 0; i < hammerIcons.Count; i++)
             {
-                HideHammerIcon(i);
+                SetActive(hammerIcons[i].gameObject, false);
+            }
+        }
+
+        // The bars between consecutive members of each link group, sorted by (column, row) as QueueState sorts a
+        // group; entry ids are layout cell indices.
+        private void BuildBars(QueueLayout layout)
+        {
+            bars.Clear();
+            var members = new List<int>();
+            foreach (var link in layout.Links)
+            {
+                members.Clear();
+                var cells = layout.Cells;
+                for (var i = 0; i < cells.Count; i++)
+                {
+                    if (cells[i].LinkId == link.Key)
+                    {
+                        members.Add(i);
+                    }
+                }
+
+                // Cells are sorted by column, then row, so members already are.
+                for (var k = 0; k + 1 < members.Count; k++)
+                {
+                    bars.Add((members[k], members[k + 1]));
+                }
             }
         }
 
@@ -155,12 +240,19 @@ namespace LoopBlast.Runtime
                 isLerping[i] = false;
                 slideLeft[i] = 0f;
                 fadeLeft[i] = 0f;
+                riseDelay[i] = 0f;
             }
 
             // A removal vanish cut short by the restart leaves its Bot shrunk; put every Queue Bot back in shape.
             for (var i = 0; i < botPool.Count; i++)
             {
                 botPool[i].ResetMotion();
+            }
+
+            for (var i = 0; i < ghosts.Count; i++)
+            {
+                ghosts[i].ResetMotion();
+                ghosts[i].Hide();
             }
 
             StopShifts();
@@ -173,40 +265,35 @@ namespace LoopBlast.Runtime
             Refresh(state);
         }
 
-        /// <summary>Re-reads <paramref name="state"/> after the Queue changed: entries, link bars and scroll range.</summary>
+        /// <summary>
+        /// Re-reads <paramref name="state"/> after the Queue changed: entries and scroll range. It allocates
+        /// nothing (R6); which entries slide comes from the event (<see cref="Shift"/>), never from comparing rows.
+        /// </summary>
         public void Refresh(QueueState state)
         {
             queue = state;
-            bars.Clear();
-            var entries = state.Entries;
-            for (var i = 0; i < entries.Count; i++)
-            {
-                var entry = entries[i];
-                if (!entry.LinkId.HasValue)
-                {
-                    continue;
-                }
-
-                var group = state.GroupOf(entry);
-                if (group[0] != entry)
-                {
-                    continue;
-                }
-
-                for (var k = 0; k + 1 < group.Count; k++)
-                {
-                    bars.Add((group[k].Id, group[k + 1].Id));
-                }
-            }
-
-            while (barPool.Count < bars.Count)
-            {
-                barPool.Add(new LinkConnectorView(root, "LinkConnector" + barPool.Count));
-            }
-
             scrollOffset = QueueScroll.Clamp(scrollOffset, MaxScroll());
-            StartShifts(entries);
             LayOut();
+        }
+
+        /// <summary>
+        /// QueueChanged (R4): every entry of <paramref name="column"/> now at <paramref name="firstMovedRow"/> or
+        /// behind it moved up, so each one on screen slides from where it was drawn to its new row over
+        /// QueueShiftSeconds; an entry in a Shuffle lerp keeps its lerp. Call with the event, before
+        /// <see cref="Refresh"/> draws the new rows.
+        /// </summary>
+        public void Shift(QueueState state, int column, int firstMovedRow)
+        {
+            var entries = state.Column(column);
+            for (var row = firstMovedRow; row < entries.Count; row++)
+            {
+                var id = entries[row].Id;
+                if (QueueSlides.Moves(row, firstMovedRow, isShown[id], isLerping[id]))
+                {
+                    slideOffset[id] = QueueSlides.Offset(shownPosition[id], CellCenter(column, row));
+                    slides[id].Start(config.QueueShiftSeconds);
+                }
+            }
         }
 
         /// <summary>
@@ -231,26 +318,6 @@ namespace LoopBlast.Runtime
             // The whole layout jumps to the other arrangement, so a slide in progress would start from the wrong place.
             StopShifts();
             LayOut();
-        }
-
-        // Every entry drawn last time that is now in an earlier row of the same column (its column advanced)
-        // slides up from where it was drawn; a Shuffle lerp, which BeginShuffle started just before, moves it instead.
-        private void StartShifts(IReadOnlyList<QueueEntry> entries)
-        {
-            for (var i = 0; i < entries.Count; i++)
-            {
-                var entry = entries[i];
-                var id = entry.Id;
-                var hasMovedUp = lastColumn[id] == entry.Column && lastRow[id] >= 0 && entry.Row < lastRow[id];
-                if (hasMovedUp && isShown[id] && !isLerping[id])
-                {
-                    slideOffset[id] = shownPosition[id] - CellCenter(entry.Column, entry.Row);
-                    slides[id].Start(config.QueueShiftSeconds);
-                }
-
-                lastColumn[id] = entry.Column;
-                lastRow[id] = entry.Row;
-            }
         }
 
         private void StopShifts()
@@ -347,6 +414,29 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>
+        /// TubeAdvanced after the shown Shooter vanished at 0 Ammo (R4, Module 30): its Bot, in
+        /// <paramref name="vanishedColor"/> with "0", shrinks away with a puff where the Tube was drawn, and only
+        /// then does the next Shooter rise (<see cref="BeginTubeSlide"/>). Off screen it just rises.
+        /// </summary>
+        public void BeginTubeVanish(int entryId, ColorId vanishedColor, int remainingInside)
+        {
+            BeginTubeSlide(entryId, remainingInside);
+            if (entryId < 0 || entryId >= isShown.Length || !isShown[entryId] || tubeIndex[entryId] < 0)
+            {
+                return;
+            }
+
+            var ghost = ghosts[tubeIndex[entryId]];
+            ghost.SetHandLayer(isHandMode);
+            ghost.ShowQueueCell(shownPosition[entryId], colors[vanishedColor.Value], 0, false, 1f, shownDarken[entryId], Layout.QueueBotSize);
+            if (ghost.BeginVanish())
+            {
+                effects.Puff(shownPosition[entryId], Layout.QueueBotSize);
+                riseDelay[entryId] = config.VanishSeconds;
+            }
+        }
+
         /// <summary>Where the front cell of <paramref name="column"/> is drawn now (a Key's landing point).</summary>
         public Vector2 FrontCellCenter(int column) => CellCenter(column, 0);
 
@@ -367,8 +457,13 @@ namespace LoopBlast.Runtime
                     isLerping[i] = lerpElapsed[i] < config.ShuffleLerpSeconds;
                 }
 
-                // The emptied sleeve fades only after the last Shooter has slid out of it.
-                if (slideLeft[i] > 0f)
+                // The next Tube Shooter rises once the vanish flash of the one before has played; the emptied sleeve
+                // fades only after the last Shooter has slid out of it.
+                if (riseDelay[i] > 0f)
+                {
+                    riseDelay[i] -= deltaSeconds;
+                }
+                else if (slideLeft[i] > 0f)
                 {
                     slideLeft[i] -= deltaSeconds;
                 }
@@ -492,6 +587,10 @@ namespace LoopBlast.Runtime
                 var entry = entries[i];
                 var id = entry.Id;
                 isPresent[id] = true;
+
+                // Where it was last laid out: a Hammer's flight starts there when it left off screen.
+                lastColumn[id] = entry.Column;
+                lastRow[id] = entry.Row;
                 var position = CellCenter(entry.Column, entry.Row);
                 // The peek row is drawn in both modes; the booster strip, drawn above every Queue layer, covers its lower part.
                 var isVisible = isHandMode
@@ -510,8 +609,7 @@ namespace LoopBlast.Runtime
 
                 if (id == shakeEntryId)
                 {
-                    var t = shakeElapsed / config.RejectShakeSeconds;
-                    position.x += Mathf.Sin(t * Layout.RejectShakeCycles * 2f * Mathf.PI) * Layout.RejectShakeAmplitude * (1f - t);
+                    position.x += EffectCurves.ShakeOffset(shakeElapsed, config.RejectShakeSeconds, Layout.RejectShakeCycles, Layout.RejectShakeAmplitude);
                 }
 
                 var bot = botPool[id];
@@ -553,6 +651,7 @@ namespace LoopBlast.Runtime
                     ShowSleeve(id, position, alpha * sleeveLevel, darken, entry.IsTube ? entry.InsideCount : -1);
 
                     // The next Shooter rises out of the pocket and fades in; the sleeve is behind it, so nothing clips it.
+                    // While a vanish flash plays (riseDelay), the rise waits at its start, fully transparent.
                     var botPosition = position;
                     var botAlpha = alpha;
                     if (slideLeft[id] > 0f)
@@ -563,7 +662,7 @@ namespace LoopBlast.Runtime
                         botAlpha *= EffectCurves.EaseOut(progress);
                     }
 
-                    bot.ShowQueueCell(botPosition, SpriteLibrary.ParseHex(palette[shooter.Color].Hex), entry.Ammo, false, botAlpha, darken, size);
+                    bot.ShowQueueCell(botPosition, colors[shooter.Color.Value], entry.Ammo, false, botAlpha, darken, size);
                 }
                 else
                 {
@@ -576,7 +675,7 @@ namespace LoopBlast.Runtime
                     {
                         bot.ShowQueueCell(
                             position,
-                            SpriteLibrary.ParseHex(palette[shooter.Color].Hex),
+                            colors[shooter.Color.Value],
                             entry.Ammo,
                             !entry.IsRevealed,
                             alpha,
@@ -620,21 +719,30 @@ namespace LoopBlast.Runtime
                 }
             }
 
+            // A Tube's vanish flash keeps shrinking where it started and hides itself at the end.
+            for (var i = 0; i < ghosts.Count; i++)
+            {
+                if (ghosts[i].IsVanishing)
+                {
+                    ghosts[i].RefreshMotion();
+                }
+            }
+
             LayOutBars();
         }
 
         // A Tube's pocket behind its shown Bot (a dark rounded rectangle with a lighter rim, as in the reference)
         // and the "x{n}" count on a light pill over its lower edge, all mixed toward the background in a back row.
-        // Created for this entry on first use. insideCount -1 keeps the last count (an emptied Tube fading out);
+        // Built for each Tube cell at Build (R8). insideCount -1 keeps the last count (an emptied Tube fading out);
         // the text is rewritten only when it changes.
         private void ShowSleeve(int id, Vector2 position, float alpha, float darken, int insideCount)
         {
-            while (sleeves.Count <= id)
+            if (tubeIndex[id] < 0)
             {
-                sleeves.Add(new SleeveView(root, sleeves.Count));
+                return;
             }
 
-            var view = sleeves[id];
+            var view = sleeves[tubeIndex[id]];
             var rimOrder = isHandMode ? Layout.Sorting.HandTubePocketRim : Layout.Sorting.TubePocketRim;
             var pocketOrder = isHandMode ? Layout.Sorting.HandTubePocket : Layout.Sorting.TubePocket;
             var labelRimOrder = isHandMode ? Layout.Sorting.HandTubeLabelRim : Layout.Sorting.TubeLabelRim;
@@ -684,17 +792,15 @@ namespace LoopBlast.Runtime
         }
 
         // A Hammer's icon (D56, hammer.png, drawn tilted) in its cell at HammerIconFraction of a Bot, mixed toward the background
-        // in a back row; created for this entry on first use.
+        // in a back row; built for each Hammer at Build (R8).
         private void ShowHammerIcon(int id, Vector2 position, float darken, float scale)
         {
-            while (hammerIcons.Count <= id)
+            if (hammerIndex[id] < 0)
             {
-                var icon = SpriteLibrary.MakeSprite(root, "QueueHammer" + hammerIcons.Count, SpriteLibrary.Art.Hammer,Color.white, Layout.Sorting.QueueHammer);
-                icon.gameObject.SetActive(false);
-                hammerIcons.Add(icon);
+                return;
             }
 
-            var view = hammerIcons[id];
+            var view = hammerIcons[hammerIndex[id]];
             view.transform.localPosition = position;
             view.transform.localRotation = Quaternion.Euler(0f, 0f, Layout.HammerIconTiltDegrees);
             view.transform.localScale = SpriteLibrary.FitInside(view.sprite, Layout.QueueBotSize * Layout.HammerIconFraction * scale);
@@ -703,9 +809,17 @@ namespace LoopBlast.Runtime
 
         private void HideHammerIcon(int id)
         {
-            if (id < hammerIcons.Count && hammerIcons[id].gameObject.activeSelf)
+            if (hammerIndex[id] >= 0)
             {
-                hammerIcons[id].gameObject.SetActive(false);
+                SetActive(hammerIcons[hammerIndex[id]].gameObject, false);
+            }
+        }
+
+        private static void SetActive(GameObject go, bool isActive)
+        {
+            if (go.activeSelf != isActive)
+            {
+                go.SetActive(isActive);
             }
         }
 
@@ -739,9 +853,9 @@ namespace LoopBlast.Runtime
 
         private void HideSleeve(int id)
         {
-            if (id < sleeves.Count)
+            if (tubeIndex[id] >= 0)
             {
-                sleeves[id].Hide();
+                sleeves[tubeIndex[id]].Hide();
             }
         }
 
@@ -755,13 +869,13 @@ namespace LoopBlast.Runtime
             public readonly TextMeshPro Count;
             public int ShownCount = -1;
 
-            public SleeveView(Transform parent, int index)
+            public SleeveView(Transform parent, int index, SpriteLibrary sprites)
             {
-                Rim = SpriteLibrary.MakeRounded(parent, "TubePocketRim" + index, Layout.TubePocketRimColor, Layout.Sorting.TubePocketRim);
-                Pocket = SpriteLibrary.MakeRounded(parent, "TubePocket" + index, Layout.TubePocketColor, Layout.Sorting.TubePocket);
-                LabelRim = SpriteLibrary.MakeRounded(parent, "TubeLabelRim" + index, Layout.TubeLabelRimColor, Layout.Sorting.TubeLabelRim);
-                Label = SpriteLibrary.MakeRounded(parent, "TubeLabel" + index, Layout.TubeLabelColor, Layout.Sorting.TubeLabel);
-                Count = SpriteLibrary.MakeNumberText(parent, "TubeCount" + index, Layout.TubeLabelFontSize, Layout.Sorting.TubeCount);
+                Rim = sprites.MakeRounded(parent, "TubePocketRim" + index, Layout.TubePocketRimColor, Layout.Sorting.TubePocketRim);
+                Pocket = sprites.MakeRounded(parent, "TubePocket" + index, Layout.TubePocketColor, Layout.Sorting.TubePocket);
+                LabelRim = sprites.MakeRounded(parent, "TubeLabelRim" + index, Layout.TubeLabelRimColor, Layout.Sorting.TubeLabelRim);
+                Label = sprites.MakeRounded(parent, "TubeLabel" + index, Layout.TubeLabelColor, Layout.Sorting.TubeLabel);
+                Count = sprites.MakeNumberText(parent, "TubeCount" + index, Layout.TubeLabelFontSize, Layout.Sorting.TubeCount);
                 Hide();
             }
 
@@ -785,11 +899,12 @@ namespace LoopBlast.Runtime
 
         private void LayOutBars()
         {
-            var bodyHalf = Layout.QueueBotSize * Layout.BotSpriteScale * SpriteLibrary.Art.BotBodyWidthFraction * 0.5f;
+            var bodyHalf = LinkConnectorView.BodyHalf(Layout.QueueBotSize, sprites.Art.BotBodyWidthFraction);
             for (var i = 0; i < barPool.Count; i++)
             {
                 var bar = barPool[i];
-                if (i >= bars.Count || !isShown[bars[i].From] || !isShown[bars[i].To])
+                // Both members still in the Queue and on screen (isShown keeps its value for an entry that left).
+                if (i >= bars.Count || !isPresent[bars[i].From] || !isPresent[bars[i].To] || !isShown[bars[i].From] || !isShown[bars[i].To])
                 {
                     bar.Hide();
                     continue;

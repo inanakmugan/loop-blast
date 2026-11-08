@@ -22,12 +22,17 @@ namespace LoopBlast.Runtime
         private int arrivalTick;
 
         /// <summary>Creates an inactive flight view under <paramref name="parent"/>.</summary>
-        public HammerFlightView(Transform parent, EffectsConfig config)
+        public HammerFlightView(Transform parent, EffectsConfig config, SpriteLibrary sprites)
         {
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            if (sprites == null)
+            {
+                throw new System.ArgumentNullException(nameof(sprites));
+            }
+
             root = new GameObject("HammerFlight").transform;
             root.SetParent(parent, false);
-            body = SpriteLibrary.MakeSprite(root, "Body", SpriteLibrary.Art.Hammer,Color.white, Layout.Sorting.HammerFlight);
+            body = sprites.MakeSprite(root, "Body", sprites.Art.Hammer, Color.white, Layout.Sorting.HammerFlight);
             body.transform.localScale = SpriteLibrary.FitInside(body.sprite, 1f);
             root.gameObject.SetActive(false);
         }

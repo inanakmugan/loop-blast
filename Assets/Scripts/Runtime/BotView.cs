@@ -1,4 +1,4 @@
-using LoopBlast.Core;
+using System.Collections.Generic;
 using LoopBlast.Simulation;
 using TMPro;
 using UnityEngine;
@@ -37,6 +37,7 @@ namespace LoopBlast.Runtime
         private readonly Transform antennaRight;
         private readonly Transform front;
         private readonly EffectsConfig config;
+        private readonly SpriteLibrary sprites;
         private readonly ProgressTween motionTween;
         private readonly ProgressTween kickTween;
         private MotionKind motionKind;
@@ -74,24 +75,26 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Creates an inactive Bot under <paramref name="parent"/>. Its motion
-        /// tweens carry <paramref name="levelId"/>, so a restart or teardown kills them.
+        /// Creates an inactive Bot under <paramref name="parent"/>, drawn from
+        /// <paramref name="sprites"/>. Its motion tweens carry
+        /// <paramref name="levelId"/>, so a restart or teardown kills them.
         /// </summary>
-        public BotView(Transform parent, string name, EffectsConfig config, object levelId)
+        public BotView(Transform parent, string name, EffectsConfig config, object levelId, SpriteLibrary sprites)
         {
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            this.sprites = sprites ?? throw new System.ArgumentNullException(nameof(sprites));
             motionTween = new ProgressTween(levelId, null, EndMotion);
             kickTween = new ProgressTween(levelId, null, null);
-            var art = SpriteLibrary.Art;
+            var art = sprites.Art;
             root = new GameObject(name).transform;
             root.SetParent(parent, false);
-            outline = SpriteLibrary.MakeSprite(root, "Outline", art.BotSilhouette, Layout.HandOutlineColor, Layout.Sorting.BotOutline);
+            outline = sprites.MakeSprite(root, "Outline", art.BotSilhouette, Layout.HandOutlineColor, Layout.Sorting.BotOutline);
             outline.gameObject.SetActive(false);
 
             // The Tray turns with the Bot but never squashes or recoils, so it has its own facing.
             trayFacing = new GameObject("TrayFacing").transform;
             trayFacing.SetParent(root, false);
-            tray = SpriteLibrary.MakeTinted(trayFacing, "Tray", art.Tray, Layout.TrayTint, Layout.Sorting.BeltTray);
+            tray = sprites.MakeTinted(trayFacing, "Tray", art.Tray, Layout.TrayTint, Layout.Sorting.BeltTray);
             var traySize = Layout.TrayOnBeltFraction * Layout.ConveyorWidth;
             tray.transform.localScale = SpriteLibrary.FitScale(tray.sprite, traySize, traySize);
             tray.gameObject.SetActive(false);
@@ -100,13 +103,13 @@ namespace LoopBlast.Runtime
             motion.SetParent(root, false);
             facing = new GameObject("Facing").transform;
             facing.SetParent(motion, false);
-            body = SpriteLibrary.MakeTinted(facing, "Body", art.BotBody, Color.white, Layout.Sorting.Bots);
-            shadow = SpriteLibrary.MakeShadow(body, Layout.Sorting.BotShadow);
+            body = sprites.MakeTinted(facing, "Body", art.BotBody, Color.white, Layout.Sorting.Bots);
+            shadow = sprites.MakeShadow(body, Layout.Sorting.BotShadow);
             antennaLeft = MakeAnchor("AntennaLeft");
             antennaRight = MakeAnchor("AntennaRight");
             front = MakeAnchor("Front");
-            screen = SpriteLibrary.MakeRounded(motion, "Screen", Layout.BotScreenColor, Layout.Sorting.BotScreen);
-            label = SpriteLibrary.MakeNumberText(motion, "Ammo", Layout.BotFontSizePerUnit, Layout.Sorting.BotText);
+            screen = sprites.MakeRounded(motion, "Screen", Layout.BotScreenColor, Layout.Sorting.BotScreen);
+            label = sprites.MakeNumberText(motion, "Ammo", Layout.BotFontSizePerUnit, Layout.Sorting.BotText);
             root.gameObject.SetActive(false);
         }
 
@@ -307,12 +310,6 @@ namespace LoopBlast.Runtime
             outline.transform.localScale = SpriteLibrary.FitScale(outline.sprite, size, size);
         }
 
-        /// <summary>Shows the gold Super Shooter Bot at <paramref name="position"/>, facing up, without a number.</summary>
-        public void ShowSuper(Vector2 position, float size)
-        {
-            Show(position, Look.Super, Color.white, 0, 1f, size, 0f, false);
-        }
-
         /// <summary>
         /// Shows the gold Super Shooter Bot on its flyover (Module 22): at
         /// <paramref name="position"/>, turned <paramref name="angle"/> degrees, at
@@ -334,7 +331,7 @@ namespace LoopBlast.Runtime
         /// leaves the Conveyor there while its group finishes.
         /// </summary>
         public void Apply(
-            ShooterInstance shooter, Palette palette, ConveyorVisualPath visualPath, float arc, bool wrapLap, SlotsView slots, float size)
+            ShooterInstance shooter, IReadOnlyList<Color> colors, ConveyorVisualPath visualPath, float arc, bool wrapLap, SlotsView slots, float size)
         {
             Vector2 position;
             var angle = 0f;
@@ -355,7 +352,7 @@ namespace LoopBlast.Runtime
                     return;
             }
 
-            Show(position, Look.Colored, SpriteLibrary.ParseHex(palette[shooter.Color].Hex), shooter.Ammo, 1f, size, angle, isOnBelt);
+            Show(position, Look.Colored, colors[shooter.Color.Value], shooter.Ammo, 1f, size, angle, isOnBelt);
 
             // Further along the path is closer to the camera, so a touching linked member ahead covers the one behind.
             var depth = isOnBelt ? -arc * Layout.BotDepthPerWorldUnit : 0f;
@@ -442,7 +439,7 @@ namespace LoopBlast.Runtime
 
         private void SetLook(Look look, float size)
         {
-            var art = SpriteLibrary.Art;
+            var art = sprites.Art;
             shownLook = look;
             shownSize = size;
             shownAmmo = int.MinValue;
@@ -469,7 +466,7 @@ namespace LoopBlast.Runtime
                 : SpriteLibrary.FitScale(body.sprite, canvas, canvas);
 
             // Only the Colour Bot is a tinted sprite; the hidden and Super Bots and the Lock are fixed art.
-            body.sharedMaterial = look == Look.Colored ? SpriteLibrary.TintedMaterial : SpriteLibrary.SpriteMaterial;
+            body.sharedMaterial = look == Look.Colored ? sprites.TintedMaterial : sprites.SpriteMaterial;
             SpriteLibrary.SyncShadow(shadow, body);
             PlaceAnchor(antennaLeft, Layout.BotAntennaLeft, canvas);
             PlaceAnchor(antennaRight, Layout.BotAntennaRight, canvas);

@@ -17,7 +17,8 @@ namespace LoopBlast.Runtime
     {
         [Header("Shot")]
         [SerializeField] private float projectileSeconds = 0.10f;
-        [SerializeField] private float projectileSizeCells = 0.7f;
+        [SerializeField] private float projectileSizeCells = 1.2f;
+        [SerializeField] private float projectileMinWorldSize = 0.5f;
         [SerializeField] private float projectileAlpha = 0.95f;
         [SerializeField] private Color projectileCoreColor = new Color(1f, 1f, 0.94f, 1f);
         [SerializeField] private float projectileCoreFraction = 0.55f;
@@ -59,6 +60,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private float vanishSeconds = 0.15f;
         [SerializeField] private float vanishPuffSeconds = 0.2f;
         [SerializeField] private float vanishPuffScale = 1.6f;
+        [SerializeField] private float vanishPuffStartFraction = 0.5f;
         [SerializeField] private Color vanishPuffColor = new Color(1f, 1f, 1f, 0.6f);
 
         [Header("Antenna LEDs")]
@@ -158,6 +160,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private float countBoxWidthFraction = 0.7f;
         [SerializeField] private float countBoxHeightFraction = 0.3f;
         [SerializeField] private float countMinWorldHeight = 0.3f;
+        [SerializeField] private int countMaxElementCells = 4;
         [SerializeField] private float hardPixelCountWidthFraction = 0.6f;
         [SerializeField] private float hardPixelCountHeightFraction = 0.35f;
         [SerializeField] private float hardPixelCountWarnMinWorldHeight = 0.2f;
@@ -177,6 +180,9 @@ namespace LoopBlast.Runtime
         [SerializeField] private float doorEdgeDarkness = 0.45f;
         [SerializeField] private float doorHousingCountFraction = 0.5f;
 
+        [Header("Links (Module 30)")]
+        [SerializeField] private float linkBoltReachFraction = 0.75f;
+
         [Header("Pools")]
         [SerializeField] private int projectilePoolCap = 32;
         [SerializeField] private int popPoolCap = 48;
@@ -187,8 +193,14 @@ namespace LoopBlast.Runtime
         /// <summary>Seconds a projectile flies from the Bot's front to the hit Cell (MECHANICS 11); the longest a Cube stays drawn after its hit.</summary>
         public float ProjectileSeconds => projectileSeconds;
 
-        /// <summary>Projectile halo diameter, in Cells.</summary>
+        /// <summary>Projectile halo diameter, in Cells (the owner's tuned 1.2 since Module 30 is the default).</summary>
         public float ProjectileSizeCells => projectileSizeCells;
+
+        /// <summary>
+        /// Smallest projectile halo diameter, in world units (Module 30), so shots stay visible on 30x30 and
+        /// 40x40 Boards; 0 turns the floor off. The core and trail scale from the floored halo.
+        /// </summary>
+        public float ProjectileMinWorldSize => projectileMinWorldSize;
 
         /// <summary>Opacity of the projectile's coloured halo (the head of its trail).</summary>
         public float ProjectileAlpha => projectileAlpha;
@@ -297,6 +309,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>Final puff diameter, in Bot sizes.</summary>
         public float VanishPuffScale => vanishPuffScale;
+
+        /// <summary>The vanish puff's starting diameter as a share of its final one; it eases out to all of it (R3, Module 30).</summary>
+        public float VanishPuffStartFraction => vanishPuffStartFraction;
 
         /// <summary>Colour and starting opacity of the vanish puff.</summary>
         public Color VanishPuffColor => vanishPuffColor;
@@ -585,6 +600,18 @@ namespace LoopBlast.Runtime
         /// </summary>
         public float CountMinWorldHeight => countMinWorldHeight;
 
+        /// <summary>
+        /// The count ceiling (Module 30): no Pipe, Hard Pixel, Ice, Plank or Door housing count is taller than the
+        /// count of the same digits on an element of this many Cells square of the same Board. At least 1.
+        /// </summary>
+        public int CountMaxElementCells => countMaxElementCells;
+
+        /// <summary>
+        /// Where a link connector's bolt sits outside each Bot's body, in bolt sizes (R3, Module 30); the bolts show
+        /// only while the gap between the Bots leaves room for both.
+        /// </summary>
+        public float LinkBoltReachFraction => linkBoltReachFraction;
+
         /// <summary>Outline width of the shared count material, in TMP shader units (0..1 of the SDF spread).</summary>
         public float CountOutlineWidth => countOutlineWidth;
 
@@ -643,6 +670,7 @@ namespace LoopBlast.Runtime
             var errors = new List<string>();
             Positive(errors, nameof(projectileSeconds), projectileSeconds);
             Positive(errors, nameof(projectileSizeCells), projectileSizeCells);
+            NotNegative(errors, nameof(projectileMinWorldSize), projectileMinWorldSize);
             Unit(errors, nameof(projectileAlpha), projectileAlpha);
             Unit(errors, nameof(projectileCoreColor) + ".a", projectileCoreColor.a);
             Positive(errors, nameof(projectileCoreFraction), projectileCoreFraction);
@@ -680,6 +708,7 @@ namespace LoopBlast.Runtime
             Positive(errors, nameof(vanishSeconds), vanishSeconds);
             Positive(errors, nameof(vanishPuffSeconds), vanishPuffSeconds);
             Positive(errors, nameof(vanishPuffScale), vanishPuffScale);
+            Unit(errors, nameof(vanishPuffStartFraction), vanishPuffStartFraction);
             Unit(errors, nameof(vanishPuffColor) + ".a", vanishPuffColor.a);
             Unit(errors, nameof(ledGlowAlpha), ledGlowAlpha);
             Positive(errors, nameof(ledGlowSizeBots), ledGlowSizeBots);
@@ -745,6 +774,7 @@ namespace LoopBlast.Runtime
             Fraction(errors, nameof(countBoxWidthFraction), countBoxWidthFraction);
             Fraction(errors, nameof(countBoxHeightFraction), countBoxHeightFraction);
             Positive(errors, nameof(countMinWorldHeight), countMinWorldHeight);
+            AtLeastOne(errors, nameof(countMaxElementCells), countMaxElementCells);
             Fraction(errors, nameof(hardPixelCountWidthFraction), hardPixelCountWidthFraction);
             Fraction(errors, nameof(hardPixelCountHeightFraction), hardPixelCountHeightFraction);
             Positive(errors, nameof(hardPixelCountWarnMinWorldHeight), hardPixelCountWarnMinWorldHeight);
@@ -763,6 +793,7 @@ namespace LoopBlast.Runtime
             Unit(errors, nameof(doorEdgeWidthFraction), doorEdgeWidthFraction);
             Unit(errors, nameof(doorEdgeDarkness), doorEdgeDarkness);
             Fraction(errors, nameof(doorHousingCountFraction), doorHousingCountFraction);
+            NotNegative(errors, nameof(linkBoltReachFraction), linkBoltReachFraction);
             AtLeastOne(errors, nameof(projectilePoolCap), projectilePoolCap);
             AtLeastOne(errors, nameof(popPoolCap), popPoolCap);
             AtLeastOne(errors, nameof(puffPoolCap), puffPoolCap);

@@ -13,29 +13,31 @@ namespace LoopBlast.Runtime
     {
         private readonly Transform root;
         private readonly SpriteRenderer icon;
+        private readonly SpriteLibrary sprites;
         private bool? shownMuted;
 
         // How far the title row sits above its 9:16 place (Module 27).
         private Vector2 offset;
 
         /// <summary>Creates the button under <paramref name="parent"/>, showing sound on, at its 9:16 place until <see cref="ApplyLayout"/>.</summary>
-        public MuteButtonView(Transform parent)
+        public MuteButtonView(Transform parent, SpriteLibrary sprites)
         {
+            this.sprites = sprites ?? throw new System.ArgumentNullException(nameof(sprites));
             root = new GameObject("MuteButton").transform;
             root.SetParent(parent, false);
             var center = Layout.MuteButtonPosition;
             var size = Layout.MuteButtonSize;
 
-            var rim = SpriteLibrary.MakeSprite(root, "Rim", SpriteLibrary.Circle, Layout.BoosterRimColor, Layout.Sorting.MuteButton);
+            var rim = sprites.MakeSprite(root, "Rim", sprites.Circle, Layout.BoosterRimColor, Layout.Sorting.MuteButton);
             rim.transform.localPosition = center;
             rim.transform.localScale = new Vector3(size, size, 1f);
 
             var discSize = size * (1f - 2f * Layout.BoosterRimFraction);
-            var disc = SpriteLibrary.MakeSprite(root, "Disc", SpriteLibrary.Circle, Layout.BoosterDiscColor, Layout.Sorting.MuteButtonDisc);
+            var disc = sprites.MakeSprite(root, "Disc", sprites.Circle, Layout.BoosterDiscColor, Layout.Sorting.MuteButtonDisc);
             disc.transform.localPosition = center;
             disc.transform.localScale = new Vector3(discSize, discSize, 1f);
 
-            icon = SpriteLibrary.MakeSprite(root, "Icon", SpriteLibrary.Speaker, Layout.MuteIconColor, Layout.Sorting.MuteButtonIcon);
+            icon = sprites.MakeSprite(root, "Icon", sprites.Speaker, Layout.MuteIconColor, Layout.Sorting.MuteButtonIcon);
             icon.transform.localPosition = center;
             var iconSize = size * Layout.MuteIconFraction;
             icon.transform.localScale = new Vector3(iconSize, iconSize, 1f);
@@ -51,7 +53,7 @@ namespace LoopBlast.Runtime
             }
 
             shownMuted = isMuted;
-            icon.sprite = isMuted ? SpriteLibrary.SpeakerMuted : SpriteLibrary.Speaker;
+            icon.sprite = isMuted ? sprites.SpeakerMuted : sprites.Speaker;
         }
 
         /// <summary>Moves the button with the title row of <paramref name="layout"/>, so it stays on the top safe edge (Module 27).</summary>

@@ -62,7 +62,7 @@ namespace LoopBlast.Runtime
                 WidestDigitAdvance(font), DigitInkHeight(font), OutlineReach(font, config.CountOutlineWidth),
                 Layout.BoardInnerSize, 1f - Layout.CubeFillFraction,
                 config.DoorBarCellFraction, config.DoorBarMinWorldThickness, config.DoorHousingBarScale,
-                config.DoorHousingCountFraction);
+                config.DoorHousingCountFraction, config.CountMaxElementCells);
 
         /// <summary>
         /// The digits' drawn height in <paramref name="font"/>, from the highest top to the lowest bottom of any

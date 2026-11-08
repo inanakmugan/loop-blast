@@ -57,9 +57,11 @@ namespace LoopBlast.Runtime
         /// itself, <paramref name="trayLanded"/> once per Add Tray flight with its
         /// token (never for one killed by a restart).
         /// </summary>
-        public ShotEffects(Transform parent, EffectsConfig config, object levelId, Action<ShotLanding> landed, Action<int> trayLanded)
+        public ShotEffects(
+            Transform parent, EffectsConfig config, object levelId, Action<ShotLanding> landed, Action<int> trayLanded, SpriteLibrary sprites)
         {
             Config = config != null ? config : throw new ArgumentNullException(nameof(config));
+            Sprites = sprites ?? throw new ArgumentNullException(nameof(sprites));
             LevelId = levelId ?? throw new ArgumentNullException(nameof(levelId));
             this.landed = landed ?? throw new ArgumentNullException(nameof(landed));
             this.trayLanded = trayLanded ?? throw new ArgumentNullException(nameof(trayLanded));
@@ -111,6 +113,16 @@ namespace LoopBlast.Runtime
 
         /// <summary>The level's effect settings.</summary>
         public EffectsConfig Config { get; }
+
+        /// <summary>The drawing resources every effect and the Board views are made from (R1).</summary>
+        public SpriteLibrary Sprites { get; }
+
+        /// <summary>
+        /// A projectile's world size on Cells of <paramref name="cellSize"/>: <paramref name="sizeCells"/> of a
+        /// Cell, never below <paramref name="minWorldSize"/>, so shots stay visible on big Boards (Module 30).
+        /// </summary>
+        public static float ProjectileWorldSize(float cellSize, float sizeCells, float minWorldSize) =>
+            ElementMarks.IconSize(cellSize, sizeCells, minWorldSize);
 
         /// <summary>The id every tween of this level carries; DOTween.Kill(LevelId) kills them all.</summary>
         public object LevelId { get; }
@@ -174,10 +186,10 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void ShatterIce(Vector2 center, int widthCells, int heightCells, float cellSize)
         {
-            if (SpriteLibrary.IceShards.Count > 0 && shatterPool.TryTake(out var index))
+            if (Sprites.IceShards.Count > 0 && shatterPool.TryTake(out var index))
             {
                 shatters[index].Begin(
-                    center, widthCells * cellSize, heightCells * cellSize, cellSize, SpriteLibrary.IceShards, Config.IceShatterSeconds);
+                    center, widthCells * cellSize, heightCells * cellSize, cellSize, Sprites.IceShards, Config.IceShatterSeconds);
             }
         }
 
@@ -188,10 +200,10 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void ShatterPlank(Vector2 center, int widthCells, int heightCells, float cellSize)
         {
-            if (SpriteLibrary.PlankShards.Count > 0 && shatterPool.TryTake(out var index))
+            if (Sprites.PlankShards.Count > 0 && shatterPool.TryTake(out var index))
             {
                 shatters[index].Begin(
-                    center, widthCells * cellSize, heightCells * cellSize, cellSize, SpriteLibrary.PlankShards, Config.PlankShatterSeconds);
+                    center, widthCells * cellSize, heightCells * cellSize, cellSize, Sprites.PlankShards, Config.PlankShatterSeconds);
             }
         }
 
@@ -290,12 +302,12 @@ namespace LoopBlast.Runtime
                 this.owner = owner;
                 this.index = index;
                 // Below the element counts and the Conveyor Bots (Module 28).
-                halo = SpriteLibrary.MakeSprite(owner.root, "Projectile" + index, SpriteLibrary.Glow, Color.white, Layout.Sorting.ProjectileGlow);
-                core = SpriteLibrary.MakeSprite(owner.root, "ProjectileCore" + index, SpriteLibrary.Glow, Color.white, Layout.Sorting.ProjectileGlowCore);
+                halo = owner.Sprites.MakeSprite(owner.root, "Projectile" + index, owner.Sprites.Glow, Color.white, Layout.Sorting.ProjectileGlow);
+                core = owner.Sprites.MakeSprite(owner.root, "ProjectileCore" + index, owner.Sprites.Glow, Color.white, Layout.Sorting.ProjectileGlowCore);
                 trail = new SpriteRenderer[owner.Config.MaxProjectileTrail];
                 for (var i = 0; i < trail.Length; i++)
                 {
-                    trail[i] = SpriteLibrary.MakeSprite(owner.root, "ProjectileTrail" + index + "_" + i, SpriteLibrary.Glow, Color.white, Layout.Sorting.ProjectileGlow);
+                    trail[i] = owner.Sprites.MakeSprite(owner.root, "ProjectileTrail" + index + "_" + i, owner.Sprites.Glow, Color.white, Layout.Sorting.ProjectileGlow);
                 }
 
                 Hide();
@@ -308,7 +320,7 @@ namespace LoopBlast.Runtime
                 to = end;
                 landing = target;
                 var config = owner.Config;
-                var size = config.ProjectileSizeCells * cellSize;
+                var size = ProjectileWorldSize(cellSize, config.ProjectileSizeCells, config.ProjectileMinWorldSize);
                 var haloColor = EffectCurves.Halo(color, config.HaloMinSaturation, config.ProjectileAlpha);
                 halo.transform.localScale = new Vector3(size, size, 1f);
                 halo.color = haloColor;
@@ -400,16 +412,16 @@ namespace LoopBlast.Runtime
             {
                 this.owner = owner;
                 this.index = index;
-                var art = SpriteLibrary.Art;
-                cube = SpriteLibrary.MakeTinted(owner.root, "PopCube" + index, art.Cube, Color.white, Layout.Sorting.PopCube);
-                SpriteLibrary.MakeShadow(cube, Layout.Sorting.BoardShadow);
+                var art = owner.Sprites.Art;
+                cube = owner.Sprites.MakeTinted(owner.root, "PopCube" + index, art.Cube, Color.white, Layout.Sorting.PopCube);
+                owner.Sprites.MakeShadow(cube, Layout.Sorting.BoardShadow);
                 cube.gameObject.SetActive(false);
                 var max = owner.Config.MaxDebrisPerPop;
                 debris = new SpriteRenderer[max];
                 directions = new Vector2[max];
                 for (var i = 0; i < max; i++)
                 {
-                    debris[i] = SpriteLibrary.MakeTinted(owner.root, "Debris" + index + "_" + i, art.Cube, Color.white, Layout.Sorting.RefillFlight);
+                    debris[i] = owner.Sprites.MakeTinted(owner.root, "Debris" + index + "_" + i, art.Cube, Color.white, Layout.Sorting.RefillFlight);
                     debris[i].gameObject.SetActive(false);
                 }
 
@@ -515,7 +527,7 @@ namespace LoopBlast.Runtime
                 directions = new Vector2[max];
                 for (var i = 0; i < max; i++)
                 {
-                    shards[i] = SpriteLibrary.MakeSprite(owner.root, "IceShard" + index + "_" + i, null, Color.white, Layout.Sorting.IceShards);
+                    shards[i] = owner.Sprites.MakeSprite(owner.root, "IceShard" + index + "_" + i, null, Color.white, Layout.Sorting.IceShards);
                     shards[i].gameObject.SetActive(false);
                 }
 
@@ -525,7 +537,7 @@ namespace LoopBlast.Runtime
             // pieces are the slab's grid, IceShardColumns wide, row by row from the top (Ice or Plank).
             public void Begin(Vector2 at, float width, float height, float cellSize, IReadOnlyList<Sprite> pieces, float seconds)
             {
-                var columns = Mathf.Max(1, SpriteLibrary.IceShardColumns);
+                var columns = Mathf.Max(1, owner.Sprites.IceShardColumns);
                 var rows = pieces.Count / columns;
                 center = at;
                 distance = owner.Config.IceShardDistanceCells * cellSize;
@@ -609,8 +621,8 @@ namespace LoopBlast.Runtime
             {
                 this.owner = owner;
                 this.index = index;
-                body = SpriteLibrary.MakeSprite(owner.root, "LockOpenBody" + index, null, Color.white, Layout.Sorting.LockOpen);
-                shackle = SpriteLibrary.MakeSprite(owner.root, "LockOpenShackle" + index, null, Color.white, Layout.Sorting.LockOpen);
+                body = owner.Sprites.MakeSprite(owner.root, "LockOpenBody" + index, null, Color.white, Layout.Sorting.LockOpen);
+                shackle = owner.Sprites.MakeSprite(owner.root, "LockOpenShackle" + index, null, Color.white, Layout.Sorting.LockOpen);
                 body.gameObject.SetActive(false);
                 shackle.gameObject.SetActive(false);
                 tween = new ProgressTween(owner.LevelId, Animate, Finish);
@@ -618,15 +630,15 @@ namespace LoopBlast.Runtime
 
             public void Begin(Vector2 at, float botSize)
             {
-                var whole = SpriteLibrary.Art.Lock;
+                var whole = owner.Sprites.Art.Lock;
                 var bounds = whole.bounds.size;
                 center = at;
 
                 // The same size BotView draws a Locked cell at.
                 scale = botSize * Layout.LockSizeFraction / Mathf.Max(bounds.x, bounds.y);
-                isCut = SpriteLibrary.LockBody != null && SpriteLibrary.LockShackle != null;
-                body.sprite = isCut ? SpriteLibrary.LockBody : whole;
-                shackle.sprite = SpriteLibrary.LockShackle;
+                isCut = owner.Sprites.LockBody != null && owner.Sprites.LockShackle != null;
+                body.sprite = isCut ? owner.Sprites.LockBody : whole;
+                shackle.sprite = owner.Sprites.LockShackle;
 
                 // In the whole image's units from its centre: the cut line, and the shackle's right foot on it.
                 cutOffset = new Vector2(0f, bounds.y * (0.5f - Layout.LockShackleCut));
@@ -691,7 +703,7 @@ namespace LoopBlast.Runtime
             {
                 this.owner = owner;
                 this.index = index;
-                tray = SpriteLibrary.MakeTinted(owner.root, "TrayFlight" + index, SpriteLibrary.Art.Tray, Layout.TrayTint, Layout.Sorting.TrayFlight);
+                tray = owner.Sprites.MakeTinted(owner.root, "TrayFlight" + index, owner.Sprites.Art.Tray, Layout.TrayTint, Layout.Sorting.TrayFlight);
                 var traySize = Layout.TrayOnBeltFraction * Layout.ConveyorWidth;
                 baseScale = SpriteLibrary.FitScale(tray.sprite, traySize, traySize);
                 tray.gameObject.SetActive(false);
@@ -743,7 +755,7 @@ namespace LoopBlast.Runtime
             {
                 this.owner = owner;
                 this.index = index;
-                glow = SpriteLibrary.MakeSprite(owner.root, "Puff" + index, SpriteLibrary.Glow, Color.white, Layout.Sorting.EffectGlow);
+                glow = owner.Sprites.MakeSprite(owner.root, "Puff" + index, owner.Sprites.Glow, Color.white, Layout.Sorting.EffectGlow);
                 glow.gameObject.SetActive(false);
                 tween = new ProgressTween(owner.LevelId, Animate, Finish);
             }
@@ -767,7 +779,7 @@ namespace LoopBlast.Runtime
             {
                 var config = owner.Config;
                 var elapsed = tween.Elapsed;
-                var side = size * EffectCurves.PuffSize(elapsed, config.VanishPuffSeconds);
+                var side = size * EffectCurves.PuffSize(elapsed, config.VanishPuffSeconds, config.VanishPuffStartFraction);
                 glow.transform.localScale = new Vector3(side, side, 1f);
                 var color = config.VanishPuffColor;
                 color.a *= EffectCurves.DebrisAlpha(elapsed, config.VanishPuffSeconds);

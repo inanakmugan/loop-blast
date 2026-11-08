@@ -33,28 +33,30 @@ namespace LoopBlast.Runtime
         private readonly List<SpriteRenderer> wallCells = new List<SpriteRenderer>();
         private readonly TextMeshPro label;
         private readonly EffectsConfig config;
+        private readonly SpriteLibrary sprites;
         private int shownHits = int.MinValue;
 
         /// <summary>
         /// Creates an inactive element view under <paramref name="parent"/>, its Hard Pixel edge sized by
         /// <paramref name="config"/>; its hit squash carries <paramref name="levelId"/>.
         /// </summary>
-        public ElementView(Transform parent, EffectsConfig config, object levelId)
+        public ElementView(Transform parent, EffectsConfig config, object levelId, SpriteLibrary sprites)
         {
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            this.sprites = sprites ?? throw new System.ArgumentNullException(nameof(sprites));
             punch = new ProgressTween(levelId, ApplyPunch, null);
             root = new GameObject("Element").transform;
             root.SetParent(parent, false);
-            body = SpriteLibrary.MakeSliced(root, "Body", SpriteLibrary.Art.HardPixel, Color.white, Layout.Sorting.Board);
-            bodyShadow = SpriteLibrary.MakeShadow(body, Layout.Sorting.BoardShadow);
+            body = sprites.MakeSliced(root, "Body", sprites.Art.HardPixel, Color.white, Layout.Sorting.Board);
+            bodyShadow = sprites.MakeShadow(body, Layout.Sorting.BoardShadow);
 
             // A Hard Pixel's dark edge (Module 28 third follow-up): the same sliced sprite and tinted material over its
             // full Cells, under the body, which is inset by the edge width; one order for every edge, so they batch.
-            edge = SpriteLibrary.MakeSliced(root, "Edge", SpriteLibrary.Art.HardPixel, Color.black, Layout.Sorting.HardPixelEdge);
-            edge.sharedMaterial = SpriteLibrary.TintedMaterial;
-            edgeShadow = SpriteLibrary.MakeShadow(edge, Layout.Sorting.BoardShadow);
+            edge = sprites.MakeSliced(root, "Edge", sprites.Art.HardPixel, Color.black, Layout.Sorting.HardPixelEdge);
+            edge.sharedMaterial = sprites.TintedMaterial;
+            edgeShadow = sprites.MakeShadow(edge, Layout.Sorting.BoardShadow);
             edge.gameObject.SetActive(false);
-            label = SpriteLibrary.MakeNumberText(root, "Hits", 1f, Layout.Sorting.ElementText);
+            label = sprites.MakeNumberText(root, "Hits", 1f, Layout.Sorting.ElementText);
             root.gameObject.SetActive(false);
         }
 
@@ -75,7 +77,7 @@ namespace LoopBlast.Runtime
 
             // The edge keeps the element's full rect, inside its own Cells, and casts the shadow; the body shrinks.
             var inset = 2f * config.HardPixelEdgeWidthFraction;
-            ShowBody(SpriteLibrary.Art.HardPixel, full - new Vector2(inset, inset), color, Layout.Sorting.Board, true);
+            ShowBody(sprites.Art.HardPixel, full - new Vector2(inset, inset), color, Layout.Sorting.Board, true);
             bodyShadow.gameObject.SetActive(false);
             var edgeColor = new Color(color.r, color.g, color.b, 1f) * (1f - config.HardPixelEdgeDarkness);
             edgeColor.a = color.a;
@@ -99,12 +101,12 @@ namespace LoopBlast.Runtime
             body.gameObject.SetActive(false);
             edge.gameObject.SetActive(false);
             var count = widthCells * heightCells;
-            var wall = SpriteLibrary.Art.Wall;
+            var wall = sprites.Art.Wall;
             while (wallCells.Count < count)
             {
-                var cellRenderer = SpriteLibrary.MakeSprite(root, "WallCell", wall, Color.white, Layout.Sorting.Board);
+                var cellRenderer = sprites.MakeSprite(root, "WallCell", wall, Color.white, Layout.Sorting.Board);
                 wallCells.Add(cellRenderer);
-                wallShadows.Add(SpriteLibrary.MakeShadow(cellRenderer, Layout.Sorting.BoardShadow));
+                wallShadows.Add(sprites.MakeShadow(cellRenderer, Layout.Sorting.BoardShadow));
             }
 
             var scale = SpriteLibrary.FitScale(wall, Layout.TrimmedFillFraction, Layout.TrimmedFillFraction);
@@ -133,7 +135,7 @@ namespace LoopBlast.Runtime
         public void ShowIce(Vector2 center, int widthCells, int heightCells, float cellSize, int count, int startCount)
         {
             Place(center, cellSize);
-            ShowBody(SpriteLibrary.Art.Ice, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Ice, false);
+            ShowBody(sprites.Art.Ice, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Ice, false);
             HideEdge();
             HideWallCells(0);
             FitLabel(ElementType.Ice, widthCells, heightCells, startCount);
@@ -149,7 +151,7 @@ namespace LoopBlast.Runtime
         public void ShowPlank(Vector2 center, int widthCells, int heightCells, float cellSize, int count, int startCount)
         {
             Place(center, cellSize);
-            ShowBody(SpriteLibrary.Art.Plank, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Plank, false);
+            ShowBody(sprites.Art.Plank, new Vector2(widthCells, heightCells), Color.white, Layout.Sorting.Plank, false);
             HideEdge();
             HideWallCells(0);
             FitLabel(ElementType.Plank, widthCells, heightCells, startCount);
@@ -230,7 +232,7 @@ namespace LoopBlast.Runtime
                 body.sprite = sprite;
             }
 
-            var material = isTinted ? SpriteLibrary.TintedMaterial : SpriteLibrary.SpriteMaterial;
+            var material = isTinted ? sprites.TintedMaterial : sprites.SpriteMaterial;
             if (body.sharedMaterial != material)
             {
                 body.sharedMaterial = material;
@@ -265,7 +267,7 @@ namespace LoopBlast.Runtime
         // The count fitted to its type's box on an element of the given Cells (Module 28): the rule the Level Editor
         // warns with, so a Hard Pixel uses its own fractions and inset.
         private void FitLabel(ElementType type, int widthCells, int heightCells, int startCount) =>
-            SpriteLibrary.Counts.Fit(label, type, widthCells, heightCells, ElementMarks.DigitCount(startCount), cellSize);
+            sprites.Counts.Fit(label, type, widthCells, heightCells, ElementMarks.DigitCount(startCount), cellSize);
 
         private void HideWallCells(int from)
         {
