@@ -80,6 +80,24 @@ namespace LoopBlast.Tests
             StringAssert.Contains(path, warning);
         }
 
+        // L6 (Module 30): a file that parses but makes rebuilding the draft throw something other than an IO, Argument
+        // or Format exception (a 65536 x 65536 board wraps width x height to 0 cells, then the grid exceeds the array
+        // limit) is Unreadable too, and Read itself deletes it, so the window always finishes OnEnable.
+        [Test]
+        public void Read_CorruptFileThrowingAnyException_UnreadableAndFileDeleted()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            const string board = "{ \"width\": 65536, \"height\": 65536, \"cells\": [], \"palette\": [], \"columns\": [] }";
+            File.WriteAllText(path, "{ \"current\": " + board + ", \"snapshot\": " + board + " }");
+
+            var outcome = DraftRecovery.Read(path, out var session, out var warning);
+
+            Assert.AreEqual(RecoveryOutcome.Unreadable, outcome);
+            Assert.IsNull(session);
+            StringAssert.Contains(path, warning);
+            Assert.IsFalse(File.Exists(path), "the bad draft file is deleted");
+        }
+
         // After a domain reload the reload file is there: the session comes back exactly and the file is used up.
         [Test]
         public void Start_ReloadFilePresent_RestoresDirtySessionAndDeletesTheFile()

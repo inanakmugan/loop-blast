@@ -32,7 +32,7 @@ namespace LoopBlast.Tests
         private static CountFitRule GameRule() =>
             new CountFitRule(
                 WidthFraction, HeightFraction, 0.6f, 0.35f, Floor, 0.2f, FredokaAdvance, FredokaInk, FredokaOutline,
-                Layout.BoardInnerSize, 1f - Layout.CubeFillFraction, 1.2f, 0.35f, 1.6f, 0.5f);
+                Layout.BoardInnerSize, 1f - Layout.CubeFillFraction, 1.2f, 0.35f, 1.6f, 0.5f, 4);
 
         private static float Cell(int side) => GameRule().CellSize(side, side);
 
@@ -217,12 +217,96 @@ namespace LoopBlast.Tests
             Assert.IsTrue(rule.FloorDecides(ElementType.Pipe, 3, 3, 2, Cell(40)));
         }
 
-        // A 10x10 Ice on 20x20 keeps the Module 28 fractions.
+        // A 10x10 Ice on 20x20 keeps the Module 28 fractions for its box, but since Module 30 the count is no taller
+        // than on a 4x4 Ice of the same Board: 0.3 x 4 Cells for two digits, the width fit for three.
         [Test]
-        public void Height_TenByTenIceOn20x20_UnchangedFractions()
+        public void Height_TenByTenIceOn20x20_BoxFitUnchangedCountCappedAtTheFourCellSize()
         {
-            Assert.AreEqual(1.98f, GameRule().Height(ElementType.Ice, 10, 10, 2, Cell(20)), 1e-3f);
-            Assert.AreEqual(1.9047f, GameRule().Height(ElementType.Ice, 10, 10, 3, Cell(20)), 1e-3f);
+            var rule = GameRule();
+
+            Assert.AreEqual(1.98f, rule.FittedHeight(ElementType.Ice, 10, 10, 2, Cell(20)), 1e-3f);
+            Assert.AreEqual(1.9047f, rule.FittedHeight(ElementType.Ice, 10, 10, 3, Cell(20)), 1e-3f);
+            Assert.AreEqual(0.3f * 4f * Cell(20), rule.Height(ElementType.Ice, 10, 10, 2, Cell(20)), 1e-3f);
+            Assert.AreEqual(0.7f * 4f * Cell(20) / (3f * FredokaAdvance), rule.Height(ElementType.Ice, 10, 10, 3, Cell(20)), 1e-3f);
+        }
+
+        // Module 30 count ceiling: the 8x8 and 5x5 Pipes of dev_pipe_sizes get the 4-Cell size; the 3x3 Pipe keeps its own.
+        [Test]
+        public void Height_DevPipeSizesPipes_BigOnesGetTheFourCellSize()
+        {
+            var level = SimTestHelpers.DevPipeSizes();
+            var cell = GameRule().CellSize(level.Board.Width, level.Board.Height);
+            var sides = new System.Collections.Generic.List<int>();
+            foreach (var element in level.Elements)
+            {
+                if (element.Type != ElementType.Pipe)
+                {
+                    continue;
+                }
+
+                var digits = ElementMarks.DigitCount(element.HitCount);
+                var height = GameRule().Height(ElementType.Pipe, element.Width, element.Height, digits, cell);
+                var ceiling = GameRule().CeilingHeight(ElementType.Pipe, digits, cell);
+                var own = System.Math.Max(GameRule().FittedHeight(ElementType.Pipe, element.Width, element.Height, digits, cell), Floor);
+                sides.Add(element.Width);
+                if (element.Width > 4)
+                {
+                    Assert.AreEqual(ceiling, height, Tolerance, $"{element.Width}x{element.Height} Pipe");
+                    Assert.Less(height, own, $"{element.Width}x{element.Height} Pipe is smaller than before");
+                }
+                else
+                {
+                    Assert.AreEqual(own, height, Tolerance, $"{element.Width}x{element.Height} Pipe unchanged");
+                }
+            }
+
+            CollectionAssert.AreEquivalent(new[] { 8, 5, 3 }, sides, "dev_pipe_sizes holds Pipes of 8, 5 and 3");
+        }
+
+        // Module 30: a 6x6 Pipe on a LevelBuilder Board (6 x 10) gets the 4-Cell size too.
+        [Test]
+        public void Height_SixBySixPipeOnLevelBuilderBoard_GetsTheFourCellSize()
+        {
+            var level = new LevelBuilder().WithPipe(LevelBuilder.A, 0, 0, 23, 6, 6).Build();
+            var pipe = level.Elements[0];
+            var cell = GameRule().CellSize(level.Board.Width, level.Board.Height);
+
+            var height = GameRule().Height(ElementType.Pipe, pipe.Width, pipe.Height, 2, cell);
+
+            Assert.AreEqual(GameRule().CeilingHeight(ElementType.Pipe, 2, cell), height, Tolerance);
+            Assert.AreEqual(GameRule().Height(ElementType.Pipe, 4, 4, 2, cell), height, Tolerance);
+            Assert.Less(height, GameRule().FittedHeight(ElementType.Pipe, 6, 6, 2, cell));
+        }
+
+        // Module 30: small elements keep their size; the ceiling binds only above 4 Cells.
+        [TestCase(ElementType.HardPixel, 1, 1)]
+        [TestCase(ElementType.HardPixel, 2, 2)]
+        [TestCase(ElementType.HardPixel, 3, 3)]
+        [TestCase(ElementType.HardPixel, 6, 2)]
+        [TestCase(ElementType.Pipe, 3, 3)]
+        [TestCase(ElementType.Pipe, 4, 4)]
+        [TestCase(ElementType.Ice, 2, 3)]
+        [TestCase(ElementType.Plank, 4, 2)]
+        public void Height_SmallElement_UnchangedByTheCeiling(ElementType type, int width, int height)
+        {
+            var rule = GameRule();
+            foreach (var board in new[] { 16, 20, 40 })
+            {
+                for (var digits = 1; digits <= 2; digits++)
+                {
+                    var own = System.Math.Max(rule.FittedHeight(type, width, height, digits, Cell(board)), rule.FloorFor(type));
+                    Assert.AreEqual(own, rule.Height(type, width, height, digits, Cell(board)), Tolerance, $"{board}x{board}, {digits} digits");
+                }
+            }
+        }
+
+        // Module 30: a Door housing's count never exceeds the Ice, Plank and Pipe ceiling (it does not bind today).
+        [Test]
+        public void DoorCountHeight_EveryBoard_NoTallerThanTheCeiling([Values(10, 16, 20, 40)] int board, [Values(1, 2, 3)] int digits)
+        {
+            var rule = GameRule();
+
+            Assert.LessOrEqual(rule.DoorCountHeight(Cell(board), digits), rule.CeilingHeight(ElementType.Pipe, digits, Cell(board)) + Tolerance);
         }
 
         // The editor's suggested sizes use the same test: the fewest Cells that are not floored.

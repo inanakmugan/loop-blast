@@ -153,7 +153,7 @@ namespace LoopBlast.Tests
                 new[] { new ShooterAmmoChanged(0, -1, 0, 0), new ShooterAmmoChanged(0, -1, 3, 0) },
                 OfType<ShooterAmmoChanged>(events));
             CollectionAssert.AreEqual(new[] { new ShooterRemoved(0, -1, 0) }, OfType<ShooterRemoved>(events));
-            CollectionAssert.AreEqual(new[] { new QueueChanged(0, 0) }, OfType<QueueChanged>(events));
+            CollectionAssert.AreEqual(new[] { new QueueChanged(0, 0, 0) }, OfType<QueueChanged>(events));
             Assert.AreEqual(0, sim.State.BoardView.CubeCount(a));
             Assert.AreEqual(3, sim.State.Queue.Remaining);
             Assert.AreEqual(2, sim.State.Queue.RemainingToRide);
@@ -174,7 +174,7 @@ namespace LoopBlast.Tests
 
             var removed = events.IndexOf(new ShooterRemoved(1, -1, 3));
             Assert.GreaterOrEqual(removed, 0);
-            Assert.Less(removed, events.IndexOf(new QueueChanged(1, 1)));
+            Assert.Less(removed, events.IndexOf(new QueueChanged(1, 1, 0)));
             Assert.AreEqual(0, sim.State.Queue.RowCount(1));
             Assert.AreEqual(4, sim.State.FreeTrays, "only the launched B holds a Tray");
             AssertAmmoMatchesHitDemand(level, sim.State);
@@ -493,7 +493,7 @@ namespace LoopBlast.Tests
             CollectionAssert.AreEqual(
                 new[] { new ShooterRemoved(3, -1, 1), new ShooterRemoved(3, -1, 4) },
                 OfType<ShooterRemoved>(third));
-            CollectionAssert.AreEqual(new[] { new QueueChanged(3, 0), new QueueChanged(3, 1) }, OfType<QueueChanged>(third));
+            CollectionAssert.AreEqual(new[] { new QueueChanged(3, 0, 0), new QueueChanged(3, 1, 0) }, OfType<QueueChanged>(third));
             Assert.AreEqual(1, OfType<ShooterLaunched>(third).Count, "only the A takes a Tray");
             Assert.AreEqual(0, sim.State.Queue.Remaining);
             Assert.AreEqual(2, sim.State.FreeTrays);
@@ -767,7 +767,7 @@ namespace LoopBlast.Tests
                 new[] { new ShooterAmmoChanged(30, -1, 0, 0), new ShooterAmmoChanged(30, -1, 5, 0) },
                 OfType<ShooterAmmoChanged>(events));
             CollectionAssert.AreEqual(new[] { new ShooterRemoved(30, -1, 5) }, OfType<ShooterRemoved>(events));
-            CollectionAssert.AreEqual(new[] { new QueueChanged(30, 2) }, OfType<QueueChanged>(events));
+            CollectionAssert.AreEqual(new[] { new QueueChanged(30, 2, 0) }, OfType<QueueChanged>(events));
             var queue = sim.State.Queue;
             var linkedAmber = queue.Front(0);
             Assert.AreEqual(0, linkedAmber.Id);

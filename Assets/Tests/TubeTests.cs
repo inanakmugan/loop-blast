@@ -49,7 +49,7 @@ namespace LoopBlast.Tests
             var second = StepWith(sim, SimInput.LaunchFromQueue(0));
 
             CollectionAssert.IsEmpty(OfType<TubeAdvanced>(second));
-            CollectionAssert.AreEqual(new[] { new QueueChanged(1, 0) }, OfType<QueueChanged>(second));
+            CollectionAssert.AreEqual(new[] { new QueueChanged(1, 0, 0) }, OfType<QueueChanged>(second));
             Assert.AreEqual(1, sim.State.Queue.Front(0).Id);
             Assert.AreEqual(1, sim.State.Queue.RowCount(0));
         }
@@ -159,7 +159,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, OfType<ShooterLaunched>(events).Count);
             CollectionAssert.IsEmpty(OfType<TubeAdvanced>(events));
             CollectionAssert.IsEmpty(OfType<ShooterRemoved>(events), "the skipped Shooter is never reported");
-            CollectionAssert.AreEqual(new[] { new QueueChanged(1, 0) }, OfType<QueueChanged>(events));
+            CollectionAssert.AreEqual(new[] { new QueueChanged(1, 0, 0) }, OfType<QueueChanged>(events));
             Assert.AreEqual(0, sim.State.Queue.RowCount(0));
             Assert.AreEqual(1, sim.State.Queue.RemainingToRide, "only the B10 in column 1 is left to ride from the Queue");
         }
@@ -197,8 +197,40 @@ namespace LoopBlast.Tests
                 OfType<ShooterAmmoChanged>(events),
                 "the shown one first, then the one inside");
             CollectionAssert.IsEmpty(OfType<ShooterRemoved>(events).FindAll(e => e.EntryId == 0));
-            CollectionAssert.AreEqual(new[] { new TubeAdvanced(0, 0, b, 10, 1) }, OfType<TubeAdvanced>(events));
+            CollectionAssert.AreEqual(
+                new[] { new TubeAdvanced(0, 0, b, 10, 1, ColorOf(level, 'A')) },
+                OfType<TubeAdvanced>(events),
+                "R4: the payload names the Colour of the Shooter that vanished, for the view's flash");
             Assert.AreEqual(1, sim.State.Queue.Front(0).InsideCount, "the A at 0 is still inside until its turn");
+        }
+
+        // R4 (Module 30): a shown Shooter that leaves by a launch leaves no vanish data in TubeAdvanced.
+        [Test]
+        public void LaunchFromQueue_FrontTube_TubeAdvancedHasNoVanishedColor()
+        {
+            var level = Level(TwoColorRows, new[] { "A10+B10+A10", "B10" });
+            var sim = new Sim(level, Config);
+
+            var advanced = OfType<TubeAdvanced>(StepWith(sim, SimInput.LaunchFromQueue(0)))[0];
+
+            Assert.IsNull(advanced.VanishedColor);
+        }
+
+        // R4: a Tube behind the front whose shown Shooter Super Shooter left at 0 vanishes when a launch brings it to
+        // the front, in the same change; TubeAdvanced names the vanished Colour and the column closed up from row 0.
+        [Test]
+        public void LaunchFromQueue_TubeAtZeroReachesFront_TubeAdvancedNamesVanishedColor()
+        {
+            var level = Level(TwoColorRows, new[] { "B10 A10+B10", "A10" });
+            var a = ColorOf(level, 'A');
+            var b = ColorOf(level, 'B');
+            var sim = new Sim(level, Config);
+            StepWith(sim, SimInput.UseSuperShooter(a));
+
+            var events = StepWith(sim, SimInput.LaunchFromQueue(0));
+
+            CollectionAssert.AreEqual(new[] { new TubeAdvanced(1, 1, b, 10, 0, a) }, OfType<TubeAdvanced>(events));
+            CollectionAssert.AreEqual(new[] { new QueueChanged(1, 0, 0) }, OfType<QueueChanged>(events));
         }
 
         // D41: a Tube's Shooters launch one by one until the Tube is empty; a whole run wins with every Shooter used.

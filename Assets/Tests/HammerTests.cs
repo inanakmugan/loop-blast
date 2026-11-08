@@ -28,7 +28,7 @@ namespace LoopBlast.Tests
             var launched = OfType<HammerLaunched>(events);
             Assert.AreEqual(new HammerLaunched(0, 0, 0, sim.HammerFlightTicks), launched[0]);
             Assert.Less(events.IndexOf(launched[0]), events.IndexOf(OfType<QueueChanged>(events)[0]), "HammerLaunched comes before its QueueChanged");
-            Assert.AreEqual(new QueueChanged(0, 0), OfType<QueueChanged>(events)[0]);
+            Assert.AreEqual(new QueueChanged(0, 0, 0), OfType<QueueChanged>(events)[0]);
             Assert.AreEqual(5, sim.State.FreeTrays);
             Assert.AreEqual(1, sim.State.Queue.RowCount(0));
             Assert.IsFalse(sim.State.Queue.Front(0).IsHammer);

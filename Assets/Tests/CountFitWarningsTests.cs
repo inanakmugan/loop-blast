@@ -18,11 +18,12 @@ namespace LoopBlast.Tests
     {
         // The game's rule: EffectsConfig defaults, Fredoka's widest digit (50.94 / capLine 63), its digits' drawn height
         // (65.44 / 63) and the count outline's reach (0.3 outline, gradient scale 10, bold weight 0.75), Layout.BoardInnerSize
-        // (13.2) and the Cube inset (0), written out so this class runs without the Runtime views.
+        // (13.2), the Cube inset (0) and the count ceiling of 4 Cells (Module 30), written out so this class runs
+        // without the Runtime views.
         internal static readonly CountFitRule Rule =
             new CountFitRule(
                 0.7f, 0.3f, 0.6f, 0.35f, 0.3f, 0.2f, 50.9375f / 63f, 65.4375f / 63f,
-                ElementMarks.OutlineReach(0.3f, 10f, 0.75f / 4f) / 63f, 13.2f, 0f, 1.2f, 0.35f, 1.6f, 0.5f);
+                ElementMarks.OutlineReach(0.3f, 10f, 0.75f / 4f) / 63f, 13.2f, 0f, 1.2f, 0.35f, 1.6f, 0.5f, 4);
 
         private const string Beside = "keep the column beside it empty; the bar covers part of it";
         private const string BesideRow = "keep the row beside it empty; the bar covers part of it";
