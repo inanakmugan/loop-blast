@@ -16,6 +16,16 @@ MonoBehaviour:
   lapDurationSeconds: 5.5
   finaleSpeedMultiplier: 2
   parkDelaySeconds: 0
-  trayCount: 5
-  slotCount: 5
   finaleTrigger: 2
+  cornerWeightCells: 1.5
+  gateWeightCells: 1
+  trayGapUnits: 150
+  stallCheckLaps: 1
+  keyFlightSeconds: 0.5
+  hammerFlightSeconds: 0.5
+  boosterCounts:
+    addTray: 3
+    hand: 3
+    shuffle: 3
+    superShooter: 3
+  maxStepsPerFrame: 4
