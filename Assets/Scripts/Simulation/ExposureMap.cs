@@ -11,8 +11,6 @@ namespace LoopBlast.Simulation
     /// </summary>
     public sealed class ExposureMap
     {
-        private static readonly Edge[] AllEdges = { Edge.Bottom, Edge.Right, Edge.Top, Edge.Left };
-
         private const int NoOverlay = -1;
 
         private readonly ColorId?[][] firstColors;
@@ -42,10 +40,12 @@ namespace LoopBlast.Simulation
                 throw new ArgumentNullException(nameof(board));
             }
 
-            var firstColors = new ColorId?[AllEdges.Length][];
+            var edges = Edges.All;
+            var firstColors = new ColorId?[edges.Count][];
             var exposed = new HashSet<ColorId>();
-            foreach (var edge in AllEdges)
+            for (var e = 0; e < edges.Count; e++)
             {
+                var edge = edges[e];
                 var count = RayGeometry.RayCount(edge, board.Width, board.Height);
                 var line = new ColorId?[count];
                 for (var i = 0; i < count; i++)

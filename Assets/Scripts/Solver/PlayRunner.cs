@@ -147,7 +147,8 @@ namespace LoopBlast.Solver
                 hits,
                 outcome != PlayOutcome.Won || hits == HitDemand.Total(level),
                 inputs.AsReadOnly(),
-                events.AsReadOnly());
+                events.AsReadOnly(),
+                policy is IBaselinePolicy);
         }
     }
 }

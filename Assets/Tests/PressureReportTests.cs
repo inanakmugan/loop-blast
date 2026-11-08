@@ -11,7 +11,7 @@ namespace LoopBlast.Tests
             "level level_001 \"First Picture\" size 16x15 cubes 180 colors 2 queue 2 hidden 0 links 0 trays 5 slots 5\n" +
             "color 0 pink cubes 90 ammo 90 shooters 3 exposed 29 free 90 depth 0 maxDepth 0 frontAmmo 40 trapped 0 trappedDepth 0\n" +
             "color 1 cyan cubes 90 ammo 90 shooters 3 exposed 29 free 90 depth 0 maxDepth 0 frontAmmo 40 trapped 0 trappedDepth 0\n" +
-            "run FrontFirst outcome Won ticks 416 finale 207 parks 0 maxSlots 0 minTrays 0 stallChecks 0 loss -\n";
+            "run FrontFirst baseline outcome Won ticks 416 finale 207 parks 0 maxSlots 0 minTrays 0 stallChecks 0 loss -\n";
 
         private static PressureReport Level001Report(params IPolicy[] policies) =>
             LevelSolver.Pressure(Level001(), Config, policies);

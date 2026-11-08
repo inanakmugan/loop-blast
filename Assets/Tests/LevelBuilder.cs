@@ -433,7 +433,10 @@ namespace LoopBlast.Tests
                 Assert.AreEqual(expectedTube.Length, actualTube.Length, $"cells[{i}].tube length");
                 for (var k = 0; k < expectedTube.Length; k++)
                 {
-                    Assert.AreEqual((expectedTube[k].color, expectedTube[k].ammo), (actualTube[k].color, actualTube[k].ammo), $"cells[{i}].tube[{k}]");
+                    Assert.AreEqual(
+                        (expectedTube[k].color, expectedTube[k].ammo, expectedTube[k].hidden, expectedTube[k].locked, expectedTube[k].hammer),
+                        (actualTube[k].color, actualTube[k].ammo, actualTube[k].hidden, actualTube[k].locked, actualTube[k].hammer),
+                        $"cells[{i}].tube[{k}]");
                 }
             }
 

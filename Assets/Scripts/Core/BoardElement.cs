@@ -16,6 +16,9 @@ namespace LoopBlast.Core
     {
         private static readonly IReadOnlyList<PipeStage> NoStages = Array.AsReadOnly(Array.Empty<PipeStage>());
 
+        /// <summary>Most Cells a rectangle element may cover: the largest array length an element's Cells can have.</summary>
+        public const int MaxCells = int.MaxValue;
+
         /// <summary>Index in <see cref="LevelData.Elements"/>; the simulation and its events name the element by it.</summary>
         public int Id { get; }
 
@@ -101,6 +104,13 @@ namespace LoopBlast.Core
             if (width < 1 || height < 1)
             {
                 throw new ArgumentException($"Element {id} ({type}) must be at least 1x1, got {width}x{height}.", nameof(width));
+            }
+
+            // M2: checked in 64 bits before any Cell is allocated; a file is checked
+            // against its Board earlier, in LevelMapper.
+            if ((long)width * height > MaxCells)
+            {
+                throw new ArgumentException($"Element {id} ({type}) is {width}x{height}, more than {MaxCells} Cells.", nameof(width));
             }
 
             Id = id;

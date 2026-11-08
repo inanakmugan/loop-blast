@@ -171,6 +171,36 @@ namespace LoopBlast.Core
         /// </summary>
         public const string SlotsExceedTrays = "SlotsExceedTrays";
 
+        /// <summary>
+        /// A linked group has more members than the level's Tray count (D63):
+        /// one Tray per member is needed at once, so it can never launch without a
+        /// booster. Once per link.
+        /// </summary>
+        public const string LinkGroupLargerThanTrays = "LinkGroupLargerThanTrays";
+
+        /// <summary>
+        /// A linked group has more members than the level's Slot count (D63): it
+        /// parks as a whole, so it can never park and loses whenever it comes back
+        /// with Ammo. Once per link.
+        /// </summary>
+        public const string LinkGroupLargerThanSlots = "LinkGroupLargerThanSlots";
+
+        /// <summary>
+        /// No launch order empties the Queue (D63): the linked groups named wait
+        /// for each other's columns for ever (<see cref="QueueRules.FindDeadlockedLinks"/>).
+        /// Once per group left waiting at a column front.
+        /// </summary>
+        public const string LinkDeadlock = "LinkDeadlock";
+
+        /// <summary>More Locked Shooters than <see cref="MaxLockCount"/>, the most the stall check can follow (Module 29).</summary>
+        public const string TooManyLocks = "TooManyLocks";
+
+        /// <summary>
+        /// Most Locked Shooters a level may have: the stall check keeps one bit
+        /// per Lock in a 64-bit word (StallDetector reads this constant).
+        /// </summary>
+        public const int MaxLockCount = 64;
+
         /// <summary>Queue Ammo and per-Color Hit Demand come in multiples of this (MECHANICS 5, I1a).</summary>
         public const int AmmoUnit = 10;
 
@@ -341,7 +371,85 @@ namespace LoopBlast.Core
             AddIceErrors(level, errors);
             AddPlankErrors(level, errors);
             AddHammerErrors(level, errors);
+            AddLinkErrors(level, errors);
+            AddLockLimitErrors(level, errors);
             return errors.AsReadOnly();
+        }
+
+        // D63: a group fits the level's Trays and Slots, and some launch order
+        // empties the Queue. Links by id; size rules before the deadlock rule.
+        private static void AddLinkErrors(LevelData level, List<ValidationError> errors)
+        {
+            var links = level.Queue.Links;
+            var ids = new List<int>(links.Keys);
+            ids.Sort();
+            foreach (var id in ids)
+            {
+                var members = links[id];
+                var first = members[0];
+                if (members.Count > level.TrayCount)
+                {
+                    errors.Add(new ValidationError(LinkGroupLargerThanTrays,
+                        Invariant($"Link {id} has {members.Count} members but the level has {level.TrayCount} Trays; a group needs one Tray per member at once."),
+                        column: first.Column, row: first.Row, linkId: id));
+                }
+            }
+
+            foreach (var id in ids)
+            {
+                var members = links[id];
+                var first = members[0];
+                if (members.Count > level.SlotCount)
+                {
+                    errors.Add(new ValidationError(LinkGroupLargerThanSlots,
+                        Invariant($"Link {id} has {members.Count} members but the level has {level.SlotCount} Slots; a group parks whole, so it could never park."),
+                        column: first.Column, row: first.Row, linkId: id));
+                }
+            }
+
+            foreach (var id in QueueRules.FindDeadlockedLinks(level.Queue))
+            {
+                var members = links[id];
+                var first = members[0];
+                var cells = new string[members.Count];
+                for (var k = 0; k < cells.Length; k++)
+                {
+                    cells[k] = Invariant($"(column {members[k].Column}, row {members[k].Row})");
+                }
+
+                errors.Add(new ValidationError(LinkDeadlock,
+                    Invariant($"Link {id} at {string.Join(", ", cells)} can never launch: no launch order brings its members to the front together."),
+                    column: first.Column, row: first.Row, linkId: id));
+            }
+        }
+
+        // Module 29: the stall check follows at most MaxLockCount Locks; every Locked Shooter counts, Tube members included.
+        private static void AddLockLimitErrors(LevelData level, List<ValidationError> errors)
+        {
+            var lockCount = 0;
+            var cells = level.Queue.Cells;
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var shooters = ShootersOf(cells[i]);
+                for (var k = 0; k < shooters.Count; k++)
+                {
+                    if (shooters[k].IsLocked)
+                    {
+                        lockCount++;
+                    }
+                }
+
+                if (cells[i].IsHammer && cells[i].Shooter.IsLocked)
+                {
+                    lockCount++;
+                }
+            }
+
+            if (lockCount > MaxLockCount)
+            {
+                errors.Add(new ValidationError(TooManyLocks,
+                    Invariant($"The queue has {lockCount} locked shooters; a level may have at most {MaxLockCount}.")));
+            }
         }
 
         // D46: Ice covers Cubes and empty Cells only, covers at least one Cube,

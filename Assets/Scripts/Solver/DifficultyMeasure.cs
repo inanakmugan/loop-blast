@@ -37,16 +37,16 @@ namespace LoopBlast.Solver
             }
 
             var policy = new LookaheadPolicy(level, config, settings.Lookahead);
-            var clean = PlayRunner.Run(level, config, policy, settings.MaxTicks);
+            var clean = PlayRunner.Run(level, config, policy, settings.MaxTicksFor(config));
             var decisions = new List<LookaheadDecision>(policy.Decisions).AsReadOnly();
-            var greedy = PlayRunner.Run(level, config, new GreedyExposedPolicy(), settings.MaxTicks);
+            var greedy = PlayRunner.Run(level, config, new GreedyExposedPolicy(), settings.MaxTicksFor(config));
 
             var firstOptions = decisions.Count == 0 ? 0 : decisions[0].OptionCount;
             var winningFirst = 0;
             for (var option = 0; option < firstOptions; option++)
             {
                 var forced = new FirstMovePolicy(level, config, settings.Lookahead, decisions[0].Tick, option);
-                if (PlayRunner.Run(level, config, forced, settings.MaxTicks).Outcome == PlayOutcome.Won)
+                if (PlayRunner.Run(level, config, forced, settings.MaxTicksFor(config)).Outcome == PlayOutcome.Won)
                 {
                     winningFirst++;
                 }
@@ -56,7 +56,7 @@ namespace LoopBlast.Solver
             for (var seed = 1; seed <= settings.SlipRuns; seed++)
             {
                 var slipping = new LookaheadPolicy(level, config, settings.Lookahead.WithSlips(settings.SlipPercent, seed));
-                if (PlayRunner.Run(level, config, slipping, settings.MaxTicks).Outcome == PlayOutcome.Won)
+                if (PlayRunner.Run(level, config, slipping, settings.MaxTicksFor(config)).Outcome == PlayOutcome.Won)
                 {
                     slipWins++;
                 }

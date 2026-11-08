@@ -220,7 +220,7 @@ namespace LoopBlast.Tests
             var level = DevSnake();
             var sim = new Sim(level, Config);
 
-            var result = Run(sim, GreedyFront, LevelSolver.DefaultMaxTicks);
+            var result = Run(sim, GreedyFront, LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
             for (var id = 0; id < level.Elements.Count; id++)
             {
@@ -268,8 +268,8 @@ namespace LoopBlast.Tests
         [Test]
         public void Run_DevSnakeTwice_IdenticalEvents()
         {
-            var first = Run(new Sim(DevSnake(), Config), GreedyFront, LevelSolver.DefaultMaxTicks);
-            var second = Run(new Sim(DevSnake(), Config), Replay(first.Inputs), LevelSolver.DefaultMaxTicks);
+            var first = Run(new Sim(DevSnake(), Config), GreedyFront, LevelSolver.DefaultMaxTicks(SimConfigData.Default));
+            var second = Run(new Sim(DevSnake(), Config), Replay(first.Inputs), LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
             CollectionAssert.AreEqual(first.Events, second.Events);
             CollectionAssert.IsNotEmpty(OfType<SnakeRetracted>(first.Events));

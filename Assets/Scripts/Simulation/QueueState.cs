@@ -28,6 +28,11 @@ namespace LoopBlast.Simulation
         private readonly int[] frontRows;
         private readonly IReadOnlyList<QueueCell>[] frontGroups;
 
+        // R6: per-change scratch, cleared before each use; Queue changes never nest.
+        private readonly bool[] isChangedScratch;
+        private readonly bool[] isTakenScratch;
+        private readonly List<QueueEntry> settleGroup = new List<QueueEntry>();
+
         /// <summary>Number of columns.</summary>
         public int ColumnCount => columns.Length;
 
@@ -125,6 +130,8 @@ namespace LoopBlast.Simulation
             readOnlyColumns = new IReadOnlyList<QueueEntry>[layout.ColumnCount];
             frontRows = new int[layout.ColumnCount];
             frontGroups = new IReadOnlyList<QueueCell>[layout.ColumnCount];
+            isChangedScratch = new bool[layout.ColumnCount];
+            isTakenScratch = new bool[layout.ColumnCount];
             for (var column = 0; column < columns.Length; column++)
             {
                 columns[column] = new List<QueueEntry>();
@@ -206,6 +213,20 @@ namespace LoopBlast.Simulation
             }
 
             return Array.AsReadOnly(entry.LinkId.HasValue ? links[entry.LinkId.Value].ToArray() : new[] { entry });
+        }
+
+        // As GroupOf, into the caller's reused list (R6): cleared, then filled.
+        internal void FillGroup(QueueEntry entry, List<QueueEntry> into)
+        {
+            into.Clear();
+            if (entry.LinkId.HasValue)
+            {
+                into.AddRange(links[entry.LinkId.Value]);
+            }
+            else
+            {
+                into.Add(entry);
+            }
         }
 
         /// <summary>
@@ -297,7 +318,7 @@ namespace LoopBlast.Simulation
         }
 
         // Takes the given entries out of the Queue and closes up their columns,
-        // then settles (see Settle). Links left with one member dissolve. A Tube
+        // then settles (see Settle). Groups always leave whole. A Tube
         // with a Shooter with Ammo still inside stays in its cell and shows that
         // Shooter instead (D41, D45). Adds each affected column once, in
         // ascending order, to changedColumns; each entry that vanished while
@@ -308,7 +329,8 @@ namespace LoopBlast.Simulation
             IReadOnlyList<QueueEntry> removed, List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished,
             List<QueueEntry> advanced = null)
         {
-            var isChanged = new bool[columns.Length];
+            var isChanged = isChangedScratch;
+            Array.Clear(isChanged, 0, isChanged.Length);
             TakeOut(removed, isChanged, advanced);
             SettleFronts(isChanged, vanished, advanced);
             Finish(isChanged, changedColumns, revealed);
@@ -324,7 +346,8 @@ namespace LoopBlast.Simulation
         // adds nothing when no front can vanish.
         internal void Settle(List<int> changedColumns, List<QueueEntry> revealed, List<QueueEntry> vanished, List<QueueEntry> advanced = null)
         {
-            var isChanged = new bool[columns.Length];
+            var isChanged = isChangedScratch;
+            Array.Clear(isChanged, 0, isChanged.Length);
             SettleFronts(isChanged, vanished, advanced);
             Finish(isChanged, changedColumns, revealed);
         }
@@ -345,7 +368,7 @@ namespace LoopBlast.Simulation
 
         private void SettleFronts(bool[] isChanged, List<QueueEntry> vanished, List<QueueEntry> advanced)
         {
-            var group = new List<QueueEntry>();
+            var group = settleGroup;
             var isFound = true;
             while (isFound)
             {
@@ -375,7 +398,13 @@ namespace LoopBlast.Simulation
                         group.Add(front);
                     }
 
-                    vanished.AddRange(group);
+                    // L2: a Tube that shows its next Shooter stays in the Queue, so its
+                    // entry gets only TubeAdvanced, never ShooterRemoved.
+                    if (group.Count != 1 || !group[0].HasInsideWithAmmo)
+                    {
+                        vanished.AddRange(group);
+                    }
+
                     TakeOut(group, isChanged, advanced);
                     isFound = true;
                 }
@@ -395,12 +424,14 @@ namespace LoopBlast.Simulation
             return true;
         }
 
-        // Removes entries, dissolves links left with one member and renumbers
-        // the changed columns. A Tube that still holds a Shooter with Ammo shows
-        // it in the same cell instead and its column does not change (D41).
+        // Removes entries and renumbers the changed columns. A Tube that still
+        // holds a Shooter with Ammo shows it in the same cell instead and its
+        // column does not change (D41). Groups leave whole (launch, or the
+        // all-0 vanish), so a link is never left with one member.
         private void TakeOut(IReadOnlyList<QueueEntry> removed, bool[] isChanged, List<QueueEntry> advanced)
         {
-            var isTaken = new bool[columns.Length];
+            var isTaken = isTakenScratch;
+            Array.Clear(isTaken, 0, isTaken.Length);
             for (var i = 0; i < removed.Count; i++)
             {
                 var entry = removed[i];
@@ -426,25 +457,6 @@ namespace LoopBlast.Simulation
                     {
                         links.Remove(entry.LinkId.Value);
                     }
-                }
-            }
-
-            // Dissolve after all removals, so a group removed whole is never half-dissolved.
-            List<int> dissolved = null;
-            foreach (var pair in links)
-            {
-                if (pair.Value.Count == 1)
-                {
-                    (dissolved ??= new List<int>()).Add(pair.Key);
-                }
-            }
-
-            if (dissolved != null)
-            {
-                foreach (var linkId in dissolved)
-                {
-                    links[linkId][0].LinkId = null;
-                    links.Remove(linkId);
                 }
             }
 

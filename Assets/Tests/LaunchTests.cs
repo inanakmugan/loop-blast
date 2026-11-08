@@ -188,23 +188,46 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, sim.State.Shooters[1].AheadId, "boards behind the front member");
         }
 
-        // D20 / MECHANICS 5.1: a hidden member launched as the back of a vertical
-        // pair is never revealed by the Queue; only the column's new front is.
+        // R6 (Module 29): each group keeps its own member id array; a later launch never changes an earlier group's.
         [Test]
-        public void LaunchFromQueue_VerticalPairHiddenBackMember_RevealsOnlyNewFront()
+        public void LaunchFromQueue_TwoGroupsBackToBack_FirstGroupMembersUnchanged()
+        {
+            var sim = new Sim(PairLevel(trays: 5, linked: true), Config);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            var first = new List<int>(sim.State.Groups[0].MemberIds);
+
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            StepWith(sim, SimInput.LaunchFromQueue(1));
+
+            Assert.AreEqual(3, sim.State.Groups.Count);
+            CollectionAssert.AreEqual(new[] { 0, 1 }, first);
+            CollectionAssert.AreEqual(first, sim.State.Groups[0].MemberIds);
+            CollectionAssert.AreEqual(new[] { 2 }, sim.State.Groups[1].MemberIds);
+            CollectionAssert.AreEqual(new[] { 3 }, sim.State.Groups[2].MemberIds);
+        }
+
+        // L1 (Module 29), D20 / MECHANICS 5.1: a hidden member launched as the
+        // back of a vertical pair is revealed (at its row, before it launches),
+        // then the column's new front is.
+        [Test]
+        public void LaunchFromQueue_VerticalPairHiddenBackMember_RevealsBackMemberThenNewFront()
         {
             var level = Level(
                 new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" },
                 new[] { "A10 ?B10 ?A10", "B10" },
                 links: new[] { (0, 0), (0, 1) });
             var a = ColorOf(level, 'A');
+            var b = ColorOf(level, 'B');
             var sim = new Sim(level, Config);
 
             var events = StepWith(sim, SimInput.LaunchFromQueue(0));
 
             Assert.AreEqual(0, OfType<InputRejected>(events).Count);
-            // Reported at its current position: the new front, row 0.
-            CollectionAssert.AreEqual(new[] { new ShooterRevealed(0, 0, 0, a, 10) }, OfType<ShooterRevealed>(events));
+            CollectionAssert.AreEqual(
+                new[] { new ShooterRevealed(0, 0, 1, b, 10), new ShooterRevealed(0, 0, 0, a, 10) },
+                OfType<ShooterRevealed>(events));
+            Assert.Less(events.IndexOf(new ShooterRevealed(0, 0, 1, b, 10)), events.IndexOf(new ShooterLaunched(0, 1, 0, b, 10, null)),
+                "the back member shows its Color before it rides");
         }
 
         // MECHANICS 5.1: a hidden Shooter is revealed when it reaches the front row.

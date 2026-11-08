@@ -351,5 +351,33 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, withSnake[a.Value]);
             Assert.AreEqual(1, withSnake[ColorOf(cubes, 'B').Value]);
         }
+
+        // Module 29: a free Hard Pixel counts by its hit count for the trapped remainder, not as one Cell.
+        // "A.A" with a 5-hit A Hard Pixel in the middle and one A10: 2 free Cubes + 5 hits leave 3.
+        [Test]
+        public void Compute_FreeHardPixel_TrappedRemainderCountsItsHits()
+        {
+            var cubes = Level(new[] { "A.A" }, new[] { "A10" });
+            var a = ColorOf(cubes, 'A');
+            var level = WithElements(cubes, HardPixel(0, a, 1, 0, 1, 1, 5));
+
+            var metrics = StaticMetrics.Compute(level).Colors[a.Value];
+
+            Assert.AreEqual(3, metrics.FreeCubes, "FreeCubes still counts Cells");
+            Assert.AreEqual(3, metrics.TrappedRemainder);
+        }
+
+        // Module 29: a Hard Pixel with no free Cell adds nothing beyond the free Cells.
+        [Test]
+        public void Compute_BuriedHardPixel_AddsNoHits()
+        {
+            var cubes = Level(new[] { "BBB", "B.B", "BBB" }, new[] { "A10", "B10" });
+            var level = WithElements(cubes, HardPixel(0, ColorOf(cubes, 'A'), 1, 1, 1, 1, 5));
+
+            var metrics = StaticMetrics.Compute(level).Colors[ColorOf(cubes, 'A').Value];
+
+            Assert.AreEqual(0, metrics.FreeCubes);
+            Assert.AreEqual(10, metrics.TrappedRemainder);
+        }
     }
 }

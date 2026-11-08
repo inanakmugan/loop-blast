@@ -18,6 +18,9 @@ namespace LoopBlast.Solver
 
         private const string NoValue = "-";
 
+        /// <summary>Written after the policy name of a baseline run (D63).</summary>
+        public const string BaselineLabel = "baseline";
+
         /// <summary>The level the report is about.</summary>
         public LevelData Level { get; }
 
@@ -68,8 +71,10 @@ namespace LoopBlast.Solver
             {
                 var finale = r.FinaleTick.HasValue ? FormattableString.Invariant($"{r.FinaleTick.Value}") : NoValue;
                 var loss = r.LossReason.HasValue ? r.LossReason.Value.ToString() : NoValue;
+                // D63: a baseline run is labelled, and its Timeout reads "baseline timeout".
+                var name = r.IsBaseline ? r.PolicyName + " " + BaselineLabel : r.PolicyName;
                 Line(text, FormattableString.Invariant(
-                    $"run {r.PolicyName} outcome {r.Outcome} ticks {r.Ticks} finale {finale} parks {r.Parks} maxSlots {r.MaxSlotsUsed} minTrays {r.MinFreeTrays} stallChecks {r.StallChecks} loss {loss}"));
+                    $"run {name} outcome {r.OutcomeText} ticks {r.Ticks} finale {finale} parks {r.Parks} maxSlots {r.MaxSlotsUsed} minTrays {r.MinFreeTrays} stallChecks {r.StallChecks} loss {loss}"));
             }
 
             foreach (var r in Runs)

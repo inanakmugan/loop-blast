@@ -5,6 +5,15 @@ namespace LoopBlast.Tests
 {
     public sealed class CoreSmokeTests
     {
+        // L7: the hash is a fixed function of X and Y, the same in every process (HashCode.Combine is seeded per process).
+        [Test]
+        public void Coord_GetHashCode_FixedFunctionOfXAndY()
+        {
+            Assert.AreEqual((3 * 397) ^ 5, new Coord(3, 5).GetHashCode());
+            Assert.AreEqual(0, Coord.Zero.GetHashCode());
+            Assert.AreEqual((-2 * 397) ^ 7, new Coord(-2, 7).GetHashCode());
+        }
+
         [Test]
         public void Coord_Equality_ComparesByValue()
         {

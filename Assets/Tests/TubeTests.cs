@@ -180,10 +180,11 @@ namespace LoopBlast.Tests
             Assert.AreEqual((b, 10), (sim.State.Queue.Front(0).Shooter.Color, sim.State.Queue.Front(0).Ammo));
         }
 
-        // D45 (ASSUMED): a shown Shooter at 0 in the front row follows the unlinked settle rule: it vanishes
-        // (ShooterRemoved) and the next one comes out (TubeAdvanced), in that order.
+        // D45 (ASSUMED): a shown Shooter at 0 in the front row follows the unlinked settle rule and the next
+        // one comes out. L2 (Module 29): the entry stays in the Queue, so its id gets only TubeAdvanced, never
+        // ShooterRemoved, and a view keyed by entry id keeps the Tube.
         [Test]
-        public void UseSuperShooter_ShownShooterInFrontRowToZero_VanishesNextComesOut()
+        public void UseSuperShooter_ShownShooterInFrontRowToZero_OnlyTubeAdvancedForTheEntry()
         {
             var level = Level(TwoColorRows, new[] { "A10+B10+A10", "B10" });
             var b = ColorOf(level, 'B');
@@ -195,10 +196,8 @@ namespace LoopBlast.Tests
                 new[] { new ShooterAmmoChanged(0, -1, 0, 0), new ShooterAmmoChanged(0, -1, 0, 0, 2) },
                 OfType<ShooterAmmoChanged>(events),
                 "the shown one first, then the one inside");
-            var removed = events.IndexOf(new ShooterRemoved(0, -1, 0));
-            var advanced = events.IndexOf(new TubeAdvanced(0, 0, b, 10, 1));
-            Assert.GreaterOrEqual(removed, 0);
-            Assert.Greater(advanced, removed);
+            CollectionAssert.IsEmpty(OfType<ShooterRemoved>(events).FindAll(e => e.EntryId == 0));
+            CollectionAssert.AreEqual(new[] { new TubeAdvanced(0, 0, b, 10, 1) }, OfType<TubeAdvanced>(events));
             Assert.AreEqual(1, sim.State.Queue.Front(0).InsideCount, "the A at 0 is still inside until its turn");
         }
 

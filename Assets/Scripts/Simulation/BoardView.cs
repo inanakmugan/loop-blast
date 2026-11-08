@@ -36,8 +36,15 @@ namespace LoopBlast.Simulation
         private readonly int[][] stageLeft;
         private readonly int[] currentStage;
 
-        // Colour -> live Pipes whose current stage has it, ascending ids.
+        // Colour -> live Pipes whose current stage has it, ascending ids. A Pipe
+        // that is catching up on earlier destroyed Cells (D59) is not in it.
         private readonly Dictionary<ColorId, List<int>> livePipes = new Dictionary<ColorId, List<int>>();
+
+        // D59: the destroyed Cells per later-stage Colour (null without chains),
+        // and per Pipe the first tick of its catch-up, or NotCatchingUp.
+        private readonly RefillBacklog backlog;
+        private readonly int[] catchUpFromTick;
+        private const int NotCatchingUp = -1;
 
         /// <summary>Number of columns.</summary>
         public int Width { get; }
@@ -142,6 +149,7 @@ namespace LoopBlast.Simulation
             doorLength = new int[elements.Count];
             stageLeft = new int[elements.Count][];
             currentStage = new int[elements.Count];
+            catchUpFromTick = new int[elements.Count];
             for (var i = 0; i < elements.Count; i++)
             {
                 var element = elements[i] ?? throw new ArgumentException($"Element at index {i} is null.", nameof(elements));
@@ -166,6 +174,7 @@ namespace LoopBlast.Simulation
                 }
 
                 copy[i] = element;
+                catchUpFromTick[i] = NotCatchingUp;
                 hitsLeft[i] = element.HitCount;
                 doorLength[i] = element.Type == ElementType.Door ? element.Cells.Count : 0;
                 if (element.Type == ElementType.Pipe)
@@ -192,7 +201,40 @@ namespace LoopBlast.Simulation
             }
 
             Elements = Array.AsReadOnly(copy);
+            backlog = RefillBacklog.Create(Width, Height, cubeCounts, Elements);
         }
+
+        /// <summary>
+        /// True while some Pipe whose chain moved to a new stage is still
+        /// catching up on earlier destroyed Cells of that stage's Colour that are
+        /// empty (D59): a Cube will come back, so the level is not dead.
+        /// </summary>
+        public bool HasPendingRefill
+        {
+            get
+            {
+                if (backlog == null)
+                {
+                    return false;
+                }
+
+                for (var i = 0; i < catchUpFromTick.Length; i++)
+                {
+                    if (catchUpFromTick[i] != NotCatchingUp && backlog.HasValid(Elements[i].Stages[currentStage[i]].Color, cells))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>True while Pipe <paramref name="elementId"/> is catching up on earlier destroyed Cells (D59).</summary>
+        public bool IsCatchingUp(int elementId) => catchUpFromTick[elementId] != NotCatchingUp;
+
+        // D59: true when Pipe pipeId catches up this tick (its stage changed before it).
+        internal bool IsCatchUpDue(int pipeId, int tick) => catchUpFromTick[pipeId] != NotCatchingUp && catchUpFromTick[pipeId] <= tick;
 
         /// <summary>Cubes of <paramref name="color"/> still on the Board.</summary>
         public int CubeCount(ColorId color) => cubeCounts.TryGetValue(color, out var count) ? count : 0;
@@ -449,6 +491,7 @@ namespace LoopBlast.Simulation
             cubeCounts[color]--;
             TotalCubeCount--;
             ChangeCount++;
+            backlog?.Record(cell, color);
         }
 
         // Reveals the hidden Surprise Cell at cell for good (D39); the caller has checked IsHidden.
@@ -473,20 +516,57 @@ namespace LoopBlast.Simulation
         }
 
         // Moves live Pipe pipeId from its emptied current stage to the next stage
-        // with capacity left, which refills from now on (D47). False when none is
-        // left; the caller then removes the Pipe.
-        internal bool AdvancePipeStage(int pipeId)
+        // with capacity left (D47), during tick. False when none is left; the
+        // caller then removes the Pipe. D59: when an earlier destroyed Cell of the
+        // new stage's Colour is still empty, the Pipe catches up from the next
+        // tick on (CatchUpRefill) and joins the live Pipes only once no such Cell
+        // is left; otherwise it refills as before from now on.
+        internal bool AdvancePipeStage(int pipeId, int tick)
         {
             var stages = Elements[pipeId].Stages;
             RemoveLivePipe(stages[currentStage[pipeId]].Color, pipeId);
+            catchUpFromTick[pipeId] = NotCatchingUp;
             currentStage[pipeId] = NextStageWithCapacity(pipeId, currentStage[pipeId] + 1);
             if (currentStage[pipeId] == stages.Count)
             {
                 return false;
             }
 
-            AddLivePipe(stages[currentStage[pipeId]].Color, pipeId);
+            var color = stages[currentStage[pipeId]].Color;
+            if (backlog != null && backlog.HasValid(color, cells))
+            {
+                catchUpFromTick[pipeId] = tick + 1;
+            }
+            else
+            {
+                AddLivePipe(color, pipeId);
+            }
+
             return true;
+        }
+
+        // D59: Pipe pipeId, catching up, puts a Cube of its stage's Colour back
+        // into the earliest destroyed Cell of that Colour that is still empty and
+        // returns it, or null when none is left. Once none is left, before or
+        // after this refill, the Pipe joins the live Pipes and refills as before.
+        // The caller moves the Pipe on when the stage's capacity is used.
+        internal Coord? CatchUpRefill(int pipeId)
+        {
+            var color = Elements[pipeId].Stages[currentStage[pipeId]].Color;
+            Coord? refilled = null;
+            if (backlog.TryTake(color, cells, out var cell))
+            {
+                RefillCube(cell, color, pipeId);
+                refilled = cell;
+            }
+
+            if (stageLeft[pipeId][currentStage[pipeId]] > 0 && !backlog.HasValid(color, cells))
+            {
+                catchUpFromTick[pipeId] = NotCatchingUp;
+                AddLivePipe(color, pipeId);
+            }
+
+            return refilled;
         }
 
         // Super Shooter (D47, Module 20): empties every stage of color in live Pipe
@@ -576,6 +656,7 @@ namespace LoopBlast.Simulation
                 }
 
                 currentStage[elementId] = element.Stages.Count;
+                catchUpFromTick[elementId] = NotCatchingUp;
                 Array.Clear(stageLeft[elementId], 0, stageLeft[elementId].Length);
             }
 

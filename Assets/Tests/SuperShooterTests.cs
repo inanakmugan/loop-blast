@@ -594,23 +594,26 @@ namespace LoopBlast.Tests
             AssertAmmoMatchesHitDemand(level, sim.State);
         }
 
-        // D40: the Tray check counts every member of a mixed group, the one at 0 too.
+        // D40: the Tray check counts every member of a mixed group, the one at 0 too. Two Trays
+        // (D63 rejects a group larger than the Trays); a single A10 takes one first.
         [Test]
         public void LaunchFromQueue_MixedGroupOneTrayFree_RejectedNotEnoughTrays()
         {
             var level = Level(
-                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB" },
-                new[] { "B10 A10", "A10 A10" },
-                trays: 1,
-                slots: 1,
+                new[] { "AAAAAAAAAA", "AAAAAAAAAA", "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB" },
+                new[] { "B10 A10", "A10 A10", "A10" },
+                trays: 2,
+                slots: 2,
                 links: new[] { (0, 0), (1, 0) });
             var sim = new Sim(level, Config);
             StepWith(sim, SimInput.UseSuperShooter(ColorOf(level, 'B')));
+            StepWith(sim, SimInput.LaunchFromQueue(2));
+            Assert.AreEqual(1, sim.State.FreeTrays);
             var input = SimInput.LaunchFromQueue(1);
 
             var events = StepWith(sim, input);
 
-            CollectionAssert.AreEqual(new[] { new InputRejected(1, input, InputRejectReason.NotEnoughTrays) }, OfType<InputRejected>(events));
+            CollectionAssert.AreEqual(new[] { new InputRejected(2, input, InputRejectReason.NotEnoughTrays) }, OfType<InputRejected>(events));
             CollectionAssert.IsEmpty(OfType<ShooterLaunched>(events));
             Assert.AreEqual(1, sim.State.FreeTrays);
             AssertAmmoMatchesHitDemand(level, sim.State);

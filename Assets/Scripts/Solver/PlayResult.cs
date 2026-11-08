@@ -74,6 +74,19 @@ namespace LoopBlast.Solver
         /// <summary>All events in order, starting with <see cref="Sim.InitialEvents"/>.</summary>
         public IReadOnlyList<SimEvent> Events { get; }
 
+        /// <summary>True when the policy is a baseline (<see cref="IBaselinePolicy"/>, D63): its Timeouts are not level problems.</summary>
+        public bool IsBaseline { get; }
+
+        /// <summary>What reports show for a baseline run that hit the tick budget (D63).</summary>
+        public const string BaselineTimeoutText = "baseline timeout";
+
+        /// <summary>
+        /// <see cref="Outcome"/> as reports show it: its name, or
+        /// <see cref="BaselineTimeoutText"/> for a baseline Timeout, so the
+        /// editor panel and the text report say the same.
+        /// </summary>
+        public string OutcomeText => IsBaseline && Outcome == PlayOutcome.Timeout ? BaselineTimeoutText : Outcome.ToString();
+
         internal PlayResult(
             string policyName,
             PlayOutcome outcome,
@@ -93,8 +106,10 @@ namespace LoopBlast.Solver
             int hits,
             bool hitDemandMatches,
             IReadOnlyList<(int Tick, SimInput Input)> inputs,
-            IReadOnlyList<SimEvent> events)
+            IReadOnlyList<SimEvent> events,
+            bool isBaseline = false)
         {
+            IsBaseline = isBaseline;
             PolicyName = policyName;
             Outcome = outcome;
             LossReason = lossReason;

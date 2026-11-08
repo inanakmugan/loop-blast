@@ -77,7 +77,7 @@ namespace LoopBlast.Tests
         [Test]
         public void Run_Level001FrontFirst_WonAtRecordedTicks()
         {
-            var result = PlayRunner.Run(Level001(), Config, new FrontFirstPolicy(), LevelSolver.DefaultMaxTicks);
+            var result = PlayRunner.Run(Level001(), Config, new FrontFirstPolicy(), LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
             Assert.AreEqual(PlayOutcome.Won, result.Outcome);
             Assert.AreEqual(415, result.WonTick);
@@ -107,7 +107,7 @@ namespace LoopBlast.Tests
         {
             var policy = DefaultPolicyNamed(policyName);
 
-            var result = PlayRunner.Run(RingLevel(trays: 1, slots: 1), Config, policy, LevelSolver.DefaultMaxTicks);
+            var result = PlayRunner.Run(RingLevel(trays: 1, slots: 1), Config, policy, LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
             Assert.AreEqual(PlayOutcome.Lost, result.Outcome);
             Assert.AreEqual(LossReason.Stall, result.LossReason);
@@ -200,9 +200,9 @@ namespace LoopBlast.Tests
         public void Run_ReplayOfRecordedInputs_SameEvents()
         {
             var level = Level001();
-            var original = PlayRunner.Run(level, Config, new GreedyExposedPolicy(), LevelSolver.DefaultMaxTicks);
+            var original = PlayRunner.Run(level, Config, new GreedyExposedPolicy(), LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
-            var replay = PlayRunner.Run(level, Config, new ScriptedPolicy(original.Inputs), LevelSolver.DefaultMaxTicks);
+            var replay = PlayRunner.Run(level, Config, new ScriptedPolicy(original.Inputs), LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
             Assert.AreEqual(original.Outcome, replay.Outcome);
             CollectionAssert.AreEqual(original.Events, replay.Events);

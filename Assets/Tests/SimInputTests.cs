@@ -31,6 +31,19 @@ namespace LoopBlast.Tests
             Assert.AreEqual("UseHand(1, 2)", SimInput.UseHand(1, 2).ToString());
         }
 
+        // Module 29: Sim's input switch has an explicit case per InputKind (its default throws), so every
+        // defined kind is applied or rejected, never thrown at; the Super Shooter is no longer the fallback.
+        [Test]
+        public void Step_EveryDefinedInputKind_AppliedOrRejectedWithoutThrowing()
+        {
+            foreach (InputKind kind in Enum.GetValues(typeof(InputKind)))
+            {
+                var sim = new Sim(SimTestHelpers.TwoColorLevel(), SimTestHelpers.Config);
+
+                Assert.DoesNotThrow(() => sim.Step(new[] { new SimInput(kind, 0) }), kind.ToString());
+            }
+        }
+
         [Test]
         public void Constructor_UndefinedKind_Throws()
         {

@@ -98,9 +98,6 @@ namespace LoopBlast.Simulation
 
         internal List<HammerFlight> HammerFlightList => hammerFlights;
 
-        // Release order handed to the next released Key.
-        internal int NextReleaseOrder { get; set; }
-
         internal int TraysInUse { get; set; }
 
         internal int ParkedCount { get; set; }

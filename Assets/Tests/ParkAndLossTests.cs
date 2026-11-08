@@ -305,17 +305,28 @@ namespace LoopBlast.Tests
             Assert.AreEqual(ShooterLocation.OnConveyor, sim.State.Shooters[1].Location);
         }
 
-        // MECHANICS 7 / D11: a group needs one free Slot per member.
+        // MECHANICS 7 / D11: a group needs one free Slot per member. B is hidden in a
+        // ring of A, so every B10 comes back with its Ammo: the single takes one of the
+        // two Slots, and the linked pair behind it finds only one (a group larger than
+        // the Slot count is LinkGroupLargerThanSlots, D63).
         [Test]
         public void LapEnd_LinkedPairOneFreeSlot_LostSlotOverflow()
         {
-            var sim = new Sim(PairLevel(trays: 2, slots: 1, linked: true), Config);
+            var level = Level(
+                new[] { "AAAAAAAAAAAA", "ABBBBBBBBBBA", "ABBBBBBBBBBA", "ABBBBBBBBBBA", "AAAAAAAAAAAA" },
+                new[] { "B10 A10", "B10 A10", "B10 A10" },
+                trays: 3,
+                slots: 2,
+                links: new[] { (0, 0), (1, 0) });
+            var sim = new Sim(level, Config);
+            StepWith(sim, SimInput.LaunchFromQueue(2));
             StepWith(sim, SimInput.LaunchFromQueue(0));
 
-            var events = StepIdle(sim, LapEndTick + GapTicks);
+            var events = StepUntil(sim, s => s.Phase == SimPhase.Lost, 2000);
 
-            CollectionAssert.Contains(events, new Lost(LapEndTick + GapTicks, LossReason.SlotOverflow));
-            Assert.AreEqual(0, OfType<ShooterParked>(events).Count);
+            Assert.AreEqual(LossReason.SlotOverflow, sim.State.LossReason);
+            Assert.AreEqual(1, OfType<ShooterParked>(events).Count, "only the single parked");
+            Assert.AreEqual(0, OfType<ShooterParked>(events)[0].ShooterId);
         }
 
         // D11 and the Level 19 loss: a 0-Ammo member stays parked with a partner that has Ammo.

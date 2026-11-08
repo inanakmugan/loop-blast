@@ -25,7 +25,7 @@ namespace LoopBlast.Tests
         private static LevelData LoadLevel(string id) => ShippedLevel(id);
 
         private static PlayResult Play(LevelData level, LookaheadPolicy policy) =>
-            PlayRunner.Run(level, Config, policy, LevelSolver.DefaultMaxTicks);
+            PlayRunner.Run(level, Config, policy, LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
         // Ring of A around B, three "B10 A10" columns, 2 Trays, 1 Slot: a blind B
         // launched at the wrong time holds the only Slot (see DifficultyMeasureTests).
@@ -119,7 +119,7 @@ namespace LoopBlast.Tests
             var level = TrapLevel();
 
             var lookahead = Play(level, new LookaheadPolicy(level, Config));
-            var greedy = PlayRunner.Run(level, Config, new GreedyExposedPolicy(), LevelSolver.DefaultMaxTicks);
+            var greedy = PlayRunner.Run(level, Config, new GreedyExposedPolicy(), LevelSolver.DefaultMaxTicks(SimConfigData.Default));
 
             Assert.AreEqual(PlayOutcome.Won, lookahead.Outcome);
             Assert.AreNotEqual(PlayOutcome.Won, greedy.Outcome);

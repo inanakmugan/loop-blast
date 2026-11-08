@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using LoopBlast.Core;
 using LoopBlast.Serialization;
 using NUnit.Framework;
 
@@ -396,7 +399,9 @@ namespace LoopBlast.Tests
         // Module 25: Tube and chain mirrors write no hammer field; only the Plank and Hammer mirror is the full shape.
         [TestCase("LevelWithTubeDto", "QueueWithoutHammerDto", "ElementWithoutStagesDto[]")]
         [TestCase("LevelWithStagesDto", "QueueWithoutHammerDto", "ElementDto[]")]
-        [TestCase("LevelFullDto", "QueueDto", "ElementDto[]")]
+        // Module 29: the Plank mirror writes Tube members without flags; only a flagged later member writes LevelDto's shape.
+        [TestCase("LevelFullDto", "QueueFullDto", "ElementDto[]")]
+        [TestCase("LevelFullWithTubeFlagsDto", "QueueDto", "ElementDto[]")]
         public void FullElementMirrors_FieldsMatchLevelDtoMinusSurprise(string mirrorName, string queueTypeName, string elementsTypeName)
         {
             var expected = new System.Collections.Generic.List<string>();
@@ -444,9 +449,9 @@ namespace LoopBlast.Tests
 
         // Module 15: the spliced "surprise" key gives exactly what JsonUtility writes for a full LevelDto.
         // Module 25: the full LevelDto shape, every queue key with hammer and every element key with stages, is
-        // written only with a Plank or a Hammer.
+        // written only with a Plank or a Hammer. Module 29: with Tube member flags only when a later member has one.
         [Test]
-        public void Write_SurpriseWithElementsLocksDoorsSnakeTubeChainPlankAndHammer_ByteIdenticalToJsonUtilityOfLevelDto()
+        public void Write_SurpriseWithElementsLocksDoorsSnakeFlaggedTubeChainPlankAndHammer_ByteIdenticalToJsonUtilityOfLevelDto()
         {
             var dto = new LevelBuilder()
                 .WithCell(0, 0, '.').WithCell(1, 0, '.').WithCell(5, 9, '.')
@@ -458,6 +463,7 @@ namespace LoopBlast.Tests
                 .WithPlank(3, 5, 2, 2, 1).WithHammer(1, 2)
                 .WithSurprise(2, 3).WithSurprise(4, 7)
                 .BuildDto();
+            FindTube(dto)[1].hidden = true;
 
             var json = LevelJson.Write(dto);
 
@@ -541,7 +547,7 @@ namespace LoopBlast.Tests
             {
                 if (field.Name != nameof(QueueCellDto.hammer))
                 {
-                    expected.Add(field.Name + ":" + field.FieldType.Name);
+                    expected.Add(field.Name + ":" + TypeNameWithPlainTube(field));
                 }
             }
 
@@ -553,6 +559,128 @@ namespace LoopBlast.Tests
 
             CollectionAssert.AreEqual(expected, actual);
             CollectionAssert.AreEqual(FieldNames(typeof(QueueDto)), FieldNames(Mirror("QueueWithoutHammerDto")));
+        }
+
+        // Module 29 (L4): the Plank and Hammer queue mirrors are QueueDto and QueueCellDto with Tube members without flags.
+        [Test]
+        public void FullCellMirror_FieldsMatchQueueCellDtoWithPlainTubeMembers()
+        {
+            var expected = new System.Collections.Generic.List<string>();
+            foreach (var field in typeof(QueueCellDto).GetFields(PublicInstance))
+            {
+                expected.Add(field.Name + ":" + TypeNameWithPlainTube(field));
+            }
+
+            var actual = new System.Collections.Generic.List<string>();
+            foreach (var field in Mirror("QueueCellFullDto").GetFields(PublicInstance))
+            {
+                actual.Add(field.Name + ":" + field.FieldType.Name);
+            }
+
+            CollectionAssert.AreEqual(expected, actual);
+            CollectionAssert.AreEqual(FieldNames(typeof(QueueDto)), FieldNames(Mirror("QueueFullDto")));
+            CollectionAssert.AreEqual(
+                new[] { nameof(TubeMemberDto.color), nameof(TubeMemberDto.ammo) },
+                FieldNames(Mirror("TubeMemberWithoutFlagsDto")));
+        }
+
+        private static string TypeNameWithPlainTube(System.Reflection.FieldInfo field) =>
+            field.Name == nameof(QueueCellDto.tube) ? "TubeMemberWithoutFlagsDto[]" : field.FieldType.Name;
+
+        // Module 29 (L4): Tube members after the first keep their Hidden, Locked and Hammer flags through
+        // a write and a read, so the validator can report them (TubeHidden, TubeLocked, HammerFlagsInvalid).
+        [Test]
+        public void WriteThenRead_TubeLaterMemberFlags_RoundTripAndAreReported()
+        {
+            var dto = new LevelBuilder().WithTube(1, 1, (LevelBuilder.B, 10), (LevelBuilder.A, 10), (LevelBuilder.B, 10), (LevelBuilder.A, 10)).BuildDto();
+            var tube = FindTube(dto);
+            tube[1].hidden = true;
+            tube[2].locked = true;
+            tube[3] = new TubeMemberDto { color = LevelMapper.NoColor, ammo = 0, hammer = true };
+
+            var back = LevelJson.Read(LevelJson.Write(dto));
+            var level = LevelMapper.ToModel(back);
+
+            var members = level.Queue.Get(1, 1).Value.TubeContents;
+            Assert.IsTrue(members[1].Hidden);
+            Assert.IsTrue(members[2].IsLocked);
+            Assert.IsTrue(members[3].IsHammer);
+            LevelDtoAssert.AreEqual(dto, back);
+            var codes = new System.Collections.Generic.List<string>();
+            foreach (var error in LevelValidator.Validate(level))
+            {
+                codes.Add(error.Code);
+            }
+
+            CollectionAssert.IsSubsetOf(new[] { LevelValidator.TubeHidden, LevelValidator.TubeLocked, LevelValidator.HammerFlagsInvalid }, codes);
+        }
+
+        // Module 29 (L4): without a flagged later member a Tube writes only color and ammo per member, as before.
+        [Test]
+        public void Write_TubeWithoutMemberFlags_NoFlagKeysInTube()
+        {
+            var json = LevelJson.Write(new LevelBuilder().WithTube(1, 1, (LevelBuilder.B, 10), (LevelBuilder.A, 20)).BuildDto());
+
+            var isFound = false;
+            for (var at = json.IndexOf("\"tube\": [", StringComparison.Ordinal); at >= 0; at = json.IndexOf("\"tube\": [", at + 1, StringComparison.Ordinal))
+            {
+                var tubeText = json.Substring(at, json.IndexOf(']', at) - at);
+                if (!tubeText.Contains("\"ammo\""))
+                {
+                    continue;
+                }
+
+                isFound = true;
+                StringAssert.DoesNotContain("hidden", tubeText);
+                StringAssert.DoesNotContain("locked", tubeText);
+                StringAssert.DoesNotContain("hammer", tubeText);
+            }
+
+            Assert.IsTrue(isFound, "the Tube's member list was written");
+        }
+
+        private static TubeMemberDto[] FindTube(LevelDto dto)
+        {
+            foreach (var cell in dto.queue.cells)
+            {
+                if (cell.tube != null && cell.tube.Length > 0)
+                {
+                    return cell.tube;
+                }
+            }
+
+            Assert.Fail("No Tube in the level.");
+            return null;
+        }
+
+        // Module 29: every level file in Resources reads, maps to the model and back, and writes the same
+        // text (line endings normalised: a Windows checkout holds CRLF, JsonUtility writes LF).
+        [TestCaseSource(nameof(ShippedLevelNames))]
+        public void Write_EveryShippedLevel_ByteIdenticalToFile(string name)
+        {
+            var text = File.ReadAllText(System.IO.Path.Combine(SimTestHelpers.LevelsFolder(), name)).Replace("\r\n", "\n");
+
+            // The editor saves a final newline after JsonUtility's text.
+            if (text.EndsWith("\n", StringComparison.Ordinal))
+            {
+                text = text.Substring(0, text.Length - 1);
+            }
+
+            var written = LevelJson.Write(LevelMapper.ToDto(LevelMapper.ToModel(LevelJson.Read(text))));
+
+            Assert.AreEqual(text, written, name);
+        }
+
+        private static IEnumerable<string> ShippedLevelNames()
+        {
+            var names = new List<string>();
+            foreach (var path in Directory.GetFiles(SimTestHelpers.LevelsFolder(), "*.json"))
+            {
+                names.Add(System.IO.Path.GetFileName(path));
+            }
+
+            names.Sort(System.StringComparer.Ordinal);
+            return names;
         }
 
         // Module 18: a Tube level writes locked and tube on every cell and every element key but stages (Module 20).

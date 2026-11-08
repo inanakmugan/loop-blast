@@ -295,7 +295,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 TableRow(rowWidth, runWidths, new[]
                 {
                     r.PolicyName,
-                    OutcomeText(r.Outcome),
+                    r.IsBaseline ? r.OutcomeText : OutcomeText(r.Outcome),
                     Number(r.Ticks),
                     r.FinaleTick.HasValue ? Number(r.FinaleTick.Value) : NoValue,
                     Number(r.Parks),

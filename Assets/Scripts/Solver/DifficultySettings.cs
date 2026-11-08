@@ -23,15 +23,18 @@ namespace LoopBlast.Solver
         /// <summary>Number of slip runs, seeds 1..SlipRuns; 0 skips them.</summary>
         public int SlipRuns { get; }
 
-        /// <summary>Tick budget of every run.</summary>
-        public int MaxTicks { get; }
+        /// <summary>Tick budget of every run, or null for <see cref="LevelSolver.DefaultMaxTicks"/> of the config the measure runs with.</summary>
+        public int? MaxTicks { get; }
+
+        /// <summary>The tick budget of every run under <paramref name="config"/>.</summary>
+        public int MaxTicksFor(LoopBlast.Simulation.SimConfigData config) => MaxTicks ?? LevelSolver.DefaultMaxTicks(config);
 
         /// <summary>Creates settings; the slip chance must be 1..100, the run count not negative, and the clean run must not slip.</summary>
         public DifficultySettings(
             LookaheadSettings lookahead = null,
             int slipPercent = DefaultSlipPercent,
             int slipRuns = DefaultSlipRuns,
-            int maxTicks = LevelSolver.DefaultMaxTicks)
+            int? maxTicks = null)
         {
             if (slipPercent < 1 || slipPercent > 100)
             {

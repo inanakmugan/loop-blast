@@ -1248,5 +1248,103 @@ namespace LoopBlast.Tests
 
             CollectionAssert.IsEmpty(Codes(level));
         }
+
+        // D63, H3a: a group needs one Tray per member at once and parks whole, so it must fit both counts.
+        [Test]
+        public void Validate_LinkOfThreeOnTwoTraysAndTwoSlots_LargerThanTraysAndSlots()
+        {
+            var level = new LevelBuilder().WithLink(0, (0, 0), (1, 0), (2, 0)).WithTrayCount(2).WithSlotCount(2).Build();
+
+            var errors = LevelValidator.Validate(level);
+
+            var trays = Single(errors, LevelValidator.LinkGroupLargerThanTrays);
+            Assert.AreEqual(0, trays.LinkId);
+            StringAssert.Contains("3 members", trays.Message);
+            StringAssert.Contains("2 Trays", trays.Message);
+            Assert.AreEqual(0, Single(errors, LevelValidator.LinkGroupLargerThanSlots).LinkId);
+        }
+
+        // D63: more members than Slots alone is its own error; it could never park.
+        [Test]
+        public void Validate_LinkOfThreeOnFiveTraysAndTwoSlots_OnlyLargerThanSlots()
+        {
+            var level = new LevelBuilder().WithLink(0, (0, 0), (1, 0), (2, 0)).WithSlotCount(2).Build();
+
+            var codes = Codes(level);
+
+            CollectionAssert.AreEqual(new[] { LevelValidator.LinkGroupLargerThanSlots }, codes);
+        }
+
+        // D63: a group that fits exactly is fine.
+        [Test]
+        public void Validate_LinkOfThreeOnThreeTraysAndSlots_NoLinkError()
+        {
+            var level = new LevelBuilder().WithLink(0, (0, 0), (1, 0), (2, 0)).WithTrayCount(3).WithSlotCount(3).Build();
+
+            CollectionAssert.IsEmpty(Codes(level));
+        }
+
+        // D63, H3b: interlocked diagonal links wait for each other's columns; both groups are reported.
+        [Test]
+        public void Validate_InterlockedLinks_LinkDeadlockPerGroup()
+        {
+            var level = new LevelBuilder().WithLink(0, (0, 0), (1, 1)).WithLink(1, (1, 0), (0, 1)).Build();
+
+            var errors = LevelValidator.Validate(level);
+
+            var deadlocks = new List<int?>();
+            foreach (var error in errors)
+            {
+                if (error.Code == LevelValidator.LinkDeadlock)
+                {
+                    deadlocks.Add(error.LinkId);
+                }
+            }
+
+            CollectionAssert.AreEqual(new int?[] { 0, 1 }, deadlocks);
+        }
+
+        // D20: a diagonal link alone opens once the other column advances; no deadlock.
+        [Test]
+        public void Validate_DiagonalLinkBehindUnlinkedFront_NoDeadlock()
+        {
+            var level = new LevelBuilder().WithLink(0, (0, 0), (1, 1)).Build();
+
+            CollectionAssert.DoesNotContain(Codes(level), LevelValidator.LinkDeadlock);
+        }
+
+        // Module 29: the stall check follows at most MaxLockCount Locks (64, one bit each).
+        [TestCase(64, false)]
+        [TestCase(65, true)]
+        public void Validate_LockCount_TooManyLocksAboveTheLimit(int locks, bool isRejected)
+        {
+            Assert.AreEqual(64, LevelValidator.MaxLockCount);
+            var builder = new LevelBuilder().WithColumnCount(6);
+            var placed = 0;
+            for (var row = 0; placed < locks; row++)
+            {
+                for (var column = 0; column < 6 && placed < locks; column++)
+                {
+                    builder.WithShooter(column, row, LevelBuilder.A, 10).WithLocked(column, row);
+                    placed++;
+                }
+            }
+
+            var codes = Codes(builder.Build());
+
+            Assert.AreEqual(isRejected, codes.Contains(LevelValidator.TooManyLocks));
+        }
+
+        // D59 (owner, Module 29): a later chain stage whose Colour has no Cube is PipeWithoutCubes, as for the first stage.
+        [Test]
+        public void Validate_ChainLaterStageColourWithoutCubes_PipeWithoutCubes()
+        {
+            var builder = new LevelBuilder().WithExtraColor("gamma", 'C');
+            var level = builder.WithPipeChain(0, 0, (LevelBuilder.A, 3), (new ColorId(2), 4)).Build();
+
+            var error = Single(LevelValidator.Validate(level), LevelValidator.PipeWithoutCubes);
+
+            Assert.AreEqual(new ColorId(2), error.Color);
+        }
     }
 }

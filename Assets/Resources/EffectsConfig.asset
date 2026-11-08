@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: EffectsConfig
   m_EditorClassIdentifier: LoopBlast.Runtime::LoopBlast.Runtime.EffectsConfig
   projectileSeconds: 0.1
-  projectileSizeCells: 1.5
+  projectileSizeCells: 1.2
   projectileAlpha: 0.95
   projectileCoreColor: {r: 1, g: 1, b: 0.94, a: 1}
   projectileCoreFraction: 0.55

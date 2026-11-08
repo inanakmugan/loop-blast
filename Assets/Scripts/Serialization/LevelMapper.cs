@@ -37,8 +37,19 @@ namespace LoopBlast.Serialization
         /// <summary>The "type" string of a Plank element; written with color NoColor, its hitCount is the count (D56).</summary>
         public const string PlankTypeName = "plank";
 
-        /// <summary>The color value written for an element without a Color (a Key) and for a Hammer cell; never a palette index.</summary>
+        /// <summary>
+        /// The color value written for an element without a Color (a Key) and for
+        /// a Hammer cell; never a palette index. Also the DTO default, so a missing
+        /// "color" key reads as no color and is rejected where one is needed.
+        /// </summary>
         public const int NoColor = -1;
+
+        /// <summary>
+        /// The DTO default of every coordinate and id whose 0 is a real value
+        /// (x, y, column, row, palette id): a missing key reads as this and
+        /// ToModel rejects it naming the element. Never written.
+        /// </summary>
+        public const int MissingValue = int.MinValue;
 
         /// <summary>Builds a LevelData; throws ArgumentException naming the malformed element.</summary>
         public static LevelData ToModel(LevelDto dto)
@@ -60,6 +71,11 @@ namespace LoopBlast.Serialization
                 if (entryDto == null)
                 {
                     throw new ArgumentException($"Level '{dto.id}' palette entry at index {i} is null.", nameof(dto));
+                }
+
+                if (entryDto.id == MissingValue)
+                {
+                    throw new ArgumentException($"Level '{dto.id}' palette entry at index {i} ('{entryDto.name}') has no id.", nameof(dto));
                 }
 
                 if (entryDto.symbol == null || entryDto.symbol.Length != 1)
@@ -93,6 +109,11 @@ namespace LoopBlast.Serialization
                 for (var i = 0; i < surpriseCells.Length; i++)
                 {
                     var cellDto = dto.surprise[i] ?? throw new ArgumentException($"Level '{dto.id}' surprise cell at index {i} is null.", nameof(dto));
+                    if (cellDto.x == MissingValue || cellDto.y == MissingValue)
+                    {
+                        throw new ArgumentException($"Level '{dto.id}' surprise cell at index {i} has no x or no y.", nameof(dto));
+                    }
+
                     surpriseCells[i] = new Coord(cellDto.x, cellDto.y);
                 }
 
@@ -120,40 +141,19 @@ namespace LoopBlast.Serialization
                     throw new ArgumentException($"Level '{dto.id}' queue cell at index {i} is null.", nameof(dto));
                 }
 
-                int? linkId = cellDto.linkId == NoLinkId ? (int?)null : cellDto.linkId;
-                var hasTube = cellDto.tube != null && cellDto.tube.Length > 0;
-                if (cellDto.hammer && !hasTube)
+                if (cellDto.column == MissingValue || cellDto.row == MissingValue)
                 {
-                    // D56: color and ammo are ignored; the flags are kept for the validator.
-                    cells[i] = new QueueCell(cellDto.column, cellDto.row, ShooterDef.Hammer(cellDto.hidden, cellDto.locked), linkId);
+                    throw new ArgumentException($"Level '{dto.id}' queue cell at index {i} has no column or no row.", nameof(dto));
                 }
-                else if (hasTube)
+
+                try
                 {
-                    // The tube list is the source of truth; the cell's own color and ammo are ignored (Module 18).
-                    var members = new ShooterDef[cellDto.tube.Length];
-                    for (var k = 0; k < members.Length; k++)
-                    {
-                        var memberDto = cellDto.tube[k];
-                        if (memberDto == null)
-                        {
-                            throw new ArgumentException(
-                                $"Level '{dto.id}' Tube at queue cell (column {cellDto.column}, row {cellDto.row}) has a null member {k}.", nameof(dto));
-                        }
-
-                        // A hammer flag on a Tube cell makes its shown member a Hammer, which the validator rejects (D56).
-                        members[k] = k == 0 && cellDto.hammer
-                            ? ShooterDef.Hammer(cellDto.hidden, cellDto.locked)
-                            : k == 0
-                            ? new ShooterDef(new ColorId(memberDto.color), memberDto.ammo, cellDto.hidden, cellDto.locked)
-                            : new ShooterDef(new ColorId(memberDto.color), memberDto.ammo, false);
-                    }
-
-                    cells[i] = new QueueCell(cellDto.column, cellDto.row, members, linkId);
+                    cells[i] = ToCell(cellDto);
                 }
-                else
+                catch (ArgumentException exception)
                 {
-                    var shooter = new ShooterDef(new ColorId(cellDto.color), cellDto.ammo, cellDto.hidden, cellDto.locked);
-                    cells[i] = new QueueCell(cellDto.column, cellDto.row, shooter, linkId);
+                    throw new ArgumentException(
+                        $"Level '{dto.id}' queue cell (column {cellDto.column}, row {cellDto.row}): {exception.Message}", nameof(dto), exception);
                 }
             }
 
@@ -183,13 +183,20 @@ namespace LoopBlast.Serialization
                         for (var p = 0; p < path.Length; p++)
                         {
                             var cellDto = pathDtos[p] ?? throw new ArgumentException($"path cell at index {p} is null.");
+                            if (cellDto.x == MissingValue || cellDto.y == MissingValue)
+                            {
+                                throw new ArgumentException($"path cell at index {p} has no x or no y.");
+                            }
+
                             path[p] = new Coord(cellDto.x, cellDto.y);
                         }
 
-                        elements[i] = BoardElement.Snake(i, new ColorId(elementDto.color), path);
+                        elements[i] = BoardElement.Snake(i, RequireColor(elementDto.color, "it"), path);
                         continue;
                     }
 
+                    // M2: the rectangle is checked before BoardElement allocates its Cells.
+                    RequireRectangle(elementDto, board);
                     if (type == ElementType.Pipe && elementDto.stages != null && elementDto.stages.Length > 0)
                     {
                         // The stage list is the source of truth; color and hitCount are derived from it (D47).
@@ -197,7 +204,7 @@ namespace LoopBlast.Serialization
                         for (var s = 0; s < stages.Length; s++)
                         {
                             var stageDto = elementDto.stages[s] ?? throw new ArgumentException($"stage at index {s} is null.");
-                            stages[s] = new PipeStage(new ColorId(stageDto.color), stageDto.capacity);
+                            stages[s] = new PipeStage(RequireColor(stageDto.color, $"stage {s}"), stageDto.capacity);
                         }
 
                         elements[i] = BoardElement.Pipe(i, elementDto.x, elementDto.y, elementDto.width, elementDto.height, stages);
@@ -211,7 +218,7 @@ namespace LoopBlast.Serialization
                     elements[i] = new BoardElement(
                         i,
                         type,
-                        hasColor ? new ColorId(elementDto.color) : (ColorId?)null,
+                        hasColor ? RequireColor(elementDto.color, "it") : (ColorId?)null,
                         elementDto.x,
                         elementDto.y,
                         elementDto.width,
@@ -221,11 +228,77 @@ namespace LoopBlast.Serialization
                 }
                 catch (ArgumentException exception)
                 {
-                    throw new ArgumentException($"Level '{dto.id}' element {i}: {exception.Message}", nameof(dto), exception);
+                    throw new ArgumentException($"Level '{dto.id}' element {i} ({elementDto.type}): {exception.Message}", nameof(dto), exception);
                 }
             }
 
             return new LevelData(dto.id, dto.name, palette, board, queue, dto.trayCount, dto.slotCount, elements);
+        }
+
+        // One queue cell; throws ArgumentException without the level and position,
+        // which the caller adds. A Tube's list is the source of truth: the cell's
+        // own color and ammo are ignored (Module 18), the cell's flags apply to its
+        // first member and each later member keeps its own (L4).
+        private static QueueCell ToCell(QueueCellDto cellDto)
+        {
+            int? linkId = cellDto.linkId == NoLinkId ? (int?)null : cellDto.linkId;
+            var hasTube = cellDto.tube != null && cellDto.tube.Length > 0;
+            if (cellDto.hammer && !hasTube)
+            {
+                // D56: color and ammo are ignored; the flags are kept for the validator.
+                return new QueueCell(cellDto.column, cellDto.row, ShooterDef.Hammer(cellDto.hidden, cellDto.locked), linkId);
+            }
+
+            if (!hasTube)
+            {
+                var shooter = new ShooterDef(RequireColor(cellDto.color, "it"), cellDto.ammo, cellDto.hidden, cellDto.locked);
+                return new QueueCell(cellDto.column, cellDto.row, shooter, linkId);
+            }
+
+            var members = new ShooterDef[cellDto.tube.Length];
+            for (var k = 0; k < members.Length; k++)
+            {
+                var memberDto = cellDto.tube[k] ?? throw new ArgumentException($"Tube member {k} is null.");
+
+                // A hammer flag makes a member a Hammer, which the validator rejects (D56,
+                // HammerFlagsInvalid); hidden and locked members are TubeHidden and TubeLocked.
+                var isHammer = k == 0 ? cellDto.hammer : memberDto.hammer;
+                var isHidden = k == 0 ? cellDto.hidden : memberDto.hidden;
+                var isLocked = k == 0 ? cellDto.locked : memberDto.locked;
+                members[k] = isHammer
+                    ? ShooterDef.Hammer(isHidden, isLocked)
+                    : new ShooterDef(RequireColor(memberDto.color, $"Tube member {k}"), memberDto.ammo, isHidden, isLocked);
+            }
+
+            return new QueueCell(cellDto.column, cellDto.row, members, linkId);
+        }
+
+        // A palette index read from a file; a negative value (NoColor when the key is missing) has no Color.
+        private static ColorId RequireColor(int color, string owner)
+        {
+            if (color < 0)
+            {
+                throw new ArgumentException(color == NoColor ? $"{owner} has no color." : $"{owner} has color {color}, which is not a palette index.");
+            }
+
+            return new ColorId(color);
+        }
+
+        // M2: x and y present, width and height from 1 to the Board's, so no
+        // element allocates more Cells than the Board has. An element of a
+        // plausible size that sticks out is left to ElementOutOfBounds.
+        private static void RequireRectangle(ElementDto element, Board board)
+        {
+            if (element.x == MissingValue || element.y == MissingValue)
+            {
+                throw new ArgumentException("it has no x or no y.");
+            }
+
+            if (element.width < 1 || element.height < 1 || element.width > board.Width || element.height > board.Height)
+            {
+                throw new ArgumentException(
+                    $"it is {element.width}x{element.height}; an element must be at least 1x1 and no larger than the {board.Width}x{board.Height} board.");
+            }
         }
 
         /// <summary>The file name of <paramref name="type"/>; throws for a type without one.</summary>
@@ -262,11 +335,20 @@ namespace LoopBlast.Serialization
                 return null;
             }
 
+            // The first member's flags are the cell's; later members carry their own (L4).
             var members = new TubeMemberDto[cell.TubeContents.Count];
             for (var k = 0; k < members.Length; k++)
             {
                 var member = cell.TubeContents[k];
-                members[k] = new TubeMemberDto { color = member.IsHammer ? NoColor : member.Color.Value, ammo = member.Ammo };
+                var isLater = k > 0;
+                members[k] = new TubeMemberDto
+                {
+                    color = member.IsHammer ? NoColor : member.Color.Value,
+                    ammo = member.Ammo,
+                    hidden = isLater && member.Hidden,
+                    locked = isLater && member.IsLocked,
+                    hammer = isLater && member.IsHammer
+                };
             }
 
             return members;

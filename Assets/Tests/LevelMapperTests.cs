@@ -259,8 +259,8 @@ namespace LoopBlast.Tests
             var dto = new LevelBuilder().BuildDto();
             dto.elements = new[]
             {
-                new ElementDto { type = LevelMapper.HardPixelTypeName, color = 0, width = 1, height = 1, hitCount = 1 },
-                new ElementDto { type = "egg", color = 0, width = 1, height = 1, hitCount = 1 }
+                new ElementDto { type = LevelMapper.HardPixelTypeName, color = 0, x = 0, y = 0, width = 1, height = 1, hitCount = 1 },
+                new ElementDto { type = "egg", color = 0, x = 0, y = 0, width = 1, height = 1, hitCount = 1 }
             };
 
             var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
@@ -272,7 +272,7 @@ namespace LoopBlast.Tests
         public void ToModel_ElementSizeBelowOne_NamesElement()
         {
             var dto = new LevelBuilder().BuildDto();
-            dto.elements = new[] { new ElementDto { type = LevelMapper.HardPixelTypeName, color = 0, width = 0, height = 1, hitCount = 1 } };
+            dto.elements = new[] { new ElementDto { type = LevelMapper.HardPixelTypeName, color = 0, x = 0, y = 0, width = 0, height = 1, hitCount = 1 } };
 
             var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
 
@@ -367,6 +367,152 @@ namespace LoopBlast.Tests
 
             StringAssert.Contains("element 0", exception.Message);
             StringAssert.Contains("stage at index 1", exception.Message);
+        }
+
+        // Module 29: JsonUtility keeps a missing key at its field initializer, so every int whose 0 is a
+        // real value reads as a sentinel: -1 for linkId and colors, MissingValue for coordinates and ids.
+        [Test]
+        public void FromJson_MissingKeys_ReadAsSentinels()
+        {
+            var cell = UnityEngine.JsonUtility.FromJson<QueueCellDto>("{\"ammo\": 10}");
+            var element = UnityEngine.JsonUtility.FromJson<ElementDto>("{\"type\": \"hardPixel\"}");
+            var stage = UnityEngine.JsonUtility.FromJson<PipeStageDto>("{\"capacity\": 3}");
+            var member = UnityEngine.JsonUtility.FromJson<TubeMemberDto>("{\"ammo\": 10}");
+            var path = UnityEngine.JsonUtility.FromJson<PathCellDto>("{}");
+            var surprise = UnityEngine.JsonUtility.FromJson<SurpriseCellDto>("{}");
+            var entry = UnityEngine.JsonUtility.FromJson<PaletteEntryDto>("{\"name\": \"red\"}");
+
+            Assert.AreEqual(LevelMapper.NoLinkId, cell.linkId);
+            Assert.AreEqual(LevelMapper.NoColor, cell.color);
+            Assert.AreEqual((LevelMapper.MissingValue, LevelMapper.MissingValue), (cell.column, cell.row));
+            Assert.AreEqual(LevelMapper.NoColor, element.color);
+            Assert.AreEqual((LevelMapper.MissingValue, LevelMapper.MissingValue), (element.x, element.y));
+            Assert.AreEqual(LevelMapper.NoColor, stage.color);
+            Assert.AreEqual(LevelMapper.NoColor, member.color);
+            Assert.AreEqual((LevelMapper.MissingValue, LevelMapper.MissingValue), (path.x, path.y));
+            Assert.AreEqual((LevelMapper.MissingValue, LevelMapper.MissingValue), (surprise.x, surprise.y));
+            Assert.AreEqual(LevelMapper.MissingValue, entry.id);
+        }
+
+        // H2 regression: a file written without any "linkId" key has no links, not one link of every Shooter.
+        [Test]
+        public void ToModel_FileWithoutLinkIdKeys_NoLinksAndValid()
+        {
+            var json = LevelJson.Write(new LevelBuilder().BuildDto());
+            var stripped = System.Text.RegularExpressions.Regex.Replace(json, ",\\s*\"linkId\": -?\\d+", string.Empty);
+            StringAssert.DoesNotContain("linkId", stripped);
+
+            var level = LevelMapper.ToModel(LevelJson.Read(stripped));
+
+            Assert.AreEqual(0, level.Queue.Links.Count);
+            CollectionAssert.IsEmpty(LoopBlast.Core.LevelValidator.Validate(level));
+        }
+
+        // Module 29: a missing color is a named error, not Colour 0.
+        [Test]
+        public void ToModel_ElementWithoutColor_ThrowsNamingElement()
+        {
+            var dto = new LevelBuilder().WithHardPixel(LevelBuilder.A, 0, 0, 1, 1, 1).BuildDto();
+            dto.elements[0].color = LevelMapper.NoColor;
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("element 0 (hardPixel)", exception.Message);
+            StringAssert.Contains("no color", exception.Message);
+        }
+
+        [Test]
+        public void ToModel_StageWithoutColor_ThrowsNamingElementAndStage()
+        {
+            var dto = new LevelBuilder().WithPipeChain(0, 0, (LevelBuilder.A, 3), (LevelBuilder.B, 4)).BuildDto();
+            dto.elements[0].stages[1].color = LevelMapper.NoColor;
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("element 0 (pipe)", exception.Message);
+            StringAssert.Contains("stage 1 has no color", exception.Message);
+        }
+
+        [Test]
+        public void ToModel_QueueCellWithoutColor_ThrowsNamingCell()
+        {
+            var dto = new LevelBuilder().BuildDto();
+            dto.queue.cells[2].color = LevelMapper.NoColor;
+            var cell = dto.queue.cells[2];
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains($"queue cell (column {cell.column}, row {cell.row})", exception.Message);
+            StringAssert.Contains("no color", exception.Message);
+        }
+
+        [Test]
+        public void ToModel_TubeMemberWithoutColor_ThrowsNamingCellAndMember()
+        {
+            var dto = new LevelBuilder().WithTube(1, 1, (LevelBuilder.B, 10), (LevelBuilder.A, 10)).BuildDto();
+            var cell = Array.Find(dto.queue.cells, c => c.tube != null && c.tube.Length > 0);
+            cell.tube[1].color = LevelMapper.NoColor;
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("queue cell (column 1, row 1)", exception.Message);
+            StringAssert.Contains("Tube member 1 has no color", exception.Message);
+        }
+
+        [Test]
+        public void ToModel_QueueCellWithoutRow_ThrowsNamingIndex()
+        {
+            var dto = new LevelBuilder().BuildDto();
+            dto.queue.cells[1].row = LevelMapper.MissingValue;
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("queue cell at index 1 has no column or no row", exception.Message);
+        }
+
+        [Test]
+        public void ToModel_ElementWithoutX_ThrowsNamingElement()
+        {
+            var dto = new LevelBuilder().WithHardPixel(LevelBuilder.A, 0, 0, 1, 1, 1).BuildDto();
+            dto.elements[0].x = LevelMapper.MissingValue;
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("element 0 (hardPixel): it has no x or no y", exception.Message);
+        }
+
+        // M2: the rectangle is checked before any Cell is allocated; a 65536x65536 Ice is a named error,
+        // not an IndexOutOfRangeException or an OverflowException.
+        [TestCase(65536, 65536)]
+        [TestCase(50000, 50000)]
+        [TestCase(7, 1)]
+        [TestCase(1, 0)]
+        [TestCase(-3, 2)]
+        public void ToModel_ElementLargerThanBoardOrNotPositive_ThrowsNamingElement(int width, int height)
+        {
+            var dto = new LevelBuilder().WithIce(0, 0, 2, 2, 5).BuildDto();
+            dto.elements[0].width = width;
+            dto.elements[0].height = height;
+
+            var exception = Assert.Throws<ArgumentException>(() => LevelMapper.ToModel(dto));
+
+            StringAssert.Contains("element 0 (ice)", exception.Message);
+            StringAssert.Contains($"is {width}x{height}", exception.Message);
+        }
+
+        // M2: an element of a plausible size that sticks out still loads, for ElementOutOfBounds to report.
+        [Test]
+        public void ToModel_ElementStickingOut_LoadsAndValidatorReportsIt()
+        {
+            var dto = new LevelBuilder().WithHardPixel(LevelBuilder.A, 0, 0, 1, 1, 1).BuildDto();
+            dto.elements[0].x = 5;
+            dto.elements[0].width = 3;
+
+            var level = LevelMapper.ToModel(dto);
+
+            CollectionAssert.Contains(
+                Array.ConvertAll(System.Linq.Enumerable.ToArray(LoopBlast.Core.LevelValidator.Validate(level)), e => e.Code),
+                LoopBlast.Core.LevelValidator.ElementOutOfBounds);
         }
     }
 }

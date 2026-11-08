@@ -135,6 +135,122 @@ namespace LoopBlast.Tests
             Assert.IsFalse(StallDetector.IsStalled(snapshot));
         }
 
+        // M1 (the review's QueueEmpty scenario): the same position in the Finale. The exit is closed, so the
+        // blind B20 can never park and free the only Tray; the useful A10 can never ride. Stalled.
+        [Test]
+        public void IsStalled_RingWithOneFreeSlotInFinale_TrueBecauseNothingParks()
+        {
+            var level = RingLevel(trays: 1);
+            var b = ColorOf(level, 'B');
+            var snapshot = new StallDetector.Snapshot(
+                1,
+                2,
+                level.Queue,
+                new[] { 2 },
+                new[] { Group(false, (b, 10)), Group(true, (b, 20)) },
+                new[] { ColorOf(level, 'A') },
+                new int[0],
+                level.Board.Width,
+                isFinale: true);
+
+            Assert.IsTrue(StallDetector.IsStalled(snapshot));
+        }
+
+        // M1: the snapshot takes the Finale from the simulation's phase.
+        [Test]
+        public void SnapshotFrom_SimInFinale_IsFinale()
+        {
+            var sim = new Sim(RingLevel(trays: 5, slots: 5), Config);
+            StepIdle(sim, 1);
+            Assert.AreEqual(SimPhase.Finale, sim.State.Phase);
+
+            Assert.IsTrue(StallDetector.Snapshot.From(sim.State).IsFinale);
+        }
+
+        // D63: a search that reaches MaxStallSearchStates without a verdict says "not stalled". Worst case:
+        // six columns of blind Shooters, ten Trays and ten Slots; the one Shooter that could hit (A) sits 25
+        // deep, beyond the 20 launches the Trays and Slots can hold, so the search has no early verdict and
+        // would visit far more states than the bound.
+        [Test]
+        public void Search_WorstCaseSnapshot_StopsAtTheBoundNotStalled()
+        {
+            const int usefulRow = 25;
+            var cells = new List<QueueCell>();
+            for (var column = 0; column < QueueLayout.MaxColumnCount; column++)
+            {
+                var rows = column == 0 ? usefulRow + 1 : 20;
+                for (var row = 0; row < rows; row++)
+                {
+                    var color = column == 0 && row == usefulRow ? new ColorId(0) : new ColorId(1);
+                    cells.Add(new QueueCell(column, row, new ShooterDef(color, 10, false), null));
+                }
+            }
+
+            var layout = new QueueLayout(QueueLayout.MaxColumnCount, cells);
+            var snapshot = new StallDetector.Snapshot(
+                LevelValidator.MaxTrayCount, LevelValidator.MaxSlotCount, layout, new int[QueueLayout.MaxColumnCount],
+                new StallDetector.SnapshotGroup[0], new[] { new ColorId(0) });
+
+            var result = StallDetector.Search(snapshot);
+
+            Assert.IsFalse(result.IsStalled);
+            Assert.IsTrue(result.IsBoundReached);
+            Assert.AreEqual(StallDetector.MaxStallSearchStates, result.VisitedStates);
+        }
+
+        // D63: a small dead position is still found stalled, well under the bound.
+        [Test]
+        public void Search_RingScenario_StalledUnderTheBound()
+        {
+            var result = StallDetector.Search(RingScenario().State);
+
+            Assert.IsTrue(result.IsStalled);
+            Assert.IsFalse(result.IsBoundReached);
+            Assert.Less(result.VisitedStates, StallDetector.MaxStallSearchStates);
+        }
+
+        // Module 29: the search follows exactly LevelValidator.MaxLockCount Locks (one bit each) and refuses more.
+        [TestCase(64, false)]
+        [TestCase(65, true)]
+        public void Search_LockedCells_SupportsUpToMaxLockCount(int locks, bool isThrown)
+        {
+            var cells = new List<QueueCell>();
+            for (var i = 0; i < locks; i++)
+            {
+                cells.Add(new QueueCell(i % 6, i / 6, new ShooterDef(new ColorId(0), 10, false, true), null));
+            }
+
+            var snapshot = new StallDetector.Snapshot(5, 5, new QueueLayout(6, cells), new int[6], new StallDetector.SnapshotGroup[0], new[] { new ColorId(0) });
+
+            if (isThrown)
+            {
+                Assert.Throws<System.ArgumentException>(() => StallDetector.Search(snapshot));
+            }
+            else
+            {
+                Assert.IsTrue(StallDetector.Search(snapshot).IsStalled, "every front is Locked and no Key waits");
+            }
+        }
+
+        // Module 29: the advance encoding has no 31-row limit; a useful Shooter behind 40 zero-Ammo entries is found.
+        [Test]
+        public void IsStalled_UsefulShooterBehindFortyZeroEntries_False()
+        {
+            var cells = new List<QueueCell>();
+            var zero = new List<(int Column, int Row)>();
+            for (var row = 0; row < 40; row++)
+            {
+                cells.Add(new QueueCell(0, row, new ShooterDef(new ColorId(1), 10, false), null));
+                zero.Add((0, row));
+            }
+
+            cells.Add(new QueueCell(0, 40, new ShooterDef(new ColorId(0), 10, false), null));
+            var snapshot = new StallDetector.Snapshot(
+                1, 1, new QueueLayout(1, cells), new int[1], new StallDetector.SnapshotGroup[0], new[] { new ColorId(0) }, new int[0], 10, zero);
+
+            Assert.IsFalse(StallDetector.IsStalled(snapshot));
+        }
+
         [Test]
         public void IsStalled_ExposedColorWithAmmoOnConveyor_False()
         {
@@ -187,6 +303,8 @@ namespace LoopBlast.Tests
 
         // D20: diagonal links block their columns. Two crossed diagonal pairs
         // each wait for a cell the other one holds, and nothing else can advance.
+        // The validator rejects such a layout (LinkDeadlock, D63), so the search
+        // is checked on a snapshot of it.
         [Test]
         public void IsStalled_BlockedOnlyByDiagonalLinks_True()
         {
@@ -194,9 +312,22 @@ namespace LoopBlast.Tests
                 new[] { "AAAAAAAAAA", "AAAAAAAAAA", "BBBBBBBBBB", "BBBBBBBBBB" },
                 new[] { "A10 B10", "A10 B10" },
                 links: new[] { new[] { (0, 0), (1, 1) }, new[] { (1, 0), (0, 1) } });
-            var sim = new Sim(level, NoAutoCheck);
+            var snapshot = new StallDetector.Snapshot(
+                5, 5, level.Queue, new int[2], new StallDetector.SnapshotGroup[0], new[] { ColorOf(level, 'A'), ColorOf(level, 'B') });
 
-            Assert.IsTrue(StallDetector.IsStalled(sim.State));
+            Assert.IsTrue(StallDetector.IsStalled(snapshot));
+            CollectionAssert.Contains(Codes(LevelValidator.Validate(level)), LevelValidator.LinkDeadlock);
+        }
+
+        private static List<string> Codes(IReadOnlyList<ValidationError> errors)
+        {
+            var codes = new List<string>();
+            foreach (var error in errors)
+            {
+                codes.Add(error.Code);
+            }
+
+            return codes;
         }
 
         // The search looks ahead: with one Tray and one Slot the ring cannot be

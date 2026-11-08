@@ -51,11 +51,11 @@ namespace LoopBlast.Serialization
     [Serializable]
     public sealed class SurpriseCellDto
     {
-        /// <summary>Board column, 0 is leftmost.</summary>
-        public int x;
+        /// <summary>Board column, 0 is leftmost; LevelMapper.MissingValue when the key is missing (rejected on read).</summary>
+        public int x = LevelMapper.MissingValue;
 
-        /// <summary>Board row, 0 is the top row.</summary>
-        public int y;
+        /// <summary>Board row, 0 is the top row; LevelMapper.MissingValue when the key is missing (rejected on read).</summary>
+        public int y = LevelMapper.MissingValue;
     }
 
     /// <summary>
@@ -68,14 +68,18 @@ namespace LoopBlast.Serialization
         /// <summary>Element type name, e.g. "hardPixel" (LevelMapper.HardPixelTypeName) or "key".</summary>
         public string type;
 
-        /// <summary>Palette index of the element's Color; LevelMapper.NoColor (-1) for a Key, Wall or Ice, ignored on read.</summary>
-        public int color;
+        /// <summary>
+        /// Palette index of the element's Color; LevelMapper.NoColor (-1) for a
+        /// Key, Wall or Ice, ignored on read. A missing key reads as NoColor,
+        /// which LevelMapper rejects for a type that needs a Color.
+        /// </summary>
+        public int color = LevelMapper.NoColor;
 
-        /// <summary>Left column of the rectangle.</summary>
-        public int x;
+        /// <summary>Left column of the rectangle; LevelMapper.MissingValue when the key is missing (rejected on read).</summary>
+        public int x = LevelMapper.MissingValue;
 
-        /// <summary>Top row of the rectangle.</summary>
-        public int y;
+        /// <summary>Top row of the rectangle; LevelMapper.MissingValue when the key is missing (rejected on read).</summary>
+        public int y = LevelMapper.MissingValue;
 
         /// <summary>Columns covered.</summary>
         public int width;
@@ -119,8 +123,8 @@ namespace LoopBlast.Serialization
     [Serializable]
     public sealed class PipeStageDto
     {
-        /// <summary>Palette index of the stage's Color.</summary>
-        public int color;
+        /// <summary>Palette index of the stage's Color; LevelMapper.NoColor when the key is missing (rejected on read).</summary>
+        public int color = LevelMapper.NoColor;
 
         /// <summary>Refills the stage gives.</summary>
         public int capacity;
@@ -130,19 +134,19 @@ namespace LoopBlast.Serialization
     [Serializable]
     public sealed class PathCellDto
     {
-        /// <summary>Board column, 0 is leftmost.</summary>
-        public int x;
+        /// <summary>Board column, 0 is leftmost; LevelMapper.MissingValue when the key is missing (rejected on read).</summary>
+        public int x = LevelMapper.MissingValue;
 
-        /// <summary>Board row, 0 is the top row.</summary>
-        public int y;
+        /// <summary>Board row, 0 is the top row; LevelMapper.MissingValue when the key is missing (rejected on read).</summary>
+        public int y = LevelMapper.MissingValue;
     }
 
     /// <summary>JSON shape of one palette entry.</summary>
     [Serializable]
     public sealed class PaletteEntryDto
     {
-        /// <summary>Palette index, 0..n-1 in order.</summary>
-        public int id;
+        /// <summary>Palette index, 0..n-1 in order; LevelMapper.MissingValue when the key is missing (rejected on read).</summary>
+        public int id = LevelMapper.MissingValue;
 
         /// <summary>Designer-facing color name, unique in the palette.</summary>
         public string name;
@@ -183,14 +187,18 @@ namespace LoopBlast.Serialization
     [Serializable]
     public sealed class QueueCellDto
     {
-        /// <summary>Queue column, 0 is leftmost.</summary>
-        public int column;
+        /// <summary>Queue column, 0 is leftmost; LevelMapper.MissingValue when the key is missing (rejected on read).</summary>
+        public int column = LevelMapper.MissingValue;
 
-        /// <summary>Row within the column, 0 is the front row.</summary>
-        public int row;
+        /// <summary>Row within the column, 0 is the front row; LevelMapper.MissingValue when the key is missing (rejected on read).</summary>
+        public int row = LevelMapper.MissingValue;
 
-        /// <summary>Palette index of the Shooter's Color.</summary>
-        public int color;
+        /// <summary>
+        /// Palette index of the Shooter's Color; LevelMapper.NoColor for a Hammer
+        /// cell. A missing key reads as NoColor, which LevelMapper rejects for a
+        /// Shooter.
+        /// </summary>
+        public int color = LevelMapper.NoColor;
 
         /// <summary>Starting Ammo of the Shooter.</summary>
         public int ammo;
@@ -198,8 +206,8 @@ namespace LoopBlast.Serialization
         /// <summary>True for a Surprise Shooter.</summary>
         public bool hidden;
 
-        /// <summary>Link group id, or LevelMapper.NoLinkId (-1) when unlinked.</summary>
-        public int linkId;
+        /// <summary>Link group id, or LevelMapper.NoLinkId (-1) when unlinked; a missing key means unlinked (H2).</summary>
+        public int linkId = LevelMapper.NoLinkId;
 
         /// <summary>
         /// True when a Lock covers the Shooter (MECHANICS 5.3). Absent means
@@ -230,14 +238,29 @@ namespace LoopBlast.Serialization
         public bool hammer;
     }
 
-    /// <summary>JSON shape of one Shooter inside a Tube.</summary>
+    /// <summary>
+    /// JSON shape of one Shooter inside a Tube. The flags matter only for
+    /// members after the first (the first takes the cell's hidden and locked,
+    /// and the cell's hammer); a valid level sets none of them, so they are
+    /// written only by a level where some later member has one (LevelJson.Write,
+    /// L4), for the validator to report.
+    /// </summary>
     [Serializable]
     public sealed class TubeMemberDto
     {
-        /// <summary>Palette index of the Shooter's Color.</summary>
-        public int color;
+        /// <summary>Palette index of the Shooter's Color; LevelMapper.NoColor for a Hammer member or when the key is missing (rejected for a Shooter).</summary>
+        public int color = LevelMapper.NoColor;
 
         /// <summary>Starting Ammo of the Shooter.</summary>
         public int ammo;
+
+        /// <summary>True for a hidden later member (TubeHidden).</summary>
+        public bool hidden;
+
+        /// <summary>True for a Locked later member (TubeLocked).</summary>
+        public bool locked;
+
+        /// <summary>True for a later member that is a Hammer (HammerFlagsInvalid).</summary>
+        public bool hammer;
     }
 }

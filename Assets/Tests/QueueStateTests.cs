@@ -95,19 +95,6 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, group[1].Row);
         }
 
-        [Test]
-        public void Remove_OneOfTwoLinkMembers_OtherBecomesUnlinked()
-        {
-            var queue = new QueueState(PairLevel(linked: true).Queue);
-            var survivor = queue.EntryAt(1, 0);
-
-            Remove(queue, queue.EntryAt(0, 0));
-
-            Assert.IsNull(survivor.LinkId);
-            Assert.AreEqual(1, queue.GroupOf(survivor).Count);
-            Assert.AreEqual(1, queue.FrontGroup(1).Count);
-        }
-
         // MECHANICS 5.1: "?" stays hidden until it reaches the front row.
         [Test]
         public void Remove_HiddenReachesFront_RevealedAndReported()

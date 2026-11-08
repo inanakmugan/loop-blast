@@ -12,8 +12,6 @@ namespace LoopBlast.Solver
     /// </summary>
     public sealed class StaticMetrics
     {
-        private static readonly Edge[] AllEdges = { Edge.Bottom, Edge.Right, Edge.Top, Edge.Left };
-
         // Occupancy grid values below 0; every other value is a Color index.
         private const int EmptyCell = -1;
         private const int BlockingCell = -2;
@@ -172,7 +170,7 @@ namespace LoopBlast.Solver
                     layerDepth == int.MaxValue ? 0 : layerDepth,
                     maxLayerDepth,
                     frontAmmo,
-                    Math.Max(0, frontAmmo - freeCubes),
+                    Math.Max(0, frontAmmo - FreeHits(level, color, grid, depth, freeCubes)),
                     trappedDepth == int.MaxValue ? 0 : trappedDepth);
             }
 
@@ -234,6 +232,39 @@ namespace LoopBlast.Solver
             }
 
             return layerDepth;
+        }
+
+        // Hits a Shooter of color can spend on what it reaches through its own
+        // Color alone: one per free Cell, except that a Hard Pixel with a free
+        // Cell counts its whole hit count (Module 29): one exposed Cell lets a
+        // Shooter take all its hits on later passes.
+        private static int FreeHits(LevelData level, ColorId color, int[,] grid, int[,] depth, int freeCells)
+        {
+            var hits = freeCells;
+            var board = level.Board;
+            foreach (var element in level.Elements)
+            {
+                if (element.Type != ElementType.HardPixel || element.Color != color)
+                {
+                    continue;
+                }
+
+                var freeOfElement = 0;
+                foreach (var cell in element.Cells)
+                {
+                    if (board.IsInside(cell) && grid[cell.X, cell.Y] == color.Value && depth[cell.X, cell.Y] == 0)
+                    {
+                        freeOfElement++;
+                    }
+                }
+
+                if (freeOfElement > 0)
+                {
+                    hits += Math.Max(0, element.HitCount - freeOfElement);
+                }
+            }
+
+            return hits;
         }
 
         // The Board as one grid of Color indices: Cubes, then every on-board
@@ -310,8 +341,10 @@ namespace LoopBlast.Solver
             }
 
             var sameColorInFront = new int[colorCount];
-            foreach (var edge in AllEdges)
+            var edges = Edges.All;
+            for (var e = 0; e < edges.Count; e++)
             {
+                var edge = edges[e];
                 var rayCount = RayGeometry.RayCount(edge, width, height);
                 for (var index = 0; index < rayCount; index++)
                 {

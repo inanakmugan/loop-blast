@@ -42,9 +42,6 @@ namespace LoopBlast.Simulation
         /// <summary>The tick its Lock opens, or -1 unless Flying.</summary>
         public int ArrivalTick { get; internal set; } = -1;
 
-        // Release order among Keys; serves waiting Keys first-released first.
-        internal int ReleaseOrder { get; set; } = -1;
-
         // True once KeyWaiting was emitted for the current wait.
         internal bool IsWaitingAnnounced { get; set; }
 
