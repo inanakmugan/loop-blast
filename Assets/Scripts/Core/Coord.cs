@@ -39,8 +39,16 @@ namespace LoopBlast.Core
         /// <summary>True when <paramref name="obj"/> is a Coord with equal components.</summary>
         public override bool Equals(object obj) => obj is Coord other && Equals(other);
 
-        /// <summary>Hash consistent with <see cref="Equals(Coord)"/>.</summary>
-        public override int GetHashCode() => HashCode.Combine(X, Y);
+        /// <summary>
+        /// Hash consistent with <see cref="Equals(Coord)"/>: a fixed function of
+        /// X and Y, the same in every process (L7), unlike HashCode.Combine,
+        /// which is seeded per process. Keeps any Coord-keyed set ordering
+        /// identical between runs, the Editor and a build.
+        /// </summary>
+        public override int GetHashCode() => unchecked((X * HashMultiplier) ^ Y);
+
+        // A prime that spreads small board coordinates apart.
+        private const int HashMultiplier = 397;
 
         /// <summary>Formats as "(x, y)", culture-invariant, for diagnostics and error messages.</summary>
         public override string ToString() => string.Format(CultureInfo.InvariantCulture, "({0}, {1})", X, Y);

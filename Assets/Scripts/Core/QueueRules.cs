@@ -73,5 +73,73 @@ namespace LoopBlast.Core
 
             return true;
         }
+
+        /// <summary>
+        /// The link ids, ascending, of the groups that no launch order can ever
+        /// launch (D63, LinkDeadlock); empty when some order empties the Queue.
+        /// A static check that ignores Colours, Ammo and Locks: starting from row
+        /// 0 everywhere, every unlinked front cell (a Tube and a Hammer count as
+        /// one) and every launchable front group (D20) leaves, until nothing
+        /// does; the linked fronts left then wait for each other for ever. The
+        /// greedy order is exact: two launchable groups never share a column
+        /// (both would start at its front), so launching one never blocks another.
+        /// </summary>
+        public static IReadOnlyList<int> FindDeadlockedLinks(QueueLayout queue)
+        {
+            if (queue == null)
+            {
+                throw new ArgumentNullException(nameof(queue));
+            }
+
+            var columnCount = queue.ColumnCount;
+            var fronts = new int[columnCount];
+            var isChanged = true;
+            while (isChanged)
+            {
+                isChanged = false;
+                for (var column = 0; column < columnCount; column++)
+                {
+                    var cell = queue.Get(column, fronts[column]);
+                    if (!cell.HasValue)
+                    {
+                        continue;
+                    }
+
+                    if (!cell.Value.LinkId.HasValue)
+                    {
+                        fronts[column]++;
+                        isChanged = true;
+                        continue;
+                    }
+
+                    var members = queue.Links[cell.Value.LinkId.Value];
+                    if (!IsGroupLaunchable(members, fronts))
+                    {
+                        continue;
+                    }
+
+                    // The members fill the front rows of their columns, so each column moves past them.
+                    for (var k = 0; k < members.Count; k++)
+                    {
+                        fronts[members[k].Column]++;
+                    }
+
+                    isChanged = true;
+                }
+            }
+
+            var stuck = new List<int>();
+            for (var column = 0; column < columnCount; column++)
+            {
+                var cell = queue.Get(column, fronts[column]);
+                if (cell.HasValue && cell.Value.LinkId.HasValue && !stuck.Contains(cell.Value.LinkId.Value))
+                {
+                    stuck.Add(cell.Value.LinkId.Value);
+                }
+            }
+
+            stuck.Sort();
+            return stuck.AsReadOnly();
+        }
     }
 }
