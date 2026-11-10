@@ -1,0 +1,97 @@
+using System;
+using System.Collections.Generic;
+
+namespace LoopBlast.UI
+{
+    /// <summary>Every screen and dialog of the menus (Module 31; later modules add theirs).</summary>
+    public enum ScreenId
+    {
+        /// <summary>No screen yet.</summary>
+        None = 0,
+
+        /// <summary>The map: top bar, level path, Play (full screen).</summary>
+        Map = 1,
+
+        /// <summary>The Heart refill dialog.</summary>
+        HeartRefill = 2,
+
+        /// <summary>The development panel of the map (development builds only).</summary>
+        DevPanel = 3
+    }
+
+    /// <summary>
+    /// The navigation state of the menus: one full screen, with dialogs stacked
+    /// on top of it. Showing a full screen replaces the current one and closes
+    /// every dialog; a dialog opens on top; the back action closes the top
+    /// dialog. Only the top entry takes input, so a view asks
+    /// <see cref="AcceptsInput"/> before it reacts to a tap. Plain C#; the views
+    /// draw the backdrop and the motion.
+    /// </summary>
+    public sealed class ScreenStack
+    {
+        private readonly List<ScreenId> dialogs = new List<ScreenId>();
+
+        /// <summary>The full screen under the dialogs.</summary>
+        public ScreenId FullScreen { get; private set; }
+
+        /// <summary>Open dialogs, bottom first.</summary>
+        public IReadOnlyList<ScreenId> Dialogs => dialogs;
+
+        /// <summary>The entry that takes input: the top dialog, else the full screen.</summary>
+        public ScreenId Top => dialogs.Count > 0 ? dialogs[dialogs.Count - 1] : FullScreen;
+
+        /// <summary>Whether any dialog is open (the dim backdrop shows).</summary>
+        public bool IsDialogOpen => dialogs.Count > 0;
+
+        /// <summary>Counts every change, so a view can redraw only when it moved (no event to unsubscribe).</summary>
+        public int Revision { get; private set; }
+
+        /// <summary>Shows <paramref name="screen"/> as the full screen and closes every dialog.</summary>
+        public void ShowFull(ScreenId screen)
+        {
+            if (screen == ScreenId.None)
+            {
+                throw new ArgumentException("A full screen must be a screen.", nameof(screen));
+            }
+
+            FullScreen = screen;
+            dialogs.Clear();
+            Revision++;
+        }
+
+        /// <summary>Opens <paramref name="dialog"/> on top; false (and no change) when it is already open or no full screen shows.</summary>
+        public bool Push(ScreenId dialog)
+        {
+            if (dialog == ScreenId.None || FullScreen == ScreenId.None || dialog == FullScreen || dialogs.Contains(dialog))
+            {
+                return false;
+            }
+
+            dialogs.Add(dialog);
+            Revision++;
+            return true;
+        }
+
+        /// <summary>The back action: closes the top dialog. False when only the full screen shows.</summary>
+        public bool Back()
+        {
+            if (dialogs.Count == 0)
+            {
+                return false;
+            }
+
+            dialogs.RemoveAt(dialogs.Count - 1);
+            Revision++;
+            return true;
+        }
+
+        /// <summary>Closes <paramref name="dialog"/> when it is the top entry; false otherwise.</summary>
+        public bool Close(ScreenId dialog) => dialogs.Count > 0 && Top == dialog && Back();
+
+        /// <summary>Whether <paramref name="screen"/> is the full screen or an open dialog.</summary>
+        public bool IsOpen(ScreenId screen) => screen != ScreenId.None && (FullScreen == screen || dialogs.Contains(screen));
+
+        /// <summary>Whether <paramref name="screen"/> takes input now: only the top entry does.</summary>
+        public bool AcceptsInput(ScreenId screen) => screen != ScreenId.None && Top == screen;
+    }
+}
