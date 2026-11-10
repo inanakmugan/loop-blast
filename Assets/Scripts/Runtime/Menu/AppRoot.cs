@@ -19,18 +19,27 @@ namespace LoopBlast.Runtime
     /// scene's Awake and OnEnable and before its Start, so the app root hands
     /// GameBootstrap its <see cref="LevelRequest"/> before the level starts.
     /// While a level runs, the menu's camera and views are switched off.
-    /// Development builds get a Dev button on the map with the level list and
-    /// Clear Saved Data; level list runs never touch MetaSession or the save.
+    /// Development builds get a Dev button on the map with the level list,
+    /// Clear Saved Data and the Dev boosters toggle; level list runs never touch
+    /// MetaSession or the save.
+    /// Module 32: it also owns the one SoundPlayer of the run (music starts on
+    /// the map and plays on through every level), the map's settings panel and
+    /// Credits page, the demo shop with its coin burst, the coin-pack card over
+    /// Heart refill, and a notice for a level that could not be loaded.
     /// </summary>
     public sealed class AppRoot : MonoBehaviour, ILevelHost
     {
         /// <summary>The scene loaded additively for every level.</summary>
         public const string GameSceneName = "Game";
 
+        /// <summary>The Resources path of the Credits text (Loop Blast > UI > Update Credits Text writes it).</summary>
+        public const string CreditsResource = "Credits";
+
         private const string MenuRootName = "Menu";
 
         [SerializeField] private UiConfig uiConfig;
         [SerializeField] private EffectsConfig effectsConfig;
+        [SerializeField] private SoundConfig soundConfig;
         [SerializeField] private Material spriteMaterial;
         [SerializeField] private GameplaySprites gameplaySprites;
         [SerializeField] private Camera menuCamera;
@@ -41,18 +50,29 @@ namespace LoopBlast.Runtime
         private SettingsStore settingsStore;
         private GameSettings settings;
         private MetaSession session;
+        private SoundPlayer sound;
         private MapPresenter mapPresenter;
         private TopBarPresenter topBarPresenter;
         private LevelLoopPresenter loop;
         private HeartRefillPresenter refillPresenter;
+        private PausePresenter settingsPresenter;
+        private ShopPresenter shopPresenter;
+        private CoinPackCardPresenter cardPresenter;
 
         private SpriteLibrary sprites;
         private Transform menuRoot;
         private SpriteRenderer background;
         private SpriteRenderer backdrop;
+        private SpriteRenderer backdropOver;
         private MapView mapView;
         private HeartRefillDialogView refillView;
         private DevPanelView devPanel;
+        private SettingsPanelView settingsView;
+        private CreditsDialogView creditsView;
+        private ShopDialogView shopView;
+        private CoinPackCardView cardView;
+        private NoticeDialogView noticeView;
+        private CoinBurstView coinBurst;
 
         private bool isLoading;
         private Scene gameScene;
@@ -61,6 +81,11 @@ namespace LoopBlast.Runtime
         private int previousCurrentLevel;
         private int lastPlayedLevel;
         private int pendingRefillLevel;
+        private int pendingNoticeLevel;
+        private bool isDevBoosters;
+
+        // Coins already credited by the shop but not yet shown: the top bar counts them when the burst lands.
+        private int heldBackCoins;
 
         private int lastScreenWidth = -1;
         private int lastScreenHeight = -1;
@@ -69,14 +94,20 @@ namespace LoopBlast.Runtime
         /// <inheritdoc />
         public GameSettings Settings => settings;
 
-        /// <summary>Test hook: the session of this run.</summary>
-        internal MetaSession Session => session;
+        /// <inheritdoc />
+        public SoundPlayer Sound => sound;
+
+        /// <inheritdoc />
+        public MetaSession Session => session;
 
         /// <summary>Test hook: the map screen.</summary>
         internal MapView Map => mapView;
 
         /// <summary>Test hook: true while a Game scene is loading, loaded or unloading.</summary>
         internal bool IsInLevel => isLoading || unloading != null || gameScene.IsValid();
+
+        /// <summary>Test hook: the entry on top of the menu's screen stack.</summary>
+        internal ScreenId TopScreen => stack.Top;
 
         /// <summary>Test hook: what the Play button does.</summary>
         internal void PressPlay() => StartCampaign(mapPresenter.CurrentLevel);
@@ -97,7 +128,8 @@ namespace LoopBlast.Runtime
 
         private void Initialize()
         {
-            if (uiConfig == null || effectsConfig == null || gameplaySprites == null || spriteMaterial == null || menuCamera == null)
+            if (uiConfig == null || effectsConfig == null || soundConfig == null || gameplaySprites == null || spriteMaterial == null
+                || menuCamera == null)
             {
                 throw new InvalidOperationException("AppRoot is missing an asset or its camera; run Loop Blast > Setup Menu Scene.");
             }
@@ -106,6 +138,12 @@ namespace LoopBlast.Runtime
             if (uiErrors.Count > 0)
             {
                 throw new InvalidOperationException($"UiConfig is invalid: {string.Join(" ", uiErrors)}");
+            }
+
+            var soundErrors = soundConfig.Validate();
+            if (soundErrors.Count > 0)
+            {
+                throw new InvalidOperationException($"SoundConfig is invalid: {string.Join(" ", soundErrors)}");
             }
 
             clock = new SystemClock();
@@ -126,6 +164,13 @@ namespace LoopBlast.Runtime
             menuCamera.backgroundColor = Layout.BackgroundColor;
 
             transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+            // The run's one SoundPlayer, under this object, so it outlives every level (Module 32). Browsers block
+            // audio until the first user gesture, so on WebGL the music waits for the first press.
+            sound = new SoundPlayer(transform, soundConfig, Application.platform == RuntimePlatform.WebGLPlayer);
+            sound.SetMuted(settings.IsMuted);
+            sound.SetVolumes(settings.MusicVolume, settings.EffectsVolume);
+
             menuRoot = new GameObject(MenuRootName).transform;
             menuRoot.SetParent(transform, false);
             sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, effectsConfig);
@@ -133,7 +178,21 @@ namespace LoopBlast.Runtime
             mapView = new MapView(menuRoot, sprites, uiConfig, mapPresenter, Debug.isDebugBuild);
             backdrop = sprites.MakeSquare(menuRoot, "Backdrop", uiConfig.BackdropColor, Vector2.one, UiLayout.Sorting.Backdrop);
             backdrop.gameObject.SetActive(false);
+            backdropOver = sprites.MakeSquare(menuRoot, "BackdropOver", uiConfig.BackdropColor, Vector2.one, UiLayout.Sorting.BackdropOver);
+            backdropOver.gameObject.SetActive(false);
             refillView = new HeartRefillDialogView(menuRoot, sprites, uiConfig);
+            settingsView = new SettingsPanelView(menuRoot, sprites, uiConfig, UiLayout.Sorting.Dialog);
+            var credits = Resources.Load<TextAsset>(CreditsResource);
+            if (credits == null)
+            {
+                Debug.LogWarning($"Resources/{CreditsResource}.txt is missing; run Loop Blast > UI > Update Credits Text.");
+            }
+
+            creditsView = new CreditsDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.DialogOver, credits != null ? credits.text : null);
+            shopView = new ShopDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.Dialog, session.Config.CoinPacks.Count);
+            cardView = new CoinPackCardView(menuRoot, sprites, uiConfig, UiLayout.Sorting.DialogOver);
+            noticeView = new NoticeDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.Dialog);
+            coinBurst = new CoinBurstView(menuRoot, sprites, uiConfig);
             if (Debug.isDebugBuild)
             {
                 devPanel = new DevPanelView(menuRoot, sprites, uiConfig);
@@ -142,14 +201,27 @@ namespace LoopBlast.Runtime
             stack.ShowFull(ScreenId.Map);
             UpdateLayout(true);
             OpenMap();
+
+            // From the first map the music loops for the whole run, through every level (D66; on WebGL from the first press).
+            sound.StartMusic();
         }
 
         private void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
 
         private void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
 
+        private void OnApplicationPause(bool isPaused)
+        {
+            // Android: silence everything while the app is in the background (the Game scene does the same for its own sound).
+            if (sound != null && Application.platform == RuntimePlatform.Android)
+            {
+                sound.SetPaused(isPaused);
+            }
+        }
+
         private void OnDestroy()
         {
+            sound?.Dispose();
             sprites?.Dispose();
             sprites = null;
         }
@@ -165,11 +237,23 @@ namespace LoopBlast.Runtime
             mapPresenter = new MapPresenter(session);
             topBarPresenter = new TopBarPresenter(session, clock);
             loop = new LevelLoopPresenter(session);
+            shopPresenter = new ShopPresenter(session);
             previousCurrentLevel = session.CurrentLevel;
         }
 
         private void Update()
         {
+            var deltaSeconds = Time.unscaledDeltaTime;
+
+            // The run's sound, also while a level runs: the first press lets a browser play the waiting music.
+            var pointer = UnityEngine.InputSystem.Pointer.current;
+            if (pointer != null && pointer.press.wasPressedThisFrame)
+            {
+                sound.OnUserGesture();
+            }
+
+            sound.Update(deltaSeconds);
+
             if (unloading != null)
             {
                 if (!unloading.isDone)
@@ -185,7 +269,6 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            var deltaSeconds = Time.unscaledDeltaTime;
             UpdateLayout(false);
             var input = UiPointer.Read(menuCamera, false);
             if (input.IsBack)
@@ -194,18 +277,7 @@ namespace LoopBlast.Runtime
             }
             else
             {
-                switch (stack.Top)
-                {
-                    case ScreenId.Map:
-                        HandleMap(mapView.Poll(input));
-                        break;
-                    case ScreenId.HeartRefill:
-                        HandleRefill(refillView.Poll(input));
-                        break;
-                    case ScreenId.DevPanel:
-                        HandleDev(devPanel.Poll(input));
-                        break;
-                }
+                PollTop(input);
             }
 
             if (refillPresenter != null)
@@ -217,11 +289,62 @@ namespace LoopBlast.Runtime
                 }
             }
 
-            mapView.TopBar.Refresh(topBarPresenter.Hearts(), topBarPresenter.Coins);
+            if (coinBurst.Advance(deltaSeconds))
+            {
+                heldBackCoins = 0;
+            }
+
+            mapView.TopBar.Refresh(topBarPresenter.Hearts(), Math.Max(0, topBarPresenter.Coins - heldBackCoins));
             mapView.Animate(deltaSeconds);
             refillView.Animate(deltaSeconds);
+            settingsView.Animate(deltaSeconds);
+            creditsView.Animate(deltaSeconds);
+            shopView.Animate(deltaSeconds);
+            cardView.Animate(deltaSeconds);
+            noticeView.Animate(deltaSeconds);
             devPanel?.Animate(deltaSeconds);
-            UpdateBackdrop();
+            UpdateBackdrops();
+        }
+
+        private void PollTop(in UiPointer input)
+        {
+            switch (stack.Top)
+            {
+                case ScreenId.Map:
+                    HandleMap(mapView.Poll(input));
+                    break;
+                case ScreenId.HeartRefill:
+                    HandleRefill(refillView.Poll(input));
+                    break;
+                case ScreenId.DevPanel:
+                    HandleDev(devPanel.Poll(input));
+                    break;
+                case ScreenId.Settings:
+                    HandleSettings(settingsView.Poll(input));
+                    break;
+                case ScreenId.Credits:
+                    if (creditsView.Poll(input))
+                    {
+                        Tap();
+                        CloseCredits();
+                    }
+
+                    break;
+                case ScreenId.Shop:
+                    HandleShop(shopView.Poll(input));
+                    break;
+                case ScreenId.CoinPackCard:
+                    HandleCard(cardView.Poll(input));
+                    break;
+                case ScreenId.Notice:
+                    if (noticeView.Poll(input))
+                    {
+                        Tap();
+                        CloseNotice();
+                    }
+
+                    break;
+            }
         }
 
         // The screen changed (or the menu came back): frame the camera like a level and place every view.
@@ -248,27 +371,50 @@ namespace LoopBlast.Runtime
             var gradientHeight = Layout.BackgroundGradientHeight * visible.height / (2f * Layout.ReferenceHalfHeight);
             background.transform.localScale = SpriteLibrary.FitScale(background.sprite, Mathf.Max(Layout.BackgroundGradientWidth, visible.width), gradientHeight);
             background.transform.localPosition = visible.center;
-            backdrop.transform.localPosition = visible.center;
-            backdrop.transform.localScale = new Vector3(visible.width, visible.height, 1f);
+            Cover(backdrop, visible);
+            Cover(backdropOver, visible);
             mapView.ApplyLayout(layout);
             refillView.ApplyLayout(layout);
+            settingsView.ApplyLayout(layout);
+            creditsView.ApplyLayout(layout);
+            shopView.ApplyLayout(layout);
+            cardView.ApplyLayout(layout);
+            noticeView.ApplyLayout(layout);
             devPanel?.ApplyLayout(layout);
         }
 
-        private void UpdateBackdrop()
+        private static void Cover(SpriteRenderer dim, Rect visible)
         {
-            var alpha = Mathf.Max(refillView.Alpha, devPanel != null ? devPanel.Alpha : 0f);
-            var isShown = alpha > 0f;
-            if (backdrop.gameObject.activeSelf != isShown)
+            dim.transform.localPosition = visible.center;
+            dim.transform.localScale = new Vector3(visible.width, visible.height, 1f);
+        }
+
+        // One dim under the first dialog, a second under a dialog stacked on it (the card, Credits).
+        private void UpdateBackdrops()
+        {
+            var alpha = Mathf.Max(Mathf.Max(refillView.Alpha, settingsView.Alpha), Mathf.Max(shopView.Alpha, noticeView.Alpha));
+            if (devPanel != null)
             {
-                backdrop.gameObject.SetActive(isShown);
+                alpha = Mathf.Max(alpha, devPanel.Alpha);
+            }
+
+            ShowBackdrop(backdrop, alpha);
+            ShowBackdrop(backdropOver, Mathf.Max(cardView.Alpha, creditsView.Alpha));
+        }
+
+        private void ShowBackdrop(SpriteRenderer dim, float alpha)
+        {
+            var isShown = alpha > 0f;
+            if (dim.gameObject.activeSelf != isShown)
+            {
+                dim.gameObject.SetActive(isShown);
             }
 
             if (isShown)
             {
                 var color = uiConfig.BackdropColor;
                 color.a *= alpha;
-                backdrop.color = color;
+                dim.color = color;
             }
         }
 
@@ -284,10 +430,16 @@ namespace LoopBlast.Runtime
 
             previousCurrentLevel = session.CurrentLevel;
             lastPlayedLevel = 0;
+
+            // Back from a win or loss jingle: the ducked music returns; it never restarts (Module 32).
+            sound.RestoreMusic();
         }
+
+        private void Tap() => sound.Play(SoundCue.UiTap);
 
         private void Back()
         {
+            var isClosed = true;
             switch (stack.Top)
             {
                 case ScreenId.HeartRefill:
@@ -296,11 +448,39 @@ namespace LoopBlast.Runtime
                 case ScreenId.DevPanel:
                     CloseDevPanel();
                     break;
+                case ScreenId.Settings:
+                    CloseSettings();
+                    break;
+                case ScreenId.Credits:
+                    CloseCredits();
+                    break;
+                case ScreenId.Shop:
+                    CloseShop();
+                    break;
+                case ScreenId.CoinPackCard:
+                    CloseCard();
+                    break;
+                case ScreenId.Notice:
+                    CloseNotice();
+                    break;
+                default:
+                    isClosed = false;
+                    break;
+            }
+
+            if (isClosed)
+            {
+                Tap();
             }
         }
 
         private void HandleMap(MapAction action)
         {
+            if (action != MapAction.None)
+            {
+                Tap();
+            }
+
             switch (action)
             {
                 case MapAction.Play:
@@ -316,9 +496,16 @@ namespace LoopBlast.Runtime
                 case MapAction.AddHearts:
                     OpenRefill(0);
                     break;
+                case MapAction.Shop:
+                    OpenShop();
+                    break;
+                case MapAction.Settings:
+                    OpenSettings();
+                    break;
                 case MapAction.Dev:
                     if (devPanel != null && stack.Push(ScreenId.DevPanel))
                     {
+                        devPanel.SetDevBoosters(isDevBoosters);
                         devPanel.Open();
                     }
 
@@ -328,6 +515,11 @@ namespace LoopBlast.Runtime
 
         private void HandleRefill(HeartRefillAction action)
         {
+            if (action != HeartRefillAction.None)
+            {
+                Tap();
+            }
+
             switch (action)
             {
                 case HeartRefillAction.Ad:
@@ -348,18 +540,27 @@ namespace LoopBlast.Runtime
 
         private void HandleRefillOutcome(RefillOutcome outcome)
         {
-            if (outcome != RefillOutcome.StartLevel)
+            switch (outcome)
             {
-                return;
+                case RefillOutcome.NeedsCoins:
+                    // D25: the coin-pack card over Heart refill; after buying the player taps Refill again.
+                    OpenCard(refillPresenter.CoinPackCard());
+                    break;
+                case RefillOutcome.StartLevel:
+                    var level = refillPresenter.PlayLevel;
+                    CloseRefill();
+                    StartCampaign(level);
+                    break;
             }
-
-            var level = refillPresenter.PlayLevel;
-            CloseRefill();
-            StartCampaign(level);
         }
 
         private void HandleDev(DevPanelAction action)
         {
+            if (action != DevPanelAction.None)
+            {
+                Tap();
+            }
+
             switch (action)
             {
                 case DevPanelAction.Levels:
@@ -371,9 +572,121 @@ namespace LoopBlast.Runtime
                     ClearSavedData();
                     CloseDevPanel();
                     break;
+                case DevPanelAction.DevBoosters:
+                    // Development only, kept for this run (Module 32): campaign levels then use the D34 counts.
+                    isDevBoosters = !isDevBoosters;
+                    devPanel.SetDevBoosters(isDevBoosters);
+                    Debug.Log($"Dev: development booster counts {(isDevBoosters ? "on" : "off")} for campaign levels.");
+                    break;
                 case DevPanelAction.Close:
                     CloseDevPanel();
                     break;
+            }
+        }
+
+        private void HandleSettings(SettingsAction action)
+        {
+            switch (action)
+            {
+                case SettingsAction.Resume:
+                    Tap();
+                    CloseSettings();
+                    break;
+                case SettingsAction.Credits:
+                    Tap();
+                    if (stack.Push(ScreenId.Credits))
+                    {
+                        creditsView.Open();
+                    }
+
+                    break;
+                case SettingsAction.ToggleSound:
+                    settingsPresenter.ToggleSound();
+                    settingsView.Refresh(settingsPresenter);
+                    sound.SetMuted(settingsPresenter.IsMuted);
+                    SaveSettings(settings.WithMuted(settingsPresenter.IsMuted));
+                    if (!settingsPresenter.IsMuted)
+                    {
+                        Tap();
+                    }
+
+                    break;
+                case SettingsAction.MusicMoved:
+                case SettingsAction.MusicReleased:
+                    settingsPresenter.SetMusic(settingsView.Raw);
+                    ApplyVolumes(action == SettingsAction.MusicReleased);
+                    break;
+                case SettingsAction.EffectsMoved:
+                case SettingsAction.EffectsReleased:
+                    settingsPresenter.SetEffects(settingsView.Raw);
+                    ApplyVolumes(action == SettingsAction.EffectsReleased);
+                    break;
+            }
+        }
+
+        // Live while a slider is dragged; saved once when it is let go (Module 32).
+        private void ApplyVolumes(bool isReleased)
+        {
+            settingsView.Refresh(settingsPresenter);
+            sound.SetVolumes(settingsPresenter.MusicVolume, settingsPresenter.EffectsVolume);
+            if (!isReleased)
+            {
+                return;
+            }
+
+            var changed = settings.WithMusicVolume(settingsPresenter.MusicVolume).WithEffectsVolume(settingsPresenter.EffectsVolume);
+            if (!changed.SameAs(settings))
+            {
+                SaveSettings(changed);
+            }
+        }
+
+        private void HandleShop(int picked)
+        {
+            if (picked == ShopDialogView.NothingPicked)
+            {
+                return;
+            }
+
+            Tap();
+            if (picked == ShopDialogView.ClosePicked)
+            {
+                CloseShop();
+                return;
+            }
+
+            var credited = shopPresenter.Buy(picked);
+            if (credited <= 0)
+            {
+                return;
+            }
+
+            // Credited now (and saved); the counter catches up when the burst reaches it.
+            heldBackCoins += credited;
+            var from = (Vector2)menuRoot.InverseTransformPoint(shopView.PackCenter(picked));
+            coinBurst.Play(from, mapView.TopBar.CoinIconPosition);
+            shopView.Refresh(shopPresenter);
+        }
+
+        private void HandleCard(int picked)
+        {
+            if (picked == CoinPackCardView.NothingPicked)
+            {
+                return;
+            }
+
+            Tap();
+            if (picked >= 0 && cardPresenter.Buy(picked) <= 0)
+            {
+                // A disabled pack (wallet cap): the card stays.
+                return;
+            }
+
+            // Bought or closed: back to the dialog that opened the card (Heart refill), which shows the new balance.
+            CloseCard();
+            if (refillPresenter != null)
+            {
+                refillView.Refresh(refillPresenter.Model());
             }
         }
 
@@ -394,6 +707,85 @@ namespace LoopBlast.Runtime
             stack.Close(ScreenId.HeartRefill);
             refillPresenter = null;
             refillView.Close();
+        }
+
+        private void OpenSettings()
+        {
+            if (!stack.Push(ScreenId.Settings))
+            {
+                return;
+            }
+
+            settingsPresenter = PausePresenter.ForMap(Application.version, uiConfig.SliderStep);
+            settingsPresenter.Load(settings.IsMuted, settings.MusicVolume, settings.EffectsVolume);
+            settingsView.Configure(settingsPresenter);
+            settingsView.Open();
+        }
+
+        private void CloseSettings()
+        {
+            stack.Close(ScreenId.Settings);
+            settingsPresenter = null;
+            settingsView.Close();
+        }
+
+        private void CloseCredits()
+        {
+            stack.Close(ScreenId.Credits);
+            creditsView.Close();
+        }
+
+        private void OpenShop()
+        {
+            if (!stack.Push(ScreenId.Shop))
+            {
+                return;
+            }
+
+            shopView.Refresh(shopPresenter);
+            shopView.Open();
+        }
+
+        private void CloseShop()
+        {
+            stack.Close(ScreenId.Shop);
+            shopView.Close();
+        }
+
+        private void OpenCard(CoinPackCardPresenter presenter)
+        {
+            if (!stack.Push(ScreenId.CoinPackCard))
+            {
+                return;
+            }
+
+            cardPresenter = presenter;
+            cardView.Configure(presenter);
+            cardView.Open();
+        }
+
+        private void CloseCard()
+        {
+            stack.Close(ScreenId.CoinPackCard);
+            cardPresenter = null;
+            cardView.Close();
+        }
+
+        private void OpenNotice(string text)
+        {
+            if (!stack.Push(ScreenId.Notice))
+            {
+                return;
+            }
+
+            noticeView.SetText(text);
+            noticeView.Open();
+        }
+
+        private void CloseNotice()
+        {
+            stack.Close(ScreenId.Notice);
+            noticeView.Close();
         }
 
         private void CloseDevPanel()
@@ -427,7 +819,7 @@ namespace LoopBlast.Runtime
                 case PlayOutcome.Started:
                     previousCurrentLevel = currentBefore;
                     lastPlayedLevel = level;
-                    LoadGame(LevelRequest.Campaign(level, session.Tiers.TierOf(level)));
+                    LoadGame(LevelRequest.Campaign(level, session.Tiers.TierOf(level), Debug.isDebugBuild && isDevBoosters));
                     break;
                 case PlayOutcome.NeedsHearts:
                     OpenRefill(level);
@@ -444,10 +836,19 @@ namespace LoopBlast.Runtime
 
             request = levelRequest;
             isLoading = true;
+            coinBurst.Stop();
+            heldBackCoins = 0;
             if (SceneManager.LoadSceneAsync(GameSceneName, LoadSceneMode.Additive) == null)
             {
                 isLoading = false;
                 Debug.LogError($"The {GameSceneName} scene is not in the build scene list; run Loop Blast > Setup Menu Scene.");
+                if (!request.IsDevPicker)
+                {
+                    // The attempt never reached a level: cancelled without a loss, like a level file that failed to load.
+                    pendingNoticeLevel = loop.ActiveLevel;
+                    loop.CancelAttempt();
+                    ShowPendingNotice();
+                }
             }
         }
 
@@ -473,7 +874,15 @@ namespace LoopBlast.Runtime
             if (bootstrap == null)
             {
                 Debug.LogError($"The {GameSceneName} scene has no GameBootstrap; run Loop Blast > Setup Game Scene.");
-                LeaveLevel();
+                if (request.IsDevPicker)
+                {
+                    LeaveLevel();
+                }
+                else
+                {
+                    LevelFailedToLoad();
+                }
+
                 return;
             }
 
@@ -511,6 +920,20 @@ namespace LoopBlast.Runtime
                 pendingRefillLevel = 0;
                 OpenRefill(level);
             }
+
+            ShowPendingNotice();
+        }
+
+        private void ShowPendingNotice()
+        {
+            if (pendingNoticeLevel <= 0)
+            {
+                return;
+            }
+
+            var level = pendingNoticeLevel;
+            pendingNoticeLevel = 0;
+            OpenNotice(string.Format(System.Globalization.CultureInfo.InvariantCulture, NoticeDialogView.LevelFailedFormat, level));
         }
 
         private void SetMenuShown(bool isShown)
@@ -566,6 +989,47 @@ namespace LoopBlast.Runtime
             if (!request.IsDevPicker)
             {
                 loop.ChooseAfterLoss(LossChoice.Map);
+            }
+
+            UnloadGame();
+        }
+
+        /// <inheritdoc />
+        public bool RestartFromPause()
+        {
+            if (request.IsDevPicker)
+            {
+                return true;
+            }
+
+            if (loop.Restart() == AfterLevel.RestartInPlace)
+            {
+                return true;
+            }
+
+            pendingRefillLevel = loop.ActiveLevel;
+            UnloadGame();
+            return false;
+        }
+
+        /// <inheritdoc />
+        public void ReturnToMapFromPause()
+        {
+            if (!request.IsDevPicker)
+            {
+                loop.LeaveToMap();
+            }
+
+            UnloadGame();
+        }
+
+        /// <inheritdoc />
+        public void LevelFailedToLoad()
+        {
+            if (!request.IsDevPicker)
+            {
+                pendingNoticeLevel = loop.ActiveLevel;
+                loop.CancelAttempt();
             }
 
             UnloadGame();

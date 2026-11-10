@@ -32,6 +32,10 @@ namespace LoopBlast.Runtime
         private bool hasGesture;
         private bool isMuted;
 
+        // The player's settings (Module 32), 0..1: music and every cue are scaled by them.
+        private float musicVolume = 1f;
+        private float effectsVolume = 1f;
+
         /// <summary>
         /// Creates the voice pool (<see cref="SoundConfig.VoiceCount"/> sources) and
         /// the music source under <paramref name="parent"/>. With
@@ -95,7 +99,7 @@ namespace LoopBlast.Runtime
 
             var source = voices[voice];
             source.clip = clip;
-            source.volume = settings.Volume;
+            source.volume = settings.Volume * effectsVolume;
             source.pitch = pitch;
             source.Play();
         }
@@ -144,8 +148,24 @@ namespace LoopBlast.Runtime
         public void Update(float unscaledDeltaSeconds)
         {
             var mix = duck.Advance(unscaledDeltaSeconds);
-            music.volume = Mathf.Lerp(config.MusicVolume, config.MusicDuckVolume, mix);
+            music.volume = MusicSourceVolume(mix);
         }
+
+        /// <summary>The player's volumes (Module 32), each 0..1 and clamped: music at once, effects from the next cue.</summary>
+        public void SetVolumes(float music01, float effects01)
+        {
+            musicVolume = Mathf.Clamp01(music01);
+            effectsVolume = Mathf.Clamp01(effects01);
+            music.volume = MusicSourceVolume(duck.Mix);
+        }
+
+        /// <summary>The music volume setting now.</summary>
+        public float MusicVolume => musicVolume;
+
+        /// <summary>The effects volume setting now.</summary>
+        public float EffectsVolume => effectsVolume;
+
+        private float MusicSourceVolume(float mix) => Mathf.Lerp(config.MusicVolume, config.MusicDuckVolume, mix) * musicVolume;
 
         /// <summary>Mutes or unmutes music and sounds together; returns the new muted state.</summary>
         public bool ToggleMute()
@@ -185,7 +205,7 @@ namespace LoopBlast.Runtime
             }
 
             music.clip = config.MusicClip;
-            music.volume = Mathf.Lerp(config.MusicVolume, config.MusicDuckVolume, duck.Mix);
+            music.volume = MusicSourceVolume(duck.Mix);
             music.Play();
         }
 

@@ -118,20 +118,26 @@ namespace LoopBlast.Runtime
         /// <summary>Items in the panel for these offers: Levels first, then Auto, then Map (<paramref name="hasMap"/>: started from the Menu scene).</summary>
         public static int ItemCount(bool hasLevels, bool hasAuto, bool hasMap = false) => (hasLevels ? 1 : 0) + (hasAuto ? 1 : 0) + (hasMap ? 1 : 0);
 
-        /// <summary>The panel's rect for <paramref name="itemCount"/> items: from under the Dev button's left edge, downward.</summary>
+        /// <summary>
+        /// The panel's rect for <paramref name="itemCount"/> items: from under the Dev button, downward, its right
+        /// edge on the button's right edge (the button sits top right since Module 32).
+        /// </summary>
         public static Rect PanelRect(int itemCount)
         {
-            var left = Layout.DevButtonPosition.x - Layout.DevButtonSize.x / 2f;
+            var left = PanelLeft();
             var top = Layout.DevButtonPosition.y - Layout.DevButtonSize.y / 2f - Layout.DevPanelGap;
             var width = Layout.DevItemSize.x + 2f * Layout.DevPanelPadding;
             var height = itemCount * (Layout.DevItemSize.y + Layout.DevPanelPadding) + Layout.DevPanelPadding;
             return new Rect(left, top - height, width, height);
         }
 
+        private static float PanelLeft() =>
+            Layout.DevButtonPosition.x + Layout.DevButtonSize.x / 2f - (Layout.DevItemSize.x + 2f * Layout.DevPanelPadding);
+
         /// <summary>Centre of item <paramref name="index"/> (0 at the top) in the panel.</summary>
         public static Vector2 ItemCenter(int index)
         {
-            var left = Layout.DevButtonPosition.x - Layout.DevButtonSize.x / 2f;
+            var left = PanelLeft();
             var top = Layout.DevButtonPosition.y - Layout.DevButtonSize.y / 2f - Layout.DevPanelGap;
             return new Vector2(
                 left + Layout.DevPanelPadding + Layout.DevItemSize.x / 2f,

@@ -646,11 +646,12 @@ namespace LoopBlast.Runtime
         public static readonly Color PickerErrorColor = new Color32(0xFF, 0x5A, 0x5A, 0xFF);
 
         /// <summary>
-        /// Centre of the development "Dev" button (Module 27): top left on the title row, mirroring the mute
-        /// button, clear of the centred level label. A 9:16 world position: on taller screens the whole title row
-        /// moves up by <see cref="ScreenLayout.TopGap"/>, so it stays on the top safe edge.
+        /// Centre of the development "Dev" button (Module 27; Module 32 moved it to the top right, where the mute
+        /// button was, so the pause button takes the top left): on the title row, clear of the centred level label.
+        /// A 9:16 world position: on taller screens the whole title row moves up by <see cref="ScreenLayout.TopGap"/>,
+        /// so it stays on the top safe edge. Its panel opens below it, right-aligned with it.
         /// </summary>
-        public static readonly Vector2 DevButtonPosition = new Vector2(-7.6f, 14.9f);
+        public static readonly Vector2 DevButtonPosition = new Vector2(7.6f, 14.9f);
 
         /// <summary>Size of the "Dev" button.</summary>
         public static readonly Vector2 DevButtonSize = new Vector2(2f, 1.2f);
@@ -674,34 +675,47 @@ namespace LoopBlast.Runtime
         public static readonly Color LevelsButtonColor = new Color32(0x5B, 0x6C, 0xD9, 0xFF);
 
         /// <summary>
-        /// Centre of the mute button (Module 23): top right, mirroring the "Dev" button, clear of the centred
-        /// level label, the Conveyor top (y 13.17) and the reference area's edges (x 9, y 16). A 9:16 world
-        /// position; it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>).
+        /// Centre of the pause button (Module 32): top left on the title row, mirroring the "Dev" button, clear of
+        /// the centred level label, the Conveyor top (y 13.17) and the reference area's edges (x 9, y 16). A 9:16
+        /// world position; it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>).
         /// </summary>
-        public static readonly Vector2 MuteButtonPosition = new Vector2(7.6f, 14.9f);
+        public static readonly Vector2 PauseButtonPosition = new Vector2(-7.6f, 14.9f);
 
-        /// <summary>Diameter of the mute button.</summary>
-        public const float MuteButtonSize = 1.6f;
+        /// <summary>Diameter of the pause button (the size the mute button of Module 23 had).</summary>
+        public const float PauseButtonSize = 1.6f;
 
-        /// <summary>Speaker icon size inside the mute button, as a fraction of <see cref="MuteButtonSize"/>.</summary>
-        public const float MuteIconFraction = 0.7f;
+        /// <summary>Width of one of the pause icon's two bars, as a fraction of <see cref="PauseButtonSize"/>.</summary>
+        public const float PauseBarWidthFraction = 0.13f;
 
-        /// <summary>Speaker icon colour on the mute button's light disc.</summary>
+        /// <summary>Height of the pause icon's bars, as a fraction of <see cref="PauseButtonSize"/>.</summary>
+        public const float PauseBarHeightFraction = 0.42f;
+
+        /// <summary>Distance between the centres of the two bars, as a fraction of <see cref="PauseButtonSize"/>.</summary>
+        public const float PauseBarSpacingFraction = 0.24f;
+
+        /// <summary>Icon colour on the HUD's light button disc (the pause bars; the speaker on the Sound row).</summary>
         public static readonly Color MuteIconColor = new Color32(0x3C, 0x4A, 0x8C, 0xFF);
+
+        /// <summary>Font size of the "+" on an empty booster's badge (Module 32).</summary>
+        public const float BoosterPlusFontSize = 5f;
+
+        /// <summary>Font size of "Lv N" over a locked booster button (Module 32).</summary>
+        public const float BoosterLockFontSize = 4.2f;
 
         /// <summary>Fill of the "Auto" item and of the "Dev" button while autoplay is on; off they use <see cref="LevelsButtonColor"/>.</summary>
         public static readonly Color AutoButtonOnColor = new Color32(0x3F, 0xA3, 0x4D, 0xFF);
 
         /// <summary>
-        /// Left edge of the development FPS readout (Module 24), lined up with the "Dev" button's left edge.
+        /// Left edge of the development FPS readout (Module 24), at the left of the reference area, under the pause
+        /// button since Module 32 (the "Dev" button moved to the top right).
         /// </summary>
         public const float PerfReadoutLeftX = -8.6f;
 
         /// <summary>
-        /// Vertical centre of the FPS readout at 9:16: under the "Dev" button, in the strip between its bottom
-        /// (y 14.3) and the Conveyor's outer top (y 13.17); it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>).
+        /// Vertical centre of the FPS readout at 9:16: under the pause button, in the strip between its bottom
+        /// (y 14.1) and the Conveyor's outer top (y 13.17); it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>).
         /// </summary>
-        public const float PerfReadoutY = 13.75f;
+        public const float PerfReadoutY = 13.7f;
 
         /// <summary>Text box of the FPS readout; the text is left-aligned inside it.</summary>
         public static readonly Vector2 PerfReadoutBoxSize = new Vector2(7f, 0.8f);
@@ -1015,14 +1029,26 @@ namespace LoopBlast.Runtime
             /// <summary>The Dev panel's button labels.</summary>
             public const int DevItemText = 107;
 
-            /// <summary>The mute button's rim, above the overlay so sound can be switched on the win and loss screens.</summary>
-            public const int MuteButton = 103;
+            /// <summary>The pause button's rim (Module 32): above the banners, below the overlay (it hides once the level ended).</summary>
+            public const int PauseButton = 61;
 
-            /// <summary>The mute button's disc.</summary>
-            public const int MuteButtonDisc = 104;
+            /// <summary>The pause button's disc.</summary>
+            public const int PauseButtonDisc = 62;
 
-            /// <summary>The mute button's speaker icon.</summary>
-            public const int MuteButtonIcon = 105;
+            /// <summary>The pause button's bars.</summary>
+            public const int PauseButtonIcon = 63;
+
+            /// <summary>The dim backdrop under an open dialog of the level (Module 32), over everything else of the level.</summary>
+            public const int LevelBackdrop = 109;
+
+            /// <summary>Base of a level dialog (pause, Booster purchase, coin-pack card); its parts add UiLayout.DialogLayer.</summary>
+            public const int LevelDialog = 110;
+
+            /// <summary>A second dialog stacked over the first (the coin-pack card over Booster purchase).</summary>
+            public const int LevelDialogOver = 120;
+
+            /// <summary>The backdrop under a stacked dialog, over the first dialog.</summary>
+            public const int LevelBackdropOver = 119;
 
             /// <summary>The development FPS readout, above the overlay so it reads on the win and loss screens.</summary>
             public const int PerfReadout = 104;

@@ -20,22 +20,32 @@ namespace LoopBlast.Runtime
         private readonly TextMeshPro title;
         private readonly Vector2 size;
 
-        /// <summary>Creates the hidden dialog under <paramref name="parent"/>.</summary>
+        /// <summary>Creates the hidden dialog under <paramref name="parent"/>, sorted from the menu's dialog order.</summary>
         protected DialogView(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, string titleText)
+            : this(parent, name, sprites, config, size, titleText, UiLayout.Sorting.Dialog)
+        {
+        }
+
+        /// <summary>
+        /// Creates the hidden dialog under <paramref name="parent"/>, its parts sorted from <paramref name="baseOrder"/>
+        /// (Module 32: a stacked dialog, or a dialog of the level drawn over the level's own sprites).
+        /// </summary>
+        protected DialogView(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, string titleText, int baseOrder)
         {
             Sprites = sprites ?? throw new ArgumentNullException(nameof(sprites));
             Config = config != null ? config : throw new ArgumentNullException(nameof(config));
             this.size = size;
+            BaseOrder = baseOrder;
             motion = new DialogMotion(config);
             Root = new GameObject(name).transform;
             Root.SetParent(parent, false);
-            Panel = new UiPanel(Root, sprites, config, size, UiLayout.Sorting.Dialog);
-            title = sprites.MakeUiText(Root, "Title", UiLayout.DialogTitleFontSize, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Text);
+            Panel = new UiPanel(Root, sprites, config, size, baseOrder);
+            title = sprites.MakeUiText(Root, "Title", UiLayout.DialogTitleFontSize, baseOrder + UiLayout.DialogLayer.Text);
             title.color = config.TextColor;
             title.transform.localPosition = new Vector2(0f, size.y / 2f - UiLayout.DialogTitleInset);
             title.SetText(titleText);
             CloseButton = new UiButton(Root, "Close", sprites, config, new Vector2(UiLayout.PlusButtonSize, UiLayout.PlusButtonSize),
-                UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
+                UiLayout.ButtonFontSize, baseOrder, true);
             CloseButton.SetLabel(CloseLabel);
             CloseButton.SetLocalPosition(new Vector2(size.x / 2f - UiLayout.PlusButtonSize / 2f, size.y / 2f - UiLayout.PlusButtonSize / 2f));
             Root.gameObject.SetActive(false);
@@ -55,6 +65,29 @@ namespace LoopBlast.Runtime
 
         /// <summary>The close button at the top right.</summary>
         protected UiButton CloseButton { get; }
+
+        /// <summary>The sorting order the dialog's parts are drawn from.</summary>
+        protected int BaseOrder { get; }
+
+        /// <summary>Replaces the title (the pause panel and the settings panel share one view).</summary>
+        protected void SetTitle(string text)
+        {
+            if (title.text != text)
+            {
+                title.SetText(text);
+            }
+        }
+
+        /// <summary>Whether the close button counts taps (dialogs closed only by their own buttons hide it).</summary>
+        protected void SetCloseVisible(bool isVisible) => CloseButton.SetVisible(isVisible);
+
+        /// <summary>A button of this dialog, sorted with it.</summary>
+        protected UiButton Button(string name, Vector2 buttonSize, string label, bool isSecondary)
+        {
+            var button = new UiButton(Root, name, Sprites, Config, buttonSize, UiLayout.ButtonFontSize, BaseOrder, isSecondary);
+            button.SetLabel(label);
+            return button;
+        }
 
         /// <summary>The panel.</summary>
         protected UiPanel Panel { get; }
@@ -120,7 +153,7 @@ namespace LoopBlast.Runtime
         /// <summary>A body line at <paramref name="y"/> in the dialog.</summary>
         protected TextMeshPro Line(string name, float y, float fontSize)
         {
-            var line = Sprites.MakeUiText(Root, name, fontSize, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Text);
+            var line = Sprites.MakeUiText(Root, name, fontSize, BaseOrder + UiLayout.DialogLayer.Text);
             line.color = Config.TextColor;
             line.transform.localPosition = new Vector2(0f, y);
             return line;
@@ -146,8 +179,9 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// The Heart refill dialog (Module 31): the heart count, "MAX" or the
     /// countdown to the next heart, "+1" with a representative ad wait, and
-    /// Refill at the MetaConfig price, disabled with a short note when coins are
-    /// short. Draws <see cref="HeartRefillModel"/>; the presenter decides.
+    /// Refill at the MetaConfig price, and the coin balance; with too few coins
+    /// Refill opens the coin-pack card (Module 32). Draws
+    /// <see cref="HeartRefillModel"/>; the presenter decides.
     /// </summary>
     public sealed class HeartRefillDialogView : DialogView
     {
@@ -212,7 +246,7 @@ namespace LoopBlast.Runtime
             adButton.SetLabel(model.IsAdBusy ? HeartRefillPresenter.AdBusyText : HeartRefillPresenter.AdText);
             refillButton.SetEnabled(model.IsRefillEnabled);
             refillButton.SetLabel(model.RefillText);
-            note.SetText(model.Note);
+            note.SetText(model.CoinsText);
         }
 
         /// <summary>Handles one frame of <paramref name="input"/>; nothing while coming in or going out.</summary>
@@ -238,7 +272,7 @@ namespace LoopBlast.Runtime
 
         private static bool Same(HeartRefillModel a, HeartRefillModel b) =>
             a.Hearts.Equals(b.Hearts) && a.IsAdEnabled == b.IsAdEnabled && a.IsAdBusy == b.IsAdBusy && a.IsRefillEnabled == b.IsRefillEnabled
-            && a.RefillPrice == b.RefillPrice && a.Note == b.Note;
+            && a.RefillPrice == b.RefillPrice && a.Coins == b.Coins;
     }
 
     /// <summary>What a frame of input on the map's Dev panel asked for.</summary>
@@ -254,10 +288,16 @@ namespace LoopBlast.Runtime
         ClearSavedData,
 
         /// <summary>The close button.</summary>
-        Close
+        Close,
+
+        /// <summary>Toggle the D34 development booster counts for campaign levels (Module 32).</summary>
+        DevBoosters
     }
 
-    /// <summary>The map's development panel (Module 31, development builds only): Levels and Clear Saved Data.</summary>
+    /// <summary>
+    /// The map's development panel (Module 31, development builds only): Levels, Clear Saved Data and, since
+    /// Module 32, the "Dev boosters" toggle (off by default, kept for the run only).
+    /// </summary>
     public sealed class DevPanelView : DialogView
     {
         /// <summary>Title.</summary>
@@ -269,27 +309,42 @@ namespace LoopBlast.Runtime
         /// <summary>The save reset item.</summary>
         public const string ClearLabel = "Clear Saved Data";
 
-        private const float LevelsY = 0.8f;
-        private const float ClearY = -2.1f;
+        /// <summary>The development booster toggle while off.</summary>
+        public const string DevBoostersOffLabel = "Dev boosters: Off";
+
+        /// <summary>The development booster toggle while on.</summary>
+        public const string DevBoostersOnLabel = "Dev boosters: On";
+
+        private const float LevelsY = 1.9f;
+        private const float BoostersY = -0.7f;
+        private const float ClearY = -3.3f;
         private const float WideButtonWidth = 9.5f;
+        private const float PanelHeight = 11f;
 
         private readonly UiButton levelsButton;
+        private readonly UiButton boostersButton;
         private readonly UiButton clearButton;
         private readonly UiButton[] dialogButtons;
 
         /// <summary>Creates the hidden panel under <paramref name="parent"/>.</summary>
         public DevPanelView(Transform parent, SpriteLibrary sprites, UiConfig config)
-            : base(parent, "DevPanel", sprites, config, UiLayout.ResultPanelSize, TitleText)
+            : base(parent, "DevPanel", sprites, config, new Vector2(UiLayout.ResultPanelSize.x, PanelHeight), TitleText)
         {
             var buttonSize = new Vector2(WideButtonWidth, UiLayout.DialogButtonSize.y);
             levelsButton = new UiButton(Root, "Levels", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, false);
             levelsButton.SetLabel(LevelsLabel);
             levelsButton.SetLocalPosition(new Vector2(0f, LevelsY));
+            boostersButton = new UiButton(Root, "DevBoosters", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
+            boostersButton.SetLabel(DevBoostersOffLabel);
+            boostersButton.SetLocalPosition(new Vector2(0f, BoostersY));
             clearButton = new UiButton(Root, "Clear", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
             clearButton.SetLabel(ClearLabel);
             clearButton.SetLocalPosition(new Vector2(0f, ClearY));
-            dialogButtons = new[] { levelsButton, clearButton, CloseButton };
+            dialogButtons = new[] { levelsButton, boostersButton, clearButton, CloseButton };
         }
+
+        /// <summary>Shows the toggle's state.</summary>
+        public void SetDevBoosters(bool isOn) => boostersButton.SetLabel(isOn ? DevBoostersOnLabel : DevBoostersOffLabel);
 
         /// <summary>Handles one frame of <paramref name="input"/>; nothing while coming in or going out.</summary>
         public DevPanelAction Poll(in UiPointer input)
@@ -304,6 +359,11 @@ namespace LoopBlast.Runtime
             if (tapped == null)
             {
                 return DevPanelAction.None;
+            }
+
+            if (tapped == boostersButton)
+            {
+                return DevPanelAction.DevBoosters;
             }
 
             return tapped == levelsButton ? DevPanelAction.Levels : tapped == clearButton ? DevPanelAction.ClearSavedData : DevPanelAction.Close;

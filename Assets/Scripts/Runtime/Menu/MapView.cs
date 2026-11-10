@@ -22,7 +22,13 @@ namespace LoopBlast.Runtime
         AddHearts,
 
         /// <summary>The development button.</summary>
-        Dev
+        Dev,
+
+        /// <summary>The "+" after the coins: the demo shop (Module 32).</summary>
+        Shop,
+
+        /// <summary>The settings gear (Module 32).</summary>
+        Settings
     }
 
     /// <summary>
@@ -96,7 +102,7 @@ namespace LoopBlast.Runtime
                 devButton.SetLabel(DevLabel);
             }
 
-            buttons = new[] { playButton, TopBar.Plus, devButton };
+            buttons = new[] { playButton, TopBar.Plus, TopBar.CoinPlus, TopBar.Settings, devButton };
             SetPresenter(mapPresenter);
         }
 
@@ -200,6 +206,16 @@ namespace LoopBlast.Runtime
             var tapped = press.Poll(input, buttons);
             if (tapped != null)
             {
+                if (tapped == TopBar.CoinPlus)
+                {
+                    return MapAction.Shop;
+                }
+
+                if (tapped == TopBar.Settings)
+                {
+                    return MapAction.Settings;
+                }
+
                 return tapped == playButton ? MapAction.Play : tapped == devButton ? MapAction.Dev : MapAction.AddHearts;
             }
 
@@ -270,7 +286,7 @@ namespace LoopBlast.Runtime
         public void Animate(float deltaSeconds)
         {
             playButton.Animate(deltaSeconds);
-            TopBar.Plus.Animate(deltaSeconds);
+            TopBar.Animate(deltaSeconds);
             devButton?.Animate(deltaSeconds);
             pulseTime += deltaSeconds;
 

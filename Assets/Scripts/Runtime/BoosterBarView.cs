@@ -8,8 +8,9 @@ namespace LoopBlast.Runtime
     /// screen with a lighter top edge, and per booster a round button (a light
     /// disc in a darker rim) with its icon and its count in a blue badge at the
     /// bottom right; no name, the icon says it. Shows what it is told; whether a press
-    /// does anything is decided by GameView and the simulation. The locked
-    /// ("Lv N") and "+" states come with the Meta phase.
+    /// does anything is decided by GameView and the simulation. Module 32 adds
+    /// the locked state ("Lv N" over a dimmed button) and the empty state (a
+    /// green "+" badge that opens Booster purchase).
     /// </summary>
     public sealed class BoosterBarView
     {
@@ -21,6 +22,13 @@ namespace LoopBlast.Runtime
         private readonly TextMeshPro[] countLabels = new TextMeshPro[BoosterKinds.Count];
         private readonly int[] shownCounts = new int[BoosterKinds.Count];
         private readonly bool[] shownEnabled = new bool[BoosterKinds.Count];
+
+        // Module 32: "Lv N" over a locked button and the green "+" badge of an empty one, built hidden.
+        private readonly TextMeshPro[] lockLabels = new TextMeshPro[BoosterKinds.Count];
+        private readonly TextMeshPro[] plusLabels = new TextMeshPro[BoosterKinds.Count];
+        private readonly LoopBlast.UI.BoosterButtonState[] shownStates = new LoopBlast.UI.BoosterButtonState[BoosterKinds.Count];
+        private readonly int[] shownLockLevels = new int[BoosterKinds.Count];
+        private Color plusColor = Layout.BoosterBadgeColor;
         private readonly SpriteRenderer strip;
         private readonly SpriteRenderer edge;
 
@@ -65,9 +73,62 @@ namespace LoopBlast.Runtime
 
                 countLabels[i] = sprites.MakeNumberText(root, "Count" + i, Layout.BoosterCountFontSize, Layout.Sorting.BoosterBarText);
                 countLabels[i].transform.localPosition = center + Layout.BoosterBadgeOffset;
+
+                plusLabels[i] = sprites.MakeUiText(root, "Plus" + i, Layout.BoosterPlusFontSize, Layout.Sorting.BoosterBarText);
+                plusLabels[i].transform.localPosition = center + Layout.BoosterBadgeOffset;
+                plusLabels[i].SetText(PlusText);
+                plusLabels[i].gameObject.SetActive(false);
+                lockLabels[i] = sprites.MakeUiText(root, "Lock" + i, Layout.BoosterLockFontSize, Layout.Sorting.BoosterBarText);
+                lockLabels[i].transform.localPosition = center;
+                lockLabels[i].gameObject.SetActive(false);
+
                 shownCounts[i] = int.MinValue;
                 shownEnabled[i] = true;
+                shownStates[i] = LoopBlast.UI.BoosterButtonState.Available;
+                shownLockLevels[i] = -1;
             }
+        }
+
+        /// <summary>The label of an empty booster's badge, which opens Booster purchase.</summary>
+        public const string PlusText = "+";
+
+        /// <summary>The badge colour of an empty booster (UiConfig's main button green).</summary>
+        public void SetPlusColor(Color color)
+        {
+            plusColor = color;
+            for (var i = 0; i < BoosterKinds.Count; i++)
+            {
+                ApplyButtonColors(i);
+            }
+        }
+
+        /// <summary>
+        /// Shows <paramref name="button"/> on its booster's button (Module 32): the count while Available, a green
+        /// "+" badge while Empty, "Lv N" over a dimmed icon and no badge while Locked; dimmed when not
+        /// <paramref name="isEnabled"/>. Rewrites only what changed.
+        /// </summary>
+        public void SetButton(BoosterKind kind, in LoopBlast.UI.BoosterButton button, bool isEnabled)
+        {
+            var i = (int)kind;
+            var state = button.State;
+            if (state != shownStates[i])
+            {
+                shownStates[i] = state;
+                countLabels[i].gameObject.SetActive(state == LoopBlast.UI.BoosterButtonState.Available);
+                plusLabels[i].gameObject.SetActive(state == LoopBlast.UI.BoosterButtonState.Empty);
+                lockLabels[i].gameObject.SetActive(state == LoopBlast.UI.BoosterButtonState.Locked);
+                badges[i].gameObject.SetActive(state != LoopBlast.UI.BoosterButtonState.Locked);
+                ApplyButtonColors(i);
+            }
+
+            // Compared by level, so the "Lv N" string is built only when it changes (no per-frame allocation).
+            if (state == LoopBlast.UI.BoosterButtonState.Locked && shownLockLevels[i] != button.UnlockLevel)
+            {
+                shownLockLevels[i] = button.UnlockLevel;
+                lockLabels[i].SetText(button.LockText);
+            }
+
+            SetButton(kind, button.Count, isEnabled);
         }
 
         /// <summary>
@@ -151,8 +212,10 @@ namespace LoopBlast.Runtime
             SetAlpha(rims[i], rimColor, alpha);
             SetAlpha(discs[i], discColor, alpha);
             SetAlpha(icons[i], Color.white, alpha);
-            SetAlpha(badges[i], Layout.BoosterBadgeColor, alpha);
+            SetAlpha(badges[i], shownStates[i] == LoopBlast.UI.BoosterButtonState.Empty ? plusColor : Layout.BoosterBadgeColor, alpha);
             countLabels[i].alpha = alpha;
+            plusLabels[i].alpha = alpha;
+            lockLabels[i].alpha = 1f;
         }
 
         /// <summary>The booster whose button contains <paramref name="worldPoint"/>, or null; also null while hidden.</summary>
@@ -205,5 +268,8 @@ namespace LoopBlast.Runtime
             disc.transform.localScale = new Vector3(diameter, diameter, 1f);
             return disc;
         }
+
+        /// <summary>The icon of <paramref name="kind"/> (Booster purchase shows it).</summary>
+        public Sprite IconOf(BoosterKind kind) => Icon(kind);
     }
 }

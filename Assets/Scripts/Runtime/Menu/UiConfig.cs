@@ -66,6 +66,46 @@ namespace LoopBlast.Runtime
         [Header("Representative ad")]
         [SerializeField] private float adWaitSeconds = 1.5f;
 
+        [Header("Sliders (Module 32)")]
+        [SerializeField] private float sliderStep = 0.05f;
+        [SerializeField] private Color sliderTrackColor = new Color32(0xB9, 0xB4, 0xC9, 0xFF);
+        [SerializeField] private Color sliderFillColor = new Color32(0x7E, 0xD9, 0x57, 0xFF);
+        [SerializeField] private Color sliderKnobColor = Color.white;
+
+        [Header("Shop (Module 32)")]
+        [SerializeField] private Color ribbonPopularColor = new Color32(0xFF, 0x8A, 0x3D, 0xFF);
+        [SerializeField] private Color ribbonBestColor = new Color32(0xE2, 0x53, 0x6A, 0xFF);
+        [SerializeField] private int coinBurstCount = 8;
+        [SerializeField] private float coinBurstSeconds = 0.6f;
+        [SerializeField] private float coinBurstStagger = 0.05f;
+
+        /// <summary>Volume slider step: values snap to multiples of it (0.05, Module 32).</summary>
+        public float SliderStep => sliderStep;
+
+        /// <summary>The slider's empty track.</summary>
+        public Color SliderTrackColor => sliderTrackColor;
+
+        /// <summary>The slider's filled part, left of the knob.</summary>
+        public Color SliderFillColor => sliderFillColor;
+
+        /// <summary>The slider's knob.</summary>
+        public Color SliderKnobColor => sliderKnobColor;
+
+        /// <summary>The "Popular" ribbon of a shop pack.</summary>
+        public Color RibbonPopularColor => ribbonPopularColor;
+
+        /// <summary>The "Best" ribbon of a shop pack.</summary>
+        public Color RibbonBestColor => ribbonBestColor;
+
+        /// <summary>Coins in the burst that flies from a bought pack to the top bar counter (pooled at map creation).</summary>
+        public int CoinBurstCount => coinBurstCount;
+
+        /// <summary>Flight time of one burst coin.</summary>
+        public float CoinBurstSeconds => coinBurstSeconds;
+
+        /// <summary>Delay between two burst coins leaving.</summary>
+        public float CoinBurstStagger => coinBurstStagger;
+
         /// <summary>Normal nodes on the map (in a level, Normal keeps the level UI's own colours).</summary>
         public Color NormalTint => normalTint;
 
@@ -207,6 +247,9 @@ namespace LoopBlast.Runtime
             return mixed;
         }
 
+        /// <summary>Upper bound of <see cref="CoinBurstCount"/>: the pool is built once, so it must stay small.</summary>
+        public const int MaxCoinBurstCount = 32;
+
         /// <summary>Every invalid value, named; empty when the config is usable.</summary>
         public IReadOnlyList<string> Validate()
         {
@@ -237,6 +280,23 @@ namespace LoopBlast.Runtime
             Positive(errors, nameof(mapDragThreshold), mapDragThreshold);
             Positive(errors, nameof(markerMoveSeconds), markerMoveSeconds);
             NotNegative(errors, nameof(adWaitSeconds), adWaitSeconds);
+            if (!(sliderStep > 0f && sliderStep <= 1f))
+            {
+                errors.Add($"{nameof(sliderStep)} must be within (0, 1] (is {sliderStep}).");
+            }
+
+            Opaque(errors, nameof(sliderTrackColor), sliderTrackColor);
+            Opaque(errors, nameof(sliderFillColor), sliderFillColor);
+            Opaque(errors, nameof(sliderKnobColor), sliderKnobColor);
+            Opaque(errors, nameof(ribbonPopularColor), ribbonPopularColor);
+            Opaque(errors, nameof(ribbonBestColor), ribbonBestColor);
+            if (coinBurstCount < 1 || coinBurstCount > MaxCoinBurstCount)
+            {
+                errors.Add($"{nameof(coinBurstCount)} must be within 1..{MaxCoinBurstCount} (is {coinBurstCount}).");
+            }
+
+            Positive(errors, nameof(coinBurstSeconds), coinBurstSeconds);
+            NotNegative(errors, nameof(coinBurstStagger), coinBurstStagger);
             return errors;
         }
 

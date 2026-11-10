@@ -61,6 +61,13 @@ namespace LoopBlast.Runtime
         /// <summary>Centre of the coin icon.</summary>
         public Vector2 CoinsIcon => new Vector2(Column.center.x + UiLayout.TopBarSideInset, TopBar.center.y);
 
+        /// <summary>Left edge of the coin count, just right of the coin icon; its "+" follows the drawn text (Module 32).</summary>
+        public float CoinTextLeft => CoinsIcon.x + UiLayout.TopBarIconSize / 2f + UiLayout.TopBarTextGap;
+
+        /// <summary>Centre of the settings gear (Module 32, D66): at the right of the top bar, right of the coins.</summary>
+        public Vector2 SettingsButton =>
+            new Vector2(Column.xMax - UiLayout.BarPadding - UiLayout.PlusButtonSize / 2f, TopBar.center.y);
+
         /// <summary>Centre of the Play button.</summary>
         public Vector2 PlayButton => new Vector2(Column.center.x, BottomBar.center.y);
 
