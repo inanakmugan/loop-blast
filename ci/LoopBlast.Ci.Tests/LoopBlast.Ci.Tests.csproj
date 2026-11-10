@@ -134,11 +134,16 @@
     <Compile Include="$(AssetsDir)Tests/Meta/RewardTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/UnlockScheduleTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/WalletTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/BoosterPurchasePresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/BoosterStripPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/CampaignLevelsTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/CoinPackCardPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/HeartRefillPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LevelLoopPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/MapPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/PausePresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/ScreenStackTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/ShopPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/TopBarPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/UiMotionTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/UiTestSupport.cs" />
