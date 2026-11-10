@@ -168,3 +168,46 @@ the window and reaches the safe area, the sound move, pause and how the
 sim is held, the booster strip rules, the purchase, card and shop
 flows, new config fields with defaults, test counts, owner steps in
 order with exact menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Page template (Assets/WebGLTemplates/LoopBlast), selected by Loop
+  Blast > Build > Use Page Template. CSS only: a fixed outer container
+  with env(safe-area-inset-*) padding and viewport-fit=cover, and an
+  inner frame at full height whose width is at most MAX_ASPECT (9/16)
+  times the height, centred. Phones in portrait are filled; wide
+  windows and phones in landscape get a centred portrait frame. Filling
+  the whole window was tried first and spread the portrait layout
+  across desktop windows. Pixel ratio capped at 2 and updated on
+  resize; loading bar, error banner and the development Profile button
+  sit on the canvas. Screen.safeArea on the Web is the full canvas, so
+  the insets are applied by the page.
+- Sound: one SoundPlayer at the app root for the run; a hosted Game
+  scene uses it, a direct start makes its own. Music starts on the map.
+  The HUD mute button was removed; a Sound toggle row sits in the pause
+  and settings panels next to the Music and Effects sliders (snap 0.05,
+  live while dragging, saved on release).
+- Pause: SimDriver.SetPaused returns before FrameClock.BeginFrame, the
+  view animation is skipped and level tweens are paused by id;
+  Time.timeScale is not used. Any in-level dialog (LevelDialogs, built
+  once per run) holds the sim. Paused and unpaused runs give the same
+  event lists, also in the Finale and with Hand mode open.
+- Restart and Return to map are free on levels 1 to 3 (Return cancels
+  the pending attempt); elsewhere each records one loss.
+- Booster strip from the inventory through BoosterStripPresenter (no
+  separate source interface); TryUseBooster on the accepting event. Dev
+  boosters toggle for the run only.
+- Economy: coin-pack card shows the smallest covering pack and the next
+  one (only the largest when it alone covers or none does); demo shop
+  packs in MetaConfig with 5,000 Popular and 100,000 Best; MaxCoins
+  9,999,999 disables packs that would pass it and CreditCoins clamps.
+  Heart refill opens the card instead of a disabled button.
+- The reward queue keeps every applied grant for the run: the silent
+  booster intro grants and one 40-coin LevelWin entry per win (15
+  entries after level 11). Module 33 decides how it is shown and
+  emptied.
+- Failed level load or a scene missing from the build cancels the
+  attempt and shows a notice on the map.
+- MuteButtonView was deleted with a shell command; later prompts require
+  the file tools for deletes too.
+- Edit Mode 2964 and Play Mode 3 tests green; CI green.

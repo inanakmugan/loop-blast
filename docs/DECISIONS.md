@@ -1197,9 +1197,11 @@ button; best time per level; hidden calendar boxes.
   the smallest pack that covers the missing amount and the next one;
   restart on levels 1 to 3 has no warning; any open dialog pauses the
   simulation; the settings button is a gear right of the map's coins;
-  the page template fills the browser window, renders at the device
-  pixel ratio capped at 2 and shows a plain loading bar with no logo
-  or footer; the first booster of a booster's intro level is added
+  the page template fills a phone window and keeps a centred portrait
+  frame (at most 9:16, width over height) on wider windows, renders at
+  the device pixel ratio capped at 2 and shows a plain loading bar with
+  no logo or footer (the portrait frame was added during Module 32);
+  the first booster of a booster's intro level is added
   silently until the intro card of Module 35.
 
 **Rationale.** A smaller module fits one implementation session. Turning

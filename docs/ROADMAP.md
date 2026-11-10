@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28, 29, 30 and 31 are Done.
+  draw fewer Slots. Modules 28 to 32 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -191,24 +191,24 @@ when its exit check passes in the Unity Editor.
   reload.
 - Menus and meta screens (D65, D66), on the Meta core and MetaSession:
   Module 31 (Done), UI foundation, map and level loop (spec:
-  docs/Modules/31-ui-foundation-and-map.md). Module 32, shell and
-  economy (spec: docs/Modules/32-shell-and-economy.md): a full-window
-  portrait WebGL page template, SoundPlayer at the app root, pause and
-  settings, the booster strip from BoosterInventory with the D34
-  counts behind a Dev toggle, booster purchase, coin-pack card, demo
-  shop, cancelling the pending attempt of a level that fails to load.
-  Module 33, result flow: win with coins, x2 from level 10 and the
-  reward queue; loss and continue with the temporary Slot row; the
-  single loss warning; the Defeated card. Module 34, image to level:
-  any suitable image (illustration, icon, logo) turned into a playable
-  level in the Level Editor: resampling to the Board size, automatic
-  palette by colour quantisation, background removal, cleanup of stray
-  pixels and small islands, queue generation and a solver loop until
-  Lookahead wins inside the wanted difficulty band, a clear reason
-  when an image is unsuitable, and a showcase set of generated levels
-  with their metrics. Module 35, tutorials and intro cards. Module 36,
-  daily rewards, Win Streak, Pixel Pass, the leaderboard and the map
-  tabs.
+  docs/Modules/31-ui-foundation-and-map.md). Module 32 (Done), shell
+  and economy (spec: docs/Modules/32-shell-and-economy.md): a
+  full-window portrait WebGL page template, SoundPlayer at the app
+  root, pause and settings, the booster strip from BoosterInventory
+  with the D34 counts behind a Dev toggle, booster purchase, coin-pack
+  card, demo shop, cancelling the pending attempt of a level that
+  fails to load. Module 33, result flow: win with coins, x2 from level
+  10 and the reward queue; loss and continue with the temporary Slot
+  row; the single loss warning; the Defeated card. Module 34, image to
+  level: any suitable image (illustration, icon, logo) turned into a
+  playable level in the Level Editor: resampling to the Board size,
+  automatic palette by colour quantisation, background removal,
+  cleanup of stray pixels and small islands, queue generation and a
+  solver loop until Lookahead wins inside the wanted difficulty band,
+  a clear reason when an image is unsuitable, and a showcase set of
+  generated levels with their metrics. Module 35, tutorials and intro
+  cards. Module 36, daily rewards, Win Streak, Pixel Pass, the
+  leaderboard and the map tabs.
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25;
   its screen also draws the temporary Slot row, which no view draws yet),
   level map with difficulty tiers, tutorials and intro cards, settings,
