@@ -40,12 +40,14 @@ namespace LoopBlast.Meta
         }
 
         /// <summary>
-        /// The 40-level campaign (D57) with the tiers suggested in Module 26:
-        /// Hard 10, 14, 18, 21, 24, 27, 30, 34; Very Hard 28, 32, 36, 40.
+        /// The 50-level campaign (D60): the Module 26 tiers for 1 to 40 (Hard 10, 14,
+        /// 18, 21, 24, 27, 30, 34; Very Hard 28, 32, 36, 40) and the D60 tiers for 41
+        /// to 50 (Hard 42, 45, 47, 49; Very Hard 44, 48, 50), checked against the
+        /// Lookahead mistake-loss bands in Module 31.
         /// </summary>
-        public static readonly LevelTierTable Default = Build(40,
-            new[] { 10, 14, 18, 21, 24, 27, 30, 34 },
-            new[] { 28, 32, 36, 40 });
+        public static readonly LevelTierTable Default = Build(50,
+            new[] { 10, 14, 18, 21, 24, 27, 30, 34, 42, 45, 47, 49 },
+            new[] { 28, 32, 36, 40, 44, 48, 50 });
 
         /// <summary>Number of levels in the campaign.</summary>
         public int LevelCount => tiers.Length;

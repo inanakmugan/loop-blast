@@ -60,6 +60,7 @@ namespace LoopBlast.Meta
         /// <param name="isDayBoundaryLocal">The daily day starts at the device's local midnight (true) or at UTC midnight (false).</param>
         /// <param name="dayStartOffset">Shift added after the local or UTC base, e.g. -4 h for a day that starts at 04:00 (0).</param>
         /// <param name="isCalendarResetOnMissedDay">A missed day restarts the 7-day calendar (false).</param>
+        /// <param name="freeRestartLevels">Levels 1..N whose in-level restart records no loss (3, D65).</param>
         public MetaConfig(
             int startingCoins = 500,
             int winCoins = 40,
@@ -76,7 +77,8 @@ namespace LoopBlast.Meta
             IReadOnlyList<DailyMilestone> dailyMilestones = null,
             bool isDayBoundaryLocal = true,
             TimeSpan? dayStartOffset = null,
-            bool isCalendarResetOnMissedDay = false)
+            bool isCalendarResetOnMissedDay = false,
+            int freeRestartLevels = 3)
         {
             RequireAtLeast(startingCoins, 0, nameof(startingCoins));
             RequireAtLeast(winCoins, 0, nameof(winCoins));
@@ -86,6 +88,8 @@ namespace LoopBlast.Meta
             RequireAtLeast(boosterPackSize, 1, nameof(boosterPackSize));
             RequireAtLeast(boosterPackPrice, 0, nameof(boosterPackPrice));
             RequireAtLeast(boosterIntroGrant, 0, nameof(boosterIntroGrant));
+            RequireAtLeast(freeRestartLevels, 0, nameof(freeRestartLevels));
+            FreeRestartLevels = freeRestartLevels;
 
             StartingCoins = startingCoins;
             WinCoins = winCoins;
@@ -194,6 +198,12 @@ namespace LoopBlast.Meta
 
         /// <summary>Whether missing a day restarts the calendar at day 1.</summary>
         public bool IsCalendarResetOnMissedDay { get; }
+
+        /// <summary>
+        /// Levels 1 to this number restart for free: an in-level restart there records
+        /// no loss and costs no heart (D65). Above it a restart is a lost attempt.
+        /// </summary>
+        public int FreeRestartLevels { get; }
 
         internal static Reward[] CopyRewards(IReadOnlyList<Reward> source, string owner)
         {
