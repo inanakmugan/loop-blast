@@ -203,7 +203,7 @@ order with exact menu paths, deviations with reasons.
   Won event, the loss on the result tap; a leftover attempt costs one
   heart when the next session starts. Free restarts on levels 1 to 3
   keep the attempt pending. A level whose file fails to load also keeps
-  it (to be cancelled in Module 32).
+  it (cancelled in Module 32).
 - Map: 50 nodes built once, node spacing 4.4, three connector dots
   placed only in the gap between pad edges (re-placed after the marker
   move), the heart "+" badge placed after the drawn text. The map is
@@ -211,7 +211,8 @@ order with exact menu paths, deviations with reasons.
 - Tiers: 50-level table with the D60 tiers. A rerun of the difficulty
   measure after Modules 29 and 30 puts 043 (26 percent, Normal), 045
   (54 percent, Hard) and 048 (36 percent, Very Hard) outside their bands
-  and 047 on the upper Hard edge; left for Module 35.
+  and 047 on the upper Hard edge; left for level tuning (Module 37,
+  D66).
 - Editor Play starts from the Menu scene (EditorSceneManager
   playModeStartScene, event-driven) unless a Play Level override, the
   level list flag or a test run is active. The cached Menu scene asset

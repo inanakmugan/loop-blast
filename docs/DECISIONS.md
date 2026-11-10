@@ -1177,3 +1177,35 @@ pretending to sell.
 
 **Rejected.** A start card for Hard levels; hexagon nodes; a Next level
 button; best time per level; hidden calendar boxes.
+
+## D66: Module order after Module 31 (amends D65)
+
+**Decision.**
+- The in-level meta of D65 is split in two: Module 32, shell and
+  economy (page template, sound at the app root, pause and settings,
+  booster inventory and purchase, coin-pack card, demo shop); Module 33,
+  result flow (win with x2 and the reward queue, loss and continue, the
+  single loss warning, the Defeated card).
+- Module 34 is a new image-to-level pipeline in the Level Editor.
+  Tutorials and intro cards move to Module 35, daily rewards and events
+  to Module 36, level tuning to Module 37, then the device pass.
+- Module 32 choices: the level HUD shows no coin balance (dialogs that
+  spend coins show it); the shop opens from a "+" next to the map's
+  coins, the map tabs come with the leaderboard in Module 36; demo
+  packs 1,000, 5,000, 10,000, 25,000, 50,000 and 100,000 with "Popular"
+  and "Best" ribbons and a "Free demo" label; the coin-pack card shows
+  the smallest pack that covers the missing amount and the next one;
+  restart on levels 1 to 3 has no warning; any open dialog pauses the
+  simulation; the settings button is a gear right of the map's coins;
+  the page template fills the browser window, renders at the device
+  pixel ratio capped at 2 and shows a plain loading bar with no logo
+  or footer; the first booster of a booster's intro level is added
+  silently until the intro card of Module 35.
+
+**Rationale.** A smaller module fits one implementation session. Turning
+images into tuned levels is the part of this game that shows tool and
+content-pipeline skill; the remaining meta screens are standard and can
+follow it.
+
+**Rejected.** One large in-level meta module; the image pipeline after
+the event screens.

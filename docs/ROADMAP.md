@@ -189,23 +189,26 @@ when its exit check passes in the Unity Editor.
   GameView and BoardRenderer; tests for the Editor menu commands; one
   level catalog for Editor and Runtime; Undo history across a domain
   reload.
-- Menus and meta screens (D65), on the Meta core and MetaSession:
-  Module 31 (Done), UI foundation, map and level loop (menu and game
-  scenes, screen stack and presenters, UI config, save store and
-  clock, map with top bar, Play to level and back, heart refill, tier
-  tint, Clear Saved Data; spec:
-  docs/Modules/31-ui-foundation-and-map.md). Module 32, in-level meta
-  (first a full-window portrait WebGL page template, since the default
-  one crops the top; then booster inventory from BoosterInventory with
-  the D34 counts behind a Dev toggle, booster purchase, coin-pack
-  card, shop, win with x2 and the reward queue, loss and continue with
-  the temporary Slot row, the single loss warning, pause and settings
-  with restart through IsRestartFree; SoundPlayer moved to the app
-  root so music does not restart per level; the x2 unlock entry;
-  cancelling the pending attempt of a level that fails to load).
-  Module 33, tutorials and intro cards (forced steps, New Feature and
-  booster intro cards). Module 34, daily rewards, Win Streak, Pixel
-  Pass and the representative leaderboard.
+- Menus and meta screens (D65, D66), on the Meta core and MetaSession:
+  Module 31 (Done), UI foundation, map and level loop (spec:
+  docs/Modules/31-ui-foundation-and-map.md). Module 32, shell and
+  economy (spec: docs/Modules/32-shell-and-economy.md): a full-window
+  portrait WebGL page template, SoundPlayer at the app root, pause and
+  settings, the booster strip from BoosterInventory with the D34
+  counts behind a Dev toggle, booster purchase, coin-pack card, demo
+  shop, cancelling the pending attempt of a level that fails to load.
+  Module 33, result flow: win with coins, x2 from level 10 and the
+  reward queue; loss and continue with the temporary Slot row; the
+  single loss warning; the Defeated card. Module 34, image to level:
+  any suitable image (illustration, icon, logo) turned into a playable
+  level in the Level Editor: resampling to the Board size, automatic
+  palette by colour quantisation, background removal, cleanup of stray
+  pixels and small islands, queue generation and a solver loop until
+  Lookahead wins inside the wanted difficulty band, a clear reason
+  when an image is unsuitable, and a showcase set of generated levels
+  with their metrics. Module 35, tutorials and intro cards. Module 36,
+  daily rewards, Win Streak, Pixel Pass, the leaderboard and the map
+  tabs.
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25;
   its screen also draws the temporary Slot row, which no view draws yet),
   level map with difficulty tiers, tutorials and intro cards, settings,
@@ -219,7 +222,7 @@ when its exit check passes in the Unity Editor.
   from gameplay music (Module 23, Later).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists
   (Module 31).
-- Module 35, level tuning (last module of the phase, after the menus;
+- Module 37, level tuning (last module of the phase, after the menus;
   the edits may be done by the owner, Claude or Claude Code). From the
   Level Editor Readability warnings: Doors with a busy neighbouring
   line in level_016 (0, 16), level_017 (0, 0) and (18, 0), level_018
