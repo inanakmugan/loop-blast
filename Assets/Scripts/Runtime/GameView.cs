@@ -19,8 +19,13 @@ namespace LoopBlast.Runtime
     /// their antenna LEDs. Every effect tween carries this view's level id:
     /// <see cref="Rebuild"/> (restart) and <see cref="Dispose"/> (back to the
     /// level list) kill them all.
+    /// Module 32: booster counts start from a <see cref="UI.BoosterStripPresenter"/>
+    /// (the saved inventory, or the development counts), and a confirmed use is
+    /// handed to it in the same call that spends it here. The HUD has a pause
+    /// button instead of the mute button; <see cref="SetEffectsPaused"/> holds
+    /// every tween of the level while a dialog is open.
     /// </summary>
-    public sealed class GameView
+    public sealed class GameView : ISimEventSink
     {
         // The Bot image faces up; facing along a heading is the heading's angle less a quarter turn.
         private const float QuarterTurnDegrees = 90f;
@@ -55,7 +60,7 @@ namespace LoopBlast.Runtime
         private readonly List<int> sweptElements = new List<int>();
         private readonly List<PipeStageChanged> sweptStages = new List<PipeStageChanged>();
         private readonly BotView superShooterBot;
-        private DevBoosterCounts initialCounts = new DevBoosterCounts();
+        private UI.BoosterStripPresenter strip;
         private readonly SpriteLibrary sprites;
 
         // The level's palette as drawing colours, parsed once in Build (R7); shared by every view that tints.
@@ -99,8 +104,8 @@ namespace LoopBlast.Runtime
         /// <summary>The "Pick a color" banner.</summary>
         public ModeBannerView PickBanner { get; }
 
-        /// <summary>The mute button at the top right of the HUD (Module 23).</summary>
-        public MuteButtonView MuteButton { get; }
+        /// <summary>The pause button at the top left of the HUD (Module 32).</summary>
+        public PauseButtonView PauseButton { get; }
 
         /// <summary>The booster mode the player is in.</summary>
         public BoosterMode Mode => mode.Mode;
@@ -146,8 +151,8 @@ namespace LoopBlast.Runtime
             HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, true, sprites);
             PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, false, sprites);
             Overlay = new OverlayView(parent, sprites, uiConfig);
-            MuteButton = new MuteButtonView(parent, sprites);
-            MuteButton.SetMuted(sound.IsMuted);
+            PauseButton = new PauseButtonView(parent, sprites);
+            BoosterBar.SetPlusColor(uiConfig.ButtonColor);
         }
 
         /// <summary>
@@ -168,7 +173,7 @@ namespace LoopBlast.Runtime
             }
 
             Hud.ApplyLayout(layout);
-            MuteButton.ApplyLayout(layout);
+            PauseButton.ApplyLayout(layout);
             Slots.ApplyLayout(layout);
             BoosterBar.ApplyLayout(layout);
             Queue.ApplyLayout(layout);
@@ -193,7 +198,7 @@ namespace LoopBlast.Runtime
         {
             isHosted = isHostedByMap;
             Hud.SetLabelColor(uiConfig.Tinted(Layout.TextColor, tier));
-            MuteButton.SetColors(uiConfig.Tinted(Layout.BoosterRimColor, tier), uiConfig.Tinted(Layout.BoosterDiscColor, tier));
+            PauseButton.SetColors(uiConfig.Tinted(Layout.BoosterRimColor, tier), uiConfig.Tinted(Layout.BoosterDiscColor, tier));
             BoosterBar.SetColors(
                 uiConfig.Tinted(Layout.BoosterBarColor, tier), uiConfig.Tinted(Layout.BoosterBarEdgeColor, tier),
                 uiConfig.Tinted(Layout.BoosterRimColor, tier), uiConfig.Tinted(Layout.BoosterDiscColor, tier));
@@ -203,14 +208,15 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Sizes the pools for <paramref name="level"/>: one Cube per non-empty cell,
         /// one Queue Bot per Queue cell, and one launched Bot per Queue cell (the most
-        /// Shooters a level can ever have). <paramref name="counts"/> are the
-        /// booster counts every start and restart begins with (D34). Call once per
+        /// Shooters a level can ever have). <paramref name="boosterStrip"/> gives the
+        /// booster counts every start and restart begins with (the inventory, or
+        /// D34's development counts) and takes each confirmed use. Call once per
         /// level, then <see cref="Rebuild"/>.
         /// </summary>
-        public void Build(LevelData level, DevBoosterCounts counts)
+        public void Build(LevelData level, UI.BoosterStripPresenter boosterStrip)
         {
             paletteColors = PaletteColors.Parse(level.Palette);
-            initialCounts = counts ?? throw new ArgumentNullException(nameof(counts));
+            strip = boosterStrip ?? throw new ArgumentNullException(nameof(boosterStrip));
             boardWidth = level.Board.Width;
             botSize = Layout.ConveyorBotSize(sprites.Art.BotBodyWidthFraction);
             Board.Build(level, paletteColors);
@@ -264,7 +270,7 @@ namespace LoopBlast.Runtime
             zoomTarget = 1f;
             zoom = 1f;
 
-            boosterCounts.Reset(initialCounts);
+            boosterCounts.Reset(strip);
             mode.Reset();
             sweep.Clear();
             sweptElements.Clear();
@@ -281,6 +287,38 @@ namespace LoopBlast.Runtime
             HandBanner.Show(false);
             PickBanner.Show(false);
             BoosterBar.SetVisible(true);
+            PauseButton.SetVisible(true);
+            RefreshBoosterBar();
+        }
+
+        /// <summary>
+        /// Holds (true) or releases every tween of this level (Module 32: an open dialog pauses the level). The
+        /// view-time animations GameView runs itself are held by its owner not calling <see cref="Animate"/>.
+        /// </summary>
+        public void SetEffectsPaused(bool isPaused)
+        {
+            if (isPaused)
+            {
+                DG.Tweening.DOTween.Pause(effects.LevelId);
+            }
+            else
+            {
+                DG.Tweening.DOTween.Play(effects.LevelId);
+            }
+        }
+
+        /// <summary>The booster strip state of <paramref name="kind"/> now (Available, Empty with "+", Locked).</summary>
+        public UI.BoosterButtonState BoosterState(BoosterKind kind) =>
+            strip.Button(BoosterKinds.IdOf(kind), boosterCounts.Available(kind)).State;
+
+        /// <summary>Whether the green "+" of <paramref name="kind"/> may open Booster purchase now (no mode, level running).</summary>
+        public bool CanOfferPurchase(BoosterKind kind) =>
+            mode.Mode == BoosterMode.None && !IsLevelOver && BoosterState(kind) == UI.BoosterButtonState.Empty;
+
+        /// <summary>A purchase during the level: <paramref name="kind"/> now has <paramref name="count"/> (the inventory's count).</summary>
+        public void SetBoosterCount(BoosterKind kind, int count)
+        {
+            boosterCounts.SetCount(kind, count);
             RefreshBoosterBar();
         }
 
@@ -302,7 +340,13 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void Handle(SimEvent simEvent)
         {
-            boosterCounts.Handle(simEvent);
+            boosterCounts.Handle(simEvent, out var spent);
+            if (spent.HasValue)
+            {
+                // Taken from the inventory only now, after the simulation accepted the use (Module 32).
+                strip.Spend(BoosterKinds.IdOf(spent.Value));
+            }
+
             var isRefusedPick = mode.Handle(simEvent);
             sound.Play(SoundCues.ForEvent(simEvent));
 
@@ -505,11 +549,13 @@ namespace LoopBlast.Runtime
                 case Won _:
                     // The overlay waits for the last projectiles, pops and a running flyover (view only, capped); see Animate.
                     mode.Reset();
+                    PauseButton.SetVisible(false);
                     isRevealWon = true;
                     resultReveal.Begin(RevealCap());
                     break;
                 case Lost lost:
                     mode.Reset();
+                    PauseButton.SetVisible(false);
                     isRevealWon = false;
                     revealLossReason = lost.Reason;
                     resultReveal.Begin(RevealCap());
@@ -763,7 +809,7 @@ namespace LoopBlast.Runtime
         private float BeltSpeed() => IsLevelOver ? 0f : state.Speed * state.Config.TicksPerSecond;
 
         private bool CanPress(BoosterKind kind) =>
-            mode.Mode == BoosterMode.None && !IsLevelOver && boosterCounts.Available(kind) > 0;
+            mode.Mode == BoosterMode.None && !IsLevelOver && boosterCounts.Available(kind) > 0 && strip.IsUnlocked(BoosterKinds.IdOf(kind));
 
         private void ApplyMode()
         {
@@ -785,7 +831,9 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < BoosterKinds.Count; i++)
             {
                 var kind = (BoosterKind)i;
-                BoosterBar.SetButton(kind, boosterCounts.Available(kind), CanPress(kind));
+                var button = strip.Button(BoosterKinds.IdOf(kind), boosterCounts.Available(kind));
+                var isEnabled = button.State == UI.BoosterButtonState.Empty ? CanOfferPurchase(kind) : CanPress(kind);
+                BoosterBar.SetButton(kind, button, isEnabled);
             }
         }
 

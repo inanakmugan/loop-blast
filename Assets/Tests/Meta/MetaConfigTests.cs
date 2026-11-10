@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using LoopBlast.Meta;
 using NUnit.Framework;
 
@@ -102,6 +103,46 @@ namespace LoopBlast.Tests
         public void Constructor_EmptyCalendarDay_Throws()
         {
             Assert.Throws<ArgumentException>(() => new MetaConfig(dailyCalendar: new[] { new Reward[0] }));
+        }
+
+        // D66 and plan answer 6: six demo packs, 5,000 Popular and 100,000 Best.
+        [Test]
+        public void Default_CoinPacks_TheSixDemoPacks()
+        {
+            var packs = MetaConfig.Default.CoinPacks;
+
+            CollectionAssert.AreEqual(new[] { 1000, 5000, 10000, 25000, 50000, 100000 }, packs.Select(p => p.Amount).ToArray());
+            CollectionAssert.AreEqual(
+                new[] { CoinPackRibbon.None, CoinPackRibbon.Popular, CoinPackRibbon.None, CoinPackRibbon.None, CoinPackRibbon.None, CoinPackRibbon.Best },
+                packs.Select(p => p.Ribbon).ToArray());
+        }
+
+        [Test]
+        public void Constructor_CoinPacks_EmptyOrNotAscending_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => new MetaConfig(coinPacks: new CoinPack[0]));
+            Assert.Throws<ArgumentException>(() => new MetaConfig(coinPacks: new[] { new CoinPack(5, CoinPackRibbon.None), new CoinPack(5, CoinPackRibbon.Best) }));
+            Assert.Throws<ArgumentException>(() => new MetaConfig(coinPacks: new[] { default(CoinPack) }));
+        }
+
+        [Test]
+        public void CoinPack_NotPositive_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CoinPack(0, CoinPackRibbon.None));
+        }
+
+        // Plan answer 7.
+        [Test]
+        public void Default_MaxCoins_9999999()
+        {
+            Assert.AreEqual(9999999, MetaConfig.Default.MaxCoins);
+        }
+
+        [Test]
+        public void Constructor_MaxCoins_BelowOneOrStartingCoins_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MetaConfig(maxCoins: 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MetaConfig(startingCoins: 500, maxCoins: 499));
         }
     }
 }

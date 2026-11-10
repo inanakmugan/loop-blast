@@ -24,6 +24,12 @@ namespace LoopBlast.Runtime
         /// <summary>Number of boosters.</summary>
         public const int Count = 4;
 
+        /// <summary>Meta's id of <paramref name="kind"/>: the two enums match one to one (BoosterId's contract).</summary>
+        public static LoopBlast.Meta.BoosterId IdOf(BoosterKind kind) => (LoopBlast.Meta.BoosterId)(int)kind;
+
+        /// <summary>The Runtime kind of Meta's <paramref name="id"/>.</summary>
+        public static BoosterKind KindOf(LoopBlast.Meta.BoosterId id) => (BoosterKind)(int)id;
+
         /// <summary>The booster a SimInput kind uses, or null for a plain launch.</summary>
         public static BoosterKind? Of(InputKind kind)
         {

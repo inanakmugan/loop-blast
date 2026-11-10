@@ -9,7 +9,7 @@ namespace UnityEngine
 {
     /// <summary>
     /// CI-only stand-in for Unity's JsonUtility, covering what the level and
-    /// save DTOs use: public fields of type int, long, bool, string, string[],
+    /// save DTOs use: public fields of type int, long, float, bool, string, string[],
     /// [Serializable] classes and arrays of them. Writing reproduces Unity's output byte for
     /// byte (fields in declaration order, 4-space pretty print, null strings as
     /// "", null arrays as [], null classes as default instances);
@@ -100,6 +100,11 @@ namespace UnityEngine
             else if (type == typeof(long))
             {
                 builder.Append(((long)value).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else if (type == typeof(float))
+            {
+                // Module 32 (settings volumes): round-trip text; only reading back matters, no level file holds a float.
+                builder.Append(((float)value).ToString("R", System.Globalization.CultureInfo.InvariantCulture));
             }
             else if (type == typeof(bool))
             {

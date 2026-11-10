@@ -473,5 +473,77 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, session.State.Progression.RecordOf(4).Attempts);
             Assert.AreEqual(MetaState.NoPendingAttempt, session.State.PendingAttempt);
         }
+
+        // Module 32: a failed load (or a free Return to map) ends the attempt without a loss.
+        [Test]
+        public void CancelPendingAttempt_PendingLevel_ClearedWithoutLoss()
+        {
+            var session = NewSession();
+            WinLevels(session, 3);
+            session.TryStartLevel(4);
+
+            Assert.IsTrue(session.CancelPendingAttempt(4));
+
+            Assert.AreEqual(MetaState.NoPendingAttempt, session.State.PendingAttempt);
+            Assert.AreEqual(5, session.HeartCount);
+            Assert.AreEqual(0, session.State.Progression.RecordOf(4).Attempts);
+            Assert.AreEqual(4, session.CurrentLevel);
+        }
+
+        [Test]
+        public void CancelPendingAttempt_OtherLevelOrNone_ChangesNothing()
+        {
+            var session = NewSession();
+            Assert.IsFalse(session.CancelPendingAttempt(1), "nothing pending");
+
+            session.TryStartLevel(1);
+            Assert.IsFalse(session.CancelPendingAttempt(2));
+            Assert.AreEqual(1, session.State.PendingAttempt);
+        }
+
+        [Test]
+        public void CancelPendingAttempt_KeepsTheIntroGrant()
+        {
+            var session = NewSession();
+            WinLevels(session, 3);
+            session.TryStartLevel(4);
+
+            session.CancelPendingAttempt(4);
+
+            Assert.AreEqual(1, session.State.Boosters.Count(BoosterId.AddTray));
+            Assert.IsTrue(session.State.Boosters.IsIntroClaimed(BoosterId.AddTray));
+        }
+
+        // Plan answer 7: the demo shop is unlimited, so credits stop at MetaConfig.MaxCoins and never overflow.
+        [Test]
+        public void CreditCoins_StopsAtMaxCoins()
+        {
+            var session = new MetaSession(new FakeClock(MetaTime.Start), new InMemorySaveStore(), new MetaConfig(maxCoins: 2000),
+                UnlockSchedule.Default, LevelTierTable.Default, null);
+
+            Assert.AreEqual(1000, session.CreditCoins(1000));
+            Assert.AreEqual(500, session.CreditCoins(1000), "only up to the cap");
+            Assert.AreEqual(0, session.CreditCoins(1000));
+            Assert.AreEqual(2000, session.State.Wallet.Coins);
+            Assert.IsFalse(session.CanCredit(1));
+        }
+
+        [Test]
+        public void CreditCoins_NearIntMax_NeverThrows()
+        {
+            var session = new MetaSession(new FakeClock(MetaTime.Start), new InMemorySaveStore(), new MetaConfig(maxCoins: int.MaxValue),
+                UnlockSchedule.Default, LevelTierTable.Default, null);
+            session.CreditCoins(int.MaxValue - 1000);
+
+            Assert.DoesNotThrow(() => session.CreditCoins(100000));
+            Assert.AreEqual(int.MaxValue, session.State.Wallet.Coins);
+            Assert.IsFalse(session.CanCredit(1));
+        }
+
+        [Test]
+        public void CreditCoins_Negative_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => NewSession().CreditCoins(-1));
+        }
     }
 }

@@ -149,5 +149,27 @@ namespace LoopBlast.Tests
             Assert.LessOrEqual(dev.yMax, layout.TopBar.yMin);
             Assert.GreaterOrEqual(dev.xMin, layout.Safe.xMin);
         }
+
+        // Module 32 (D66): the gear right of the coins, inside the column, on the bar's line.
+        [TestCase(1080f, 1920f)]
+        [TestCase(1080f, 2400f)]
+        [TestCase(1920f, 1080f)]
+        public void SettingsButton_RightOfTheCoinsInsideTheColumn(float width, float height)
+        {
+            var layout = For(width, height);
+            var gear = layout.SettingsButton;
+
+            Assert.Greater(gear.x - UiLayout.PlusButtonSize / 2f, layout.CoinsIcon.x + UiLayout.TopBarIconSize / 2f);
+            Assert.LessOrEqual(gear.x + UiLayout.PlusButtonSize / 2f, layout.Column.xMax + Tolerance);
+            Assert.AreEqual(layout.TopBar.center.y, gear.y, Tolerance);
+        }
+
+        [Test]
+        public void CoinTextLeft_JustRightOfTheCoinIcon()
+        {
+            var layout = For(1080f, 1920f);
+
+            Assert.AreEqual(layout.CoinsIcon.x + UiLayout.TopBarIconSize / 2f + UiLayout.TopBarTextGap, layout.CoinTextLeft, Tolerance);
+        }
     }
 }

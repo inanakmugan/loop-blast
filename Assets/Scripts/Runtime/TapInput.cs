@@ -36,8 +36,8 @@ namespace LoopBlast.Runtime
         /// <summary>The Dev panel's "Levels" item: leave the level for the level list.</summary>
         Levels,
 
-        /// <summary>The mute button: toggle music and sounds together (Module 23).</summary>
-        Mute,
+        /// <summary>The HUD pause button: open the pause panel (Module 32; it replaced the mute button).</summary>
+        Pause,
 
         /// <summary>The Dev panel's "Auto" item: toggle autoplay (Module 24).</summary>
         Auto,
@@ -81,7 +81,7 @@ namespace LoopBlast.Runtime
     /// System) into at most one <see cref="Tap"/>, routed by the booster mode:
     /// - first, in every mode and over the overlay: the development menu when
     ///   it shows (its button, its panel's items, and while the panel is open
-    ///   any other press, which only closes it), then the mute button, so their
+    ///   any other press, which only closes it), then the pause button, so their
     ///   presses never reach the game;
     /// - overlay up: only its button;
     /// - colour pick: the close button, then board cells;
@@ -101,7 +101,7 @@ namespace LoopBlast.Runtime
         private readonly ModeBannerView handBanner;
         private readonly ModeBannerView pickBanner;
         private readonly BoardRenderer board;
-        private readonly MuteButtonView muteButton;
+        private readonly PauseButtonView pauseButton;
         private readonly DevMenuView devMenu;
         private bool isHandPress;
         private bool isDragging;
@@ -125,11 +125,11 @@ namespace LoopBlast.Runtime
             ModeBannerView handBanner,
             ModeBannerView pickBanner,
             BoardRenderer board,
-            MuteButtonView muteButton,
+            PauseButtonView pauseButton,
             DevMenuView devMenu = null)
         {
             this.devMenu = devMenu;
-            this.muteButton = muteButton;
+            this.pauseButton = pauseButton;
             this.camera = camera;
             this.overlay = overlay;
             this.slots = slots;
@@ -161,10 +161,10 @@ namespace LoopBlast.Runtime
                 }
             }
 
-            if (muteButton != null && pointer.press.wasPressedThisFrame && muteButton.HitTest(world))
+            if (pauseButton != null && pointer.press.wasPressedThisFrame && pauseButton.HitTest(world))
             {
                 isHandPress = false;
-                return new Tap(TapKind.Mute, 0);
+                return new Tap(TapKind.Pause, 0);
             }
 
             if (overlay.IsVisible)

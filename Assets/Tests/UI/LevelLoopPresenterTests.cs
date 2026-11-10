@@ -191,5 +191,44 @@ namespace LoopBlast.Tests
             Assert.IsFalse(loop.RecordWin(10));
             Assert.AreEqual(5, t.Session.HeartCount);
         }
+
+        // Module 32: a level whose file fails to load cancels the attempt without a loss or a heart.
+        [Test]
+        public void CancelAttempt_FailedLoad_NoLossNoHeartNothingPending()
+        {
+            var t = new UiTestSession();
+            t.WinLevels(5);
+            var loop = new LevelLoopPresenter(t.Session);
+            loop.Play(6);
+
+            Assert.IsTrue(loop.CancelAttempt());
+
+            Assert.AreEqual(5, t.Session.HeartCount);
+            Assert.AreEqual(Platform.MetaState.NoPendingAttempt, t.Session.State.PendingAttempt);
+            Assert.AreEqual(0, t.Session.State.Progression.RecordOf(6).Attempts, "no lost attempt in the record");
+            Assert.AreEqual(0, loop.ActiveLevel);
+            Assert.IsFalse(loop.RecordWin(10), "nothing more is recorded for it");
+        }
+
+        [Test]
+        public void CancelAttempt_NextSession_NoLeftoverLoss()
+        {
+            var t = new UiTestSession();
+            t.WinLevels(5);
+            var loop = new LevelLoopPresenter(t.Session);
+            loop.Play(6);
+            loop.CancelAttempt();
+
+            var reloaded = t.NewSession();
+
+            Assert.AreEqual(Platform.MetaState.NoPendingAttempt, reloaded.RecoveredLossLevel);
+            Assert.AreEqual(5, reloaded.HeartCount);
+        }
+
+        [Test]
+        public void CancelAttempt_NoAttempt_False()
+        {
+            Assert.IsFalse(new LevelLoopPresenter(new UiTestSession().Session).CancelAttempt());
+        }
     }
 }

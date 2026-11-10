@@ -201,7 +201,7 @@ namespace LoopBlast.Tests
             Assert.That(buttonTop, Is.LessThanOrEqualTo(layout.SafeRect.yMax), "inside the safe area");
             Assert.That(Layout.LevelLabelPosition.y, Is.EqualTo(layout.TopRowY), "label on the title row");
             Assert.That(Layout.DevButtonPosition.y, Is.EqualTo(layout.TopRowY), "Dev on the title row");
-            Assert.That(Layout.MuteButtonPosition.y, Is.EqualTo(layout.TopRowY), "mute on the title row");
+            Assert.That(Layout.PauseButtonPosition.y, Is.EqualTo(layout.TopRowY), "pause on the title row (Module 32)");
         }
 
         // Moved from QueueScrollTests (was three rows before Module 27): on 9:16 five Hand rows fit without scrolling, six scroll.

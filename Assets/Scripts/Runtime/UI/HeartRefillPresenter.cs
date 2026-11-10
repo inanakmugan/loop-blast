@@ -8,14 +8,14 @@ namespace LoopBlast.UI
     public readonly struct HeartRefillModel
     {
         /// <summary>Creates a model.</summary>
-        public HeartRefillModel(HeartStatus hearts, bool isAdEnabled, bool isAdBusy, bool isRefillEnabled, int refillPrice, string note)
+        public HeartRefillModel(HeartStatus hearts, bool isAdEnabled, bool isAdBusy, bool isRefillEnabled, int refillPrice, int coins)
         {
             Hearts = hearts;
             IsAdEnabled = isAdEnabled;
             IsAdBusy = isAdBusy;
             IsRefillEnabled = isRefillEnabled;
             RefillPrice = refillPrice;
-            Note = note;
+            Coins = coins;
         }
 
         /// <summary>Count and "MAX" or countdown.</summary>
@@ -27,17 +27,20 @@ namespace LoopBlast.UI
         /// <summary>The representative ad is "playing".</summary>
         public bool IsAdBusy { get; }
 
-        /// <summary>The Refill button can be pressed.</summary>
+        /// <summary>The Refill button can be pressed (also when coins are short: it then opens the coin-pack card).</summary>
         public bool IsRefillEnabled { get; }
 
         /// <summary>Coins a full refill costs (MetaConfig).</summary>
         public int RefillPrice { get; }
 
-        /// <summary>A short line under the buttons ("Not enough coins"), or empty.</summary>
-        public string Note { get; }
+        /// <summary>Coins in the wallet, shown because the dialog spends coins (D66).</summary>
+        public int Coins { get; }
 
         /// <summary>The Refill button's label.</summary>
         public string RefillText => string.Format(CultureInfo.InvariantCulture, HeartRefillPresenter.RefillFormat, RefillPrice);
+
+        /// <summary>The balance line.</summary>
+        public string CoinsText => CoinOffer.BalanceText(Coins);
     }
 
     /// <summary>What a Heart refill action led to.</summary>
@@ -50,16 +53,19 @@ namespace LoopBlast.UI
         HeartsAdded,
 
         /// <summary>Hearts were added and the dialog was opened from Play: close it and start the level.</summary>
-        StartLevel
+        StartLevel,
+
+        /// <summary>Refill was tapped with too few coins: open the coin-pack card for <see cref="HeartRefillPresenter.MissingCoins"/>.</summary>
+        NeedsCoins
     }
 
     /// <summary>
-    /// The Heart refill dialog (Module 31): "+1" for a representative ad that
-    /// waits <c>adWaitSeconds</c> (UiConfig) and then adds one heart, and a full
-    /// refill at the MetaConfig price, disabled with a note when coins are short
-    /// (the coin-pack card is Module 32). Opened from Play, any heart gained
-    /// starts the level. The ad wait runs on frame time from the view, never the
-    /// wall clock.
+    /// The Heart refill dialog (Module 31, Module 32): "+1" for a representative
+    /// ad that waits <c>adWaitSeconds</c> (UiConfig) and then adds one heart, and
+    /// a full refill at the MetaConfig price. With too few coins Refill opens the
+    /// coin-pack card (D25); after buying coins the player taps Refill again.
+    /// Opened from Play, any heart gained starts the level. The ad wait runs on
+    /// frame time from the view, never the wall clock.
     /// </summary>
     public sealed class HeartRefillPresenter
     {
@@ -77,9 +83,6 @@ namespace LoopBlast.UI
 
         /// <summary>The refill button's label; {0} is the price (STRINGS refill_now).</summary>
         public const string RefillFormat = "Refill {0}";
-
-        /// <summary>Under the buttons when coins are short.</summary>
-        public const string NotEnoughCoinsNote = "Not enough coins";
 
         private readonly MetaSession session;
         private readonly IClock clock;
@@ -109,15 +112,19 @@ namespace LoopBlast.UI
         /// <summary>Whether the representative ad is running.</summary>
         public bool IsAdBusy { get; private set; }
 
+        /// <summary>Coins a refill still lacks now (0 when affordable).</summary>
+        public int MissingCoins => Math.Max(0, session.Config.HeartRefillPrice - session.State.Wallet.Coins);
+
+        /// <summary>The coin-pack card for what a refill lacks now (after <see cref="RefillOutcome.NeedsCoins"/>).</summary>
+        public CoinPackCardPresenter CoinPackCard() => new CoinPackCardPresenter(session, MissingCoins);
+
         /// <summary>What the dialog shows now.</summary>
         public HeartRefillModel Model()
         {
             var hearts = TopBarPresenter.StatusOf(session, clock.UtcNow);
             var canAdd = hearts.CanAddHearts;
-            var price = session.Config.HeartRefillPrice;
-            var canAfford = session.State.Wallet.CanAfford(price);
-            var note = canAdd && !canAfford ? NotEnoughCoinsNote : string.Empty;
-            return new HeartRefillModel(hearts, canAdd && !IsAdBusy, IsAdBusy, canAdd && canAfford && !IsAdBusy, price, note);
+            return new HeartRefillModel(hearts, canAdd && !IsAdBusy, IsAdBusy, canAdd && !IsAdBusy, session.Config.HeartRefillPrice,
+                session.State.Wallet.Coins);
         }
 
         /// <summary>The "+1" button: starts the ad wait. False when the button is disabled.</summary>
@@ -152,15 +159,23 @@ namespace LoopBlast.UI
             return Gained();
         }
 
-        /// <summary>The Refill button: buys a full refill. None when disabled or refused.</summary>
+        /// <summary>
+        /// The Refill button: buys a full refill. NeedsCoins (nothing changed) when coins are short; None when
+        /// disabled or refused.
+        /// </summary>
         public RefillOutcome TapRefill()
         {
-            if (!Model().IsRefillEnabled || !session.TryRefillHearts())
+            if (!Model().IsRefillEnabled)
             {
                 return RefillOutcome.None;
             }
 
-            return Gained();
+            if (MissingCoins > 0)
+            {
+                return RefillOutcome.NeedsCoins;
+            }
+
+            return session.TryRefillHearts() ? Gained() : RefillOutcome.None;
         }
 
         private RefillOutcome Gained() => PlayLevel > 0 ? RefillOutcome.StartLevel : RefillOutcome.HeartsAdded;

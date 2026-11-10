@@ -10,10 +10,13 @@ namespace LoopBlast.Runtime
     /// them, so the outcome depends on taps and their ticks alone (I4). At most
     /// SimConfig.MaxStepsPerFrame ticks run per frame; the rest of a long frame
     /// is dropped (D64, <see cref="FrameClock"/>).
+    /// Module 32: while paused (any open dialog of the level) no tick runs and
+    /// the frame clock is not even told about the frame, so no time is banked
+    /// and the outcome after resuming is the one of a run without the pause.
     /// </summary>
     public sealed class SimDriver
     {
-        private readonly GameView view;
+        private readonly ISimEventSink view;
         private readonly FrameClock clock;
         private readonly List<SimInput> pending = new List<SimInput>();
 
@@ -33,11 +36,17 @@ namespace LoopBlast.Runtime
         /// </summary>
         public float Alpha => clock.Alpha;
 
+        /// <summary>True while the level is paused: <see cref="Advance"/> runs nothing and banks no time.</summary>
+        public bool IsPaused { get; private set; }
+
+        /// <summary>Pauses or resumes; a restart (<see cref="Reset"/>) keeps the state, the dialogs own it.</summary>
+        public void SetPaused(bool isPaused) => IsPaused = isPaused;
+
         /// <summary>
         /// Creates a driver that routes every event to <paramref name="view"/> and runs at most
         /// <paramref name="maxStepsPerFrame"/> ticks per frame.
         /// </summary>
-        public SimDriver(GameView view, int maxStepsPerFrame)
+        public SimDriver(ISimEventSink view, int maxStepsPerFrame)
         {
             this.view = view ?? throw new ArgumentNullException(nameof(view));
             clock = new FrameClock(maxStepsPerFrame);
@@ -82,7 +91,7 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void Advance(double deltaSeconds)
         {
-            if (!IsRunning)
+            if (!IsRunning || IsPaused)
             {
                 return;
             }

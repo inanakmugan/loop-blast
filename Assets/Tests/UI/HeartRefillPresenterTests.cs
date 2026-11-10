@@ -18,11 +18,10 @@ namespace LoopBlast.Tests
             Assert.AreEqual(TopBarPresenter.MaxText, model.Hearts.TimerText);
             Assert.IsFalse(model.IsAdEnabled);
             Assert.IsFalse(model.IsRefillEnabled);
-            Assert.AreEqual(string.Empty, model.Note);
         }
 
         [Test]
-        public void Model_BelowMaxEnoughCoins_BothEnabledAtConfigPrice()
+        public void Model_BelowMaxEnoughCoins_BothEnabledAtConfigPriceWithBalance()
         {
             var t = new UiTestSession();
             t.LoseLevel(1, 1);
@@ -34,11 +33,13 @@ namespace LoopBlast.Tests
             Assert.IsTrue(model.IsRefillEnabled);
             Assert.AreEqual(900, model.RefillPrice);
             Assert.AreEqual("Refill 900", model.RefillText);
-            Assert.AreEqual(string.Empty, model.Note);
+            Assert.AreEqual(1500, model.Coins);
+            Assert.AreEqual("You have 1,500", model.CoinsText, "dialogs that spend coins show the balance (D66)");
         }
 
+        // Module 32: Refill stays enabled with too few coins; the tap opens the coin-pack card instead.
         [Test]
-        public void Model_CoinsShort_RefillDisabledWithNote()
+        public void Model_CoinsShort_RefillStillEnabled()
         {
             var t = new UiTestSession();
             t.LoseLevel(1, 1);
@@ -46,18 +47,45 @@ namespace LoopBlast.Tests
             var model = Presenter(t).Model();
 
             Assert.IsTrue(model.IsAdEnabled);
-            Assert.IsFalse(model.IsRefillEnabled, "500 coins are short of 900");
-            Assert.AreEqual(HeartRefillPresenter.NotEnoughCoinsNote, model.Note);
+            Assert.IsTrue(model.IsRefillEnabled, "500 coins are short of 900, but the button opens the card");
         }
 
         [Test]
-        public void TapRefill_CoinsShort_None()
+        public void TapRefill_CoinsShort_NeedsCoinsChangesNothing()
         {
             var t = new UiTestSession();
             t.LoseLevel(1, 1);
+            var presenter = Presenter(t);
 
-            Assert.AreEqual(RefillOutcome.None, Presenter(t).TapRefill());
+            Assert.AreEqual(RefillOutcome.NeedsCoins, presenter.TapRefill());
+            Assert.AreEqual(400, presenter.MissingCoins);
             Assert.AreEqual(4, t.Session.HeartCount);
+            Assert.AreEqual(500, t.Session.State.Wallet.Coins);
+        }
+
+        // D25: the card buys coins, the dialog stays, and a second tap on Refill completes the refill.
+        [Test]
+        public void TapRefill_CoinsShort_CardThenSecondTapRefills()
+        {
+            var t = new UiTestSession();
+            t.LoseLevel(1, 1);
+            var presenter = Presenter(t);
+            Assert.AreEqual(RefillOutcome.NeedsCoins, presenter.TapRefill());
+
+            var card = presenter.CoinPackCard();
+            Assert.AreEqual(400, card.MissingCoins);
+            Assert.AreEqual(1000, card.Buy(0), "the smallest pack covers 400");
+            Assert.AreEqual(4, t.Session.HeartCount, "buying coins does not refill by itself");
+
+            Assert.AreEqual(RefillOutcome.HeartsAdded, presenter.TapRefill());
+            Assert.AreEqual(5, t.Session.HeartCount);
+            Assert.AreEqual(600, t.Session.State.Wallet.Coins);
+        }
+
+        [Test]
+        public void TapRefill_FullHearts_None()
+        {
+            Assert.AreEqual(RefillOutcome.None, Presenter(new UiTestSession()).TapRefill());
         }
 
         [Test]

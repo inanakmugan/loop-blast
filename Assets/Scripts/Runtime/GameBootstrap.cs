@@ -45,6 +45,16 @@ namespace LoopBlast.Runtime
     /// smoke test, Play in Game.unity), it runs as before with an in-memory
     /// MetaSession that only gives the tier. The tier tints the level UI; the
     /// saved mute setting is applied at start and saved on every toggle.
+    /// Module 32: hosted, it uses the app root's SoundPlayer (music runs on
+    /// across the scene change) and only builds its own when it runs alone. The
+    /// HUD's pause button and Escape open the pause panel; any open dialog of
+    /// <see cref="LevelDialogs"/> pauses the level: no tick runs, the frame clock
+    /// banks nothing, GameView's own animations are not advanced and its tweens
+    /// are paused; the screen layout and real-time timers keep going. Campaign
+    /// levels take their boosters from the inventory (the green "+" at 0 opens
+    /// Booster purchase); level list runs, direct starts and the Dev boosters
+    /// toggle use the D34 development counts. A level that fails to load is
+    /// handed to the host, which cancels the attempt without a loss.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -75,6 +85,14 @@ namespace LoopBlast.Runtime
         private SettingsStore localSettings;
         private GameSettings settings;
         private bool isWinReported;
+
+        // Module 32: whether this scene made the SoundPlayer (no host) and so updates and disposes it.
+        private bool isSoundOwned;
+
+        // Set when the pause panel left a campaign level: the host is unloading the scene, the level stays held.
+        private bool isLeaving;
+        private LevelDialogs dialogs;
+        private BoosterStripPresenter strip;
 
         // Null unless the level list is active; never created in a release build.
         private LevelPickerView picker;
@@ -216,18 +234,28 @@ namespace LoopBlast.Runtime
 
             // R1: the one drawing-resource owner of the session; every view gets it, OnDestroy disposes it.
             sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, effectsConfig);
-
-            // Under this object, not under a level's "Game" object, so voices and music outlive restarts and the level
-            // list. Browsers block audio until the first user gesture, so on WebGL the music waits for the first tap.
-            sound = new SoundPlayer(transform, soundConfig, Application.platform == RuntimePlatform.WebGLPlayer);
         }
 
-        // Start: the host (if any) has attached by now. Applies the saved mute, builds the development tools, then
-        // starts the requested level, the scene's level, or the level list.
+        // Start: the host (if any) has attached by now. Takes the host's sound or makes one, applies the saved sound
+        // settings, builds the level dialogs and the development tools, then starts the requested level, the scene's
+        // level, or the level list.
         private void StartRun()
         {
+            if (host != null && host.Sound != null)
+            {
+                sound = host.Sound;
+            }
+            else
+            {
+                // Under this object, not under a level's "Game" object, so voices and music outlive restarts and the
+                // level list. Browsers block audio until the first user gesture, so on WebGL the music waits for it.
+                sound = new SoundPlayer(transform, soundConfig, Application.platform == RuntimePlatform.WebGLPlayer);
+                isSoundOwned = true;
+            }
+
             settings = host != null ? host.Settings : LoadLocalSettings();
-            sound.SetMuted(settings.IsMuted);
+            ApplySoundSettings(settings);
+            dialogs = new LevelDialogs(transform, sprites, uiConfig, sound);
 
             var isPickerActive = host != null ? request.IsDevPicker : IsPickerActive();
             if (PerfTools.IsCreated(Debug.isDebugBuild))
@@ -261,9 +289,16 @@ namespace LoopBlast.Runtime
             catch (Exception exception) when (exception is ArgumentException || exception is FormatException
                 || exception is InvalidOperationException || exception is System.IO.FileNotFoundException)
             {
+                // The one log line of the failure; the host cancels the attempt without a loss and tells the player.
                 Debug.LogError($"Level '{levelToStart}' could not be started: {exception.Message}");
-                host?.LeaveLevel();
+                host?.LevelFailedToLoad();
             }
+        }
+
+        private void ApplySoundSettings(GameSettings value)
+        {
+            sound.SetMuted(value.IsMuted);
+            sound.SetVolumes(value.MusicVolume, value.EffectsVolume);
         }
 
         // Without the Menu scene: the settings record from the same storage, so mute is kept between levels too.
@@ -385,6 +420,25 @@ namespace LoopBlast.Runtime
             return true;
         }
 
+        // A campaign level uses the saved inventory unless the map's Dev boosters toggle was on; every other run (level
+        // list, direct start) keeps the D34 development counts and ignores unlocks.
+        private BoosterStripPresenter MakeBoosterStrip()
+        {
+            if (IsCampaign && !request.IsDevBoosters && host.Session != null)
+            {
+                return BoosterStripPresenter.Inventory(host.Session);
+            }
+
+            var counts = simConfig.BoosterCounts;
+            var devCounts = new int[BoosterKinds.Count];
+            for (var i = 0; i < devCounts.Length; i++)
+            {
+                devCounts[i] = counts.Get((BoosterKind)i);
+            }
+
+            return BoosterStripPresenter.Dev(devCounts);
+        }
+
         /// <summary>
         /// Loads level <paramref name="levelToLoad"/> and builds its view, driver
         /// and input under a fresh "Game" object, then starts it. Throws like
@@ -398,13 +452,13 @@ namespace LoopBlast.Runtime
             try
             {
                 view = new GameView(gameRoot, viewCamera, effectsConfig, uiConfig, sound, sprites);
-                view.Build(level, simConfig.BoosterCounts);
+                strip = MakeBoosterStrip();
+                view.Build(level, strip);
                 view.SetLevelContext(TierOf(levelToLoad), IsCampaign);
-                view.MuteButton.SetMuted(sound.IsMuted);
                 driver = new SimDriver(view, simConfig.MaxStepsPerFrame);
                 tapInput = new TapInput(
                     viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board,
-                    view.MuteButton, devMenu);
+                    view.PauseButton, devMenu);
                 ShowDevTools(ArePerfToolsShown(), true);
                 UpdateScreenLayout(true);
                 Restart();
@@ -464,6 +518,7 @@ namespace LoopBlast.Runtime
 
         private void ReturnToList()
         {
+            dialogs.CloseAll();
             DestroyGame();
             sound.StopEffects();
             SetAuto(false);
@@ -521,6 +576,7 @@ namespace LoopBlast.Runtime
             view.ApplyLayout(screenLayout);
 
             // Under this object, not the level's, so the level view cannot place them.
+            dialogs.ApplyLayout(screenLayout);
             devMenu?.ApplyLayout(screenLayout);
             fpsReadout?.ApplyLayout(screenLayout);
 
@@ -543,13 +599,18 @@ namespace LoopBlast.Runtime
         private void Update()
         {
             var pointer = Pointer.current;
-            if (pointer != null && pointer.press.wasPressedThisFrame)
+            if (isSoundOwned)
             {
-                // The first gesture lets a browser play audio: music waiting for it starts now (WebGL).
-                sound.OnUserGesture();
+                // Hosted, the app root does both every frame for its own SoundPlayer.
+                if (pointer != null && pointer.press.wasPressedThisFrame)
+                {
+                    // The first gesture lets a browser play audio: music waiting for it starts now (WebGL).
+                    sound.OnUserGesture();
+                }
+
+                sound.Update(Time.unscaledDeltaTime);
             }
 
-            sound.Update(Time.unscaledDeltaTime);
             fpsReadout?.AddFrame(Time.unscaledDeltaTime);
 
             if (view == null)
@@ -583,6 +644,41 @@ namespace LoopBlast.Runtime
             viewCamera.orthographicSize = screenLayout.OrthographicSize * view.CameraZoom;
             SetCameraPosition(screenLayout.CameraPosition);
 
+            if (isLeaving)
+            {
+                // Left from the pause panel: held until the host has unloaded the scene.
+                SyncPause();
+                view.RefreshContinuous(driver.Alpha);
+                return;
+            }
+
+            if (dialogs.IsOpen)
+            {
+                // Paused (D66): only the top dialog takes input; no tick, no view animation, tweens held. Bots keep
+                // the pose of the last frame (the clock's alpha does not move). Nothing here allocates.
+                UpdateDialogs();
+                if (view == null)
+                {
+                    return;
+                }
+
+                SyncPause();
+                dialogs.Animate(Time.unscaledDeltaTime);
+                view.RefreshContinuous(driver.Alpha);
+                return;
+            }
+
+            // The last dialog closed (Resume, Escape, a restart): the level runs on from the tick it was held at.
+            SyncPause();
+            dialogs.Animate(Time.unscaledDeltaTime);
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && OpenPause())
+            {
+                // Back with no dialog open opens the pause panel (Module 32); nothing else this frame.
+                SyncPause();
+                view.RefreshContinuous(driver.Alpha);
+                return;
+            }
+
             var tap = tapInput.Poll(view.Mode);
             view.Queue.Scroll(tapInput.ScrollDelta);
             SimInput input;
@@ -609,13 +705,13 @@ namespace LoopBlast.Runtime
                     }
 
                     return;
-                case TapKind.Mute:
-                    var isMuted = sound.ToggleMute();
-                    view.MuteButton.SetMuted(isMuted);
-                    SaveSettings(settings.WithMuted(isMuted));
-                    if (!isMuted)
+                case TapKind.Pause:
+                    if (OpenPause())
                     {
                         sound.Play(SoundCue.UiTap);
+                        SyncPause();
+                        view.RefreshContinuous(driver.Alpha);
+                        return;
                     }
 
                     break;
@@ -634,8 +730,19 @@ namespace LoopBlast.Runtime
                     driver.Enqueue(SimInput.LaunchFromQueue(tap.Index));
                     break;
                 case TapKind.Booster:
+                    var kind = (BoosterKind)tap.Index;
+                    if (driver.IsRunning && view.CanOfferPurchase(kind) && !strip.IsDev)
+                    {
+                        // The green "+" of a booster at 0 (D65): Booster purchase, which pauses the level.
+                        sound.Play(SoundCue.UiTap);
+                        dialogs.OpenPurchase(new BoosterPurchasePresenter(host.Session, BoosterKinds.IdOf(kind)), view.BoosterBar.IconOf(kind));
+                        SyncPause();
+                        view.RefreshContinuous(driver.Alpha);
+                        return;
+                    }
+
                     var modeBefore = view.Mode;
-                    if (driver.IsRunning && view.TryPressBooster((BoosterKind)tap.Index, out input))
+                    if (driver.IsRunning && view.TryPressBooster(kind, out input))
                     {
                         driver.Enqueue(input);
                     }
@@ -676,6 +783,120 @@ namespace LoopBlast.Runtime
             ReportWin();
             view.Animate(Time.deltaTime);
             view.RefreshContinuous(driver.Alpha);
+        }
+
+        // Opens the pause panel while the level runs; false once it is won or lost (the result overlay rules then).
+        private bool OpenPause()
+        {
+            if (view == null || driver == null || !driver.IsRunning || dialogs.IsOpen)
+            {
+                return false;
+            }
+
+            var run = IsCampaign ? LevelRun.Campaign : picker != null ? LevelRun.LevelList : LevelRun.Direct;
+            var presenter = PausePresenter.ForLevel(run, Application.version, uiConfig.SliderStep);
+            presenter.Load(settings.IsMuted, settings.MusicVolume, settings.EffectsVolume);
+            dialogs.OpenPause(presenter);
+            return true;
+        }
+
+        // The simulation and the level's tweens are held exactly while a dialog is open.
+        private void SyncPause()
+        {
+            var isPaused = dialogs.IsOpen || isLeaving;
+            if (driver == null || view == null || driver.IsPaused == isPaused)
+            {
+                return;
+            }
+
+            driver.SetPaused(isPaused);
+            view.SetEffectsPaused(isPaused);
+        }
+
+        // One frame of the open dialogs: Escape closes the top one; the pause panel's buttons act here.
+        private void UpdateDialogs()
+        {
+            var input = UiPointer.Read(viewCamera, false);
+            if (input.IsBack)
+            {
+                sound.Play(SoundCue.UiTap);
+                dialogs.Back();
+                return;
+            }
+
+            switch (dialogs.Poll(input))
+            {
+                case LevelDialogEvent.Restart:
+                    PauseRestart();
+                    break;
+                case LevelDialogEvent.Return:
+                    PauseReturn();
+                    break;
+                case LevelDialogEvent.SoundChanged:
+                    var isMuted = dialogs.Pause.IsMuted;
+                    sound.SetMuted(isMuted);
+                    SaveSettings(settings.WithMuted(isMuted));
+                    if (!isMuted)
+                    {
+                        sound.Play(SoundCue.UiTap);
+                    }
+
+                    break;
+                case LevelDialogEvent.VolumeChanged:
+                    sound.SetVolumes(dialogs.Pause.MusicVolume, dialogs.Pause.EffectsVolume);
+                    break;
+                case LevelDialogEvent.VolumeReleased:
+                    sound.SetVolumes(dialogs.Pause.MusicVolume, dialogs.Pause.EffectsVolume);
+                    var changed = settings.WithMusicVolume(dialogs.Pause.MusicVolume).WithEffectsVolume(dialogs.Pause.EffectsVolume);
+                    if (!changed.SameAs(settings))
+                    {
+                        SaveSettings(changed);
+                    }
+
+                    break;
+                case LevelDialogEvent.BoosterBought:
+                    var id = dialogs.BoughtBooster;
+                    view.SetBoosterCount(BoosterKinds.KindOf(id), strip.StartCount(id));
+                    break;
+            }
+        }
+
+        // The pause panel's Restart: through the host's level loop on a campaign level (free on 1 to 3), else at once.
+        private void PauseRestart()
+        {
+            dialogs.CloseAll();
+            if (!IsCampaign)
+            {
+                Restart();
+                return;
+            }
+
+            if (host.RestartFromPause())
+            {
+                Restart();
+                return;
+            }
+
+            // No heart left: the host unloads the scene for Heart refill; the level stays held until then.
+            isLeaving = true;
+        }
+
+        // The pause panel's Return: the map on a campaign level (free on 1 to 3), the list in a level list run.
+        private void PauseReturn()
+        {
+            dialogs.CloseAll();
+            if (IsCampaign)
+            {
+                // The host unloads the scene; the level stays held until then, so nothing more happens in it.
+                isLeaving = true;
+                host.ReturnToMapFromPause();
+                return;
+            }
+
+            if (picker != null)
+            {
+                ReturnToList();
+            }
         }
 
         // The level list's Dev menu (Map, while the map hosts the list): its presses never reach the list.
@@ -755,10 +976,31 @@ namespace LoopBlast.Runtime
         private void OnDestroy()
         {
             view?.Dispose();
-            sound?.Dispose();
+            if (isSoundOwned)
+            {
+                sound?.Dispose();
+            }
+            else
+            {
+                // The app root's sound plays on (music across the scene change); only this level's cues stop.
+                sound?.StopEffects();
+            }
+
             sprites?.Dispose();
             sprites = null;
         }
+
+        /// <summary>Test hook (Module 32 Play Mode smoke test): the pause button, exactly as a tap on it; false when it does nothing.</summary>
+        internal bool PressPause() => OpenPause();
+
+        /// <summary>Test hook: the pause panel's back action (Resume).</summary>
+        internal void PressResume() => dialogs.Back();
+
+        /// <summary>Test hook: whether the level is held by an open dialog.</summary>
+        internal bool IsPaused => driver != null && driver.IsPaused;
+
+        /// <summary>Test hook: the dialog on top of the level, or <see cref="ScreenId.Level"/>.</summary>
+        internal ScreenId TopDialog => dialogs.Top;
 
         /// <summary>Test hook (Module 30 Play Mode smoke test): the driver of the running level, or null.</summary>
         internal SimDriver Driver => driver;
@@ -784,6 +1026,7 @@ namespace LoopBlast.Runtime
         public void Restart()
         {
             SetAuto(false);
+            dialogs?.CloseAll();
             RestartRun();
         }
 

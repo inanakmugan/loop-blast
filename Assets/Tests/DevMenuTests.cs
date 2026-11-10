@@ -62,7 +62,7 @@ namespace LoopBlast.Tests
             var panel = DevMenuView.PanelRect(itemCount);
 
             Assert.That(panel.yMax, Is.LessThanOrEqualTo(DevButtonRect.yMin), "under the Dev button");
-            Assert.That(panel.xMin, Is.EqualTo(DevButtonRect.xMin).Within(Tolerance), "lined up with the Dev button");
+            Assert.That(panel.xMax, Is.EqualTo(DevButtonRect.xMax).Within(Tolerance), "right-aligned with the Dev button (Module 32)");
             for (var i = 0; i < itemCount; i++)
             {
                 var item = RectAround(DevMenuView.ItemCenter(i), Layout.DevItemSize);
@@ -70,6 +70,7 @@ namespace LoopBlast.Tests
             }
 
             Assert.That(panel.xMin, Is.GreaterThanOrEqualTo(-Layout.ReferenceHalfWidth), "inside the reference width");
+            Assert.That(panel.xMax, Is.LessThanOrEqualTo(Layout.ReferenceHalfWidth), "inside the reference width");
         }
 
         [Test]
@@ -82,25 +83,38 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void DevButton_IsOnTheTitleRowClearOfTheLevelLabelAndMute()
+        public void DevButton_IsOnTheTitleRowClearOfTheLevelLabelAndPause()
         {
-            var mute = RectAround(Layout.MuteButtonPosition, Vector2.one * Layout.MuteButtonSize);
+            var pause = RectAround(Layout.PauseButtonPosition, Vector2.one * Layout.PauseButtonSize);
 
             Assert.That(Layout.DevButtonPosition.y, Is.EqualTo(Layout.LevelLabelPosition.y));
             Assert.IsFalse(DevButtonRect.Overlaps(LevelLabelBox), "clear of Level N");
-            Assert.IsFalse(DevButtonRect.Overlaps(mute), "clear of mute");
-            Assert.That(DevButtonRect.xMin, Is.GreaterThanOrEqualTo(-Layout.ReferenceHalfWidth));
+            Assert.IsFalse(DevButtonRect.Overlaps(pause), "clear of pause");
+            Assert.That(DevButtonRect.xMax, Is.LessThanOrEqualTo(Layout.ReferenceHalfWidth));
             Assert.That(DevButtonRect.yMax, Is.LessThanOrEqualTo(Layout.ReferenceHalfHeight), "under the top safe edge");
-            Assert.That(Layout.DevButtonPosition.x, Is.EqualTo(-Layout.MuteButtonPosition.x).Within(Tolerance), "mirrors mute");
+            Assert.That(Layout.DevButtonPosition.x, Is.EqualTo(-Layout.PauseButtonPosition.x).Within(Tolerance), "mirrors pause (Module 32)");
         }
 
         [Test]
-        public void FpsReadout_SitsUnderTheDevButtonClearOfTheTitleRowAndTheBoard()
+        public void PauseButton_IsOnTheTitleRowClearOfTheLevelLabel()
         {
-            Assert.That(ReadoutRect.yMax, Is.LessThanOrEqualTo(DevButtonRect.yMin), "under the Dev button");
+            var pause = RectAround(Layout.PauseButtonPosition, Vector2.one * Layout.PauseButtonSize);
+
+            Assert.That(Layout.PauseButtonPosition.y, Is.EqualTo(Layout.LevelLabelPosition.y));
+            Assert.IsFalse(pause.Overlaps(LevelLabelBox), "clear of Level N");
+            Assert.That(pause.xMin, Is.GreaterThanOrEqualTo(-Layout.ReferenceHalfWidth));
+            Assert.That(pause.yMin, Is.GreaterThan(ConveyorTop), "above the Conveyor");
+        }
+
+        [Test]
+        public void FpsReadout_SitsUnderThePauseButtonClearOfTheTitleRowAndTheBoard()
+        {
+            var pause = RectAround(Layout.PauseButtonPosition, Vector2.one * Layout.PauseButtonSize);
+
+            Assert.That(ReadoutRect.yMax, Is.LessThanOrEqualTo(pause.yMin + Tolerance), "under the pause button");
             Assert.That(ReadoutRect.yMin, Is.GreaterThan(ConveyorTop), "above the Conveyor and Board");
-            Assert.That(ReadoutRect.xMin, Is.EqualTo(DevButtonRect.xMin).Within(Tolerance), "lined up with the Dev button");
-            Assert.IsFalse(ReadoutRect.Overlaps(RectAround(Layout.MuteButtonPosition, Vector2.one * Layout.MuteButtonSize)), "clear of mute");
+            Assert.That(ReadoutRect.xMin, Is.GreaterThanOrEqualTo(-Layout.ReferenceHalfWidth), "inside the reference width");
+            Assert.IsFalse(ReadoutRect.Overlaps(DevButtonRect), "clear of Dev");
         }
 
         [Test]

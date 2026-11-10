@@ -132,6 +132,81 @@ namespace LoopBlast.Runtime
         /// <summary>Diameter of a connector dot.</summary>
         public const float ConnectorDotSize = 0.3f;
 
+        /// <summary>Size of the pause panel and the map's settings panel (Module 32).</summary>
+        public static readonly Vector2 PausePanelSize = new Vector2(15f, 21f);
+
+        /// <summary>Size of the Credits page.</summary>
+        public static readonly Vector2 CreditsSize = new Vector2(17f, 26f);
+
+        /// <summary>Size of the Booster purchase dialog.</summary>
+        public static readonly Vector2 PurchaseSize = new Vector2(14f, 15f);
+
+        /// <summary>Size of the coin-pack card.</summary>
+        public static readonly Vector2 CoinCardSize = new Vector2(14f, 14f);
+
+        /// <summary>Size of the demo shop.</summary>
+        public static readonly Vector2 ShopSize = new Vector2(16f, 24f);
+
+        /// <summary>Size of a one-line notice.</summary>
+        public static readonly Vector2 NoticeSize = new Vector2(15f, 8f);
+
+        /// <summary>Size of a wide button that spans a panel row (Resume, Restart, packs).</summary>
+        public static readonly Vector2 WideButtonSize = new Vector2(10f, 2.1f);
+
+        /// <summary>Vertical distance between two rows of a panel.</summary>
+        public const float PanelRowSpacing = 2.7f;
+
+        /// <summary>Width of a slider's track.</summary>
+        public const float SliderWidth = 7f;
+
+        /// <summary>Height of a slider's track.</summary>
+        public const float SliderTrackHeight = 0.5f;
+
+        /// <summary>Diameter of a slider's knob.</summary>
+        public const float SliderKnobSize = 1.2f;
+
+        /// <summary>Extra height above and below the track that still catches a press on the slider.</summary>
+        public const float SliderHitPadding = 0.6f;
+
+        /// <summary>Horizontal centre of a settings row's label, from the panel centre (sliders and toggles sit right of it).</summary>
+        public const float RowLabelX = -4.4f;
+
+        /// <summary>Horizontal centre of a settings row's control, from the panel centre.</summary>
+        public const float RowControlX = 2.2f;
+
+        /// <summary>Size of the Sound on/off toggle button.</summary>
+        public static readonly Vector2 ToggleSize = new Vector2(4.4f, 1.8f);
+
+        /// <summary>Side of the speaker icon on the Sound row.</summary>
+        public const float SoundIconSize = 1.2f;
+
+        /// <summary>Font size of the Credits text.</summary>
+        public const float CreditsFontSize = 3.2f;
+
+        /// <summary>Side of the booster icon in Booster purchase.</summary>
+        public const float PurchaseIconSize = 3.6f;
+
+        /// <summary>Size of a ribbon on a shop pack.</summary>
+        public static readonly Vector2 RibbonSize = new Vector2(3.4f, 1f);
+
+        /// <summary>Font size of a ribbon's label.</summary>
+        public const float RibbonFontSize = 3.6f;
+
+        /// <summary>Side of a burst coin.</summary>
+        public const float BurstCoinSize = 0.9f;
+
+        /// <summary>Teeth of the code-drawn settings gear.</summary>
+        public const int GearTeeth = 8;
+
+        /// <summary>The gear's body diameter as a fraction of its button.</summary>
+        public const float GearBodyFraction = 0.55f;
+
+        /// <summary>The gear's hole diameter as a fraction of its button.</summary>
+        public const float GearHoleFraction = 0.22f;
+
+        /// <summary>A gear tooth's size as fractions of the button (width, length).</summary>
+        public static readonly Vector2 GearToothFraction = new Vector2(0.16f, 0.78f);
+
         /// <summary>Sorting orders of the Menu scene (its own camera, so independent of the game's).</summary>
         public static class Sorting
         {
@@ -167,7 +242,22 @@ namespace LoopBlast.Runtime
 
             /// <summary>A dialog's outer panel; the inner panel, buttons and text follow at +1 to +5.</summary>
             public const int Dialog = 51;
+
+            /// <summary>Parts of a dialog drawn over its buttons (ribbons, the slider knob), up to +4 more.</summary>
+            public const int DialogTop = 57;
+
+            /// <summary>The backdrop under a dialog stacked on another (coin-pack card over Heart refill, Credits over Settings).</summary>
+            public const int BackdropOver = 64;
+
+            /// <summary>A dialog stacked on another; its parts follow at +1 to +10 like <see cref="Dialog"/>.</summary>
+            public const int DialogOver = 65;
+
+            /// <summary>The coin burst, over every dialog, flying to the top bar.</summary>
+            public const int CoinBurst = 80;
         }
+
+        /// <summary>The sorting offset of a dialog's top parts (ribbons, knob) above its base.</summary>
+        public const int DialogTopOffset = Sorting.DialogTop - Sorting.Dialog;
 
         /// <summary>Sorting offsets of a dialog's parts above <see cref="Sorting.Dialog"/> (or the overlay's base).</summary>
         public static class DialogLayer

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <!--
+      Loop Blast page template (Module 32, D66). The canvas fills the browser
+      window up to a portrait aspect (MAX_ASPECT below): narrower windows are
+      filled completely and the game lays itself out for them; wider ones get a
+      centred portrait canvas with the page colour beside it. viewport-fit=cover lets the page reach under a notch
+      and the home bar; the container is then padded by the CSS safe-area
+      insets, so the whole canvas is safe and Unity's Screen.safeArea (the full
+      canvas on the Web) stays correct. PAGE_COLOR and BAR_COLOR are custom
+      template variables written by Loop Blast > Build > Use Page Template from
+      Layout.BackgroundColor and UiConfig's button green.
+    -->
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <style>
+      html, body, #game { background: {{{ PAGE_COLOR }}}; }
+      #loading-fill { background: {{{ BAR_COLOR }}}; }
+    </style>
+#if SHOW_DIAGNOSTICS
+    <link rel="stylesheet" href="<<<TemplateData/diagnostics.css>>>">
+    <script src="<<<TemplateData/diagnostics.js>>>"></script>
+#endif
+#if DEVELOPMENT_PLAYER
+    <script src="<<<TemplateData/profiler.js>>>"></script>
+#endif
+  </head>
+  <body>
+    <div id="game">
+      <div id="frame">
+        <canvas id="game-canvas" tabindex="-1"></canvas>
+        <div id="loading">
+          <div id="loading-track"><div id="loading-fill"></div></div>
+        </div>
+        <div id="banner"></div>
+#if DEVELOPMENT_PLAYER
+        <div id="dev-tools"></div>
+#endif
+#if SHOW_DIAGNOSTICS
+        <img id="diagnostics-icon" src="TemplateData/webmemd-icon.png">
+#endif
+      </div>
+    </div>
+    <script>
+      // Widest the canvas may be, as width over height. A portrait phone game: on a wider window (a desktop browser,
+      // a phone held in landscape) the canvas keeps the window's full safe height, is this many heights wide and is
+      // centred, with PAGE_COLOR on both sides. On a narrower window (a phone in portrait, a portrait itch.io iframe)
+      // it fills the window. 9/16 is the game's reference aspect, so a wide window shows exactly the Editor's 9:16
+      // Game view. The CSS (aspect-ratio with max-width 100%) does the sizing; this only hands it the value.
+      var MAX_ASPECT = 9 / 16;
+      document.documentElement.style.setProperty("--max-aspect", String(MAX_ASPECT));
+
+      // Highest rendering resolution, in device pixels per CSS pixel. Phones report 2.5 to 4; rendering above 2
+      // costs fill rate on mid-range phones for no visible gain on this art (D66).
+      var MAX_DEVICE_PIXEL_RATIO = 2;
+
+      // Seconds a loader warning stays on screen; errors stay.
+      var BANNER_WARNING_MS = 5000;
+
+      var canvas = document.querySelector("#game-canvas");
+      var banner = document.querySelector("#banner");
+
+      function cappedPixelRatio() {
+        return Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PIXEL_RATIO);
+      }
+
+      // Loader warnings and errors (the development console overlay inside the canvas is Unity's own and untouched).
+      function showBanner(message, type) {
+        var line = document.createElement("div");
+        line.className = "banner-line " + (type == "error" ? "banner-error" : "banner-warning");
+        line.textContent = message;
+        banner.appendChild(line);
+        banner.style.display = "block";
+        if (type != "error") {
+          setTimeout(function () {
+            banner.removeChild(line);
+            banner.style.display = banner.children.length ? "block" : "none";
+          }, BANNER_WARNING_MS);
+        }
+      }
+
+      var buildUrl = "Build";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+        workerUrl: buildUrl + "/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner: showBanner,
+        devicePixelRatio: cappedPixelRatio()
+      };
+
+      var instance = null;
+
+      // Unity reads Module.devicePixelRatio when it sizes the render target to the canvas; browser zoom or a move to
+      // another monitor changes the real ratio, so the capped value follows it.
+      function followPixelRatio() {
+        if (instance && instance.Module) {
+          instance.Module.devicePixelRatio = cappedPixelRatio();
+        }
+      }
+
+      window.addEventListener("resize", followPixelRatio);
+      window.addEventListener("orientationchange", followPixelRatio);
+
+      document.querySelector("#loading").style.display = "flex";
+      var script = document.createElement("script");
+      script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          document.querySelector("#loading-fill").style.width = 100 * progress + "%";
+        }).then(function (unityInstance) {
+          instance = unityInstance;
+          followPixelRatio();
+          document.querySelector("#loading").style.display = "none";
+#if SHOW_DIAGNOSTICS
+          document.getElementById("diagnostics-icon").onclick = function () {
+            unityDiagnostics.openDiagnosticsDiv(unityInstance.GetMetricsInfo);
+          };
+#endif
+#if DEVELOPMENT_PLAYER
+          // Development builds only: Unity's Profile button in a small corner box.
+          document.querySelector("#dev-tools").appendChild(unityProfiler.createButton(unityInstance));
+#endif
+        }).catch(function (message) {
+          showBanner(String(message), "error");
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

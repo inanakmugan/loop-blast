@@ -38,6 +38,7 @@ namespace LoopBlast.Meta
         private readonly int[] continuePrices;
         private readonly Reward[][] dailyCalendar;
         private readonly DailyMilestone[] dailyMilestones;
+        private readonly CoinPack[] coinPacks;
 
         /// <summary>
         /// Creates a config. Any argument left null or at its default takes the
@@ -61,6 +62,8 @@ namespace LoopBlast.Meta
         /// <param name="dayStartOffset">Shift added after the local or UTC base, e.g. -4 h for a day that starts at 04:00 (0).</param>
         /// <param name="isCalendarResetOnMissedDay">A missed day restarts the 7-day calendar (false).</param>
         /// <param name="freeRestartLevels">Levels 1..N whose in-level restart records no loss (3, D65).</param>
+        /// <param name="coinPacks">Demo shop packs, strictly ascending (1,000 to 100,000, D66; 5,000 Popular, 100,000 Best).</param>
+        /// <param name="maxCoins">Wallet cap: credits stop here and packs that would pass it are disabled (9,999,999).</param>
         public MetaConfig(
             int startingCoins = 500,
             int winCoins = 40,
@@ -78,7 +81,9 @@ namespace LoopBlast.Meta
             bool isDayBoundaryLocal = true,
             TimeSpan? dayStartOffset = null,
             bool isCalendarResetOnMissedDay = false,
-            int freeRestartLevels = 3)
+            int freeRestartLevels = 3,
+            IReadOnlyList<CoinPack> coinPacks = null,
+            int maxCoins = 9999999)
         {
             RequireAtLeast(startingCoins, 0, nameof(startingCoins));
             RequireAtLeast(winCoins, 0, nameof(winCoins));
@@ -90,6 +95,26 @@ namespace LoopBlast.Meta
             RequireAtLeast(boosterIntroGrant, 0, nameof(boosterIntroGrant));
             RequireAtLeast(freeRestartLevels, 0, nameof(freeRestartLevels));
             FreeRestartLevels = freeRestartLevels;
+            RequireAtLeast(maxCoins, 1, nameof(maxCoins));
+            RequireAtLeast(maxCoins, startingCoins, nameof(maxCoins));
+            MaxCoins = maxCoins;
+
+            var packs = coinPacks ?? DefaultCoinPacks();
+            if (packs.Count == 0)
+            {
+                throw new ArgumentException("The shop needs at least one coin pack.", nameof(coinPacks));
+            }
+
+            this.coinPacks = new CoinPack[packs.Count];
+            for (var i = 0; i < packs.Count; i++)
+            {
+                if (packs[i].Amount <= 0 || (i > 0 && packs[i].Amount <= packs[i - 1].Amount))
+                {
+                    throw new ArgumentException("Coin packs must be initialised and strictly ascending by amount.", nameof(coinPacks));
+                }
+
+                this.coinPacks[i] = packs[i];
+            }
 
             StartingCoins = startingCoins;
             WinCoins = winCoins;
@@ -204,6 +229,25 @@ namespace LoopBlast.Meta
         /// no loss and costs no heart (D65). Above it a restart is a lost attempt.
         /// </summary>
         public int FreeRestartLevels { get; }
+
+        /// <summary>The demo shop's packs, ascending by amount; the coin-pack card picks from them (D25, D66).</summary>
+        public IReadOnlyList<CoinPack> CoinPacks => coinPacks;
+
+        /// <summary>
+        /// The most coins a wallet holds. Shop credits stop here, so the unlimited demo shop can never overflow
+        /// the wallet; packs that would pass it are shown disabled.
+        /// </summary>
+        public int MaxCoins { get; }
+
+        private static IReadOnlyList<CoinPack> DefaultCoinPacks() => new[]
+        {
+            new CoinPack(1000, CoinPackRibbon.None),
+            new CoinPack(5000, CoinPackRibbon.Popular),
+            new CoinPack(10000, CoinPackRibbon.None),
+            new CoinPack(25000, CoinPackRibbon.None),
+            new CoinPack(50000, CoinPackRibbon.None),
+            new CoinPack(100000, CoinPackRibbon.Best)
+        };
 
         internal static Reward[] CopyRewards(IReadOnlyList<Reward> source, string owner)
         {
