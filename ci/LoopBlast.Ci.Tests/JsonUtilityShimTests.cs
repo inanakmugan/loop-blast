@@ -33,5 +33,31 @@ namespace LoopBlast.Ci.Tests
 
             Assert.AreEqual(expected, written);
         }
+
+        [Test]
+        public void ToJson_LongFields_WrittenAsUnityDoes()
+        {
+            // Unity writes a long as a plain JSON number, both extremes included (Module 31 save ticks).
+            var json = UnityEngine.JsonUtility.ToJson(new LongHolder { small = long.MinValue, big = 638_000_000_000_000_000L });
+
+            Assert.AreEqual("{\"small\":-9223372036854775808,\"big\":638000000000000000}", json);
+        }
+
+        [Test]
+        public void FromJson_LongFields_RoundTripAndMissingKeyKeepsInitializer()
+        {
+            var read = UnityEngine.JsonUtility.FromJson<LongHolder>("{\"big\":638000000000000000}");
+
+            Assert.AreEqual(638_000_000_000_000_000L, read.big);
+            Assert.AreEqual(LongHolder.Initial, read.small);
+        }
+
+        [System.Serializable]
+        public sealed class LongHolder
+        {
+            public const long Initial = 7;
+            public long small = Initial;
+            public long big;
+        }
     }
 }

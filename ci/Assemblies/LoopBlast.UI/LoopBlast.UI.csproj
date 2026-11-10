@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The engine-free presenters and screen stack of Assets/Scripts/Runtime/UI (Module 31). -->
+
+  <ItemGroup>
+    <Compile Include="$(AssetsDir)Scripts/Runtime/UI/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../LoopBlast.Core/LoopBlast.Core.csproj" />
+    <ProjectReference Include="../LoopBlast.Meta/LoopBlast.Meta.csproj" />
+    <ProjectReference Include="../LoopBlast.Platform/LoopBlast.Platform.csproj" />
+  </ItemGroup>
+
+</Project>
