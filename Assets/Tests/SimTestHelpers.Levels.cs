@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using LoopBlast.Core;
 using LoopBlast.Serialization;
 using NUnit.Framework;
@@ -63,6 +64,19 @@ namespace LoopBlast.Tests
 
         /// <summary>Any level in Resources/Levels by file name without extension, e.g. "level_040".</summary>
         public static LevelData ShippedLevel(string name) => LevelMapper.ToModel(LevelJson.Read(LevelJsonText(name)));
+
+        /// <summary>Every file name (without extension) in Resources/Levels, sorted ordinally (Module 31 campaign size test).</summary>
+        public static IReadOnlyList<string> ShippedLevelNames()
+        {
+            var names = new List<string>();
+            foreach (var asset in Resources.LoadAll<TextAsset>("Levels"))
+            {
+                names.Add(asset.name);
+            }
+
+            names.Sort(System.StringComparer.Ordinal);
+            return names;
+        }
 
         private static string LevelJsonText(string name)
         {

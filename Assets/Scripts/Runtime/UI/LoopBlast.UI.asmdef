@@ -1,0 +1,18 @@
+{
+    "name": "LoopBlast.UI",
+    "rootNamespace": "LoopBlast.UI",
+    "references": [
+        "LoopBlast.Core",
+        "LoopBlast.Meta",
+        "LoopBlast.Platform"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

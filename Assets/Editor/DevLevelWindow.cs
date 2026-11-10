@@ -68,6 +68,9 @@ namespace LoopBlast.EditorTools
                     if (GUILayout.Button("Clear override"))
                     {
                         SessionState.EraseString(LevelSelection.EditorOverrideKey);
+
+                        // Play starts from the Menu scene again at once.
+                        PlayStartScene.Refresh();
                     }
                 }
 
@@ -136,6 +139,7 @@ namespace LoopBlast.EditorTools
                 {
                     // Erased by GameBootstrap when it reads it, so the next Play starts the scene's level again.
                     SessionState.SetBool(LevelSelection.EditorPickerKey, true);
+                    PlayStartScene.Refresh();
                     EditorApplication.EnterPlaymode();
                 }
 
@@ -160,6 +164,9 @@ namespace LoopBlast.EditorTools
             }
 
             SessionState.SetString(LevelSelection.EditorOverrideKey, level);
+
+            // The override plays the open Game scene, not the Menu start scene.
+            PlayStartScene.Refresh();
             EditorApplication.EnterPlaymode();
         }
 

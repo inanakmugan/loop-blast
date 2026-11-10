@@ -16,12 +16,30 @@ namespace LoopBlast.Platform
         /// <summary>Snapshot format; a store that reads an older one migrates or discards it.</summary>
         public const int CurrentFormatVersion = 1;
 
+        /// <summary><see cref="PendingAttempt"/> when no attempt is running.</summary>
+        public const int NoPendingAttempt = 0;
+
         private readonly EventProgress[] events;
 
-        /// <summary>Creates a snapshot; throws on a null part or two progress entries for one event.</summary>
+        /// <summary>Creates a snapshot with no pending attempt; throws on a null part or two progress entries for one event.</summary>
         public MetaState(int formatVersion, Wallet wallet, Hearts hearts, BoosterInventory boosters, Progression progression,
             ContinueTracker continues, DailyRewards daily, IReadOnlyList<EventProgress> events)
+            : this(formatVersion, wallet, hearts, boosters, progression, continues, daily, events, NoPendingAttempt)
         {
+        }
+
+        /// <summary>
+        /// Creates a snapshot; throws on a null part, two progress entries for one event or a negative
+        /// <paramref name="pendingAttempt"/>.
+        /// </summary>
+        public MetaState(int formatVersion, Wallet wallet, Hearts hearts, BoosterInventory boosters, Progression progression,
+            ContinueTracker continues, DailyRewards daily, IReadOnlyList<EventProgress> events, int pendingAttempt)
+        {
+            if (pendingAttempt < NoPendingAttempt)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pendingAttempt), pendingAttempt, "A pending attempt is a level number or 0.");
+            }
+
             FormatVersion = formatVersion;
             Wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
             Hearts = hearts ?? throw new ArgumentNullException(nameof(hearts));
@@ -29,6 +47,7 @@ namespace LoopBlast.Platform
             Progression = progression ?? throw new ArgumentNullException(nameof(progression));
             Continues = continues ?? throw new ArgumentNullException(nameof(continues));
             Daily = daily ?? throw new ArgumentNullException(nameof(daily));
+            PendingAttempt = pendingAttempt;
             var source = events ?? new EventProgress[0];
             this.events = new EventProgress[source.Count];
             for (var i = 0; i < source.Count; i++)
@@ -72,6 +91,13 @@ namespace LoopBlast.Platform
         /// <summary>Daily rewards.</summary>
         public DailyRewards Daily { get; }
 
+        /// <summary>
+        /// The level of the attempt started and not yet won or lost, or <see cref="NoPendingAttempt"/>.
+        /// Saved with the snapshot, so an attempt left by closing the game still ends as a loss
+        /// (Module 31): MetaSession records it when it next loads the state.
+        /// </summary>
+        public int PendingAttempt { get; }
+
         /// <summary>Progress per event the player has taken part in.</summary>
         public IReadOnlyList<EventProgress> Events => events;
 
@@ -90,22 +116,32 @@ namespace LoopBlast.Platform
         }
 
         /// <summary>Copy with another wallet.</summary>
-        public MetaState WithWallet(Wallet value) => new MetaState(FormatVersion, value, Hearts, Boosters, Progression, Continues, Daily, events);
+        public MetaState WithWallet(Wallet value) =>
+            new MetaState(FormatVersion, value, Hearts, Boosters, Progression, Continues, Daily, events, PendingAttempt);
 
         /// <summary>Copy with other hearts.</summary>
-        public MetaState WithHearts(Hearts value) => new MetaState(FormatVersion, Wallet, value, Boosters, Progression, Continues, Daily, events);
+        public MetaState WithHearts(Hearts value) =>
+            new MetaState(FormatVersion, Wallet, value, Boosters, Progression, Continues, Daily, events, PendingAttempt);
 
         /// <summary>Copy with another inventory.</summary>
-        public MetaState WithBoosters(BoosterInventory value) => new MetaState(FormatVersion, Wallet, Hearts, value, Progression, Continues, Daily, events);
+        public MetaState WithBoosters(BoosterInventory value) =>
+            new MetaState(FormatVersion, Wallet, Hearts, value, Progression, Continues, Daily, events, PendingAttempt);
 
         /// <summary>Copy with other progress.</summary>
-        public MetaState WithProgression(Progression value) => new MetaState(FormatVersion, Wallet, Hearts, Boosters, value, Continues, Daily, events);
+        public MetaState WithProgression(Progression value) =>
+            new MetaState(FormatVersion, Wallet, Hearts, Boosters, value, Continues, Daily, events, PendingAttempt);
 
         /// <summary>Copy with another continue tracker.</summary>
-        public MetaState WithContinues(ContinueTracker value) => new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, value, Daily, events);
+        public MetaState WithContinues(ContinueTracker value) =>
+            new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, value, Daily, events, PendingAttempt);
 
         /// <summary>Copy with other daily rewards.</summary>
-        public MetaState WithDaily(DailyRewards value) => new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, value, events);
+        public MetaState WithDaily(DailyRewards value) =>
+            new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, value, events, PendingAttempt);
+
+        /// <summary>Copy with another pending attempt (a level number, or <see cref="NoPendingAttempt"/>).</summary>
+        public MetaState WithPendingAttempt(int level) =>
+            new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, Daily, events, level);
 
         /// <summary>Copy with <paramref name="value"/> replacing (or adding) the progress of its event.</summary>
         public MetaState WithEvent(EventProgress value)
@@ -135,7 +171,7 @@ namespace LoopBlast.Platform
                 list.Add(value);
             }
 
-            return new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, Daily, list);
+            return new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, Daily, list, PendingAttempt);
         }
     }
 }

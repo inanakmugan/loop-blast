@@ -28,6 +28,7 @@
     <ProjectReference Include="../Assemblies/LoopBlast.Meta/LoopBlast.Meta.csproj" />
     <ProjectReference Include="../Assemblies/LoopBlast.Platform/LoopBlast.Platform.csproj" />
     <ProjectReference Include="../Assemblies/LoopBlast.Serialization/LoopBlast.Serialization.csproj" />
+    <ProjectReference Include="../Assemblies/LoopBlast.UI/LoopBlast.UI.csproj" />
     <ProjectReference Include="../Assemblies/UnityEngine.CiShim/UnityEngine.CiShim.csproj" />
   </ItemGroup>
 
@@ -80,6 +81,7 @@
     <Compile Include="$(AssetsDir)Tests/LookaheadPolicyTests.cs" />
     <Compile Include="$(AssetsDir)Tests/MalformedLevelTests.cs" />
     <Compile Include="$(AssetsDir)Tests/MetaSmokeTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/MetaStateDtoTests.cs" />
     <Compile Include="$(AssetsDir)Tests/PaletteTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ParkAndLossTests.cs" />
     <Compile Include="$(AssetsDir)Tests/PatientPolicyTests.cs" />
@@ -99,6 +101,7 @@
     <Compile Include="$(AssetsDir)Tests/RandomPolicyTests.cs" />
     <Compile Include="$(AssetsDir)Tests/RayGeometryTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ReferenceLevelTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/SettingsStoreTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ShuffleTests.cs" />
     <Compile Include="$(AssetsDir)Tests/SimConfigDataTests.cs" />
     <Compile Include="$(AssetsDir)Tests/SimInputTests.cs" />
@@ -108,10 +111,12 @@
     <Compile Include="$(AssetsDir)Tests/StaticMetricsTests.cs" />
     <Compile Include="$(AssetsDir)Tests/SuperShooterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/SurprisePixelTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/TextSaveStoreTests.cs" />
     <Compile Include="$(AssetsDir)Tests/TubeTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ValidationErrorTests.cs" />
     <Compile Include="$(AssetsDir)Tests/WallTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/BoosterInventoryTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/CampaignSizeTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/DailyRewardsTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/EventDefTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/EventDefsTests.cs" />
@@ -129,6 +134,14 @@
     <Compile Include="$(AssetsDir)Tests/Meta/RewardTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/UnlockScheduleTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/WalletTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/CampaignLevelsTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/HeartRefillPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/LevelLoopPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/MapPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/ScreenStackTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/TopBarPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/UiMotionTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/UiTestSupport.cs" />
   </ItemGroup>
 
 </Project>

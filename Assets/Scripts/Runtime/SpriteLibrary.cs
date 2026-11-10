@@ -58,6 +58,21 @@ namespace LoopBlast.Runtime
         private const float SpeakerCrossCenterX = 0.76f;
         private const float SpeakerCrossHalfSize = 0.11f;
 
+        // The menu icons (Module 31): side in pixels; the heart's lobe centres, radius and point, and the check
+        // mark's three points and half stroke, as fractions of the side (row 0 at the bottom).
+        private const int IconTextureSize = 96;
+        private const float HeartLobeOffsetX = 0.17f;
+        private const float HeartLobeY = 0.63f;
+        private const float HeartLobeRadius = 0.2f;
+        private const float HeartPointY = 0.13f;
+        private const float CheckHalfStroke = 0.085f;
+        private const float CheckStartX = 0.2f;
+        private const float CheckStartY = 0.52f;
+        private const float CheckCornerX = 0.42f;
+        private const float CheckCornerY = 0.29f;
+        private const float CheckEndX = 0.81f;
+        private const float CheckEndY = 0.74f;
+
         // The background gradient texture's height in pixels (one column).
         private const int GradientTextureHeight = 128;
 
@@ -79,6 +94,9 @@ namespace LoopBlast.Runtime
         private Texture2D glowTexture;
         private Texture2D speakerTexture;
         private Texture2D speakerMutedTexture;
+        private Texture2D heartTexture;
+        private Texture2D checkTexture;
+        private Material uiOutlineMaterial;
         private Sprite[] iceShards = new Sprite[0];
         private Sprite[] plankShards = new Sprite[0];
         private Material outlineMaterial;
@@ -103,6 +121,12 @@ namespace LoopBlast.Runtime
 
         /// <summary>The white speaker with a cross instead of the arcs: the mute button with sound off.</summary>
         public Sprite SpeakerMuted { get; private set; }
+
+        /// <summary>A white heart, 1 world unit across (menus, Module 31).</summary>
+        public Sprite HeartIcon { get; private set; }
+
+        /// <summary>A white check mark, 1 world unit across (won map nodes, Module 31).</summary>
+        public Sprite CheckIcon { get; private set; }
 
         /// <summary>The sprite material (Sprite-Unlit-Default) assigned on GameBootstrap.</summary>
         public Material SpriteMaterial { get; private set; }
@@ -264,6 +288,14 @@ namespace LoopBlast.Runtime
                 speakerMutedTexture, new Rect(0f, 0f, SpeakerTextureSize, SpeakerTextureSize), new Vector2(0.5f, 0.5f), SpeakerTextureSize);
             SpeakerMuted.name = "LoopBlastSpeakerMuted";
 
+            heartTexture = MakeShapeTexture("LoopBlastHeart", IconTextureSize, HeartDistance);
+            HeartIcon = Sprite.Create(heartTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
+            HeartIcon.name = "LoopBlastHeart";
+
+            checkTexture = MakeShapeTexture("LoopBlastCheck", IconTextureSize, CheckDistance);
+            CheckIcon = Sprite.Create(checkTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
+            CheckIcon.name = "LoopBlastCheck";
+
             fadeTexture = MakeFadeTexture();
             FadeRamp = Sprite.Create(fadeTexture, new Rect(0f, 0f, FadeTextureWidth, 1f), new Vector2(0.5f, 0.5f), FadeTextureWidth);
             FadeRamp.name = "LoopBlastFadeRamp";
@@ -279,6 +311,7 @@ namespace LoopBlast.Runtime
 
             outlineMaterial = MakeOutlineMaterial(font, "LoopBlastTextOutline");
             numberOutlineMaterial = MakeOutlineMaterial(art.NumberFont, "LoopBlastNumberOutline");
+            uiOutlineMaterial = MakeOutlineMaterial(art.UiFont, "LoopBlastUiOutline");
         }
 
         /// <summary>
@@ -305,6 +338,11 @@ namespace LoopBlast.Runtime
             DestroyIfAny(speakerTexture);
             DestroyIfAny(SpeakerMuted);
             DestroyIfAny(speakerMutedTexture);
+            DestroyIfAny(HeartIcon);
+            DestroyIfAny(heartTexture);
+            DestroyIfAny(CheckIcon);
+            DestroyIfAny(checkTexture);
+            DestroyIfAny(uiOutlineMaterial);
             DestroyIfAny(FadeRamp);
             DestroyIfAny(fadeTexture);
             DestroyIfAny(BackgroundGradient);
@@ -329,6 +367,11 @@ namespace LoopBlast.Runtime
             speakerTexture = null;
             SpeakerMuted = null;
             speakerMutedTexture = null;
+            HeartIcon = null;
+            heartTexture = null;
+            CheckIcon = null;
+            checkTexture = null;
+            uiOutlineMaterial = null;
             FadeRamp = null;
             fadeTexture = null;
             BackgroundGradient = null;
@@ -722,6 +765,35 @@ namespace LoopBlast.Runtime
             return (nearest - ChevronHalfStroke) * size;
         }
 
+        // A heart: two round lobes over a point, the lobes' lower halves joined to the point by straight sides.
+        private static float HeartDistance(float u, float v, int size)
+        {
+            var point = new Vector2(Mathf.Abs(u - 0.5f), v);
+            var lobe = new Vector2(HeartLobeOffsetX, HeartLobeY);
+            var lobes = Vector2.Distance(point, lobe) - HeartLobeRadius;
+
+            // The side runs from the lobe's outer edge (tangent point approximated by its leftmost point) to the
+            // point; inside means left of it and above the point, mirrored at the centre line.
+            var sideTop = new Vector2(HeartLobeOffsetX + HeartLobeRadius, HeartLobeY);
+            var tip = new Vector2(0f, HeartPointY);
+            var edge = (sideTop - tip).normalized;
+            var normal = new Vector2(edge.y, -edge.x);
+            var side = Vector2.Dot(point - tip, normal);
+            var body = Mathf.Max(side, point.y - HeartLobeY);
+            return Mathf.Min(lobes, body) * size;
+        }
+
+        // A check mark: a short stroke down to the corner and a long one up to the right.
+        private static float CheckDistance(float u, float v, int size)
+        {
+            var point = new Vector2(u, v);
+            var corner = new Vector2(CheckCornerX, CheckCornerY);
+            var stroke = Mathf.Min(
+                SegmentDistance(point, new Vector2(CheckStartX, CheckStartY), corner),
+                SegmentDistance(point, corner, new Vector2(CheckEndX, CheckEndY)));
+            return (stroke - CheckHalfStroke) * size;
+        }
+
         // A speaker facing right: the box and cone, and two sound arcs within 45 degrees of the horizontal.
         private static float SpeakerDistance(float u, float v, int size)
         {
@@ -811,6 +883,13 @@ namespace LoopBlast.Runtime
         /// </summary>
         public TextMeshPro MakeNumberText(Transform parent, string name, float fontSize, int sortingOrder) =>
             MakeText(parent, name, fontSize, sortingOrder, Art.NumberFont, numberOutlineMaterial);
+
+        /// <summary>
+        /// Creates a text like <see cref="MakeText(Transform, string, float, int)"/> in the UI font (Fredoka, D51)
+        /// with its one shared outline material: menu words, buttons, dialog titles and the level label (Module 31).
+        /// </summary>
+        public TextMeshPro MakeUiText(Transform parent, string name, float fontSize, int sortingOrder) =>
+            MakeText(parent, name, fontSize, sortingOrder, Art.UiFont, uiOutlineMaterial);
 
         // One outline material per font, shared by every label in that font.
         private static Material MakeOutlineMaterial(TMP_FontAsset font, string name) =>

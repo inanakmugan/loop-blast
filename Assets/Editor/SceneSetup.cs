@@ -33,6 +33,9 @@ namespace LoopBlast.EditorTools
         /// <summary>The SoundConfig asset GameBootstrap reads (Module 23); created with its defaults when missing.</summary>
         public const string SoundConfigPath = "Assets/Resources/SoundConfig.asset";
 
+        /// <summary>The UiConfig asset GameBootstrap and the app root read (Module 31); created with its defaults when missing.</summary>
+        public const string UiConfigPath = "Assets/Resources/UiConfig.asset";
+
         /// <summary>The music loop assigned to SoundConfig.</summary>
         public const string MusicClipPath = AudioImportSettings.MusicFolder + "/music_once_upon_a_time.wav";
 
@@ -54,6 +57,7 @@ namespace LoopBlast.EditorTools
         private const string GameplaySpritesField = "gameplaySprites";
         private const string EffectsConfigField = "effectsConfig";
         private const string SoundConfigField = "soundConfig";
+        private const string UiConfigField = "uiConfig";
         private const string LevelNameField = "levelName";
 
         // Serialized field names of SoundConfig the clips are written to.
@@ -90,7 +94,7 @@ namespace LoopBlast.EditorTools
             // The assets this command owns: created with their defaults when missing, never rewritten (only
             // SoundConfig's clips are kept assigned).
             var assetChanges = new List<string>();
-            if (!EnsureEffectsConfigAsset(assetChanges) || !EnsureSoundConfigAsset(assetChanges))
+            if (!EnsureEffectsConfigAsset(assetChanges) || !EnsureSoundConfigAsset(assetChanges) || !EnsureUiConfigAsset(assetChanges))
             {
                 return;
             }
@@ -106,7 +110,9 @@ namespace LoopBlast.EditorTools
             var gameplaySprites = AssetDatabase.LoadAssetAtPath<GameplaySprites>(Art.BuildGameplaySprites.AssetPath);
             var effectsConfig = AssetDatabase.LoadAssetAtPath<EffectsConfig>(EffectsConfigPath);
             var soundConfig = AssetDatabase.LoadAssetAtPath<SoundConfig>(SoundConfigPath);
-            if (simConfig == null || spriteMaterial == null || gameplaySprites == null || effectsConfig == null || soundConfig == null)
+            var uiConfig = AssetDatabase.LoadAssetAtPath<UiConfig>(UiConfigPath);
+            if (simConfig == null || spriteMaterial == null || gameplaySprites == null || effectsConfig == null || soundConfig == null
+                || uiConfig == null)
             {
                 FailLoudly("An asset found before opening the scene could not be loaded after it. Nothing was saved.");
                 return;
@@ -121,8 +127,9 @@ namespace LoopBlast.EditorTools
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(gameplaySprites, out var spritesGuid, out long _);
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(effectsConfig, out var effectsGuid, out long _);
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(soundConfig, out var soundGuid, out long _);
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(uiConfig, out var uiGuid, out long _);
             EnsureCamera(scene, sceneChanges);
-            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, effectsConfig, soundConfig, sceneChanges);
+            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, effectsConfig, soundConfig, uiConfig, sceneChanges);
 
             if (sceneChanges.Count > 0)
             {
@@ -139,13 +146,14 @@ namespace LoopBlast.EditorTools
             // so a file without one is saved again from the open scene, which does hold it.
             if (!EnsureSceneFileReferences(scene, GameplaySpritesField, spritesGuid, Art.BuildGameplaySprites.AssetPath, sceneChanges) ||
                 !EnsureSceneFileReferences(scene, EffectsConfigField, effectsGuid, EffectsConfigPath, sceneChanges) ||
-                !EnsureSceneFileReferences(scene, SoundConfigField, soundGuid, SoundConfigPath, sceneChanges))
+                !EnsureSceneFileReferences(scene, SoundConfigField, soundGuid, SoundConfigPath, sceneChanges) ||
+                !EnsureSceneFileReferences(scene, UiConfigField, uiGuid, UiConfigPath, sceneChanges))
             {
                 return;
             }
 
             var buildChanges = new List<string>();
-            EnsureBuildScenes(buildChanges);
+            BuildSceneList.Ensure(buildChanges);
             if (buildChanges.Count > 0)
             {
                 AssetDatabase.SaveAssets();
@@ -285,7 +293,7 @@ namespace LoopBlast.EditorTools
 
         private static void EnsureBootstrap(
             Scene scene, SimConfig simConfig, Material spriteMaterial, GameplaySprites gameplaySprites, EffectsConfig effectsConfig,
-            SoundConfig soundConfig, List<string> changes)
+            SoundConfig soundConfig, UiConfig uiConfig, List<string> changes)
         {
             var bootstrapObject = FindBootstrapObject(scene);
             if (bootstrapObject == null)
@@ -351,6 +359,13 @@ namespace LoopBlast.EditorTools
             {
                 soundProperty.objectReferenceValue = soundConfig;
                 changes.Add($"GameBootstrap.{SoundConfigField} set to {SoundConfigPath}");
+            }
+
+            var uiProperty = RequireProperty(serialized, UiConfigField);
+            if (uiProperty.objectReferenceValue != uiConfig)
+            {
+                uiProperty.objectReferenceValue = uiConfig;
+                changes.Add($"GameBootstrap.{UiConfigField} set to {UiConfigPath}");
             }
 
             var levelNameProperty = RequireProperty(serialized, LevelNameField);
@@ -444,6 +459,35 @@ namespace LoopBlast.EditorTools
             }
 
             changes.Add($"created {SoundConfigPath} with the Module 23 defaults");
+            return true;
+        }
+
+        /// <summary>
+        /// Creates UiConfig.asset with the code defaults when it is missing (Module 31); an existing one keeps its
+        /// tuned values. False (and a dialog) when it could not be created. Shared with Setup Menu Scene.
+        /// </summary>
+        public static bool EnsureUiConfigAsset(List<string> changes)
+        {
+            if (AssetDatabase.LoadAssetAtPath<UiConfig>(UiConfigPath) != null)
+            {
+                return true;
+            }
+
+            if (File.Exists(UiConfigPath))
+            {
+                FailLoudly($"{UiConfigPath} exists but is not a UiConfig. Nothing was changed.");
+                return false;
+            }
+
+            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<UiConfig>(), UiConfigPath);
+            AssetDatabase.SaveAssets();
+            if (AssetDatabase.LoadAssetAtPath<UiConfig>(UiConfigPath) == null || !File.Exists(UiConfigPath))
+            {
+                FailLoudly($"Creating {UiConfigPath} failed. Nothing else was changed.");
+                return false;
+            }
+
+            changes.Add($"created {UiConfigPath} with the Module 31 defaults");
             return true;
         }
 
@@ -617,59 +661,8 @@ namespace LoopBlast.EditorTools
             serialized.FindProperty(fieldName)
             ?? throw new InvalidOperationException($"GameBootstrap has no serialized field '{fieldName}'.");
 
-        private static void EnsureBuildScenes(List<string> changes)
-        {
-            var current = EditorBuildSettings.scenes;
-            var result = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(ScenePath, true) };
-
-            var gameIndex = Array.FindIndex(current, s => s.path == ScenePath);
-            if (gameIndex < 0)
-            {
-                changes.Add($"added {ScenePath} to the build scene list at index 0");
-            }
-            else
-            {
-                if (gameIndex != 0)
-                {
-                    changes.Add($"moved {ScenePath} to index 0 of the build scene list");
-                }
-
-                if (!current[gameIndex].enabled)
-                {
-                    changes.Add($"enabled {ScenePath} in the build scene list");
-                }
-            }
-
-            for (var i = 0; i < current.Length; i++)
-            {
-                var entry = current[i];
-                if (entry.path == ScenePath)
-                {
-                    if (i != gameIndex)
-                    {
-                        changes.Add($"removed a duplicate {ScenePath} entry from the build scene list");
-                    }
-
-                    continue;
-                }
-
-                if (entry.path == SampleScenePath && entry.enabled)
-                {
-                    result.Add(new EditorBuildSettingsScene(entry.path, false));
-                    changes.Add($"disabled {SampleScenePath} in the build scene list");
-                    continue;
-                }
-
-                result.Add(entry);
-            }
-
-            if (changes.Count > 0)
-            {
-                EditorBuildSettings.scenes = result.ToArray();
-            }
-        }
-
-        private static bool SameColor(Color a, Color b)
+        /// <summary>Compares two colours at 8-bit precision, as a scene file stores them.</summary>
+        public static bool SameColor(Color a, Color b)
         {
             Color32 x = a;
             Color32 y = b;

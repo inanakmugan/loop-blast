@@ -8,9 +8,9 @@ using System.Text.Json;
 namespace UnityEngine
 {
     /// <summary>
-    /// CI-only stand-in for Unity's JsonUtility, covering what the level DTOs
-    /// use: public fields of type int, bool, string, string[], [Serializable]
-    /// classes and arrays of them. Writing reproduces Unity's output byte for
+    /// CI-only stand-in for Unity's JsonUtility, covering what the level and
+    /// save DTOs use: public fields of type int, long, bool, string, string[],
+    /// [Serializable] classes and arrays of them. Writing reproduces Unity's output byte for
     /// byte (fields in declaration order, 4-space pretty print, null strings as
     /// "", null arrays as [], null classes as default instances);
     /// JsonUtilityShimTests proves it on every file in Assets/Resources/Levels.
@@ -96,6 +96,10 @@ namespace UnityEngine
             if (type == typeof(int))
             {
                 builder.Append(((int)value).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else if (type == typeof(long))
+            {
+                builder.Append(((long)value).ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
             else if (type == typeof(bool))
             {

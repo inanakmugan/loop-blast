@@ -398,14 +398,8 @@ namespace LoopBlast.Runtime
         /// <summary>Position of the "Level N" label at 9:16; it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>).</summary>
         public static readonly Vector2 LevelLabelPosition = new Vector2(0f, 14.9f);
 
-        /// <summary>Position of the overlay title.</summary>
-        public static readonly Vector2 OverlayTitlePosition = new Vector2(0f, 2f);
-
-        /// <summary>Position of the overlay button.</summary>
-        public static readonly Vector2 OverlayButtonPosition = new Vector2(0f, -1.5f);
-
-        /// <summary>Size of the overlay button.</summary>
-        public static readonly Vector2 OverlayButtonSize = new Vector2(6f, 2f);
+        /// <summary>Centre of the result panel (Module 31), on the board block where the old title and button sat.</summary>
+        public static readonly Vector2 ResultPanelCenter = new Vector2(0f, 0.25f);
 
         /// <summary>Font size of the level label, drawn bold so it reads on the background.</summary>
         public const float LevelLabelFontSize = 11f;
@@ -415,12 +409,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>Font size of a Bot's number, per world unit of Bot size; two digits fit the screen.</summary>
         public const float BotFontSizePerUnit = 3.6f;
-
-        /// <summary>Font size of the overlay title.</summary>
-        public const float OverlayTitleFontSize = 10f;
-
-        /// <summary>Font size of the overlay button label.</summary>
-        public const float OverlayButtonFontSize = 7f;
 
         /// <summary>Width of a text box; long enough for every MVP string.</summary>
         public const float TextBoxWidth = 16f;
@@ -443,9 +431,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>Full-screen dim behind an overlay (70% black).</summary>
         public static readonly Color OverlayDimColor = new Color(0f, 0f, 0f, 0.7f);
-
-        /// <summary>Overlay button.</summary>
-        public static readonly Color OverlayButtonColor = new Color32(0x4F, 0xB0, 0x5A, 0xFF);
 
         /// <summary>Fallback when a palette hex cannot be parsed; loud on purpose.</summary>
         public static readonly Color InvalidPaletteColor = Color.magenta;
@@ -1004,13 +989,16 @@ namespace LoopBlast.Runtime
             public const int BannerText = 60;
 
             /// <summary>Overlay dim.</summary>
-            public const int Overlay = 100;
+            public const int Overlay = 95;
 
-            /// <summary>Overlay title and button.</summary>
-            public const int OverlayContent = 101;
+            /// <summary>
+            /// Base of the result panel (Module 31): its outer and inner panel, button shadows, faces and icons take
+            /// this plus UiLayout.DialogLayer, up to <see cref="OverlayText"/>.
+            /// </summary>
+            public const int OverlayContent = 96;
 
-            /// <summary>Overlay button label.</summary>
-            public const int OverlayText = 102;
+            /// <summary>Overlay title and button labels (OverlayContent plus UiLayout.DialogLayer.Text).</summary>
+            public const int OverlayText = 101;
 
             /// <summary>The development "Dev" button, above the overlay so it works on the win and loss screens.</summary>
             public const int DevButton = 103;

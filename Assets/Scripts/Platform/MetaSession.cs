@@ -40,6 +40,7 @@ namespace LoopBlast.Platform
             if (store.TryLoad(out var loaded) && loaded != null)
             {
                 State = loaded.WithProgression(loaded.Progression.WithLevelCount(tiers.LevelCount));
+                SettleLeftoverAttempt();
             }
             else
             {
@@ -47,6 +48,13 @@ namespace LoopBlast.Platform
                 store.Save(State);
             }
         }
+
+        /// <summary>
+        /// The level whose unfinished attempt this session recorded as a loss when it
+        /// loaded the save (the game was closed during a level or on its loss result),
+        /// or <see cref="MetaState.NoPendingAttempt"/>.
+        /// </summary>
+        public int RecoveredLossLevel { get; private set; }
 
         /// <summary>Tunables.</summary>
         public MetaConfig Config { get; }
@@ -90,8 +98,9 @@ namespace LoopBlast.Platform
 
         /// <summary>
         /// Starts an attempt: needs a playable level and a heart (or unlimited).
-        /// Resets the continue price steps and hands out booster intro grants due
-        /// at the current level. False changes nothing.
+        /// Resets the continue price steps, hands out booster intro grants due
+        /// at the current level and saves the attempt as pending until
+        /// <see cref="RecordWin"/> or <see cref="RecordLoss"/> ends it. False changes nothing.
         /// </summary>
         public bool TryStartLevel(int level)
         {
@@ -111,8 +120,28 @@ namespace LoopBlast.Platform
                 }
             }
 
-            Commit(State.WithContinues(State.Continues.NewAttempt()).WithBoosters(boosters), grants, false);
+            Commit(State.WithContinues(State.Continues.NewAttempt()).WithBoosters(boosters).WithPendingAttempt(level), grants, false);
             return true;
+        }
+
+        /// <summary>Whether an in-level restart of <paramref name="level"/> is free (levels 1 to <see cref="MetaConfig.FreeRestartLevels"/>, D65).</summary>
+        public bool IsRestartFree(int level) => level >= 1 && level <= Config.FreeRestartLevels;
+
+        /// <summary>
+        /// Records an in-level restart of <paramref name="level"/>: on a free level only
+        /// the continue price steps start over and the attempt stays pending; on any
+        /// other level it is a lost attempt (<see cref="RecordLoss"/>), and playing again
+        /// needs <see cref="TryStartLevel"/> with its heart check.
+        /// </summary>
+        public void RecordRestart(int level)
+        {
+            if (IsRestartFree(level))
+            {
+                Commit(State.WithContinues(State.Continues.NewAttempt()), null, false);
+                return;
+            }
+
+            RecordLoss(level);
         }
 
         /// <summary>
@@ -123,7 +152,7 @@ namespace LoopBlast.Platform
         {
             var now = clock.UtcNow;
             var active = ActiveEvents();
-            var state = State.WithProgression(State.Progression.RecordWin(level, ticks));
+            var state = State.WithProgression(State.Progression.RecordWin(level, ticks)).WithPendingAttempt(MetaState.NoPendingAttempt);
             var grants = new List<RewardGrant>(RewardRules.WinGrants(Config, isAdDoubled));
             foreach (var def in active)
             {
@@ -151,7 +180,8 @@ namespace LoopBlast.Platform
         public void RecordLoss(int level)
         {
             var now = clock.UtcNow;
-            var state = State.WithProgression(State.Progression.RecordLoss(level)).WithHearts(State.Hearts.Lose(Config, now));
+            var state = State.WithProgression(State.Progression.RecordLoss(level)).WithHearts(State.Hearts.Lose(Config, now))
+                .WithPendingAttempt(MetaState.NoPendingAttempt);
             foreach (var def in ActiveEvents())
             {
                 var progress = state.EventOf(def.Id);
@@ -267,6 +297,26 @@ namespace LoopBlast.Platform
 
             Rewards = rest;
             return true;
+        }
+
+        // A saved attempt that never ended (the game closed in a level or on its loss result) costs its heart once now.
+        // A level the campaign no longer offers is dropped without a loss.
+        private void SettleLeftoverAttempt()
+        {
+            var level = State.PendingAttempt;
+            if (level == MetaState.NoPendingAttempt)
+            {
+                return;
+            }
+
+            if (!State.Progression.CanPlay(level))
+            {
+                Commit(State.WithPendingAttempt(MetaState.NoPendingAttempt), null, false);
+                return;
+            }
+
+            RecordLoss(level);
+            RecoveredLossLevel = level;
         }
 
         private EventDef Find(string eventId)

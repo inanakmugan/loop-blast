@@ -48,12 +48,30 @@ namespace LoopBlast.EditorTools.Art
         /// <summary>The static TMP font asset made from it, used for every number on a Bot, element, Tube and booster.</summary>
         public const string NumberFontPath = "Assets/Art/Fonts/Fredoka-Bold SDF.asset";
 
+        /// <summary>The static TMP font asset for words (Module 31, D51): menus, buttons, dialogs; from the same Fredoka file.</summary>
+        public const string UiFontPath = "Assets/Art/Fonts/Fredoka-Bold UI SDF.asset";
+
         // Every character the numbers draw: digits, "?", the Tube's "x", the gate counter's "/", and "+" and "Lv " for the
         // Meta phase's booster states.
         private const string NumberCharacters = "0123456789?x/+Lv ";
         private const int NumberFontSamplingSize = 90;
         private const int NumberFontPadding = 9;
         private const int NumberFontAtlasSize = 512;
+
+        // The UI font: printable ASCII (space to tilde), a smaller sampling so it fits one 1024 atlas; the infinity sign
+        // of unlimited hearts is added when the source has it, else TMP's default font supplies it as a fallback.
+        private const char FirstPrintable = ' ';
+        private const char LastPrintable = '~';
+        private const string UiOptionalCharacters = "∞";
+        private const int UiFontSamplingSize = 64;
+        private const int UiFontPadding = 6;
+        private const int UiFontAtlasSize = 1024;
+
+        private static readonly FontSpec NumberFontSpec =
+            new FontSpec("number font", NumberFontPath, NumberCharacters, string.Empty, NumberFontSamplingSize, NumberFontPadding, NumberFontAtlasSize);
+
+        private static readonly FontSpec UiFontSpec =
+            new FontSpec("UI font", UiFontPath, PrintableAscii(), UiOptionalCharacters, UiFontSamplingSize, UiFontPadding, UiFontAtlasSize);
 
         private const string CommandName = "Build Gameplay Sprites";
         private const string DefaultPlatform = "DefaultTexturePlatform";
@@ -123,8 +141,14 @@ namespace LoopBlast.EditorTools.Art
             }
 
             EnsureAtlas(images, changes);
-            var numberFont = EnsureNumberFont(changes, false);
+            var numberFont = EnsureFont(NumberFontSpec, changes, false);
             if (numberFont == null)
+            {
+                return;
+            }
+
+            var uiFont = EnsureFont(UiFontSpec, changes, false);
+            if (uiFont == null)
             {
                 return;
             }
@@ -135,7 +159,7 @@ namespace LoopBlast.EditorTools.Art
                 return;
             }
 
-            EnsureAsset(images, measurements, numberFont, tintedMaterial, changes);
+            EnsureAsset(images, measurements, numberFont, uiFont, tintedMaterial, changes);
 
             // After the atlas no longer lists them, so it never points at a deleted texture.
             DeleteStaleOutputs(images, changes);
@@ -456,7 +480,7 @@ namespace LoopBlast.EditorTools.Art
             }
 
             var changes = new List<string>();
-            EnsureNumberFont(changes, true);
+            EnsureFont(NumberFontSpec, changes, true);
             foreach (var change in changes)
             {
                 Debug.Log($"{CommandName}: {change}");
@@ -469,18 +493,18 @@ namespace LoopBlast.EditorTools.Art
         // memory first and swapped into the existing asset file only once it is complete, so the asset keeps its GUID
         // and a failure leaves the old font in place, logged. Returns null (after a dialog) when the source font is
         // missing, or when there is no font at all after a failure.
-        private static TMP_FontAsset EnsureNumberFont(List<string> changes, bool isForced)
+        private static TMP_FontAsset EnsureFont(FontSpec spec, List<string> changes, bool isForced)
         {
             var font = AssetDatabase.LoadAssetAtPath<Font>(NumberFontSource);
             if (font == null)
             {
-                EditorUtility.DisplayDialog(CommandName, $"Font not found: {NumberFontSource}. The sprites were built; the font and the asset were not.", "OK");
+                EditorUtility.DisplayDialog(CommandName, $"Font not found: {NumberFontSource}. The sprites were built; the fonts and the asset were not.", "OK");
                 return null;
             }
 
             var sourceGuid = AssetDatabase.AssetPathToGUID(NumberFontSource);
-            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
-            if (!isForced && existing != null && existing.creationSettings.sourceFontFileGUID == sourceGuid && existing.HasCharacters(NumberCharacters))
+            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(spec.Path);
+            if (!isForced && existing != null && existing.creationSettings.sourceFontFileGUID == sourceGuid && existing.HasCharacters(spec.Characters))
             {
                 return existing;
             }
@@ -488,48 +512,49 @@ namespace LoopBlast.EditorTools.Art
             TMP_FontAsset candidate;
             try
             {
-                candidate = BuildNumberFont(font, sourceGuid);
+                candidate = BuildFont(font, sourceGuid, spec);
             }
             catch (Exception exception)
             {
-                ReportFontFailure("could not be built", exception, existing != null);
+                ReportFontFailure(spec, "could not be built", exception, existing != null);
                 return existing;
             }
 
             if (existing == null)
             {
-                CreateNumberFont(candidate);
-                changes.Add($"created {NumberFontPath} from {NumberFontSource}");
-                return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
+                CreateFont(candidate, spec.Path);
+                changes.Add($"created {spec.Path} from {NumberFontSource}");
+                return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(spec.Path);
             }
 
-            var guid = AssetDatabase.AssetPathToGUID(NumberFontPath);
+            var guid = AssetDatabase.AssetPathToGUID(spec.Path);
             try
             {
                 SwapNumberFont(existing, candidate);
             }
             catch (Exception exception)
             {
-                ReportFontFailure("could not be swapped in", exception, true);
-                return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
+                ReportFontFailure(spec, "could not be swapped in", exception, true);
+                return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(spec.Path);
             }
 
-            var rebuilt = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NumberFontPath);
-            if (rebuilt == null || AssetDatabase.AssetPathToGUID(NumberFontPath) != guid || !rebuilt.HasCharacters(NumberCharacters))
+            var rebuilt = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(spec.Path);
+            if (rebuilt == null || AssetDatabase.AssetPathToGUID(spec.Path) != guid || !rebuilt.HasCharacters(spec.Characters))
             {
-                Debug.LogError($"{CommandName}: after rebuilding, {NumberFontPath} is missing characters or changed its GUID.");
+                Debug.LogError($"{CommandName}: after rebuilding, {spec.Path} is missing characters or changed its GUID.");
                 return rebuilt;
             }
 
-            changes.Add($"rebuilt {NumberFontPath} from {NumberFontSource} in place (GUID {guid} kept)");
+            changes.Add($"rebuilt {spec.Path} from {NumberFontSource} in place (GUID {guid} kept)");
             return rebuilt;
         }
 
-        // A complete static number font in memory, not yet an asset; destroyed again when any step fails.
-        private static TMP_FontAsset BuildNumberFont(Font font, string sourceGuid)
+        // A complete static font in memory, not yet an asset; destroyed again when any step fails. Optional characters
+        // the source lacks are left to TMP's fallback font.
+        private static TMP_FontAsset BuildFont(Font font, string sourceGuid, FontSpec spec)
         {
             var asset = TMP_FontAsset.CreateFontAsset(
-                font, NumberFontSamplingSize, NumberFontPadding, GlyphRenderMode.SDFAA, NumberFontAtlasSize, NumberFontAtlasSize,
+                font, spec.SamplingSize, spec.Padding, GlyphRenderMode.SDFAA, spec.AtlasSize, spec.AtlasSize,
                 AtlasPopulationMode.Dynamic, false);
             if (asset == null)
             {
@@ -538,9 +563,14 @@ namespace LoopBlast.EditorTools.Art
 
             try
             {
-                if (!asset.TryAddCharacters(NumberCharacters, out var missing) || !string.IsNullOrEmpty(missing))
+                if (!asset.TryAddCharacters(spec.Characters, out var missing) || !string.IsNullOrEmpty(missing))
                 {
-                    throw new InvalidOperationException($"{NumberFontSource} could not supply every number character (missing '{missing}').");
+                    throw new InvalidOperationException($"{NumberFontSource} could not supply every {spec.Label} character (missing '{missing}').");
+                }
+
+                if (spec.OptionalCharacters.Length > 0 && !asset.TryAddCharacters(spec.OptionalCharacters, out var optionalMissing))
+                {
+                    Debug.Log($"{CommandName}: {NumberFontSource} has no '{optionalMissing}'; the {spec.Label} takes it from TMP's default font.");
                 }
 
                 var settings = asset.creationSettings;
@@ -548,7 +578,7 @@ namespace LoopBlast.EditorTools.Art
                 settings.sourceFontFileName = font.name;
                 asset.creationSettings = settings;
                 asset.atlasPopulationMode = AtlasPopulationMode.Static;
-                asset.name = Path.GetFileNameWithoutExtension(NumberFontPath);
+                asset.name = Path.GetFileNameWithoutExtension(spec.Path);
                 asset.atlasTextures[0].name = asset.name + " Atlas";
                 asset.material.name = asset.name + " Material";
                 return asset;
@@ -561,15 +591,15 @@ namespace LoopBlast.EditorTools.Art
         }
 
         // A new font asset file; the atlas texture and material live inside it.
-        private static void CreateNumberFont(TMP_FontAsset asset)
+        private static void CreateFont(TMP_FontAsset asset, string path)
         {
-            var folder = Path.GetDirectoryName(NumberFontPath)?.Replace('\\', '/');
+            var folder = Path.GetDirectoryName(path)?.Replace('\\', '/');
             if (!AssetDatabase.IsValidFolder(folder))
             {
                 AssetDatabase.CreateFolder(Path.GetDirectoryName(folder)?.Replace('\\', '/'), Path.GetFileName(folder));
             }
 
-            AssetDatabase.CreateAsset(asset, NumberFontPath);
+            AssetDatabase.CreateAsset(asset, path);
             AssetDatabase.AddObjectToAsset(asset.atlasTextures[0], asset);
             AssetDatabase.AddObjectToAsset(asset.material, asset);
             EditorUtility.SetDirty(asset);
@@ -652,11 +682,52 @@ namespace LoopBlast.EditorTools.Art
             UnityEngine.Object.DestroyImmediate(asset);
         }
 
-        private static void ReportFontFailure(string what, Exception exception, bool hasOldFont)
+        private static void ReportFontFailure(FontSpec spec, string what, Exception exception, bool hasOldFont)
         {
-            var kept = hasOldFont ? "The old font stays in place." : "There is no number font yet.";
-            Debug.LogError($"{CommandName}: the number font {what}: {exception.Message} {kept}");
-            EditorUtility.DisplayDialog(CommandName, $"The number font {what}:\n{exception.Message}\n\n{kept}", "OK");
+            var kept = hasOldFont ? "The old font stays in place." : $"There is no {spec.Label} yet.";
+            Debug.LogError($"{CommandName}: the {spec.Label} {what}: {exception.Message} {kept}");
+            EditorUtility.DisplayDialog(CommandName, $"The {spec.Label} {what}:\n{exception.Message}\n\n{kept}", "OK");
+        }
+
+        // Space to tilde, every character a menu string can use.
+        private static string PrintableAscii()
+        {
+            var characters = new char[LastPrintable - FirstPrintable + 1];
+            for (var i = 0; i < characters.Length; i++)
+            {
+                characters[i] = (char)(FirstPrintable + i);
+            }
+
+            return new string(characters);
+        }
+
+        // One static TMP font built from the Fredoka source: where it goes, what it must hold and its atlas settings.
+        private sealed class FontSpec
+        {
+            public FontSpec(string label, string path, string characters, string optionalCharacters, int samplingSize, int padding, int atlasSize)
+            {
+                Label = label;
+                Path = path;
+                Characters = characters;
+                OptionalCharacters = optionalCharacters;
+                SamplingSize = samplingSize;
+                Padding = padding;
+                AtlasSize = atlasSize;
+            }
+
+            public string Label { get; }
+
+            public string Path { get; }
+
+            public string Characters { get; }
+
+            public string OptionalCharacters { get; }
+
+            public int SamplingSize { get; }
+
+            public int Padding { get; }
+
+            public int AtlasSize { get; }
         }
 
         // The one material every tinted sprite and the Snake body use: LoopBlast/Tinted Sprite. Created once and
@@ -690,7 +761,8 @@ namespace LoopBlast.EditorTools.Art
         }
 
         private static void EnsureAsset(
-            IReadOnlyList<ProcessedImage> images, RecipeMeasurements measurements, TMP_FontAsset numberFont, Material tintedMaterial, List<string> changes)
+            IReadOnlyList<ProcessedImage> images, RecipeMeasurements measurements, TMP_FontAsset numberFont, TMP_FontAsset uiFont,
+            Material tintedMaterial, List<string> changes)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameplaySprites>(AssetPath);
             if (asset == null)
@@ -744,6 +816,13 @@ namespace LoopBlast.EditorTools.Art
             {
                 fontProperty.objectReferenceValue = numberFont;
                 changes.Add($"GameplaySprites.numberFont set to {NumberFontPath}");
+            }
+
+            var uiFontProperty = RequireProperty(serialized, "uiFont");
+            if (uiFontProperty.objectReferenceValue != uiFont)
+            {
+                uiFontProperty.objectReferenceValue = uiFont;
+                changes.Add($"GameplaySprites.uiFont set to {UiFontPath}");
             }
 
             if (serialized.hasModifiedProperties)

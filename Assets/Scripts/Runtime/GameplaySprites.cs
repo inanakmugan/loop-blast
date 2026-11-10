@@ -44,6 +44,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private float snakeHeadBackFraction = 1f;
         [SerializeField] private Sprite plank;
         [SerializeField] private Sprite hammer;
+        [SerializeField] private TMP_FontAsset uiFont;
 
         /// <summary>Tinted Bot, top-down, facing up, on the shared Bot canvas.</summary>
         public Sprite BotBody => botBody;
@@ -130,6 +131,12 @@ namespace LoopBlast.Runtime
         public TMP_FontAsset NumberFont => numberFont;
 
         /// <summary>
+        /// The static Fredoka font asset for words (Module 31, D51): menus, buttons, dialog and level labels; the
+        /// printable ASCII set. Characters it lacks (the infinity sign) come from TMP's default font as fallback.
+        /// </summary>
+        public TMP_FontAsset UiFont => uiFont;
+
+        /// <summary>
         /// The LoopBlast/Tinted Sprite material: every tinted sprite (packed shade map and gloss mask) and the
         /// Snake body draw with it; fixed-colour sprites keep the plain sprite material.
         /// </summary>
@@ -168,6 +175,7 @@ namespace LoopBlast.Runtime
             Check(missing, tray, nameof(tray));
             Check(missing, slot, nameof(slot));
             Check(missing, numberFont, nameof(numberFont));
+            Check(missing, uiFont, nameof(uiFont));
             Check(missing, tintedMaterial, nameof(tintedMaterial));
             Check(missing, boosterAddTray, nameof(boosterAddTray));
             Check(missing, boosterHand, nameof(boosterHand));

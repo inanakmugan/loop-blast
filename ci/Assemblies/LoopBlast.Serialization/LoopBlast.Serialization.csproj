@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The real Serialization sources, LevelJson included; JsonUtility comes from the CI stand-in. -->
+  <!-- The real Serialization sources, LevelJson and the save stores included; JsonUtility comes from the CI stand-in. -->
 
   <ItemGroup>
     <Compile Include="$(AssetsDir)Scripts/Serialization/**/*.cs" />
@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../LoopBlast.Core/LoopBlast.Core.csproj" />
+    <ProjectReference Include="../LoopBlast.Meta/LoopBlast.Meta.csproj" />
+    <ProjectReference Include="../LoopBlast.Platform/LoopBlast.Platform.csproj" />
     <ProjectReference Include="../UnityEngine.CiShim/UnityEngine.CiShim.csproj" />
   </ItemGroup>
 

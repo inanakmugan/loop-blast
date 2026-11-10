@@ -43,8 +43,20 @@ namespace LoopBlast.Tests
             Assert.AreEqual(expected, DevMenuView.ItemCount(hasLevels, hasAuto));
         }
 
+        // Module 31: the Map item, while the Menu scene hosts the level list.
+        [TestCase(false, false, true, true, 1)]
+        [TestCase(true, false, true, true, 2)]
+        [TestCase(true, true, true, true, 3)]
+        [TestCase(false, false, false, false, 0)]
+        public void ItemCount_WithMap_CountsIt(bool hasLevels, bool hasAuto, bool hasMap, bool isShown, int expected)
+        {
+            Assert.AreEqual(isShown, DevMenuView.IsButtonShown(hasLevels, hasAuto, hasMap));
+            Assert.AreEqual(expected, DevMenuView.ItemCount(hasLevels, hasAuto, hasMap));
+        }
+
         [TestCase(1)]
         [TestCase(2)]
+        [TestCase(3)]
         public void PanelRect_HoldsEveryItemUnderTheDevButton(int itemCount)
         {
             var panel = DevMenuView.PanelRect(itemCount);

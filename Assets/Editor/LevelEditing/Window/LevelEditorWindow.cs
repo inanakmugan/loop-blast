@@ -642,6 +642,9 @@ namespace LoopBlast.EditorTools.LevelEditing
             }
 
             SessionState.SetString(LevelSelection.EditorOverrideKey, session.Current.Id);
+
+            // The override plays the open Game scene, not the Menu start scene.
+            PlayStartScene.Refresh();
             EditorApplication.EnterPlaymode();
         }
 

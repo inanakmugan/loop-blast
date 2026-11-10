@@ -1,6 +1,10 @@
 using System;
 using LoopBlast.Core;
+using LoopBlast.Meta;
+using LoopBlast.Platform;
+using LoopBlast.Serialization;
 using LoopBlast.Simulation;
+using LoopBlast.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -32,6 +36,15 @@ namespace LoopBlast.Runtime
     /// cached values each frame; a relayout moves views only and never touches
     /// the simulation. Development builds log the screen size and safe area each
     /// time, for reading in a phone browser's console.
+    /// Module 31: Awake sets up the assets and Start starts the run, so the Menu
+    /// scene's app root can <see cref="Attach"/> in between (it is told of the
+    /// loaded scene after Awake and before Start). Attached, a campaign level
+    /// reports its result to the <see cref="ILevelHost"/> (the win at the Won
+    /// event, the loss at the result's Retry or Map) and Auto is not offered;
+    /// the level list runs offer Map to return. Not attached (Play Level..., the
+    /// smoke test, Play in Game.unity), it runs as before with an in-memory
+    /// MetaSession that only gives the tier. The tier tints the level UI; the
+    /// saved mute setting is applied at start and saved on every toggle.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -43,6 +56,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private GameplaySprites gameplaySprites;
         [SerializeField] private EffectsConfig effectsConfig;
         [SerializeField] private SoundConfig soundConfig;
+        [SerializeField] private UiConfig uiConfig;
 
         private SimConfigData config;
         private SpriteLibrary sprites;
@@ -53,6 +67,14 @@ namespace LoopBlast.Runtime
         private GameView view;
         private SimDriver driver;
         private TapInput tapInput;
+
+        // Module 31: set by the Menu scene's app root before Start; null when the scene runs on its own.
+        private ILevelHost host;
+        private LevelRequest request;
+        private MetaSession localSession;
+        private SettingsStore localSettings;
+        private GameSettings settings;
+        private bool isWinReported;
 
         // Null unless the level list is active; never created in a release build.
         private LevelPickerView picker;
@@ -70,6 +92,9 @@ namespace LoopBlast.Runtime
         private Rect lastSafeArea;
         private ScreenLayout screenLayout = ScreenLayout.Reference;
 
+        // A campaign level hosted by the map: its result goes to the host.
+        private bool IsCampaign => host != null && !request.IsDevPicker;
+
         private void Awake()
         {
             try
@@ -82,6 +107,40 @@ namespace LoopBlast.Runtime
                 enabled = false;
                 throw;
             }
+        }
+
+        private void Start()
+        {
+            if (!enabled)
+            {
+                return;
+            }
+
+            try
+            {
+                StartRun();
+            }
+            catch
+            {
+                enabled = false;
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Called by the Menu scene's app root between this scene's Awake and Start (Module 31): the run starts on
+        /// <paramref name="levelRequest"/> and reports to <paramref name="levelHost"/>. Ignored after the run started.
+        /// </summary>
+        public void Attach(ILevelHost levelHost, LevelRequest levelRequest)
+        {
+            if (view != null || picker != null)
+            {
+                Debug.LogWarning("GameBootstrap.Attach came after the run started; ignored.");
+                return;
+            }
+
+            host = levelHost ?? throw new ArgumentNullException(nameof(levelHost));
+            request = levelRequest;
         }
 
         private void Initialize()
@@ -122,6 +181,18 @@ namespace LoopBlast.Runtime
                 throw new InvalidOperationException($"SoundConfig is invalid: {string.Join(" ", soundErrors)}");
             }
 
+            if (uiConfig == null)
+            {
+                throw new InvalidOperationException(
+                    "GameBootstrap has no UI Config; run Loop Blast > Setup Game Scene to create and assign Assets/Resources/UiConfig.asset.");
+            }
+
+            var uiErrors = uiConfig.Validate();
+            if (uiErrors.Count > 0)
+            {
+                throw new InvalidOperationException($"UiConfig is invalid: {string.Join(" ", uiErrors)}");
+            }
+
             // DOTween starts from Resources/DOTweenSettings first (a second Init does nothing), then gets room for
             // every effect tween up front, while none runs, so it never grows its lists during play.
             DG.Tweening.DOTween.Init();
@@ -149,8 +220,16 @@ namespace LoopBlast.Runtime
             // Under this object, not under a level's "Game" object, so voices and music outlive restarts and the level
             // list. Browsers block audio until the first user gesture, so on WebGL the music waits for the first tap.
             sound = new SoundPlayer(transform, soundConfig, Application.platform == RuntimePlatform.WebGLPlayer);
+        }
 
-            var isPickerActive = IsPickerActive();
+        // Start: the host (if any) has attached by now. Applies the saved mute, builds the development tools, then
+        // starts the requested level, the scene's level, or the level list.
+        private void StartRun()
+        {
+            settings = host != null ? host.Settings : LoadLocalSettings();
+            sound.SetMuted(settings.IsMuted);
+
+            var isPickerActive = host != null ? request.IsDevPicker : IsPickerActive();
             if (PerfTools.IsCreated(Debug.isDebugBuild))
             {
                 // Under this object, so they outlive restarts; hidden until a level starts.
@@ -167,21 +246,43 @@ namespace LoopBlast.Runtime
             {
                 picker = new LevelPickerView(transform, RuntimeLevelCatalog.List(), sprites);
                 picker.Show(true);
+                ShowDevTools(false, false);
                 Debug.Log("Dev: starting with level list");
                 return;
             }
 
             // A malformed or invalid level file (Loop Blast > Dev > Play Level..., Module 29) is reported as a
-            // failed level with its message; Update does nothing without a view.
-            var levelName = ResolveLevelName();
+            // failed level with its message; Update does nothing without a view. Hosted, the map takes over again.
+            var levelToStart = host != null ? request.LevelName : ResolveLevelName();
             try
             {
-                StartLevel(levelName);
+                StartLevel(levelToStart);
             }
             catch (Exception exception) when (exception is ArgumentException || exception is FormatException
                 || exception is InvalidOperationException || exception is System.IO.FileNotFoundException)
             {
-                Debug.LogError($"Level '{levelName}' could not be started: {exception.Message}");
+                Debug.LogError($"Level '{levelToStart}' could not be started: {exception.Message}");
+                host?.LeaveLevel();
+            }
+        }
+
+        // Without the Menu scene: the settings record from the same storage, so mute is kept between levels too.
+        private GameSettings LoadLocalSettings()
+        {
+            localSettings = new SettingsStore(new PlayerPrefsTextStorage(), SaveKeys.Settings, Debug.LogWarning);
+            return localSettings.Load();
+        }
+
+        private void SaveSettings(GameSettings value)
+        {
+            settings = value;
+            if (host != null)
+            {
+                host.SaveSettings(value);
+            }
+            else
+            {
+                localSettings?.Save(value);
             }
         }
 
@@ -227,11 +328,13 @@ namespace LoopBlast.Runtime
 #endif
         }
 
-        // The readout and the Dev menu's offers: Levels while a level runs from the list, Auto with the perf tools.
+        // The readout and the Dev menu's offers: Levels while a level runs from the list, Auto with the perf tools
+        // (never on a campaign level, whose result the map records), Map while the map hosts the level list.
         private void ShowDevTools(bool arePerfToolsShown, bool isInLevel)
         {
             fpsReadout?.Show(arePerfToolsShown);
-            devMenu?.SetItems(picker != null && isInLevel, arePerfToolsShown && autoplay != null);
+            devMenu?.SetItems(picker != null && isInLevel, arePerfToolsShown && autoplay != null && !IsCampaign,
+                host != null && request.IsDevPicker);
         }
 
         // Every way autoplay is switched; the rule forgets its round-robin position each time.
@@ -294,8 +397,10 @@ namespace LoopBlast.Runtime
             gameRoot.SetParent(transform, false);
             try
             {
-                view = new GameView(gameRoot, viewCamera, effectsConfig, sound, sprites);
+                view = new GameView(gameRoot, viewCamera, effectsConfig, uiConfig, sound, sprites);
                 view.Build(level, simConfig.BoosterCounts);
+                view.SetLevelContext(TierOf(levelToLoad), IsCampaign);
+                view.MuteButton.SetMuted(sound.IsMuted);
                 driver = new SimDriver(view, simConfig.MaxStepsPerFrame);
                 tapInput = new TapInput(
                     viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board,
@@ -312,6 +417,26 @@ namespace LoopBlast.Runtime
 
             // From the first level start the music loops for the whole session (on WebGL from the first tap).
             sound.StartMusic();
+        }
+
+        // The tier that tints the level UI: the request's on a campaign level; otherwise the campaign table's for a
+        // level_NNN file (the in-memory session of a scene run on its own), Normal for every other level.
+        private DifficultyTier TierOf(string levelToLoad)
+        {
+            if (IsCampaign)
+            {
+                return request.Tier;
+            }
+
+            if (localSession == null)
+            {
+                localSession = new MetaSession(new SystemClock(), new VolatileSaveStore(), MetaConfig.Default, UnlockSchedule.Default,
+                    LevelTierTable.Default, null);
+            }
+
+            return CampaignLevels.TryParse(levelToLoad, out var number) && number <= localSession.Tiers.LevelCount
+                ? localSession.Tiers.TierOf(number)
+                : DifficultyTier.Normal;
         }
 
         /// <summary>
@@ -429,8 +554,19 @@ namespace LoopBlast.Runtime
 
             if (view == null)
             {
+                if (picker == null)
+                {
+                    // A hosted level that failed to start: the map takes over.
+                    return;
+                }
+
                 // Only the level list is up; without a picker there is never a frame with no level.
                 FrameForLevelList();
+                if (PollListDevMenu(pointer))
+                {
+                    return;
+                }
+
                 var picked = picker.Poll(viewCamera);
                 if (picked >= 0)
                 {
@@ -457,13 +593,26 @@ namespace LoopBlast.Runtime
                     ReturnToList();
                     sound.Play(SoundCue.UiTap);
                     return;
-                case TapKind.Restart:
-                    Restart();
+                case TapKind.Map:
                     sound.Play(SoundCue.UiTap);
+                    host?.LeaveLevel();
+                    return;
+                case TapKind.Restart:
+                    sound.Play(SoundCue.UiTap);
+                    PressResultPrimary();
+                    return;
+                case TapKind.ResultSecondary:
+                    sound.Play(SoundCue.UiTap);
+                    if (IsCampaign)
+                    {
+                        host.MapAfterLoss();
+                    }
+
                     return;
                 case TapKind.Mute:
                     var isMuted = sound.ToggleMute();
                     view.MuteButton.SetMuted(isMuted);
+                    SaveSettings(settings.WithMuted(isMuted));
                     if (!isMuted)
                     {
                         sound.Play(SoundCue.UiTap);
@@ -524,8 +673,66 @@ namespace LoopBlast.Runtime
             }
 
             driver.Advance(Time.deltaTime);
+            ReportWin();
             view.Animate(Time.deltaTime);
             view.RefreshContinuous(driver.Alpha);
+        }
+
+        // The level list's Dev menu (Map, while the map hosts the list): its presses never reach the list.
+        private bool PollListDevMenu(Pointer pointer)
+        {
+            if (devMenu == null || !devMenu.IsVisible || pointer == null || !pointer.press.wasPressedThisFrame)
+            {
+                return false;
+            }
+
+            var screen = pointer.position.ReadValue();
+            Vector2 world = viewCamera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -viewCamera.transform.position.z));
+            switch (devMenu.HitTest(world))
+            {
+                case DevMenuHit.Map:
+                    sound.Play(SoundCue.UiTap);
+                    host?.LeaveLevel();
+                    return true;
+                case DevMenuHit.None:
+                    return false;
+                default:
+                    devMenu.SetOpen(!devMenu.IsOpen);
+                    return true;
+            }
+        }
+
+        // The Won event of a campaign level: the host records the win once, as the result presentation starts.
+        private void ReportWin()
+        {
+            if (isWinReported || !IsCampaign || driver.IsRunning || driver.Sim.State.Phase != SimPhase.Won)
+            {
+                return;
+            }
+
+            isWinReported = true;
+            host.LevelWon(driver.Sim.State.Tick);
+        }
+
+        // The result's main button: Continue to the map or Retry through the heart check when hosted, else restart.
+        private void PressResultPrimary()
+        {
+            if (!IsCampaign)
+            {
+                Restart();
+                return;
+            }
+
+            if (driver.Sim.State.Phase == SimPhase.Won)
+            {
+                host.ContinueAfterWin();
+                return;
+            }
+
+            if (host.RetryAfterLoss())
+            {
+                Restart();
+            }
         }
 
         private void OnApplicationPause(bool isPaused)
@@ -565,6 +772,9 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: true while the Won or Lost overlay shows.</summary>
         internal bool IsOverlayVisible => view != null && view.Overlay.IsVisible;
 
+        /// <summary>Test hook (Module 31): the result's main button, exactly as a tap on it.</summary>
+        internal void PressResultButton() => PressResultPrimary();
+
         /// <summary>
         /// Starts the level over: a fresh Sim from the same LevelData, every view
         /// reset from its state, its initial events applied, the driver resumed.
@@ -582,6 +792,7 @@ namespace LoopBlast.Runtime
         {
             autoplay?.Reset();
             autoRestartSeconds = 0f;
+            isWinReported = false;
             // Every sound of the old run stops; the music keeps playing and comes back from a win or loss duck.
             sound.StopEffects();
             sound.RestoreMusic();
