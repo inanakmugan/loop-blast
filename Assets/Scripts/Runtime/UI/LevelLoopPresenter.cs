@@ -136,7 +136,7 @@ namespace LoopBlast.UI
         }
 
         /// <summary>
-        /// An in-level restart (wired to the pause menu in Module 32): free on levels 1 to
+        /// The pause panel's Restart (Module 32): free on levels 1 to
         /// MetaConfig.FreeRestartLevels, a lost attempt elsewhere, after which the level starts again
         /// through the heart check.
         /// </summary>
@@ -163,7 +163,57 @@ namespace LoopBlast.UI
             return Retry();
         }
 
-        /// <summary>Leaves the level without a result (development Map, a level that failed to load).</summary>
+        /// <summary>
+        /// The pause panel's Return to map (Module 32): free on levels 1 to MetaConfig.FreeRestartLevels, where the
+        /// pending attempt is cleared without a heart; elsewhere the loss is recorded once. Then the map shows.
+        /// </summary>
+        public AfterLevel LeaveToMap()
+        {
+            if (ActiveLevel == 0)
+            {
+                return AfterLevel.ShowMap;
+            }
+
+            var level = ActiveLevel;
+            if (!isResultRecorded)
+            {
+                isResultRecorded = true;
+                if (session.IsRestartFree(level))
+                {
+                    session.CancelPendingAttempt(level);
+                }
+                else
+                {
+                    session.RecordLoss(level);
+                }
+            }
+
+            ActiveLevel = 0;
+            return AfterLevel.ShowMap;
+        }
+
+        /// <summary>
+        /// The level's file could not be loaded (Module 32): the pending attempt is cancelled without a loss or a
+        /// heart, and nothing more is recorded for it. False when no attempt runs.
+        /// </summary>
+        public bool CancelAttempt()
+        {
+            if (ActiveLevel == 0)
+            {
+                return false;
+            }
+
+            if (!isResultRecorded)
+            {
+                isResultRecorded = true;
+                session.CancelPendingAttempt(ActiveLevel);
+            }
+
+            ActiveLevel = 0;
+            return true;
+        }
+
+        /// <summary>Leaves the level without a result (development Map).</summary>
         public void Abandon() => ActiveLevel = 0;
 
         private AfterLevel Retry() => Play(ActiveLevel) == PlayOutcome.Started ? AfterLevel.RestartInPlace : AfterLevel.ShowHeartRefill;

@@ -16,7 +16,31 @@ namespace LoopBlast.UI
         HeartRefill = 2,
 
         /// <summary>The development panel of the map (development builds only).</summary>
-        DevPanel = 3
+        DevPanel = 3,
+
+        /// <summary>The settings panel of the map (Module 32).</summary>
+        Settings = 4,
+
+        /// <summary>The Credits page over Settings.</summary>
+        Credits = 5,
+
+        /// <summary>The demo coin shop (map only, D66).</summary>
+        Shop = 6,
+
+        /// <summary>The coin-pack card ("Not enough coins", D25).</summary>
+        CoinPackCard = 7,
+
+        /// <summary>A one-line notice (a level that could not be loaded).</summary>
+        Notice = 8,
+
+        /// <summary>A running level: the full screen of the Game scene's dialog stack.</summary>
+        Level = 9,
+
+        /// <summary>The pause panel of a level.</summary>
+        Pause = 10,
+
+        /// <summary>The Booster purchase dialog of a level.</summary>
+        BoosterPurchase = 11
     }
 
     /// <summary>
