@@ -31,6 +31,7 @@ namespace LoopBlast.EditorTools
         // Serialized field names of AppRoot; set through SerializedProperty so they stay private.
         private const string UiConfigField = "uiConfig";
         private const string EffectsConfigField = "effectsConfig";
+        private const string SoundConfigField = "soundConfig";
         private const string SpriteMaterialField = "spriteMaterial";
         private const string GameplaySpritesField = "gameplaySprites";
         private const string MenuCameraField = "menuCamera";
@@ -68,16 +69,17 @@ namespace LoopBlast.EditorTools
             // Loaded only after the scene opened: opening a scene unloads assets nothing references (see Setup Game Scene).
             var uiConfig = AssetDatabase.LoadAssetAtPath<UiConfig>(SceneSetup.UiConfigPath);
             var effectsConfig = AssetDatabase.LoadAssetAtPath<EffectsConfig>(SceneSetup.EffectsConfigPath);
+            var soundConfig = AssetDatabase.LoadAssetAtPath<SoundConfig>(SceneSetup.SoundConfigPath);
             var spriteMaterial = AssetDatabase.LoadAssetAtPath<Material>(SceneSetup.SpriteMaterialPath);
             var gameplaySprites = AssetDatabase.LoadAssetAtPath<GameplaySprites>(Art.BuildGameplaySprites.AssetPath);
-            if (uiConfig == null || effectsConfig == null || spriteMaterial == null || gameplaySprites == null)
+            if (uiConfig == null || effectsConfig == null || soundConfig == null || spriteMaterial == null || gameplaySprites == null)
             {
                 FailLoudly("An asset found before opening the scene could not be loaded after it. Nothing was saved.");
                 return;
             }
 
             var camera = EnsureCamera(scene, sceneChanges);
-            EnsureAppRoot(scene, uiConfig, effectsConfig, spriteMaterial, gameplaySprites, camera, sceneChanges);
+            EnsureAppRoot(scene, uiConfig, effectsConfig, soundConfig, spriteMaterial, gameplaySprites, camera, sceneChanges);
 
             if (sceneChanges.Count > 0)
             {
@@ -92,6 +94,7 @@ namespace LoopBlast.EditorTools
             // The saved file must reference the assets; a value held only in memory would pass the compare above.
             if (!EnsureFileReferences(scene, UiConfigField, uiConfig, sceneChanges)
                 || !EnsureFileReferences(scene, EffectsConfigField, effectsConfig, sceneChanges)
+                || !EnsureFileReferences(scene, SoundConfigField, soundConfig, sceneChanges)
                 || !EnsureFileReferences(scene, GameplaySpritesField, gameplaySprites, sceneChanges))
             {
                 return;
@@ -136,6 +139,10 @@ namespace LoopBlast.EditorTools
             if (AssetDatabase.LoadAssetAtPath<EffectsConfig>(SceneSetup.EffectsConfigPath) == null)
             {
                 missing = SceneSetup.EffectsConfigPath + " (run Loop Blast > Setup Game Scene first)";
+            }
+            else if (AssetDatabase.LoadAssetAtPath<SoundConfig>(SceneSetup.SoundConfigPath) == null)
+            {
+                missing = SceneSetup.SoundConfigPath + " (run Loop Blast > Setup Game Scene first)";
             }
             else if (AssetDatabase.LoadAssetAtPath<Material>(SceneSetup.SpriteMaterialPath) == null)
             {
@@ -236,8 +243,8 @@ namespace LoopBlast.EditorTools
             return camera;
         }
 
-        private static void EnsureAppRoot(Scene scene, UiConfig uiConfig, EffectsConfig effectsConfig, Material spriteMaterial,
-            GameplaySprites gameplaySprites, Camera camera, List<string> changes)
+        private static void EnsureAppRoot(Scene scene, UiConfig uiConfig, EffectsConfig effectsConfig, SoundConfig soundConfig,
+            Material spriteMaterial, GameplaySprites gameplaySprites, Camera camera, List<string> changes)
         {
             GameObject rootObject = null;
             foreach (var root in scene.GetRootGameObjects())
@@ -274,6 +281,7 @@ namespace LoopBlast.EditorTools
             var serialized = new SerializedObject(appRoot);
             Assign(serialized, UiConfigField, uiConfig, SceneSetup.UiConfigPath, changes);
             Assign(serialized, EffectsConfigField, effectsConfig, SceneSetup.EffectsConfigPath, changes);
+            Assign(serialized, SoundConfigField, soundConfig, SceneSetup.SoundConfigPath, changes);
             Assign(serialized, SpriteMaterialField, spriteMaterial, SceneSetup.SpriteMaterialPath, changes);
             Assign(serialized, GameplaySpritesField, gameplaySprites, Art.BuildGameplaySprites.AssetPath, changes);
             Assign(serialized, MenuCameraField, camera, CameraObjectName, changes);
