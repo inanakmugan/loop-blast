@@ -121,5 +121,65 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(3, counts.Available(BoosterKind.AddTray));
         }
+
+        // Module 32: a level starts from the strip (inventory or development counts).
+        [Test]
+        public void Reset_FromStrip_StartCountsInBarOrder()
+        {
+            var counts = new BoosterCounts();
+
+            counts.Reset(LoopBlast.UI.BoosterStripPresenter.Dev(new[] { 1, 2, 0, 4 }));
+
+            Assert.AreEqual(1, counts.Available(BoosterKind.AddTray));
+            Assert.AreEqual(2, counts.Available(BoosterKind.Hand));
+            Assert.AreEqual(0, counts.Available(BoosterKind.Shuffle));
+            Assert.AreEqual(4, counts.Available(BoosterKind.SuperShooter));
+        }
+
+        [Test]
+        public void Handle_Accepted_ReportsTheSpentKind()
+        {
+            var counts = Counts();
+            counts.TryReserve(BoosterKind.AddTray);
+
+            Assert.IsTrue(counts.Handle(new TraysAdded(4, 6), out var spent));
+
+            Assert.AreEqual(BoosterKind.AddTray, spent);
+        }
+
+        [Test]
+        public void Handle_Rejected_ReportsNothingSpent()
+        {
+            var counts = Counts();
+            counts.TryReserve(BoosterKind.AddTray);
+
+            Assert.IsTrue(counts.Handle(new InputRejected(0, SimInput.UseAddTray(), InputRejectReason.TrayCapReached), out var spent));
+
+            Assert.IsNull(spent);
+        }
+
+        // A purchase during the level sets the count; a use in flight stays reserved.
+        [Test]
+        public void SetCount_KeepsTheReservation()
+        {
+            var counts = Counts(0);
+            counts.SetCount(BoosterKind.Hand, 3);
+            counts.TryReserve(BoosterKind.Hand);
+
+            counts.SetCount(BoosterKind.Hand, 3);
+
+            Assert.AreEqual(2, counts.Available(BoosterKind.Hand));
+        }
+
+        [Test]
+        public void IdOf_KindOf_RoundTrip()
+        {
+            for (var i = 0; i < BoosterKinds.Count; i++)
+            {
+                var kind = (BoosterKind)i;
+                Assert.AreEqual(kind, BoosterKinds.KindOf(BoosterKinds.IdOf(kind)));
+                Assert.AreEqual(i, (int)BoosterKinds.IdOf(kind));
+            }
+        }
     }
 }

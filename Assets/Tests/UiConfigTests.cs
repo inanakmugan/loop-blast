@@ -36,6 +36,36 @@ namespace LoopBlast.Tests
             StringAssert.Contains("pressSquashScale", errors);
         }
 
+        // Module 32: slider step, slider and ribbon colours, coin burst.
+        [Test]
+        public void Defaults_Module32Values()
+        {
+            Assert.AreEqual(0.05f, config.SliderStep);
+            Assert.AreEqual(8, config.CoinBurstCount);
+            Assert.AreEqual(0.6f, config.CoinBurstSeconds);
+            Assert.AreEqual(0.05f, config.CoinBurstStagger);
+        }
+
+        [Test]
+        public void Validate_BrokenModule32Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("sliderStep").floatValue = 0f;
+            serialized.FindProperty("coinBurstCount").intValue = UiConfig.MaxCoinBurstCount + 1;
+            serialized.FindProperty("coinBurstSeconds").floatValue = 0f;
+            serialized.FindProperty("coinBurstStagger").floatValue = -1f;
+            serialized.FindProperty("ribbonBestColor").colorValue = new Color(1f, 0f, 0f, 0.5f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("sliderStep", errors);
+            StringAssert.Contains("coinBurstCount", errors);
+            StringAssert.Contains("coinBurstSeconds", errors);
+            StringAssert.Contains("coinBurstStagger", errors);
+            StringAssert.Contains("ribbonBestColor", errors);
+        }
+
         [Test]
         public void TintOf_HardAndVeryHard_RedFamilyAndDistinct()
         {

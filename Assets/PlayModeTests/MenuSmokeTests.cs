@@ -134,6 +134,78 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(2, appRoot.Map.ShownCurrentLevel, "level 2 is current on the map");
         }
 
+        // Module 32: the pause panel holds the level (no tick while it shows) and Resume lets it finish on the
+        // recorded tick, as if it had never paused (D66, I4).
+        [UnityTest]
+        public IEnumerator Menu_PauseInLevel_HoldsThenResumesAndFinishes()
+        {
+            const int FramesBeforePause = 60;
+            const int PausedFrames = 30;
+
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            appRoot.PressPlay();
+            GameBootstrap bootstrap = null;
+            var frames = 0;
+            while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+                bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
+            }
+
+            Assert.IsNotNull(bootstrap?.Driver, "Play loaded the Game scene and started a level");
+            var script = Record(bootstrap.Level, bootstrap.Config, out var wonTick);
+            bootstrap.Restart();
+            var driver = bootstrap.Driver;
+            driver.SetScript(script);
+            Time.captureDeltaTime = (float)SimConfig.DefaultMaxStepsPerFrame / bootstrap.Config.TicksPerSecond;
+            for (var i = 0; i < FramesBeforePause; i++)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.IsTrue(driver.IsRunning, "still playing when the pause comes");
+            Assert.IsTrue(bootstrap.PressPause(), "the pause button opens the pause panel");
+            yield return null;
+            Assert.IsTrue(bootstrap.IsPaused, "the open panel holds the level");
+            Assert.AreEqual(LoopBlast.UI.ScreenId.Pause, bootstrap.TopDialog);
+            var pausedTick = driver.Sim.State.Tick;
+            for (var i = 0; i < PausedFrames; i++)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.AreEqual(pausedTick, driver.Sim.State.Tick, "no tick while paused");
+            bootstrap.PressResume();
+            while (driver.IsRunning && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.IsFalse(bootstrap.IsPaused);
+            Assert.AreEqual(SimPhase.Won, driver.Sim.State.Phase);
+            Assert.AreEqual(wonTick, driver.Sim.State.Tick, "the pause moved nothing");
+            while (!bootstrap.IsOverlayVisible && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            bootstrap.PressResultButton();
+            while (appRoot.IsInLevel && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.IsFalse(appRoot.IsInLevel, "Continue returned to the map");
+            Assert.AreEqual(2, appRoot.Session.CurrentLevel);
+        }
+
         // The saved data keys are copied aside and removed, so the test starts as a new player.
         private void SetSaveAside()
         {
