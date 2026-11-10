@@ -2,7 +2,9 @@
     "name": "LoopBlast.Serialization",
     "rootNamespace": "LoopBlast.Serialization",
     "references": [
-        "LoopBlast.Core"
+        "LoopBlast.Core",
+        "LoopBlast.Meta",
+        "LoopBlast.Platform"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
