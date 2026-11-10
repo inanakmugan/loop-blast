@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5c604895c4d66b4d9957b83d2c016d6, type: 3}
+  m_Name: UiConfig
+  m_EditorClassIdentifier: LoopBlast.Runtime::LoopBlast.Runtime.UiConfig
+  normalTint: {r: 0.43529412, g: 0.54509807, b: 0.9098039, a: 1}
+  hardTint: {r: 0.8862745, g: 0.3254902, b: 0.41568628, a: 1}
+  veryHardTint: {r: 0.7019608, g: 0.14117648, b: 0.23529412, a: 1}
+  tierTintStrength: 0.65
+  panelColor: {r: 0.9529412, g: 0.93333334, b: 1, a: 1}
+  panelInnerColor: {r: 0.8627451, g: 0.827451, b: 0.9607843, a: 1}
+  buttonColor: {r: 0.49411765, g: 0.8509804, b: 0.34117648, a: 1}
+  buttonShadowColor: {r: 0.30588236, g: 0.61960787, b: 0.20784314, a: 1}
+  secondaryButtonColor: {r: 0.35686275, g: 0.60784316, b: 0.9098039, a: 1}
+  secondaryButtonShadowColor: {r: 0.22745098, g: 0.42352942, b: 0.70980394, a: 1}
+  buttonDisabledColor: {r: 0.7254902, g: 0.7058824, b: 0.7882353, a: 1}
+  buttonDisabledShadowColor: {r: 0.5568628, g: 0.5372549, b: 0.61960787, a: 1}
+  textColor: {r: 0.2901961, g: 0.24705882, b: 0.47058824, a: 1}
+  buttonTextColor: {r: 1, g: 1, b: 1, a: 1}
+  backdropColor: {r: 0, g: 0, b: 0, a: 0.55}
+  topBarColor: {r: 0.24313726, g: 0.26666668, b: 0.4392157, a: 1}
+  heartColor: {r: 1, g: 0.3529412, b: 0.43137255, a: 1}
+  coinColor: {r: 1, g: 0.7882353, b: 0.23529412, a: 1}
+  checkColor: {r: 1, g: 1, b: 1, a: 1}
+  connectorColor: {r: 1, g: 1, b: 1, a: 0.6}
+  lockedNodeDim: 0.45
+  currentNodeScale: 1.25
+  currentPulseScale: 1.08
+  currentPulseSeconds: 0.9
+  dialogInSeconds: 0.25
+  dialogInStartScale: 0.85
+  dialogOvershoot: 1.4
+  dialogOutSeconds: 0.15
+  dialogOutEndScale: 0.9
+  pressSquashScale: 0.92
+  pressSquashSeconds: 0.08
+  mapNodeSpacing: 4.4
+  mapScrollWheelStep: 2
+  mapScrollDecay: 6
+  mapDragThreshold: 0.25
+  markerMoveSeconds: 0.6
+  adWaitSeconds: 1.5

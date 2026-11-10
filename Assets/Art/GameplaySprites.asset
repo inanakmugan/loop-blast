@@ -43,3 +43,4 @@ MonoBehaviour:
   snakeHeadBackFraction: 0.7089552
   plank: {fileID: 21300000, guid: de7d2188009d6014baae53b34eb704ae, type: 3}
   hammer: {fileID: 21300000, guid: 750398de018b9aa4bb883d1800d30ce6, type: 3}
+  uiFont: {fileID: 11400000, guid: 4156c024e39ff744fb596590f2d70bd4, type: 2}
