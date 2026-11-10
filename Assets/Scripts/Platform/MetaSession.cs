@@ -145,6 +145,26 @@ namespace LoopBlast.Platform
         }
 
         /// <summary>
+        /// Ends the pending attempt of <paramref name="level"/> without a result: no loss, no heart, no progress
+        /// (a level file that failed to load, or leaving a free level 1 to <see cref="MetaConfig.FreeRestartLevels"/>
+        /// for the map). The continue reset and intro grants of <see cref="TryStartLevel"/> stay. False, changing
+        /// nothing, when <paramref name="level"/> is not the pending attempt.
+        /// </summary>
+        public bool CancelPendingAttempt(int level)
+        {
+            if (level == MetaState.NoPendingAttempt || State.PendingAttempt != level)
+            {
+                return false;
+            }
+
+            Commit(State.WithPendingAttempt(MetaState.NoPendingAttempt), null, false);
+            return true;
+        }
+
+        /// <summary>Whether crediting <paramref name="amount"/> coins now stays within <see cref="MetaConfig.MaxCoins"/>.</summary>
+        public bool CanCredit(int amount) => amount >= 0 && State.Wallet.Coins <= Config.MaxCoins - amount;
+
+        /// <summary>
         /// Records a win: progress, win coins (doubled by the ad), event points and
         /// newly reached tiers. Returns every grant, also queued in <see cref="Rewards"/>.
         /// </summary>
@@ -248,8 +268,27 @@ namespace LoopBlast.Platform
         /// <summary>+1 heart for a (representative) rewarded ad.</summary>
         public void AddHeartFromAd() => Commit(State.WithHearts(State.Hearts.AddOne(Config, clock.UtcNow)), null, false);
 
-        /// <summary>Credits coins from the representative shop (no payment, D24).</summary>
-        public void CreditCoins(int amount) => Commit(State.WithWallet(State.Wallet.Credit(amount)), null, false);
+        /// <summary>
+        /// Credits coins from the representative shop (no payment, D24), stopping at <see cref="MetaConfig.MaxCoins"/>,
+        /// so the unlimited demo shop never overflows the wallet. Returns the coins actually credited; a negative
+        /// amount throws.
+        /// </summary>
+        public int CreditCoins(int amount)
+        {
+            if (amount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "Credit cannot be negative.");
+            }
+
+            var coins = State.Wallet.Coins;
+            var credited = coins >= Config.MaxCoins ? 0 : Math.Min(amount, Config.MaxCoins - coins);
+            if (credited > 0)
+            {
+                Commit(State.WithWallet(State.Wallet.Credit(credited)), null, false);
+            }
+
+            return credited;
+        }
 
         /// <summary>Whether daily rewards are unlocked and today's is unclaimed.</summary>
         public bool CanClaimDaily =>
