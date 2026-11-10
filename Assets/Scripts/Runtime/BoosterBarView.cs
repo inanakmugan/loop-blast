@@ -24,6 +24,10 @@ namespace LoopBlast.Runtime
         private readonly SpriteRenderer strip;
         private readonly SpriteRenderer edge;
 
+        // The button colours now: the Layout colours, or their tier tint (D65).
+        private Color rimColor = Layout.BoosterRimColor;
+        private Color discColor = Layout.BoosterDiscColor;
+
         // How far the buttons sit from their 9:16 place, and the strip's top in the root's frame.
         private float offsetY;
         private float stripTopLocalY = Layout.BoosterBarTopY;
@@ -122,9 +126,30 @@ namespace LoopBlast.Runtime
             }
 
             shownEnabled[i] = isEnabled;
-            var alpha = isEnabled ? 1f : Layout.BoosterDisabledAlpha;
-            SetAlpha(rims[i], Layout.BoosterRimColor, alpha);
-            SetAlpha(discs[i], Layout.BoosterDiscColor, alpha);
+            ApplyButtonColors(i);
+        }
+
+        /// <summary>
+        /// Colours the strip, its edge and the button rims and discs (the tier tint on Hard and Very Hard levels,
+        /// D65); disabled buttons keep their dimmed alpha.
+        /// </summary>
+        public void SetColors(Color stripColor, Color edgeColor, Color buttonRimColor, Color buttonDiscColor)
+        {
+            strip.color = stripColor;
+            edge.color = edgeColor;
+            rimColor = buttonRimColor;
+            discColor = buttonDiscColor;
+            for (var i = 0; i < BoosterKinds.Count; i++)
+            {
+                ApplyButtonColors(i);
+            }
+        }
+
+        private void ApplyButtonColors(int i)
+        {
+            var alpha = shownEnabled[i] ? 1f : Layout.BoosterDisabledAlpha;
+            SetAlpha(rims[i], rimColor, alpha);
+            SetAlpha(discs[i], discColor, alpha);
             SetAlpha(icons[i], Color.white, alpha);
             SetAlpha(badges[i], Layout.BoosterBadgeColor, alpha);
             countLabels[i].alpha = alpha;

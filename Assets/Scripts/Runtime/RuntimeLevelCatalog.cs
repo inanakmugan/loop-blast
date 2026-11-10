@@ -11,8 +11,8 @@ namespace LoopBlast.Runtime
     /// </summary>
     public static class RuntimeLevelCatalog
     {
-        /// <summary>Prefix of the shipped levels, ordered by their number.</summary>
-        public const string LevelPrefix = "level_";
+        /// <summary>Prefix of the shipped levels, ordered by their number (the campaign's, Module 31).</summary>
+        public const string LevelPrefix = UI.CampaignLevels.Prefix;
 
         /// <summary>Prefix of the development levels, listed after the shipped ones.</summary>
         public const string DevPrefix = "dev_";

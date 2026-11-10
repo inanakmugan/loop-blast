@@ -1,0 +1,315 @@
+using System;
+using LoopBlast.UI;
+using TMPro;
+using UnityEngine;
+
+namespace LoopBlast.Runtime
+{
+    /// <summary>
+    /// What every menu dialog shares (Module 31): a D51 panel centred in the safe
+    /// rect, a title, a close button, and the in and out motion. Built hidden;
+    /// <see cref="Open"/> shows it coming in, <see cref="Close"/> sends it out and
+    /// hides it when done.
+    /// </summary>
+    public class DialogView
+    {
+        /// <summary>Label of the close button.</summary>
+        public const string CloseLabel = "X";
+
+        private readonly DialogMotion motion;
+        private readonly TextMeshPro title;
+        private readonly Vector2 size;
+
+        /// <summary>Creates the hidden dialog under <paramref name="parent"/>.</summary>
+        protected DialogView(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, string titleText)
+        {
+            Sprites = sprites ?? throw new ArgumentNullException(nameof(sprites));
+            Config = config != null ? config : throw new ArgumentNullException(nameof(config));
+            this.size = size;
+            motion = new DialogMotion(config);
+            Root = new GameObject(name).transform;
+            Root.SetParent(parent, false);
+            Panel = new UiPanel(Root, sprites, config, size, UiLayout.Sorting.Dialog);
+            title = sprites.MakeUiText(Root, "Title", UiLayout.DialogTitleFontSize, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Text);
+            title.color = config.TextColor;
+            title.transform.localPosition = new Vector2(0f, size.y / 2f - UiLayout.DialogTitleInset);
+            title.SetText(titleText);
+            CloseButton = new UiButton(Root, "Close", sprites, config, new Vector2(UiLayout.PlusButtonSize, UiLayout.PlusButtonSize),
+                UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
+            CloseButton.SetLabel(CloseLabel);
+            CloseButton.SetLocalPosition(new Vector2(size.x / 2f - UiLayout.PlusButtonSize / 2f, size.y / 2f - UiLayout.PlusButtonSize / 2f));
+            Root.gameObject.SetActive(false);
+        }
+
+        /// <summary>The dialog's root, centred on the safe rect.</summary>
+        public Transform Root { get; }
+
+        /// <summary>Whether it shows (also while coming in or going out).</summary>
+        public bool IsShown => Root.gameObject.activeSelf;
+
+        /// <summary>Whether in or out is running: input waits.</summary>
+        public bool IsBusy => motion.IsBusy;
+
+        /// <summary>Opacity for the backdrop: 1 while shown, falling while going out.</summary>
+        public float Alpha => IsShown ? motion.Alpha : 0f;
+
+        /// <summary>The close button at the top right.</summary>
+        protected UiButton CloseButton { get; }
+
+        /// <summary>The panel.</summary>
+        protected UiPanel Panel { get; }
+
+        /// <summary>Shared drawing resources.</summary>
+        protected SpriteLibrary Sprites { get; }
+
+        /// <summary>Colours and motion.</summary>
+        protected UiConfig Config { get; }
+
+        /// <summary>Half the dialog's size.</summary>
+        protected Vector2 HalfSize => size / 2f;
+
+        /// <summary>Press tracking for the dialog's buttons.</summary>
+        protected UiPress Press { get; } = new UiPress();
+
+        /// <summary>Centres the dialog on <paramref name="layout"/>'s safe rect.</summary>
+        public void ApplyLayout(in MenuLayout layout) => Root.localPosition = layout.DialogCenter;
+
+        /// <summary>Shows it coming in.</summary>
+        public void Open()
+        {
+            Press.Cancel();
+            Root.gameObject.SetActive(true);
+            motion.Open();
+            Root.localScale = new Vector3(motion.Scale, motion.Scale, 1f);
+        }
+
+        /// <summary>Sends it out; it hides when the motion ends.</summary>
+        public void Close()
+        {
+            if (!IsShown || motion.IsClosing)
+            {
+                return;
+            }
+
+            Press.Cancel();
+            motion.Close();
+        }
+
+        /// <summary>Advances the motion and the press squash of <paramref name="dialogButtons"/>.</summary>
+        protected void AnimateDialog(float deltaSeconds, UiButton[] dialogButtons)
+        {
+            for (var i = 0; i < dialogButtons.Length; i++)
+            {
+                dialogButtons[i].Animate(deltaSeconds);
+            }
+
+            if (!motion.IsBusy)
+            {
+                return;
+            }
+
+            var isGone = motion.Advance(deltaSeconds);
+            Root.localScale = new Vector3(motion.Scale, motion.Scale, 1f);
+            if (isGone)
+            {
+                Root.gameObject.SetActive(false);
+                Root.localScale = Vector3.one;
+            }
+        }
+
+        /// <summary>A body line at <paramref name="y"/> in the dialog.</summary>
+        protected TextMeshPro Line(string name, float y, float fontSize)
+        {
+            var line = Sprites.MakeUiText(Root, name, fontSize, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Text);
+            line.color = Config.TextColor;
+            line.transform.localPosition = new Vector2(0f, y);
+            return line;
+        }
+    }
+
+    /// <summary>What a frame of input on Heart refill asked for.</summary>
+    public enum HeartRefillAction
+    {
+        /// <summary>Nothing.</summary>
+        None,
+
+        /// <summary>"+1": the representative ad.</summary>
+        Ad,
+
+        /// <summary>Refill for coins.</summary>
+        Refill,
+
+        /// <summary>The close button.</summary>
+        Close
+    }
+
+    /// <summary>
+    /// The Heart refill dialog (Module 31): the heart count, "MAX" or the
+    /// countdown to the next heart, "+1" with a representative ad wait, and
+    /// Refill at the MetaConfig price, disabled with a short note when coins are
+    /// short. Draws <see cref="HeartRefillModel"/>; the presenter decides.
+    /// </summary>
+    public sealed class HeartRefillDialogView : DialogView
+    {
+        // Rows inside the dialog, from its centre.
+        private const float HeartRowY = 1.9f;
+        private const float HeartIconX = -3.6f;
+        private const float TimerX = 1.6f;
+        private const float TimerLabelOffsetY = 0.9f;
+        private const float TimerValueOffsetY = -0.5f;
+        private const float ButtonRowY = -2.4f;
+        private const float NoteY = -4.6f;
+        private const float HeartIconSize = 3f;
+
+        private readonly TextMeshPro count;
+        private readonly TextMeshPro timerLabel;
+        private readonly TextMeshPro timerValue;
+        private readonly TextMeshPro note;
+        private readonly UiButton adButton;
+        private readonly UiButton refillButton;
+        private readonly UiButton[] dialogButtons;
+        private HeartRefillModel? shown;
+
+        /// <summary>Creates the hidden dialog under <paramref name="parent"/>.</summary>
+        public HeartRefillDialogView(Transform parent, SpriteLibrary sprites, UiConfig config)
+            : base(parent, "HeartRefill", sprites, config, UiLayout.HeartRefillSize, HeartRefillPresenter.Title)
+        {
+            var heart = sprites.MakeSprite(Root, "Heart", sprites.HeartIcon, config.HeartColor, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Icon);
+            heart.transform.localPosition = new Vector2(HeartIconX, HeartRowY);
+            heart.transform.localScale = SpriteLibrary.FitInside(heart.sprite, HeartIconSize);
+            count = sprites.MakeUiText(Root, "Count", UiLayout.DialogTitleFontSize, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Text);
+            count.color = config.ButtonTextColor;
+            count.transform.localPosition = new Vector2(HeartIconX, HeartRowY);
+
+            timerLabel = Line("TimerLabel", HeartRowY + TimerLabelOffsetY, UiLayout.DialogNoteFontSize);
+            timerLabel.transform.localPosition = new Vector2(TimerX, HeartRowY + TimerLabelOffsetY);
+            timerValue = Line("TimerValue", HeartRowY + TimerValueOffsetY, UiLayout.DialogTitleFontSize);
+            timerValue.transform.localPosition = new Vector2(TimerX, HeartRowY + TimerValueOffsetY);
+            note = Line("Note", NoteY, UiLayout.DialogNoteFontSize);
+
+            adButton = new UiButton(Root, "Ad", sprites, config, UiLayout.DialogButtonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
+            adButton.SetLabel(HeartRefillPresenter.AdText);
+            adButton.SetLocalPosition(new Vector2(-UiLayout.DialogButtonSpacing / 2f, ButtonRowY));
+            refillButton = new UiButton(Root, "Refill", sprites, config, UiLayout.DialogButtonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, false);
+            refillButton.SetLocalPosition(new Vector2(UiLayout.DialogButtonSpacing / 2f, ButtonRowY));
+            dialogButtons = new[] { adButton, refillButton, CloseButton };
+        }
+
+        /// <summary>Draws <paramref name="model"/>; rewrites only when it changed.</summary>
+        public void Refresh(in HeartRefillModel model)
+        {
+            if (shown.HasValue && Same(shown.Value, model))
+            {
+                return;
+            }
+
+            shown = model;
+            count.SetText(model.Hearts.CountText);
+            var isCounting = model.Hearts.IsUnlimited || !model.Hearts.IsFull;
+            timerLabel.SetText(isCounting && !model.Hearts.IsUnlimited ? HeartRefillPresenter.NextHeartLabel : string.Empty);
+            timerValue.SetText(model.Hearts.TimerText);
+            adButton.SetEnabled(model.IsAdEnabled);
+            adButton.SetLabel(model.IsAdBusy ? HeartRefillPresenter.AdBusyText : HeartRefillPresenter.AdText);
+            refillButton.SetEnabled(model.IsRefillEnabled);
+            refillButton.SetLabel(model.RefillText);
+            note.SetText(model.Note);
+        }
+
+        /// <summary>Handles one frame of <paramref name="input"/>; nothing while coming in or going out.</summary>
+        public HeartRefillAction Poll(in UiPointer input)
+        {
+            if (IsBusy)
+            {
+                Press.Cancel();
+                return HeartRefillAction.None;
+            }
+
+            var tapped = Press.Poll(input, dialogButtons);
+            if (tapped == null)
+            {
+                return HeartRefillAction.None;
+            }
+
+            return tapped == adButton ? HeartRefillAction.Ad : tapped == refillButton ? HeartRefillAction.Refill : HeartRefillAction.Close;
+        }
+
+        /// <summary>Advances the motion and the press squash.</summary>
+        public void Animate(float deltaSeconds) => AnimateDialog(deltaSeconds, dialogButtons);
+
+        private static bool Same(HeartRefillModel a, HeartRefillModel b) =>
+            a.Hearts.Equals(b.Hearts) && a.IsAdEnabled == b.IsAdEnabled && a.IsAdBusy == b.IsAdBusy && a.IsRefillEnabled == b.IsRefillEnabled
+            && a.RefillPrice == b.RefillPrice && a.Note == b.Note;
+    }
+
+    /// <summary>What a frame of input on the map's Dev panel asked for.</summary>
+    public enum DevPanelAction
+    {
+        /// <summary>Nothing.</summary>
+        None,
+
+        /// <summary>The development level list (picker runs never touch the save).</summary>
+        Levels,
+
+        /// <summary>Delete the saved progress and start fresh.</summary>
+        ClearSavedData,
+
+        /// <summary>The close button.</summary>
+        Close
+    }
+
+    /// <summary>The map's development panel (Module 31, development builds only): Levels and Clear Saved Data.</summary>
+    public sealed class DevPanelView : DialogView
+    {
+        /// <summary>Title.</summary>
+        public const string TitleText = "Dev";
+
+        /// <summary>The level list item.</summary>
+        public const string LevelsLabel = "Levels";
+
+        /// <summary>The save reset item.</summary>
+        public const string ClearLabel = "Clear Saved Data";
+
+        private const float LevelsY = 0.8f;
+        private const float ClearY = -2.1f;
+        private const float WideButtonWidth = 9.5f;
+
+        private readonly UiButton levelsButton;
+        private readonly UiButton clearButton;
+        private readonly UiButton[] dialogButtons;
+
+        /// <summary>Creates the hidden panel under <paramref name="parent"/>.</summary>
+        public DevPanelView(Transform parent, SpriteLibrary sprites, UiConfig config)
+            : base(parent, "DevPanel", sprites, config, UiLayout.ResultPanelSize, TitleText)
+        {
+            var buttonSize = new Vector2(WideButtonWidth, UiLayout.DialogButtonSize.y);
+            levelsButton = new UiButton(Root, "Levels", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, false);
+            levelsButton.SetLabel(LevelsLabel);
+            levelsButton.SetLocalPosition(new Vector2(0f, LevelsY));
+            clearButton = new UiButton(Root, "Clear", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
+            clearButton.SetLabel(ClearLabel);
+            clearButton.SetLocalPosition(new Vector2(0f, ClearY));
+            dialogButtons = new[] { levelsButton, clearButton, CloseButton };
+        }
+
+        /// <summary>Handles one frame of <paramref name="input"/>; nothing while coming in or going out.</summary>
+        public DevPanelAction Poll(in UiPointer input)
+        {
+            if (IsBusy)
+            {
+                Press.Cancel();
+                return DevPanelAction.None;
+            }
+
+            var tapped = Press.Poll(input, dialogButtons);
+            if (tapped == null)
+            {
+                return DevPanelAction.None;
+            }
+
+            return tapped == levelsButton ? DevPanelAction.Levels : tapped == clearButton ? DevPanelAction.ClearSavedData : DevPanelAction.Close;
+        }
+
+        /// <summary>Advances the motion and the press squash.</summary>
+        public void Animate(float deltaSeconds) => AnimateDialog(deltaSeconds, dialogButtons);
+    }
+}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LoopBlast.Core;
+using LoopBlast.Meta;
 using LoopBlast.Simulation;
 using UnityEngine;
 
@@ -28,7 +29,11 @@ namespace LoopBlast.Runtime
         private readonly SpriteRenderer background;
         private readonly Transform botRoot;
         private readonly EffectsConfig effectsConfig;
+        private readonly UiConfig uiConfig;
         private readonly SoundPlayer sound;
+
+        // The result buttons follow who runs the level (Module 31): the map (Continue, Retry and Map) or the scene alone.
+        private bool isHosted;
         private readonly ShotEffects effects;
         private readonly List<ShotRequest> shots = new List<ShotRequest>();
         private readonly List<BotGlowView> glows = new List<BotGlowView>();
@@ -113,10 +118,11 @@ namespace LoopBlast.Runtime
         /// Cues play through <paramref name="sound"/>, which outlives this view (Module 23). Every view draws
         /// with <paramref name="sprites"/>, which GameBootstrap owns (R1).
         /// </summary>
-        public GameView(Transform parent, Camera camera, EffectsConfig effectsConfig, SoundPlayer sound, SpriteLibrary sprites)
+        public GameView(Transform parent, Camera camera, EffectsConfig effectsConfig, UiConfig uiConfig, SoundPlayer sound, SpriteLibrary sprites)
         {
             this.camera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
             this.effectsConfig = effectsConfig != null ? effectsConfig : throw new ArgumentNullException(nameof(effectsConfig));
+            this.uiConfig = uiConfig != null ? uiConfig : throw new ArgumentNullException(nameof(uiConfig));
             this.sound = sound ?? throw new ArgumentNullException(nameof(sound));
             this.sprites = sprites ?? throw new ArgumentNullException(nameof(sprites));
 
@@ -139,7 +145,7 @@ namespace LoopBlast.Runtime
             BoosterBar = new BoosterBarView(parent, sprites);
             HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, true, sprites);
             PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, false, sprites);
-            Overlay = new OverlayView(parent, sprites);
+            Overlay = new OverlayView(parent, sprites, uiConfig);
             MuteButton = new MuteButtonView(parent, sprites);
             MuteButton.SetMuted(sound.IsMuted);
         }
@@ -176,6 +182,22 @@ namespace LoopBlast.Runtime
             var height = Layout.BackgroundGradientHeight * visible.height / (2f * Layout.ReferenceHalfHeight);
             background.transform.localScale = SpriteLibrary.FitScale(background.sprite, Layout.BackgroundGradientWidth, height);
             background.transform.localPosition = new Vector2(visible.center.x, visible.center.y);
+        }
+
+        /// <summary>
+        /// Sets who runs the level and its tier (Module 31): hosted by the map, the result shows Continue, or Retry
+        /// and Map; on Hard and Very Hard levels the level label, the HUD's mute button, the booster strip and the
+        /// result dialog take the tier colour from UiConfig (D65). Colours only; nothing is created.
+        /// </summary>
+        public void SetLevelContext(DifficultyTier tier, bool isHostedByMap)
+        {
+            isHosted = isHostedByMap;
+            Hud.SetLabelColor(uiConfig.Tinted(Layout.TextColor, tier));
+            MuteButton.SetColors(uiConfig.Tinted(Layout.BoosterRimColor, tier), uiConfig.Tinted(Layout.BoosterDiscColor, tier));
+            BoosterBar.SetColors(
+                uiConfig.Tinted(Layout.BoosterBarColor, tier), uiConfig.Tinted(Layout.BoosterBarEdgeColor, tier),
+                uiConfig.Tinted(Layout.BoosterRimColor, tier), uiConfig.Tinted(Layout.BoosterDiscColor, tier));
+            Overlay.SetTier(tier);
         }
 
         /// <summary>
@@ -565,11 +587,11 @@ namespace LoopBlast.Runtime
             {
                 if (isRevealWon)
                 {
-                    Overlay.ShowWon(camera);
+                    Overlay.ShowWon(camera, isHosted);
                 }
                 else
                 {
-                    Overlay.ShowLost(camera, revealLossReason);
+                    Overlay.ShowLost(camera, revealLossReason, isHosted);
                 }
 
                 // The jingle comes with the overlay, over ducked music, which returns at the next start or restart.

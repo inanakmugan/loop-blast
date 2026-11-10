@@ -16,7 +16,10 @@ namespace LoopBlast.Runtime
         Levels,
 
         /// <summary>The panel's "Auto" item: toggle autoplay (Module 24).</summary>
-        Auto
+        Auto,
+
+        /// <summary>The panel's "Map" item: leave the level list for the map (Module 31, started from the Menu scene).</summary>
+        Map
     }
 
     /// <summary>
@@ -41,6 +44,9 @@ namespace LoopBlast.Runtime
         /// <summary>Label of the autoplay item.</summary>
         public const string AutoLabel = "Auto";
 
+        /// <summary>Label of the item that returns to the map (Module 31).</summary>
+        public const string MapLabel = "Map";
+
         private readonly Transform root;
         private readonly Transform panelRoot;
         private readonly SpriteRenderer button;
@@ -49,6 +55,9 @@ namespace LoopBlast.Runtime
         private readonly TextMeshPro levelsText;
         private readonly SpriteRenderer autoItem;
         private readonly TextMeshPro autoText;
+        private readonly SpriteRenderer mapItem;
+        private readonly TextMeshPro mapText;
+        private bool hasMap;
         private bool hasLevels;
         private bool hasAuto;
         private bool shownAutoOn;
@@ -91,6 +100,9 @@ namespace LoopBlast.Runtime
             autoItem = sprites.MakeSquare(panelRoot, "Auto", Layout.LevelsButtonColor, Layout.DevItemSize, Layout.Sorting.DevItem);
             autoText = sprites.MakeText(panelRoot, "AutoLabel", Layout.LevelsButtonFontSize, Layout.Sorting.DevItemText);
             autoText.SetText(AutoLabel);
+            mapItem = sprites.MakeSquare(panelRoot, "Map", Layout.LevelsButtonColor, Layout.DevItemSize, Layout.Sorting.DevItem);
+            mapText = sprites.MakeText(panelRoot, "MapLabel", Layout.LevelsButtonFontSize, Layout.Sorting.DevItemText);
+            mapText.SetText(MapLabel);
 
             panelRoot.gameObject.SetActive(false);
             root.gameObject.SetActive(false);
@@ -101,10 +113,10 @@ namespace LoopBlast.Runtime
         /// (<paramref name="hasLevels"/>: the level list is active and a level runs; <paramref name="hasAuto"/>:
         /// the performance tools show, Module 24).
         /// </summary>
-        public static bool IsButtonShown(bool hasLevels, bool hasAuto) => hasLevels || hasAuto;
+        public static bool IsButtonShown(bool hasLevels, bool hasAuto, bool hasMap = false) => hasLevels || hasAuto || hasMap;
 
-        /// <summary>Items in the panel for these offers: Levels first, then Auto.</summary>
-        public static int ItemCount(bool hasLevels, bool hasAuto) => (hasLevels ? 1 : 0) + (hasAuto ? 1 : 0);
+        /// <summary>Items in the panel for these offers: Levels first, then Auto, then Map (<paramref name="hasMap"/>: started from the Menu scene).</summary>
+        public static int ItemCount(bool hasLevels, bool hasAuto, bool hasMap = false) => (hasLevels ? 1 : 0) + (hasAuto ? 1 : 0) + (hasMap ? 1 : 0);
 
         /// <summary>The panel's rect for <paramref name="itemCount"/> items: from under the Dev button's left edge, downward.</summary>
         public static Rect PanelRect(int itemCount)
@@ -130,11 +142,12 @@ namespace LoopBlast.Runtime
         /// Sets what the panel offers and closes it; the button hides when it offers nothing. Called at every
         /// level start and on the way back to the list.
         /// </summary>
-        public void SetItems(bool offersLevels, bool offersAuto)
+        public void SetItems(bool offersLevels, bool offersAuto, bool offersMap = false)
         {
             hasLevels = offersLevels;
             hasAuto = offersAuto;
-            var count = ItemCount(hasLevels, hasAuto);
+            hasMap = offersMap;
+            var count = ItemCount(hasLevels, hasAuto, hasMap);
             var rect = PanelRect(count);
             panel.transform.localScale = new Vector3(rect.width, rect.height, 1f);
             panel.transform.localPosition = rect.center;
@@ -149,10 +162,18 @@ namespace LoopBlast.Runtime
             var autoCenter = ItemCenter(hasLevels ? 1 : 0);
             autoItem.transform.localPosition = autoCenter;
             autoText.transform.localPosition = autoCenter;
+            SetActive(mapItem.gameObject, hasMap);
+            SetActive(mapText.gameObject, hasMap);
+            var mapCenter = ItemCenter(MapIndex);
+            mapItem.transform.localPosition = mapCenter;
+            mapText.transform.localPosition = mapCenter;
 
             SetActive(panelRoot.gameObject, false);
-            SetActive(root.gameObject, IsButtonShown(hasLevels, hasAuto));
+            SetActive(root.gameObject, IsButtonShown(hasLevels, hasAuto, hasMap));
         }
+
+        // The Map item comes after Levels and Auto, whichever show.
+        private int MapIndex => (hasLevels ? 1 : 0) + (hasAuto ? 1 : 0);
 
         /// <summary>Opens or closes the panel; nothing while the button is hidden.</summary>
         public void SetOpen(bool isOpen) => SetActive(panelRoot.gameObject, isOpen && IsVisible);
@@ -215,6 +236,11 @@ namespace LoopBlast.Runtime
             if (hasAuto && Contains(ItemCenter(hasLevels ? 1 : 0), Layout.DevItemSize, worldPoint))
             {
                 return DevMenuHit.Auto;
+            }
+
+            if (hasMap && Contains(ItemCenter(MapIndex), Layout.DevItemSize, worldPoint))
+            {
+                return DevMenuHit.Map;
             }
 
             // Anywhere else, panel backing included, closes the open panel and nothing more.

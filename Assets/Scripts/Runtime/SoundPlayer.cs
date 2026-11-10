@@ -56,7 +56,7 @@ namespace LoopBlast.Runtime
             music = MakeSource(true);
             music.priority = MusicSourcePriority;
 
-            // Not saved until the Phase 8 save system: sound is on at every launch, also after a Play session muted it.
+            // Sound on until the owner applies the saved setting (SetMuted, Module 31), also after a Play session muted it.
             AudioListener.volume = 1f;
             AudioListener.pause = false;
         }
@@ -150,9 +150,15 @@ namespace LoopBlast.Runtime
         /// <summary>Mutes or unmutes music and sounds together; returns the new muted state.</summary>
         public bool ToggleMute()
         {
-            isMuted = !isMuted;
-            AudioListener.volume = isMuted ? 0f : 1f;
+            SetMuted(!isMuted);
             return isMuted;
+        }
+
+        /// <summary>Mutes or unmutes music and sounds together (the saved setting at level start, Module 31).</summary>
+        public void SetMuted(bool value)
+        {
+            isMuted = value;
+            AudioListener.volume = isMuted ? 0f : 1f;
         }
 
         /// <summary>Pauses or resumes all audio (Android application pause and focus).</summary>

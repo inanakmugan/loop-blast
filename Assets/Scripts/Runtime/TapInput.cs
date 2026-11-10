@@ -9,7 +9,10 @@ namespace LoopBlast.Runtime
         /// <summary>No tap, or a tap on nothing tappable.</summary>
         None,
 
-        /// <summary>The overlay button: restart the level.</summary>
+        /// <summary>
+        /// The result overlay's main button: restart the level when the Game scene runs on its own; Continue after
+        /// a win or Retry after a loss when the Menu scene hosts the level (Module 31).
+        /// </summary>
         Restart,
 
         /// <summary>A Slot frame; Index is the Slot.</summary>
@@ -40,7 +43,13 @@ namespace LoopBlast.Runtime
         Auto,
 
         /// <summary>The "Dev" button, or a press outside its open panel: open or close the panel (Module 27).</summary>
-        DevMenu
+        DevMenu,
+
+        /// <summary>The loss result's second button: back to the map (Module 31).</summary>
+        ResultSecondary,
+
+        /// <summary>The Dev panel's "Map" item: leave the level list for the map (Module 31).</summary>
+        Map
     }
 
     /// <summary>The result of one <see cref="TapInput.Poll"/>.</summary>
@@ -161,7 +170,20 @@ namespace LoopBlast.Runtime
             if (overlay.IsVisible)
             {
                 isHandPress = false;
-                return pointer.press.wasPressedThisFrame && overlay.HitButton(world) ? new Tap(TapKind.Restart, 0) : Tap.None;
+                if (!pointer.press.wasPressedThisFrame)
+                {
+                    return Tap.None;
+                }
+
+                switch (overlay.HitButton(world))
+                {
+                    case OverlayButton.Primary:
+                        return new Tap(TapKind.Restart, 0);
+                    case OverlayButton.Secondary:
+                        return new Tap(TapKind.ResultSecondary, 0);
+                    default:
+                        return Tap.None;
+                }
             }
 
             if (mode == BoosterMode.Hand)
@@ -269,6 +291,8 @@ namespace LoopBlast.Runtime
                     return TapKind.Levels;
                 case DevMenuHit.Auto:
                     return TapKind.Auto;
+                case DevMenuHit.Map:
+                    return TapKind.Map;
                 default:
                     return TapKind.DevMenu;
             }

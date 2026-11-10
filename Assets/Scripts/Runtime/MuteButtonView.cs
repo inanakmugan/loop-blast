@@ -12,6 +12,8 @@ namespace LoopBlast.Runtime
     public sealed class MuteButtonView
     {
         private readonly Transform root;
+        private readonly SpriteRenderer rim;
+        private readonly SpriteRenderer disc;
         private readonly SpriteRenderer icon;
         private readonly SpriteLibrary sprites;
         private bool? shownMuted;
@@ -28,12 +30,12 @@ namespace LoopBlast.Runtime
             var center = Layout.MuteButtonPosition;
             var size = Layout.MuteButtonSize;
 
-            var rim = sprites.MakeSprite(root, "Rim", sprites.Circle, Layout.BoosterRimColor, Layout.Sorting.MuteButton);
+            rim = sprites.MakeSprite(root, "Rim", sprites.Circle, Layout.BoosterRimColor, Layout.Sorting.MuteButton);
             rim.transform.localPosition = center;
             rim.transform.localScale = new Vector3(size, size, 1f);
 
             var discSize = size * (1f - 2f * Layout.BoosterRimFraction);
-            var disc = sprites.MakeSprite(root, "Disc", sprites.Circle, Layout.BoosterDiscColor, Layout.Sorting.MuteButtonDisc);
+            disc = sprites.MakeSprite(root, "Disc", sprites.Circle, Layout.BoosterDiscColor, Layout.Sorting.MuteButtonDisc);
             disc.transform.localPosition = center;
             disc.transform.localScale = new Vector3(discSize, discSize, 1f);
 
@@ -42,6 +44,13 @@ namespace LoopBlast.Runtime
             var iconSize = size * Layout.MuteIconFraction;
             icon.transform.localScale = new Vector3(iconSize, iconSize, 1f);
             SetMuted(false);
+        }
+
+        /// <summary>Colours the rim and disc (the tier tint on Hard and Very Hard levels, D65).</summary>
+        public void SetColors(Color rimColor, Color discColor)
+        {
+            rim.color = rimColor;
+            disc.color = discColor;
         }
 
         /// <summary>Shows the speaker crossed out when <paramref name="isMuted"/>; changes the sprite only when the state changed.</summary>
