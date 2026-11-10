@@ -7,10 +7,31 @@ namespace LoopBlast.Tests
     public sealed class LevelTierTableTests
     {
         [Test]
-        public void Default_FortyLevels()
+        public void Default_FiftyLevels()
         {
-            // D57: the campaign has 40 levels.
-            Assert.AreEqual(40, LevelTierTable.Default.LevelCount);
+            // D60: the campaign has 50 levels (Module 31; D57 had 40).
+            Assert.AreEqual(50, LevelTierTable.Default.LevelCount);
+        }
+
+        [Test]
+        public void Default_LevelsFortyOneToFifty_D60Tiers()
+        {
+            var table = LevelTierTable.Default;
+
+            foreach (var level in new[] { 42, 45, 47, 49 })
+            {
+                Assert.AreEqual(DifficultyTier.Hard, table.TierOf(level), $"level {level}");
+            }
+
+            foreach (var level in new[] { 44, 48, 50 })
+            {
+                Assert.AreEqual(DifficultyTier.VeryHard, table.TierOf(level), $"level {level}");
+            }
+
+            foreach (var level in new[] { 41, 43, 46 })
+            {
+                Assert.AreEqual(DifficultyTier.Normal, table.TierOf(level), $"level {level}");
+            }
         }
 
         [Test]
@@ -45,7 +66,7 @@ namespace LoopBlast.Tests
         public void TierOf_OutsideCampaign_Throws()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => LevelTierTable.Default.TierOf(0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => LevelTierTable.Default.TierOf(41));
+            Assert.Throws<ArgumentOutOfRangeException>(() => LevelTierTable.Default.TierOf(51));
         }
 
         [Test]

@@ -337,7 +337,141 @@ namespace LoopBlast.Tests
 
             var session = NewSession();
 
-            Assert.AreEqual(40, session.State.Progression.LevelCount);
+            Assert.AreEqual(LevelTierTable.Default.LevelCount, session.State.Progression.LevelCount);
+        }
+
+        [Test]
+        public void TryStartLevel_Started_PendingAttemptSaved()
+        {
+            var session = NewSession();
+
+            session.TryStartLevel(1);
+
+            Assert.AreEqual(1, session.State.PendingAttempt);
+            Assert.IsTrue(store.TryLoad(out var saved));
+            Assert.AreEqual(1, saved.PendingAttempt, "saved with the start, so closing the game cannot dodge the heart");
+        }
+
+        [Test]
+        public void TryStartLevel_Refused_NoPendingAttempt()
+        {
+            var session = NewSession();
+
+            Assert.IsFalse(session.TryStartLevel(2));
+            Assert.AreEqual(MetaState.NoPendingAttempt, session.State.PendingAttempt);
+        }
+
+        [Test]
+        public void RecordWin_ClearsPendingAttempt()
+        {
+            var session = NewSession();
+            session.TryStartLevel(1);
+
+            session.RecordWin(1, 100, false);
+
+            Assert.AreEqual(MetaState.NoPendingAttempt, session.State.PendingAttempt);
+        }
+
+        [Test]
+        public void RecordLoss_ClearsPendingAttempt()
+        {
+            var session = NewSession();
+            session.TryStartLevel(1);
+
+            session.RecordLoss(1);
+
+            Assert.AreEqual(MetaState.NoPendingAttempt, session.State.PendingAttempt);
+        }
+
+        [Test]
+        public void Constructor_LeftoverPendingAttempt_CostsExactlyOneHeart()
+        {
+            // The tab was closed during a level (or on its loss result): the next launch records that loss once.
+            var first = NewSession();
+            first.TryStartLevel(1);
+
+            var second = NewSession();
+            var third = NewSession();
+
+            Assert.AreEqual(4, second.HeartCount);
+            Assert.AreEqual(1, second.RecoveredLossLevel);
+            Assert.AreEqual(1, second.State.Progression.RecordOf(1).Attempts);
+            Assert.AreEqual(MetaState.NoPendingAttempt, second.State.PendingAttempt);
+            Assert.AreEqual(4, third.HeartCount, "a third launch costs nothing more");
+            Assert.AreEqual(MetaState.NoPendingAttempt, third.RecoveredLossLevel);
+        }
+
+        [Test]
+        public void Constructor_NoPendingAttempt_NothingRecorded()
+        {
+            var first = NewSession();
+            first.TryStartLevel(1);
+            first.RecordWin(1, 100, false);
+
+            var second = NewSession();
+
+            Assert.AreEqual(5, second.HeartCount);
+            Assert.AreEqual(MetaState.NoPendingAttempt, second.RecoveredLossLevel);
+        }
+
+        [Test]
+        public void Constructor_DevRunsNeverStartAnAttempt_NothingRecorded()
+        {
+            // The level picker and Auto never call TryStartLevel: a session that only read the state leaves none.
+            NewSession();
+
+            var second = NewSession();
+
+            Assert.AreEqual(5, second.HeartCount);
+            Assert.AreEqual(MetaState.NoPendingAttempt, second.State.PendingAttempt);
+        }
+
+        [Test]
+        public void Constructor_PendingLevelNotPlayable_DroppedWithoutLoss()
+        {
+            var first = NewSession();
+            first.TryStartLevel(1);
+            store.Save(first.State.WithPendingAttempt(45));
+
+            var second = NewSession();
+
+            Assert.AreEqual(5, second.HeartCount);
+            Assert.AreEqual(MetaState.NoPendingAttempt, second.State.PendingAttempt);
+        }
+
+        [TestCase(1, true)]
+        [TestCase(3, true)]
+        [TestCase(4, false)]
+        public void IsRestartFree_LevelsOneToThree(int level, bool expected)
+        {
+            Assert.AreEqual(expected, NewSession().IsRestartFree(level));
+        }
+
+        [Test]
+        public void RecordRestart_FreeLevel_NoLossAttemptStaysPending()
+        {
+            var session = NewSession();
+            session.TryStartLevel(1);
+
+            session.RecordRestart(1);
+
+            Assert.AreEqual(5, session.HeartCount);
+            Assert.AreEqual(0, session.State.Progression.RecordOf(1).Attempts);
+            Assert.AreEqual(1, session.State.PendingAttempt);
+        }
+
+        [Test]
+        public void RecordRestart_LevelFour_IsALoss()
+        {
+            var session = NewSession();
+            WinLevels(session, 3);
+            session.TryStartLevel(4);
+
+            session.RecordRestart(4);
+
+            Assert.AreEqual(4, session.HeartCount);
+            Assert.AreEqual(1, session.State.Progression.RecordOf(4).Attempts);
+            Assert.AreEqual(MetaState.NoPendingAttempt, session.State.PendingAttempt);
         }
     }
 }

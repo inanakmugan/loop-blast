@@ -85,6 +85,20 @@ namespace LoopBlast.Tests
         }
 
         [Test]
+        public void Default_FreeRestartLevels_Three()
+        {
+            // D65: restart on levels 1 to 3 records no loss.
+            Assert.AreEqual(3, MetaConfig.Default.FreeRestartLevels);
+        }
+
+        [Test]
+        public void Constructor_FreeRestartLevels_KeptAndValidated()
+        {
+            Assert.AreEqual(0, new MetaConfig(freeRestartLevels: 0).FreeRestartLevels);
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MetaConfig(freeRestartLevels: -1));
+        }
+
+        [Test]
         public void Constructor_EmptyCalendarDay_Throws()
         {
             Assert.Throws<ArgumentException>(() => new MetaConfig(dailyCalendar: new[] { new Reward[0] }));

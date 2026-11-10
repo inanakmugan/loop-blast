@@ -4,6 +4,10 @@
     "references": [
         "LoopBlast.Core",
         "LoopBlast.Simulation",
+        "LoopBlast.Meta",
+        "LoopBlast.Platform",
+        "LoopBlast.Serialization",
+        "LoopBlast.UI",
         "LoopBlast.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

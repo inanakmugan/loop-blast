@@ -1,0 +1,152 @@
+using LoopBlast.Meta;
+using LoopBlast.UI;
+using NUnit.Framework;
+
+namespace LoopBlast.Tests
+{
+    public sealed class MapPresenterTests
+    {
+        [Test]
+        public void Nodes_NewPlayer_FirstCurrentRestLocked()
+        {
+            var t = new UiTestSession();
+            var nodes = new MapPresenter(t.Session).Nodes();
+
+            Assert.AreEqual(LevelTierTable.Default.LevelCount, nodes.Count);
+            Assert.AreEqual(MapNodeState.Current, nodes[0].State);
+            for (var i = 1; i < nodes.Count; i++)
+            {
+                Assert.AreEqual(MapNodeState.Locked, nodes[i].State, $"level {i + 1}");
+            }
+        }
+
+        [Test]
+        public void Nodes_ThreeWon_WonCurrentLocked()
+        {
+            var t = new UiTestSession();
+            t.WinLevels(3);
+            var presenter = new MapPresenter(t.Session);
+
+            Assert.AreEqual(MapNodeState.Won, presenter.NodeOf(1).State);
+            Assert.AreEqual(MapNodeState.Won, presenter.NodeOf(3).State);
+            Assert.AreEqual(MapNodeState.Current, presenter.NodeOf(4).State);
+            Assert.AreEqual(MapNodeState.Locked, presenter.NodeOf(5).State);
+        }
+
+        [Test]
+        public void Nodes_TierLabels_HardAndVeryHardOnly()
+        {
+            var t = new UiTestSession();
+            var presenter = new MapPresenter(t.Session);
+
+            Assert.AreEqual(DifficultyTier.Hard, presenter.NodeOf(10).Tier);
+            Assert.AreEqual(MapPresenter.HardLabel, presenter.NodeOf(10).TierLabel);
+            Assert.AreEqual(DifficultyTier.VeryHard, presenter.NodeOf(28).Tier);
+            Assert.AreEqual(MapPresenter.VeryHardLabel, presenter.NodeOf(28).TierLabel);
+            Assert.AreEqual(DifficultyTier.Normal, presenter.NodeOf(9).Tier);
+            Assert.AreEqual(string.Empty, presenter.NodeOf(9).TierLabel);
+        }
+
+        [Test]
+        public void Nodes_LevelsFortyOneToFifty_TiersOfD60()
+        {
+            var presenter = new MapPresenter(new UiTestSession().Session);
+
+            foreach (var level in new[] { 42, 45, 47, 49 })
+            {
+                Assert.AreEqual(MapPresenter.HardLabel, presenter.NodeOf(level).TierLabel, $"level {level}");
+            }
+
+            foreach (var level in new[] { 44, 48, 50 })
+            {
+                Assert.AreEqual(MapPresenter.VeryHardLabel, presenter.NodeOf(level).TierLabel, $"level {level}");
+            }
+
+            foreach (var level in new[] { 41, 43, 46 })
+            {
+                Assert.AreEqual(string.Empty, presenter.NodeOf(level).TierLabel, $"level {level}");
+            }
+        }
+
+        [Test]
+        public void PlayLabel_CurrentLevel()
+        {
+            var t = new UiTestSession();
+            t.WinLevels(6);
+
+            Assert.AreEqual("Level 7", new MapPresenter(t.Session).PlayLabel);
+        }
+
+        [Test]
+        public void Opening_PlainOpen_ScrolledToCurrentNoMove()
+        {
+            var t = new UiTestSession();
+            t.WinLevels(4);
+            var presenter = new MapPresenter(t.Session);
+
+            var opening = presenter.Opening(presenter.CurrentLevel);
+
+            Assert.AreEqual(5, opening.ScrollLevel);
+            Assert.IsFalse(opening.IsMarkerMoving);
+        }
+
+        [Test]
+        public void Opening_AfterAWin_OnWonNodeMarkerMovesToNext()
+        {
+            var t = new UiTestSession();
+            t.WinLevels(4);
+            var presenter = new MapPresenter(t.Session);
+            var before = presenter.CurrentLevel;
+            t.WinLevels(1);
+
+            var opening = presenter.Opening(before);
+
+            Assert.AreEqual(5, opening.ScrollLevel, "opens on the previous node");
+            Assert.AreEqual(5, opening.MarkerFrom);
+            Assert.AreEqual(6, opening.MarkerTo);
+            Assert.IsTrue(opening.IsMarkerMoving);
+        }
+
+        [Test]
+        public void Opening_AfterALoss_NoMove()
+        {
+            var t = new UiTestSession();
+            var presenter = new MapPresenter(t.Session);
+            var before = presenter.CurrentLevel;
+            t.LoseLevel(1, 1);
+
+            Assert.IsFalse(presenter.Opening(before).IsMarkerMoving);
+        }
+
+        [Test]
+        public void TryPick_WonAndCurrentPlay_LockedDoesNothing()
+        {
+            var t = new UiTestSession();
+            t.WinLevels(2);
+            var presenter = new MapPresenter(t.Session);
+
+            Assert.IsTrue(presenter.TryPick(1, out var replay));
+            Assert.AreEqual(1, replay);
+            Assert.IsTrue(presenter.TryPick(3, out var current));
+            Assert.AreEqual(3, current);
+            Assert.IsFalse(presenter.TryPick(4, out _));
+            Assert.IsFalse(presenter.TryPick(0, out _));
+            Assert.IsFalse(presenter.TryPick(51, out _));
+        }
+
+        [Test]
+        public void Nodes_CampaignComplete_AllWonNoCurrent()
+        {
+            var t = new UiTestSession(LevelTierTable.Build(3, new int[0], new int[0]));
+            t.WinLevels(3);
+            var presenter = new MapPresenter(t.Session);
+
+            foreach (var node in presenter.Nodes())
+            {
+                Assert.AreEqual(MapNodeState.Won, node.State);
+            }
+
+            Assert.IsFalse(presenter.Opening(3).IsMarkerMoving);
+        }
+    }
+}

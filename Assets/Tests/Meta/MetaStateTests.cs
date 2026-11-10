@@ -17,7 +17,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(MetaState.CurrentFormatVersion, state.FormatVersion);
             Assert.AreEqual(500, state.Wallet.Coins);
             Assert.AreEqual(5, state.Hearts.Count);
-            Assert.AreEqual(40, state.Progression.LevelCount);
+            Assert.AreEqual(LevelTierTable.Default.LevelCount, state.Progression.LevelCount);
             Assert.IsEmpty(state.Events);
         }
 
@@ -84,6 +84,32 @@ namespace LoopBlast.Tests
             var events = new[] { new EventProgress("e", 1, 0, 0, false), new EventProgress("e", 2, 0, 0, false) };
 
             Assert.Throws<ArgumentException>(() => new MetaState(1, s.Wallet, s.Hearts, s.Boosters, s.Progression, s.Continues, s.Daily, events));
+        }
+
+        [Test]
+        public void New_NoPendingAttempt()
+        {
+            Assert.AreEqual(MetaState.NoPendingAttempt, NewState().PendingAttempt);
+        }
+
+        [Test]
+        public void WithPendingAttempt_EveryOtherWithKeepsIt()
+        {
+            var state = NewState().WithPendingAttempt(7);
+
+            Assert.AreEqual(7, state.WithWallet(new Wallet(1)).PendingAttempt);
+            Assert.AreEqual(7, state.WithHearts(state.Hearts).PendingAttempt);
+            Assert.AreEqual(7, state.WithEvent(new EventProgress("e", 0, 0, 0, false)).PendingAttempt);
+            Assert.AreEqual(MetaState.NoPendingAttempt, state.WithPendingAttempt(MetaState.NoPendingAttempt).PendingAttempt);
+        }
+
+        [Test]
+        public void Constructor_NegativePendingAttempt_Throws()
+        {
+            var s = NewState();
+
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new MetaState(1, s.Wallet, s.Hearts, s.Boosters, s.Progression, s.Continues, s.Daily, null, -1));
         }
 
         [Test]

@@ -1,0 +1,72 @@
+using LoopBlast.Meta;
+using LoopBlast.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace LoopBlast.Tests
+{
+    /// <summary>UiConfig's defaults and validation (Module 31).</summary>
+    public sealed class UiConfigTests
+    {
+        private UiConfig config;
+
+        [SetUp]
+        public void SetUp() => config = ScriptableObject.CreateInstance<UiConfig>();
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(config);
+
+        [Test]
+        public void Validate_Defaults_NoErrors()
+        {
+            CollectionAssert.IsEmpty(config.Validate());
+        }
+
+        [Test]
+        public void Validate_BrokenValue_NamesTheField()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("dialogInSeconds").floatValue = 0f;
+            serialized.FindProperty("pressSquashScale").floatValue = 1.5f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("dialogInSeconds", errors);
+            StringAssert.Contains("pressSquashScale", errors);
+        }
+
+        [Test]
+        public void TintOf_HardAndVeryHard_RedFamilyAndDistinct()
+        {
+            var hard = config.TintOf(DifficultyTier.Hard);
+            var veryHard = config.TintOf(DifficultyTier.VeryHard);
+
+            // D65: both tints are red family.
+            Assert.Greater(hard.r, hard.g);
+            Assert.Greater(hard.r, hard.b);
+            Assert.Greater(veryHard.r, veryHard.g);
+            Assert.Greater(veryHard.r, veryHard.b);
+            Assert.AreNotEqual(hard, veryHard);
+        }
+
+        [Test]
+        public void Tinted_Normal_Unchanged()
+        {
+            var own = new Color(0.2f, 0.4f, 0.6f, 0.5f);
+
+            Assert.AreEqual(own, config.Tinted(own, DifficultyTier.Normal));
+        }
+
+        [Test]
+        public void Tinted_Hard_MovesTowardTheTierColourKeepingAlpha()
+        {
+            var own = new Color(0.2f, 0.4f, 0.6f, 0.5f);
+
+            var tinted = config.Tinted(own, DifficultyTier.Hard);
+
+            Assert.AreEqual(own.a, tinted.a);
+            Assert.AreEqual(Mathf.Lerp(own.r, config.HardTint.r, config.TierTintStrength), tinted.r, 0.0001f);
+        }
+    }
+}
