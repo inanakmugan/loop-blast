@@ -1,0 +1,111 @@
+/*
+  Loop Blast page template (Module 32). The page is the game: no margin, no
+  scroll, the canvas filling the window. Colours come from index.html (custom
+  template variables), so this file holds geometry only.
+*/
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Fixed to the window, so resize, rotation and a mobile browser bar change its size; padded by the safe-area
+   insets (with viewport-fit=cover), so the canvas never lies under a notch or the home bar. */
+#game {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+/* The canvas's box: the container's full (safe) height, at most --max-aspect (MAX_ASPECT in index.html) heights
+   wide and centred. With the height set, aspect-ratio derives the width; max-width then caps it at the container's
+   width on narrower windows while the height stays 100%, so a portrait phone is filled completely. #game is fixed to
+   the window, so this follows resize, rotation and a mobile browser bar (the dynamic viewport) with no script. */
+#frame {
+  position: relative;
+  height: 100%;
+  aspect-ratio: var(--max-aspect, 0.5625);
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+/* A plain bar centred on the canvas while the build loads: no logo, no footer. */
+#loading {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+#loading-track {
+  width: 50%;
+  max-width: 320px;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+#loading-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 7px;
+}
+
+#banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: none;
+  font: 14px sans-serif;
+}
+
+.banner-line {
+  padding: 10px;
+  color: #000;
+}
+
+.banner-error {
+  background: #ff6b6b;
+}
+
+.banner-warning {
+  background: #ffe066;
+}
+
+#dev-tools {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+}
+
+#diagnostics-icon {
+  position: absolute;
+  right: 0;
+  bottom: 40px;
+}
