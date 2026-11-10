@@ -177,3 +177,48 @@ the UI technology and why, the save storage and its failure path, the
 screen stack, every presenter with its tests, UiConfig fields with
 defaults, the tiers for levels 41 to 50, test counts, owner steps in
 order with exact menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- UI technology: code-drawn sprites with hand-written hit tests, not
+  uGUI: one input path, the tier tint and D51 shapes written once, the
+  shared material and atlas kept. Menu text uses a second static TMP
+  font (Fredoka-Bold UI SDF, printable ASCII).
+- Scenes: Menu (0) and Game (1) in Build Settings through one helper
+  (BuildSceneList) used by both setup commands. The Menu scene is never
+  unloaded; AppRoot owns SystemClock, the save store, the settings store
+  and MetaSession. The Game scene loads additively; in sceneLoaded
+  (after Awake, before Start) AppRoot hands GameBootstrap the level
+  request and an ILevelHost. Without a host the Game scene runs as
+  before with an in-memory session.
+- Presenters and the screen stack are a new engine-free assembly,
+  LoopBlast.UI (Assets/Scripts/Runtime/UI), tested in CI; views, AppRoot
+  and stores are in Runtime/Menu.
+- Save: PlayerPrefs (IndexedDB on WebGL) behind ITextStorage; written
+  and flushed on every MetaSession commit. Missing keys read as
+  new-player values through sentinels; an unreadable save goes to a
+  backup key, is logged once and replaced. The settings record holds
+  only the mute setting for now and survives Clear Saved Data.
+- Pending attempt: TryStartLevel saves it; the win is recorded at the
+  Won event, the loss on the result tap; a leftover attempt costs one
+  heart when the next session starts. Free restarts on levels 1 to 3
+  keep the attempt pending. A level whose file fails to load also keeps
+  it (to be cancelled in Module 32).
+- Map: 50 nodes built once, node spacing 4.4, three connector dots
+  placed only in the gap between pad edges (re-placed after the marker
+  move), the heart "+" badge placed after the drawn text. The map is
+  anchored to the 18-unit reference column inside the safe rect.
+- Tiers: 50-level table with the D60 tiers. A rerun of the difficulty
+  measure after Modules 29 and 30 puts 043 (26 percent, Normal), 045
+  (54 percent, Hard) and 048 (36 percent, Very Hard) outside their bands
+  and 047 on the upper Hard edge; left for Module 35.
+- Editor Play starts from the Menu scene (EditorSceneManager
+  playModeStartScene, event-driven) unless a Play Level override, the
+  level list flag or a test run is active. The cached Menu scene asset
+  is the one mutable static, Editor-only.
+- Map frame cost in the Editor: 13 Frame Debugger events, 5 SetPass
+  calls, 36 batches.
+- The default WebGL page template centres a canvas taller than the
+  window and crops its top; a full-window portrait template is Module
+  32.
+- Edit Mode 2854 and Play Mode 2 tests green; CI green.

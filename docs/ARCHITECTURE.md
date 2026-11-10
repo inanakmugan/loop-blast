@@ -39,12 +39,18 @@ Assembly definitions (folder names under Assets/Scripts match):
 - LoopBlast.Meta           - pure C#, refs Core.
 - LoopBlast.Platform       - pure C#, service interfaces; refs Core, Meta.
 - LoopBlast.Serialization  - refs UnityEngine (JsonUtility); DTOs only.
-- LoopBlast.Runtime        - MonoBehaviours, presentation, input, UI.
+- LoopBlast.UI             - pure C#, screen stack and presenters
+                             (Assets/Scripts/Runtime/UI); refs Core,
+                             Meta, Platform.
+- LoopBlast.Runtime        - MonoBehaviours, presentation, input, UI
+                             views (Runtime/Menu); refs UI.
 - LoopBlast.Editor         - Assets/Editor: Level Editor window and
                              tooling (no in-game editor, D6).
 - LoopBlast.Tests          - Assets/Tests, Edit Mode.
+- LoopBlast.PlayModeTests  - Assets/PlayModeTests, Play Mode smoke
+                             tests.
 
-Rule: Core, Simulation, Solver, Meta and Platform have
+Rule: Core, Simulation, Solver, Meta, Platform and UI have
 `noEngineReferences` enabled; `using UnityEngine` is a compile error.
 Use the project's own `Coord` struct and `System.*` types.
 
@@ -187,7 +193,11 @@ Interfaces in Platform, implementations per target:
 
 ## 7. Runtime (Presentation)
 
-- One scene for gameplay, one for menus, additive loading.
+- One scene for gameplay, one for menus, additive loading. The Menu
+  scene is never unloaded; its AppRoot owns the clock, the save store
+  and MetaSession, and the Game scene reports results back to it.
+- Screen logic lives in UI-free presenters (LoopBlast.UI); views are
+  code-drawn sprites with hand-written hit tests, no uGUI.
 - Board: cubes rendered as sprites with a single material and a
   per-instance color (SpriteRenderer + MaterialPropertyBlock or a custom
   instanced mesh). 400 cubes with per-hit pop VFX must stay well under

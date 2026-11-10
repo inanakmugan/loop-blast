@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28, 29 and 30 are Done.
+  draw fewer Slots. Modules 28, 29, 30 and 31 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -190,13 +190,19 @@ when its exit check passes in the Unity Editor.
   level catalog for Editor and Runtime; Undo history across a domain
   reload.
 - Menus and meta screens (D65), on the Meta core and MetaSession:
-  Module 31, UI foundation, map and level loop (menu and game scenes,
-  screen stack and presenters, UI config, save store and clock, map
-  with top bar, Play to level and back, heart refill, tier tint, Clear
-  Saved Data; spec: docs/Modules/31-ui-foundation-and-map.md). Module
-  32, in-level meta (booster inventory and purchase, coin-pack card,
-  shop, win with x2 and the reward queue, loss and continue with the
-  temporary Slot row, the single loss warning, pause and settings).
+  Module 31 (Done), UI foundation, map and level loop (menu and game
+  scenes, screen stack and presenters, UI config, save store and
+  clock, map with top bar, Play to level and back, heart refill, tier
+  tint, Clear Saved Data; spec:
+  docs/Modules/31-ui-foundation-and-map.md). Module 32, in-level meta
+  (first a full-window portrait WebGL page template, since the default
+  one crops the top; then booster inventory from BoosterInventory with
+  the D34 counts behind a Dev toggle, booster purchase, coin-pack
+  card, shop, win with x2 and the reward queue, loss and continue with
+  the temporary Slot row, the single loss warning, pause and settings
+  with restart through IsRestartFree; SoundPlayer moved to the app
+  root so music does not restart per level; the x2 unlock entry;
+  cancelling the pending attempt of a level that fails to load).
   Module 33, tutorials and intro cards (forced steps, New Feature and
   booster intro cards). Module 34, daily rewards, Win Streak, Pixel
   Pass and the representative leaderboard.
@@ -223,8 +229,11 @@ when its exit check passes in the Unity Editor.
   5). Also review the Module 29 changes: GreedyExposed and Patient now
   lose on level_024, 030 and 043 and win on level_036. Solver metrics:
   count Doors and Snakes by their hit count in the trapped remainder,
-  as Hard Pixels already are. Validate and run the Solver Report after
-  each change.
+  as Hard Pixels already are. Tier drift after Modules 29 and 30: 043,
+  045 and 048 measure outside their bands and 047 sits on the upper
+  Hard edge; retune or move tier. LookaheadPolicyTests' campaign size
+  follows LevelTierTable.Default.LevelCount. Validate and run the
+  Solver Report after each change.
 - Exit: full session loop from main menu through several levels. Then
   one device pass with the menus: a development WebGL build on the
   iPhone 13 Pro (Safari) and the Galaxy A72 (Chrome), normal and Hand
@@ -237,7 +246,7 @@ when its exit check passes in the Unity Editor.
   revised and 41-50 added against the Lookahead measure, all played by
   the owner; further tuning on the Slot congestion principle.
 - CI on GitHub Actions with a test badge and coverage (done ahead).
-- WebGL build on itch.io with a custom portrait page template. An
-  Android build only if a studio asks (D54).
+- WebGL build on itch.io with the portrait page template (Module 32).
+  An Android build only if a studio asks (D54).
 - README with play link, gameplay video, editor screenshots.
 - Exit: public link live; portfolio material ready.

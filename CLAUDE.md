@@ -66,7 +66,8 @@ to understand. Module specifications live in `docs/Modules/` once written.
 ## Hard rules
 
 - `LoopBlast.Core`, `LoopBlast.Simulation`, `LoopBlast.Solver`,
-  `LoopBlast.Meta`, and `LoopBlast.Platform` must not reference `UnityEngine`
+  `LoopBlast.Meta`, `LoopBlast.Platform` and `LoopBlast.UI` must not
+  reference `UnityEngine`
   in any form — including `Vector2Int`, `Mathf`, `Random`, `Debug`, and
   `[SerializeField]`. Their assembly definitions have `noEngineReferences`
   enabled, so violations are compile errors. Use the project's own `Coord`
@@ -111,9 +112,11 @@ Assets/Scripts/
   Platform/        pure C# — platform service interfaces
   Serialization/   references UnityEngine (JsonUtility) — DTOs only
   Runtime/         MonoBehaviours, presentation, input
-  Runtime/UI/      screens and navigation
+  Runtime/Menu/    menu views, app root, save store (part of Runtime)
+  Runtime/UI/      pure C# (LoopBlast.UI) — screen stack and presenters
 Assets/Editor/     Level Editor window, editor tooling
 Assets/Tests/      Edit Mode tests
+Assets/PlayModeTests/  Play Mode smoke tests (Unity only)
 Assets/Resources/Levels/   level JSON files
 docs/              design record (do not edit)
 ```
