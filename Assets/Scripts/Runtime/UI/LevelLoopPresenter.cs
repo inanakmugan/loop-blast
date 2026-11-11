@@ -110,7 +110,33 @@ namespace LoopBlast.UI
         }
 
         /// <summary>
-        /// A button of the loss result: records the loss once, then goes to the map, or retries through
+        /// The loss is accepted (Module 33: Give up on the loss warning, or a declined continue whose warning was
+        /// skipped): recorded once with its heart, except on levels 1 to MetaConfig.FreeRestartLevels, where the
+        /// pending attempt is cancelled without a loss or a heart, like Return to map there. False, changing nothing,
+        /// when no attempt runs or its result is already recorded.
+        /// </summary>
+        public bool AcceptLoss()
+        {
+            if (ActiveLevel == 0 || isResultRecorded)
+            {
+                return false;
+            }
+
+            isResultRecorded = true;
+            if (session.IsRestartFree(ActiveLevel))
+            {
+                session.CancelPendingAttempt(ActiveLevel);
+            }
+            else
+            {
+                session.RecordLoss(ActiveLevel);
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// A button of the loss result: records the loss once (<see cref="AcceptLoss"/>), then goes to the map, or retries through
         /// <see cref="Play"/> (restart in place, or Heart refill when no heart is left).
         /// </summary>
         public AfterLevel ChooseAfterLoss(LossChoice choice)
@@ -120,12 +146,7 @@ namespace LoopBlast.UI
                 return AfterLevel.ShowMap;
             }
 
-            if (!isResultRecorded)
-            {
-                isResultRecorded = true;
-                session.RecordLoss(ActiveLevel);
-            }
-
+            AcceptLoss();
             if (choice == LossChoice.Map)
             {
                 ActiveLevel = 0;
