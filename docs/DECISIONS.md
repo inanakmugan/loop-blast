@@ -1247,3 +1247,45 @@ before the Defeated card keep every lost heart a deliberate choice.
 
 **Rejected.** A separate reward screen after the win; a tap toggle for
 "Show the game"; a warning when nothing would be lost.
+
+## D68: Image to level (Module 34)
+
+**Decision.**
+- A new "Image to Level" panel in the Level Editor turns a PNG or JPG
+  chosen from disk into a draft level made of Cubes only. The draft
+  opens in the Level Editor; saving stays the owner's choice.
+- Pipeline: resample to a chosen Board size (10 to 40 per side, image
+  aspect kept); automatic palette of 3 to 8 colours by k-means in OKLab
+  with a fixed seed; the colours mapped to distinct entries of the
+  master palette (on by default, can be turned off); background removal
+  (transparent pixels, else a flood fill from the edges over the
+  dominant edge colour; can be turned off); cleanup that merges islands
+  below a size threshold into their neighbouring majority colour.
+- Playability loop: the existing queue generator builds the Queue, the
+  Lookahead difficulty measure (D60) checks it, and colour count and
+  queue profile are varied until the level falls inside the chosen
+  tier's band, within a set number of tries. The search runs behind a
+  cancelable progress bar.
+- Board Elements are never placed automatically. They are added by hand
+  in the Level Editor after the conversion, with the editor's existing
+  queue, validation and solver tools.
+- An unsuitable image is refused with a named reason: too few cells
+  after background removal, colours too close together, too much noise,
+  or no separation between subject and background. Thresholds are
+  configuration values.
+- The pipeline is pure C# in a new editor and test only assembly,
+  LoopBlast.ImageToLevel (no engine references; image decoding stays in
+  the Editor). The same image and settings always give the same level.
+- A batch command turns a folder of images into levels and writes a
+  showcase report (before and after pictures, colour count, difficulty,
+  refusal reasons). Showcase images are made for the project (generated
+  simple illustrations plus one or two complex images to show refusals),
+  so nothing third-party ships.
+
+**Rationale.** Turning ordinary images into tuned, playable levels shows
+tool and content-pipeline work beyond the game itself. Keeping Elements
+manual keeps the generator simple and leaves level design decisions to
+a person.
+
+**Rejected.** Automatic Element placement; a generator that accepts any
+image silently; image processing inside the runtime build.
