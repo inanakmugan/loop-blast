@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 to 32 are Done.
+  draw fewer Slots. Modules 28 to 33 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -197,7 +197,7 @@ when its exit check passes in the Unity Editor.
   root, pause and settings, the booster strip from BoosterInventory
   with the D34 counts behind a Dev toggle, booster purchase, coin-pack
   card, demo shop, cancelling the pending attempt of a level that
-  fails to load. Module 33, result flow (D67, spec:
+  fails to load. Module 33 (Done), result flow (D67, spec:
   docs/Modules/33-result-flow.md): win with coins, x2 from level 10
   and the reward queue; loss and continue with the temporary Slot row;
   the single loss warning; the Defeated card. Module 34, image to
@@ -219,8 +219,11 @@ when its exit check passes in the Unity Editor.
 - Art: panels, buttons and layout are built in Unity from code-drawn
   shapes in the D51 look; image prompts (D26) only for illustrations and
   icons (coins, chests, gift boxes, feature pedestals, avatars), written
-  once the screens settle; placeholders until then. Menu music separate
-  from gameplay music (Module 23, Later).
+  once the screens settle; placeholders until then. A visual pass over
+  the menus comes with those images: a larger, bolder reward amount
+  and a larger "Completed" line on the win screen, the coin icon, and
+  the node states on the map. Menu music separate from gameplay music
+  (Module 23, Later).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists
   (Module 31).
 - Module 37, level tuning (last module of the phase, after the menus;

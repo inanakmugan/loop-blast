@@ -137,3 +137,39 @@ continue flow per reason and what changed in the Simulation (if
 anything), the temporary row view, the warning and Defeated flows, new
 config fields and schedule entries, test counts, owner steps in order
 with exact menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- The continue rules of D25 were already in the Simulation (continue
+  input, temporary row, Locked continue opening front-row Locks, a
+  second continue at the next price with the row still open). The only
+  Simulation addition is the read-only SimState.CanContinueStall; the
+  Locked continue is offered only when it is true. Two ContinueTests
+  were added (second overflow with the row open, replay with both
+  continue kinds). SimDriver.Continue resumes on the tick after the
+  loss, with FrameClock.Thaw keeping the pose.
+- x2 compares the level just won (replays included) with the
+  WinAdDouble entry at level 10. The ad bonus equals the win coins and
+  is credited once per win, clamped to MaxCoins, with nothing queued.
+- The win screen takes its LevelWin entry with TryTakeReward; booster
+  intro entries stay for Module 35. Reward cards are built once per
+  Game scene (capacity 4) and scale as a row to fit.
+- Declining a continue on levels 1 to 3 cancels the attempt with no
+  heart, like Restart and Return there; the warning is skipped and the
+  Defeated card shows no heart leaving. Level-list runs get a free
+  continue; direct Game scene runs keep the old overlay.
+- Temporary Slot row: cells at 0.8 of Slot size, 2.3 above the Slot
+  row, over the bottom track, from a pool built per level.
+- Tier tint on level dialogs (DialogTint): only the outer frame and the
+  title take the tier colour; the inner panel, text and buttons keep
+  their colours. x2 uses the secondary colour with a video icon.
+- Escape does not close the win screen, the continue offer or the
+  Defeated card.
+- Leaving Play mode can destroy the Menu scene before the Game scene;
+  SoundPlayer now guards destroyed sources and a hosted GameBootstrap
+  leaves the app root sound alone. It cannot happen during play.
+- Dev panel "Set current level" (development builds and the Editor)
+  marks earlier levels won without coins, rewards or hearts.
+- Under the headless policies a Locked loss with an openable front-row
+  Lock happens on level_027 and level_044.
+- Edit Mode 3040 and Play Mode 5 tests green; CI green.
