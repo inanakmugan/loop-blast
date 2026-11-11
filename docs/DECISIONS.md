@@ -1211,3 +1211,39 @@ follow it.
 
 **Rejected.** One large in-level meta module; the image pipeline after
 the event screens.
+
+## D67: Result flow (Module 33)
+
+**Decision.**
+- Reward queue: the win screen shows the coins of this win and consumes
+  its LevelWin entry. Booster intro entries stay for the intro card
+  (Module 35). Event rewards (Module 36) will show on the same screen,
+  one card each, in queue order.
+- x2: an UnlockSchedule entry at level 10. The button waits for the
+  representative ad, then credits the level's win coins once more (the
+  first credit happens at the Won event). Before level 10 the win
+  screen shows only Continue.
+- Continue: unlimited per attempt with the Meta core price steps. The
+  "Locked" continue opens the front-row Locks (D25); if the simulation
+  does not do this yet, Module 33 adds it with tests. A second "Out of
+  space" while the temporary row is open offers the continue again at
+  the next price, unless the simulation cannot support it (then decided
+  in the plan).
+- "Show the game": holding the button hides the continue dialog,
+  releasing shows it again.
+- Single loss warning: opened by declining the continue, by Restart and
+  by Return to map in the pause panel. It lists the heart (and event
+  progress from Module 36). When the list is empty (unlimited hearts,
+  levels 1 to 3) it is skipped and the action runs at once.
+- Defeated card: "Level N", "Defeated", the heart going (infinity while
+  unlimited), Retry through the heart check (Heart refill when empty)
+  and Map.
+- Loss dialogs use a placeholder icon and our own wording, one title
+  and one line per loss reason, in the tone of STRINGS.md.
+
+**Rationale.** One place shows what a win gave, so later rewards slot in
+without a new screen. Continue before the loss warning and the warning
+before the Defeated card keep every lost heart a deliberate choice.
+
+**Rejected.** A separate reward screen after the win; a tap toggle for
+"Show the game"; a warning when nothing would be lost.

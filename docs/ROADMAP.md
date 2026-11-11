@@ -197,9 +197,10 @@ when its exit check passes in the Unity Editor.
   root, pause and settings, the booster strip from BoosterInventory
   with the D34 counts behind a Dev toggle, booster purchase, coin-pack
   card, demo shop, cancelling the pending attempt of a level that
-  fails to load. Module 33, result flow: win with coins, x2 from level
-  10 and the reward queue; loss and continue with the temporary Slot
-  row; the single loss warning; the Defeated card. Module 34, image to
+  fails to load. Module 33, result flow (D67, spec:
+  docs/Modules/33-result-flow.md): win with coins, x2 from level 10
+  and the reward queue; loss and continue with the temporary Slot row;
+  the single loss warning; the Defeated card. Module 34, image to
   level: any suitable image (illustration, icon, logo) turned into a
   playable level in the Level Editor: resampling to the Board size,
   automatic palette by colour quantisation, background removal,
