@@ -545,5 +545,73 @@ namespace LoopBlast.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => NewSession().CreditCoins(-1));
         }
+
+        // --- Module 33 ---
+
+        [Test]
+        public void TryTakeReward_AfterWinWithIntroGrant_TakesLevelWinLeavesBoosterIntro()
+        {
+            var session = NewSession();
+            WinLevels(session, 3);
+            Assert.IsTrue(session.TryStartLevel(4), "level 4 hands out the Add Tray intro grant");
+            session.RecordWin(4, 100, false);
+            var before = session.Rewards.Count;
+
+            Assert.IsTrue(session.TryTakeReward(RewardSource.LevelWin, out var grant));
+
+            Assert.AreEqual(new RewardGrant(RewardSource.LevelWin, Reward.CoinReward(40)), grant);
+            Assert.AreEqual(before - 1, session.Rewards.Count);
+            Assert.IsTrue(session.Rewards.Items.Any(g => g.Source == RewardSource.BoosterIntro), "the intro entry waits for Module 35");
+        }
+
+        [Test]
+        public void TryTakeReward_NothingWaiting_False()
+        {
+            Assert.IsFalse(NewSession().TryTakeReward(RewardSource.LevelWin, out _));
+        }
+
+        [Test]
+        public void CreditWinAdBonus_CreditsWinCoinsOnceMoreAndQueuesNothing()
+        {
+            var session = NewSession();
+            WinLevels(session, 1);
+            var queued = session.Rewards.Count;
+
+            Assert.AreEqual(40, session.CreditWinAdBonus());
+
+            Assert.AreEqual(580, session.State.Wallet.Coins);
+            Assert.AreEqual(queued, session.Rewards.Count);
+        }
+
+        [Test]
+        public void CreditWinAdBonus_NearWalletCap_StopsAtCap()
+        {
+            var session = NewSession();
+            session.CreditCoins(MetaConfig.Default.MaxCoins - 500 - 10);
+
+            Assert.AreEqual(10, session.CreditWinAdBonus());
+            Assert.AreEqual(MetaConfig.Default.MaxCoins, session.State.Wallet.Coins);
+        }
+
+        [Test]
+        public void DevSetCurrentLevel_Thirteen_CurrentAndSavedWithoutRewards()
+        {
+            var session = NewSession();
+
+            session.DevSetCurrentLevel(13);
+
+            Assert.AreEqual(13, session.CurrentLevel);
+            Assert.AreEqual(500, session.State.Wallet.Coins, "no coins");
+            Assert.IsTrue(session.Rewards.IsEmpty, "no rewards");
+            Assert.AreEqual(5, session.HeartCount);
+            Assert.AreEqual(13, NewSession().CurrentLevel, "saved");
+        }
+
+        [TestCase(0)]
+        [TestCase(51)]
+        public void DevSetCurrentLevel_OutsideCampaign_Throws(int level)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => NewSession().DevSetCurrentLevel(level));
+        }
     }
 }

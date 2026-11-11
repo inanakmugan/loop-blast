@@ -138,8 +138,11 @@
     <Compile Include="$(AssetsDir)Tests/UI/BoosterStripPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/CampaignLevelsTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/CoinPackCardPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/ContinueOfferPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/DefeatedCardPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/HeartRefillPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LevelLoopPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/LossWarningPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/MapPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/PausePresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/ScreenStackTests.cs" />
@@ -147,6 +150,7 @@
     <Compile Include="$(AssetsDir)Tests/UI/TopBarPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/UiMotionTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/UiTestSupport.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/WinScreenPresenterTests.cs" />
   </ItemGroup>
 
 </Project>

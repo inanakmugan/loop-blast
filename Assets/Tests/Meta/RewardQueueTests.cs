@@ -26,6 +26,31 @@ namespace LoopBlast.Tests
             Assert.AreEqual(2, queue.Count, "the original queue is unchanged");
         }
 
+        private static RewardGrant Intro(int amount) =>
+            new RewardGrant(RewardSource.BoosterIntro, Reward.BoosterReward(BoosterId.Hand, amount));
+
+        // D67: the win screen takes its own LevelWin entry; BoosterIntro entries stay, in order.
+        [Test]
+        public void TryTakeLast_LevelWinBetweenIntros_TakesNewestWinKeepsOthersInOrder()
+        {
+            var queue = RewardQueue.Empty.Enqueue(new[] { Intro(1), Coins(40), Intro(2), Coins(41), Intro(3) });
+
+            Assert.IsTrue(queue.TryTakeLast(RewardSource.LevelWin, out var taken, out var rest));
+
+            Assert.AreEqual(Coins(41), taken);
+            CollectionAssert.AreEqual(new[] { Intro(1), Coins(40), Intro(2), Intro(3) }, rest.Items);
+            Assert.AreEqual(5, queue.Count, "the original queue is unchanged");
+        }
+
+        [Test]
+        public void TryTakeLast_NoneOfThatSource_FalseAndSameQueue()
+        {
+            var queue = RewardQueue.Empty.Enqueue(new[] { Intro(1) });
+
+            Assert.IsFalse(queue.TryTakeLast(RewardSource.LevelWin, out _, out var rest));
+            Assert.AreSame(queue, rest);
+        }
+
         [Test]
         public void TryDequeue_Empty_ReturnsFalse()
         {

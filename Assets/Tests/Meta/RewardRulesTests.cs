@@ -20,6 +20,19 @@ namespace LoopBlast.Tests
             Assert.AreEqual(80, RewardRules.WinCoins(Config, true));
         }
 
+        // D67: x2 credits the win coins once more (the first 40 came at the Won event).
+        [Test]
+        public void AdBonusCoins_Default_IsTheWinCoinsOnceMore()
+        {
+            Assert.AreEqual(40, RewardRules.AdBonusCoins(Config));
+        }
+
+        [Test]
+        public void AdBonusCoins_TripleMultiplier_TwiceTheWinCoins()
+        {
+            Assert.AreEqual(100, RewardRules.AdBonusCoins(new MetaConfig(winCoins: 50, adRewardMultiplier: 3)));
+        }
+
         [Test]
         public void WinGrants_Default_OneCoinGrantFromLevelWin()
         {

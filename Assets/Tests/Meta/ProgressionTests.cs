@@ -6,6 +6,45 @@ namespace LoopBlast.Tests
 {
     public sealed class ProgressionTests
     {
+        // Module 33 development tool: the chosen level becomes current, earlier levels count as won, records stay.
+        [Test]
+        public void WithCurrentLevel_Thirteen_CurrentThirteenRecordsUntouched()
+        {
+            var progression = Progression.New(40).RecordWin(1, 100).WithCurrentLevel(13);
+
+            Assert.AreEqual(13, progression.CurrentLevel);
+            Assert.AreEqual(12, progression.HighestCompleted);
+            Assert.IsTrue(progression.CanPlay(12));
+            Assert.IsFalse(progression.CanPlay(14));
+            Assert.AreEqual(1, progression.RecordOf(1).Wins);
+            Assert.AreEqual(0, progression.RecordOf(5).Attempts, "no win invented for skipped levels");
+        }
+
+        [Test]
+        public void WithCurrentLevel_BackToOne_NothingWon()
+        {
+            var progression = Progression.New(40).WithCurrentLevel(20).WithCurrentLevel(1);
+
+            Assert.AreEqual(1, progression.CurrentLevel);
+            Assert.AreEqual(0, progression.HighestCompleted);
+        }
+
+        [Test]
+        public void WithCurrentLevel_LastLevel_IsCurrentNotComplete()
+        {
+            var progression = Progression.New(40).WithCurrentLevel(40);
+
+            Assert.AreEqual(40, progression.CurrentLevel);
+            Assert.IsFalse(progression.IsCampaignComplete);
+        }
+
+        [TestCase(0)]
+        [TestCase(41)]
+        public void WithCurrentLevel_OutsideCampaign_Throws(int level)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => Progression.New(40).WithCurrentLevel(level));
+        }
+
         [Test]
         public void New_NoWins_CurrentLevelIsOne()
         {

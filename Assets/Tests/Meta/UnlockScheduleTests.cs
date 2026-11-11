@@ -91,5 +91,13 @@ namespace LoopBlast.Tests
             Assert.AreEqual(FeatureCategory.MetaScreen, UnlockSchedule.CategoryOf(Feature.PixelPass));
             Assert.AreEqual(FeatureCategory.Tutorial, UnlockSchedule.CategoryOf(Feature.TutorialSlotsFull));
         }
+
+        // D65, D67: x2 on the win screen from level 10, as a schedule entry.
+        [Test]
+        public void Default_WinAdDouble_Level10MetaScreen()
+        {
+            Assert.AreEqual(10, UnlockSchedule.Default.LevelOf(Feature.WinAdDouble));
+            Assert.AreEqual(FeatureCategory.MetaScreen, UnlockSchedule.CategoryOf(Feature.WinAdDouble));
+        }
     }
 }
