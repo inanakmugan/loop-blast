@@ -107,7 +107,10 @@ namespace LoopBlast.Meta
         WinStreak,
 
         /// <summary>Meta: Pixel Pass event.</summary>
-        PixelPass
+        PixelPass,
+
+        /// <summary>Meta: the win screen's x2 for a representative ad (D67), offered when the level won is at least this one.</summary>
+        WinAdDouble
     }
 
     /// <summary>One schedule row: a feature and the level where it first appears.</summary>
@@ -215,7 +218,8 @@ namespace LoopBlast.Meta
             new UnlockEntry(Feature.PipeColourChains, 37),
             new UnlockEntry(Feature.DailyRewards, 4),
             new UnlockEntry(Feature.WinStreak, 9),
-            new UnlockEntry(Feature.PixelPass, 15)
+            new UnlockEntry(Feature.PixelPass, 15),
+            new UnlockEntry(Feature.WinAdDouble, 10)
         });
 
         /// <summary>All rows in the order given.</summary>
@@ -267,6 +271,7 @@ namespace LoopBlast.Meta
                 case Feature.DailyRewards:
                 case Feature.WinStreak:
                 case Feature.PixelPass:
+                case Feature.WinAdDouble:
                     return FeatureCategory.MetaScreen;
                 default:
                     return FeatureCategory.BoardElement;

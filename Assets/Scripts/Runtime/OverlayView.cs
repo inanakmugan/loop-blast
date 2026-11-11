@@ -24,7 +24,7 @@ namespace LoopBlast.Runtime
     /// Won or Lost with the same timing and titles as before. Run on its own,
     /// the Game scene keeps one button that restarts the level; hosted by the
     /// Menu scene, a win shows Continue and a loss shows Retry and Map. On Hard
-    /// and Very Hard levels the panel and buttons take the tier colour (D65).
+    /// and Very Hard levels the panel's frame and the title take the tier colour (D65, <see cref="DialogTint"/>).
     /// </summary>
     public sealed class OverlayView
     {
@@ -162,12 +162,13 @@ namespace LoopBlast.Runtime
             root.gameObject.SetActive(true);
         }
 
+        // The dialog rule (Module 33 follow-up, DialogTint): frame and title take the tier colour; the buttons keep
+        // their own colours.
         private void ApplyTier()
         {
-            panel.SetColors(config.Tinted(config.PanelColor, tier), config.Tinted(config.PanelInnerColor, tier));
-            primary.SetColors(config.Tinted(config.ButtonColor, tier), config.Tinted(config.ButtonShadowColor, tier));
-            secondary.SetColors(config.Tinted(config.SecondaryButtonColor, tier), config.Tinted(config.SecondaryButtonShadowColor, tier));
-            title.color = config.Tinted(config.TextColor, tier);
+            DialogTint.Apply(config, tier, panel, title);
+            primary.SetColors(config.ButtonColor, config.ButtonShadowColor);
+            secondary.SetColors(config.SecondaryButtonColor, config.SecondaryButtonShadowColor);
         }
     }
 }

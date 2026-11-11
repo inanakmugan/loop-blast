@@ -66,6 +66,43 @@ namespace LoopBlast.Tests
             StringAssert.Contains("ribbonBestColor", errors);
         }
 
+        // Module 33: the result flow and the temporary Slot row.
+        [Test]
+        public void Defaults_Module33Values()
+        {
+            Assert.AreEqual(0.6f, config.WinCountUpSeconds);
+            Assert.AreEqual(4, config.RewardCardCapacity);
+            Assert.AreEqual(0.6f, config.HeartLeaveSeconds);
+            Assert.AreEqual(1.2f, config.HeartLeaveRise);
+            Assert.AreEqual(0.8f, config.TemporaryRowScale);
+            Assert.AreEqual(2.3f, config.TemporaryRowYOffset);
+            Assert.AreEqual(1f, config.TemporaryRowFrameColor.a);
+        }
+
+        [Test]
+        public void Validate_BrokenModule33Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("winCountUpSeconds").floatValue = 0f;
+            serialized.FindProperty("rewardCardCapacity").intValue = UiConfig.MaxRewardCardCapacity + 1;
+            serialized.FindProperty("heartLeaveSeconds").floatValue = 0f;
+            serialized.FindProperty("heartLeaveRise").floatValue = -1f;
+            serialized.FindProperty("temporaryRowScale").floatValue = UiConfig.MinTemporaryRowScale / 2f;
+            serialized.FindProperty("temporaryRowYOffset").floatValue = -1f;
+            serialized.FindProperty("temporaryRowFrameColor").colorValue = new Color(1f, 1f, 1f, 0.5f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("winCountUpSeconds", errors);
+            StringAssert.Contains("rewardCardCapacity", errors);
+            StringAssert.Contains("heartLeaveSeconds", errors);
+            StringAssert.Contains("heartLeaveRise", errors);
+            StringAssert.Contains("temporaryRowScale", errors);
+            StringAssert.Contains("temporaryRowYOffset", errors);
+            StringAssert.Contains("temporaryRowFrameColor", errors);
+        }
+
         [Test]
         public void TintOf_HardAndVeryHard_RedFamilyAndDistinct()
         {

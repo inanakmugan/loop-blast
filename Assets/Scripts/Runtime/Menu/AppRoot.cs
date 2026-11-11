@@ -84,6 +84,9 @@ namespace LoopBlast.Runtime
         private int pendingNoticeLevel;
         private bool isDevBoosters;
 
+        // The Dev panel's "Set current level" choice (Module 33), starting at the current level each time it opens.
+        private int devLevel = 1;
+
         // Coins already credited by the shop but not yet shown: the top bar counts them when the burst lands.
         private int heldBackCoins;
 
@@ -506,6 +509,8 @@ namespace LoopBlast.Runtime
                     if (devPanel != null && stack.Push(ScreenId.DevPanel))
                     {
                         devPanel.SetDevBoosters(isDevBoosters);
+                        devLevel = session.CurrentLevel;
+                        devPanel.SetPendingLevel(devLevel);
                         devPanel.Open();
                     }
 
@@ -578,10 +583,37 @@ namespace LoopBlast.Runtime
                     devPanel.SetDevBoosters(isDevBoosters);
                     Debug.Log($"Dev: development booster counts {(isDevBoosters ? "on" : "off")} for campaign levels.");
                     break;
+                case DevPanelAction.LevelMinusTen:
+                case DevPanelAction.LevelMinus:
+                case DevPanelAction.LevelPlus:
+                case DevPanelAction.LevelPlusTen:
+                    devLevel = Mathf.Clamp(devLevel + DevPanelView.StepOf(action), 1, session.Tiers.LevelCount);
+                    devPanel.SetPendingLevel(devLevel);
+                    break;
+                case DevPanelAction.SetCurrentLevel:
+                    DevSetCurrentLevel(devLevel);
+                    CloseDevPanel();
+                    break;
                 case DevPanelAction.Close:
                     CloseDevPanel();
                     break;
             }
+        }
+
+        /// <summary>
+        /// Development only (Module 33): <paramref name="level"/> becomes the current level, earlier levels won,
+        /// no coins or rewards; saved, and the map is drawn again with no marker walk. Also the Play Mode tests' way
+        /// to reach a level.
+        /// </summary>
+        internal void DevSetCurrentLevel(int level)
+        {
+            session.DevSetCurrentLevel(level);
+            previousCurrentLevel = session.CurrentLevel;
+            lastPlayedLevel = 0;
+            mapView.SetPresenter(mapPresenter);
+            mapView.TopBar.Invalidate();
+            OpenMap();
+            Debug.Log($"Dev: current level set to {session.CurrentLevel}.");
         }
 
         private void HandleSettings(SettingsAction action)
@@ -981,6 +1013,15 @@ namespace LoopBlast.Runtime
             pendingRefillLevel = loop.ActiveLevel;
             UnloadGame();
             return false;
+        }
+
+        /// <inheritdoc />
+        public void AcceptLoss()
+        {
+            if (!request.IsDevPicker)
+            {
+                loop.AcceptLoss();
+            }
         }
 
         /// <inheritdoc />

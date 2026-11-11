@@ -52,6 +52,34 @@ namespace LoopBlast.Meta
             return new RewardQueue(next);
         }
 
+        /// <summary>
+        /// Takes the newest grant from <paramref name="source"/> and keeps every other
+        /// grant in order (D67: the win screen takes its own LevelWin entry and leaves
+        /// the BoosterIntro entries for their intro card). False and unchanged when
+        /// none from that source waits.
+        /// </summary>
+        public bool TryTakeLast(RewardSource source, out RewardGrant grant, out RewardQueue rest)
+        {
+            for (var i = items.Length - 1; i >= 0; i--)
+            {
+                if (items[i].Source != source)
+                {
+                    continue;
+                }
+
+                grant = items[i];
+                var next = new RewardGrant[items.Length - 1];
+                System.Array.Copy(items, 0, next, 0, i);
+                System.Array.Copy(items, i + 1, next, i, items.Length - i - 1);
+                rest = new RewardQueue(next);
+                return true;
+            }
+
+            grant = default;
+            rest = this;
+            return false;
+        }
+
         /// <summary>Takes the oldest grant; false and unchanged when empty.</summary>
         public bool TryDequeue(out RewardGrant grant, out RewardQueue rest)
         {

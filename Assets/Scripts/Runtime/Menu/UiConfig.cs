@@ -79,6 +79,38 @@ namespace LoopBlast.Runtime
         [SerializeField] private float coinBurstSeconds = 0.6f;
         [SerializeField] private float coinBurstStagger = 0.05f;
 
+        [Header("Result flow (Module 33)")]
+        [SerializeField] private float winCountUpSeconds = 0.6f;
+        [SerializeField] private int rewardCardCapacity = 4;
+        [SerializeField] private float heartLeaveSeconds = 0.6f;
+        [SerializeField] private float heartLeaveRise = 1.2f;
+
+        [Header("Temporary Slot row (Module 33)")]
+        [SerializeField] private float temporaryRowScale = 0.8f;
+        [SerializeField] private float temporaryRowYOffset = 2.3f;
+        [SerializeField] private Color temporaryRowFrameColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
+
+        /// <summary>Seconds the win screen's coin count takes to count up (also after x2).</summary>
+        public float WinCountUpSeconds => winCountUpSeconds;
+
+        /// <summary>Reward cards the win screen builds once per Game scene (Module 36 adds event cards).</summary>
+        public int RewardCardCapacity => rewardCardCapacity;
+
+        /// <summary>Seconds the Defeated card's heart takes to leave the counter.</summary>
+        public float HeartLeaveSeconds => heartLeaveSeconds;
+
+        /// <summary>How far the leaving heart rises while it fades, in world units.</summary>
+        public float HeartLeaveRise => heartLeaveRise;
+
+        /// <summary>Size of a temporary Slot row cell (and its Bot) relative to a normal Slot.</summary>
+        public float TemporaryRowScale => temporaryRowScale;
+
+        /// <summary>How far above the normal Slot row's centre the temporary row's centre sits (over the bottom track).</summary>
+        public float TemporaryRowYOffset => temporaryRowYOffset;
+
+        /// <summary>Tint of the temporary row's frames, so they read apart from the normal Slots.</summary>
+        public Color TemporaryRowFrameColor => temporaryRowFrameColor;
+
         /// <summary>Volume slider step: values snap to multiples of it (0.05, Module 32).</summary>
         public float SliderStep => sliderStep;
 
@@ -250,6 +282,12 @@ namespace LoopBlast.Runtime
         /// <summary>Upper bound of <see cref="CoinBurstCount"/>: the pool is built once, so it must stay small.</summary>
         public const int MaxCoinBurstCount = 32;
 
+        /// <summary>Upper bound of <see cref="RewardCardCapacity"/>: the cards share one row of the win screen.</summary>
+        public const int MaxRewardCardCapacity = 6;
+
+        /// <summary>Lower bound of <see cref="TemporaryRowScale"/>: smaller cells could not hold a readable Bot.</summary>
+        public const float MinTemporaryRowScale = 0.4f;
+
         /// <summary>Every invalid value, named; empty when the config is usable.</summary>
         public IReadOnlyList<string> Validate()
         {
@@ -297,6 +335,17 @@ namespace LoopBlast.Runtime
 
             Positive(errors, nameof(coinBurstSeconds), coinBurstSeconds);
             NotNegative(errors, nameof(coinBurstStagger), coinBurstStagger);
+            Positive(errors, nameof(winCountUpSeconds), winCountUpSeconds);
+            if (rewardCardCapacity < 1 || rewardCardCapacity > MaxRewardCardCapacity)
+            {
+                errors.Add($"{nameof(rewardCardCapacity)} must be within 1..{MaxRewardCardCapacity} (is {rewardCardCapacity}).");
+            }
+
+            Positive(errors, nameof(heartLeaveSeconds), heartLeaveSeconds);
+            NotNegative(errors, nameof(heartLeaveRise), heartLeaveRise);
+            Within(errors, nameof(temporaryRowScale), temporaryRowScale, MinTemporaryRowScale, 1f);
+            NotNegative(errors, nameof(temporaryRowYOffset), temporaryRowYOffset);
+            Opaque(errors, nameof(temporaryRowFrameColor), temporaryRowFrameColor);
             return errors;
         }
 

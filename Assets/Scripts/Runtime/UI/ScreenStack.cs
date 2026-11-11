@@ -40,7 +40,19 @@ namespace LoopBlast.UI
         Pause = 10,
 
         /// <summary>The Booster purchase dialog of a level.</summary>
-        BoosterPurchase = 11
+        BoosterPurchase = 11,
+
+        /// <summary>The win screen of a level (Module 33): coins, x2, Continue.</summary>
+        WinResult = 12,
+
+        /// <summary>The continue offer after "Out of space" or "Locked" (Module 33).</summary>
+        ContinueOffer = 13,
+
+        /// <summary>The single loss warning (Module 33), over the continue offer or the pause panel.</summary>
+        LossWarning = 14,
+
+        /// <summary>The Defeated card after a loss is accepted (Module 33).</summary>
+        Defeated = 15
     }
 
     /// <summary>

@@ -82,6 +82,33 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, clock.BeginFrame(Tick));
         }
 
+        // Module 33: a continue thaws the clock; ticks run again from the frozen alpha, so no Bot jumps.
+        [Test]
+        public void Thaw_AfterFreeze_RunsAgainFromTheShownAlpha()
+        {
+            var clock = Clock(4);
+            clock.BeginFrame(0.7 * Tick);
+            clock.BeginFrame(0.6 * Tick);
+            clock.Freeze();
+
+            clock.Thaw();
+
+            Assert.AreEqual(0.7f, clock.Alpha, Tolerance);
+            Assert.AreEqual(1, clock.BeginFrame(0.35 * Tick), "0.7 kept plus 0.35 passes one tick");
+            Assert.AreEqual(0.05f, clock.Alpha, Tolerance);
+        }
+
+        [Test]
+        public void Thaw_NotFrozen_ChangesNothing()
+        {
+            var clock = Clock(4);
+            clock.BeginFrame(0.4 * Tick);
+
+            clock.Thaw();
+
+            Assert.AreEqual(0.4f, clock.Alpha, Tolerance);
+        }
+
         [Test]
         public void Constructor_NoStepsPerFrame_Throws()
         {

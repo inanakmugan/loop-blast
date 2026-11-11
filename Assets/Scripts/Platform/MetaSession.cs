@@ -326,6 +326,47 @@ namespace LoopBlast.Platform
             return true;
         }
 
+        /// <summary>
+        /// The win screen's x2 after its representative ad (D67): credits
+        /// <see cref="RewardRules.AdBonusCoins"/> once more, stopping at
+        /// <see cref="MetaConfig.MaxCoins"/>; nothing is queued, the win screen shows it
+        /// where it was earned. Returns the coins credited. One x2 per win is the
+        /// win screen's rule.
+        /// </summary>
+        public int CreditWinAdBonus() => CreditCoins(RewardRules.AdBonusCoins(Config));
+
+        /// <summary>
+        /// Takes the newest waiting reward from <paramref name="source"/>, leaving every
+        /// other one in order (D67: the win screen takes its LevelWin entry, BoosterIntro
+        /// entries stay for Module 35). False when none from that source waits.
+        /// </summary>
+        public bool TryTakeReward(RewardSource source, out RewardGrant grant)
+        {
+            if (!Rewards.TryTakeLast(source, out grant, out var rest))
+            {
+                return false;
+            }
+
+            Rewards = rest;
+            return true;
+        }
+
+        /// <summary>
+        /// Development tool only (the map's Dev panel in development builds and the
+        /// Editor, Module 33): makes <paramref name="level"/> the current level, every
+        /// earlier level counted as won, with no coins, rewards, hearts or records
+        /// added, and saves. Throws outside 1..the campaign size.
+        /// </summary>
+        public void DevSetCurrentLevel(int level)
+        {
+            if (level < 1 || level > Tiers.LevelCount)
+            {
+                throw new ArgumentOutOfRangeException(nameof(level), level, $"Level must be 1..{Tiers.LevelCount}.");
+            }
+
+            Commit(State.WithProgression(State.Progression.WithCurrentLevel(level)), null, false);
+        }
+
         /// <summary>Takes the next reward to show; false when none waits.</summary>
         public bool TryDequeueReward(out RewardGrant grant)
         {

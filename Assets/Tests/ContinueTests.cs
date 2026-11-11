@@ -265,6 +265,157 @@ namespace LoopBlast.Tests
             Assert.AreEqual(ShooterLocation.Parked, sim.State.Shooters[4].Location, "the second loser parked");
         }
 
+        // Module 33: like the wall column, 70 rows and seven A10 in one column, so a Shooter is still in the Queue
+        // after the first continue.
+        private static LevelData SevenInOneColumn()
+        {
+            const int height = 70;
+            var rows = new string[height];
+            for (var i = 0; i < rows.Length; i++)
+            {
+                rows[i] = ".A.";
+            }
+
+            var level = Level(rows, new[] { "A10 A10 A10 A10 A10 A10 A10" });
+            return WithElements(level, Wall(0, 0, 0, 1, height), Wall(1, 2, 0, 1, height));
+        }
+
+        // D67, Module 33: a second "Out of space" while the temporary row is still open can be continued again; the
+        // new moves are appended after the open row's cells (no second TemporaryRowOpened) and the price steps on.
+        // Plays SevenInOneColumn into a second "Out of space" with the temporary row still open: five A10 park, the
+        // sixth overflows and is continued (two move up, one Slot free), then the seventh from the Queue and the first
+        // row Shooter ride for that one Slot. Returns on the tick after the second loss; every event goes to log.
+        private static Sim LoseTwiceWithRowOpen(List<SimEvent> log)
+        {
+            var sim = new Sim(SevenInOneColumn(), Config);
+            log.AddRange(sim.InitialEvents);
+            var five = new SimInput[5];
+            for (var i = 0; i < five.Length; i++)
+            {
+                five[i] = SimInput.LaunchFromQueue(0);
+            }
+
+            log.AddRange(StepWith(sim, five));
+            log.AddRange(StepUntil(sim, s => s.FreeSlots == 0, LapBound));
+            log.AddRange(StepWith(sim, SimInput.LaunchFromQueue(0)));
+            log.AddRange(StepUntil(sim, s => s.Phase == SimPhase.Lost, LapBound));
+            log.AddRange(StepWith(sim, SimInput.Continue()));
+            Assert.AreEqual(2, sim.State.TemporaryRowLength);
+            Assert.AreEqual(1, sim.State.FreeSlots);
+
+            log.AddRange(StepWith(sim, SimInput.LaunchFromQueue(0), SimInput.LaunchFromTemporarySlot(0)));
+            log.AddRange(StepUntil(sim, s => s.Phase == SimPhase.Lost, LapBound));
+            Assert.AreEqual(LossReason.SlotOverflow, sim.State.LossReason);
+            Assert.IsTrue(sim.State.IsTemporaryRowOpen, "the second Shooter of the row still waits there");
+            return sim;
+        }
+
+        [Test]
+        public void Continue_SecondOverflowWithRowOpen_AppendsAfterExistingCells()
+        {
+            var sim = LoseTwiceWithRowOpen(new List<SimEvent>());
+            var waiting = sim.State.InTemporaryRowAt(1).Id;
+            var tick = sim.State.Tick;
+
+            var events = StepWith(sim, SimInput.Continue());
+
+            Assert.AreEqual(new ContinueApplied(tick, LossReason.SlotOverflow, 2), events[0]);
+            Assert.AreEqual(0, OfType<TemporaryRowOpened>(events).Count, "the row was open");
+            var moved = OfType<ShooterMovedToTemporaryRow>(events);
+            Assert.AreEqual(2, moved.Count);
+            Assert.AreEqual(2, moved[0].ToIndex);
+            Assert.AreEqual(3, moved[1].ToIndex);
+            Assert.AreEqual(4, sim.State.TemporaryRowLength);
+            Assert.IsNull(sim.State.InTemporaryRowAt(0), "the cell emptied before stays a gap");
+            Assert.AreEqual(waiting, sim.State.InTemporaryRowAt(1).Id);
+            Assert.AreEqual(1, sim.State.FreeSlots);
+            Assert.AreEqual(2, sim.State.ContinuesUsed);
+        }
+
+        [Test]
+        public void Continue_SecondOverflowWithRowOpen_ThenPlayOn_Wins()
+        {
+            var sim = LoseTwiceWithRowOpen(new List<SimEvent>());
+            StepWith(sim, SimInput.Continue());
+
+            RunThroughLosses(sim, ContinueAndPlay(10), MaxTicks);
+
+            Assert.AreEqual(SimPhase.Won, sim.State.Phase);
+        }
+
+        // --- CanContinueStall (Module 33): the Locked continue is offered only when a front-row Lock can open ---
+
+        [Test]
+        public void CanContinueStall_StallWithFrontLock_True()
+        {
+            Assert.IsTrue(LoseByStall(LockedFront()).State.CanContinueStall);
+        }
+
+        [Test]
+        public void CanContinueStall_StallWithoutLock_False()
+        {
+            var sim = new Sim(RingLevel(), Config);
+            StepWith(sim, SimInput.LaunchFromQueue(0));
+            StepUntil(sim, s => s.Phase == SimPhase.Lost || s.FreeSlots == 0, LapBound);
+            if (sim.State.Phase != SimPhase.Lost)
+            {
+                StepWith(sim, SimInput.LaunchFromQueue(0));
+                StepUntil(sim, s => s.Phase == SimPhase.Lost, LapBound * 3);
+            }
+
+            Assert.AreEqual(LossReason.Stall, sim.State.LossReason);
+            Assert.IsFalse(sim.State.CanContinueStall, "a plain soft-lock: a continue would open nothing");
+        }
+
+        [Test]
+        public void CanContinueStall_OutOfSpaceOrPlaying_False()
+        {
+            Assert.IsFalse(LoseByOverflow().State.CanContinueStall);
+            Assert.IsFalse(new Sim(LockedFront(), Config).State.CanContinueStall, "not lost yet");
+        }
+
+        [Test]
+        public void CanContinueStall_AfterTheContinueOpenedTheLock_False()
+        {
+            var sim = LoseByStall(LockedFront());
+            StepWith(sim, SimInput.Continue());
+
+            Assert.IsFalse(sim.State.CanContinueStall);
+        }
+
+        // I4 with both continue kinds: a stall continue and its replay give identical event lists.
+        [Test]
+        public void Run_ReplayWithStallContinue_IdenticalEvents()
+        {
+            var recorded = RunThroughLosses(new Sim(LockedFront(), Config), ContinueAndPlay(1), MaxTicks);
+            Assert.AreEqual(1, OfType<ContinueApplied>(recorded.Events).Count);
+            Assert.AreEqual(LossReason.Stall, OfType<ContinueApplied>(recorded.Events)[0].Reason);
+            Assert.IsInstanceOf<Won>(recorded.Events[recorded.Events.Count - 1]);
+
+            var first = RunThroughLosses(new Sim(LockedFront(), Config), Replay(recorded.Inputs), recorded.Ticks);
+            var second = RunThroughLosses(new Sim(LockedFront(), Config), Replay(recorded.Inputs), recorded.Ticks);
+
+            CollectionAssert.AreEqual(recorded.Events, first.Events);
+            CollectionAssert.AreEqual(first.Events, second.Events);
+        }
+
+        [Test]
+        public void Run_SecondOverflowWithRowOpenTwice_IdenticalEvents()
+        {
+            var first = new List<SimEvent>();
+            var second = new List<SimEvent>();
+            var a = LoseTwiceWithRowOpen(first);
+            var b = LoseTwiceWithRowOpen(second);
+            first.AddRange(StepWith(a, SimInput.Continue()));
+            second.AddRange(StepWith(b, SimInput.Continue()));
+            first.AddRange(RunThroughLosses(a, ContinueAndPlay(10), MaxTicks).Events);
+            second.AddRange(RunThroughLosses(b, ContinueAndPlay(10), MaxTicks).Events);
+
+            Assert.That(OfType<ContinueApplied>(first).Count, Is.GreaterThanOrEqualTo(2));
+            Assert.IsInstanceOf<Won>(first[first.Count - 1]);
+            CollectionAssert.AreEqual(first, second);
+        }
+
         // D19: the Finale counts every remaining Shooter, so the temporary row counts.
         [Test]
         public void Continue_TemporaryRowShooters_CountForFinaleTrigger()

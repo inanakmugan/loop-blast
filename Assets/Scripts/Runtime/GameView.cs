@@ -24,6 +24,11 @@ namespace LoopBlast.Runtime
     /// handed to it in the same call that spends it here. The HUD has a pause
     /// button instead of the mute button; <see cref="SetEffectsPaused"/> holds
     /// every tween of the level while a dialog is open.
+    /// Module 33: a continue (ContinueApplied) brings the level back: the result
+    /// reveal is dropped and the pause button returns. The temporary Slot row's
+    /// events go to <see cref="SlotsView"/>, and its Bots wait at the row's cells.
+    /// With <see cref="DefersResult"/> the revealed result is handed to the owner
+    /// instead of the overlay.
     /// </summary>
     public sealed class GameView : ISimEventSink
     {
@@ -141,7 +146,7 @@ namespace LoopBlast.Runtime
             background.transform.localScale = SpriteLibrary.FitScale(background.sprite, Layout.BackgroundGradientWidth, Layout.BackgroundGradientHeight);
             Conveyor = new ConveyorView(parent, effectsConfig, levelId, sprites);
             Board = new BoardRenderer(parent, effects);
-            Slots = new SlotsView(parent, effectsConfig, levelId, sprites);
+            Slots = new SlotsView(parent, effectsConfig, uiConfig, levelId, sprites);
             Queue = new QueueView(parent, effects);
             botRoot = new GameObject("Bots").transform;
             botRoot.SetParent(parent, false);
@@ -222,7 +227,11 @@ namespace LoopBlast.Runtime
             Board.Build(level, paletteColors);
             Queue.Build(level, paletteColors);
             Hud.SetLevel(level);
-            EnsureBots(ShooterCellCount(level.Queue));
+            var shooterCells = ShooterCellCount(level.Queue);
+            EnsureBots(shooterCells);
+
+            // Module 33: no more Shooters than the level has can wait in the temporary Slot row at once.
+            Slots.EnsureTemporaryCells(shooterCells);
         }
 
         // Queue cells that hold a Shooter: a Hammer never rides, so it needs no launched Bot (D56).
@@ -282,6 +291,7 @@ namespace LoopBlast.Runtime
             Slots.SetWarning(state.SlotsFullWarningActive);
             Hud.RefreshTrays(state, 0);
             resultReveal.Clear();
+            IsResultDue = false;
             Overlay.Hide();
             shownMode = BoosterMode.None;
             HandBanner.Show(false);
@@ -411,6 +421,7 @@ namespace LoopBlast.Runtime
                     break;
                 case ShooterVanished vanished:
                     VanishBot(vanished.ShooterId);
+                    Slots.ClearTemporaryShooter(vanished.ShooterId);
                     break;
                 case DoorRetracted retracted:
                     Board.RetractDoor(retracted.ElementId, retracted.NewLength);
@@ -451,9 +462,35 @@ namespace LoopBlast.Runtime
                     Queue.Shift(state.Queue, changed.Column, changed.FirstMovedRow);
                     Queue.Refresh(state.Queue);
                     break;
-                case ShooterLaunched _:
+                case ShooterLaunched launched:
+                    if (launched.FromTemporarySlot.HasValue)
+                    {
+                        Slots.ClearTemporaryCell(launched.FromTemporarySlot.Value);
+                    }
+
+                    Queue.Refresh(state.Queue);
+                    break;
                 case ShooterRevealed _:
                     Queue.Refresh(state.Queue);
+                    break;
+                case ContinueApplied _:
+                    // Module 33: the level runs again from the state it was lost in; the result reveal is dropped.
+                    resultReveal.Clear();
+                    IsResultDue = false;
+                    Overlay.Hide();
+                    PauseButton.SetVisible(true);
+                    sound.RestoreMusic();
+                    break;
+                case ShooterMovedToTemporaryRow moved:
+                    Slots.MoveToTemporaryRow(moved.ToIndex, moved.ShooterId);
+                    if (moved.ShooterId >= 0 && moved.ShooterId < bots.Count)
+                    {
+                        bots[moved.ShooterId].BeginPark(effectsConfig.SlotDropDistance * Slots.TemporaryBotSize);
+                    }
+
+                    break;
+                case TemporaryRowClosed _:
+                    Slots.CloseTemporaryRow();
                     break;
                 case ShooterAmmoChanged ammoChanged:
                     // Launched Bots read their Ammo every frame; a Queue entry shows its new number, or keeps "?" (D40).
@@ -516,6 +553,7 @@ namespace LoopBlast.Runtime
                     else
                     {
                         VanishBot(removed.ShooterId);
+                        Slots.ClearTemporaryShooter(removed.ShooterId);
                     }
 
                     break;
@@ -631,18 +669,60 @@ namespace LoopBlast.Runtime
             var isBusy = shots.Count > 0 || effects.ActiveProjectiles > 0 || effects.ActivePops > 0 || sweep.IsActive;
             if (resultReveal.Advance(deltaSeconds, isBusy))
             {
-                if (isRevealWon)
+                if (DefersResult)
                 {
-                    Overlay.ShowWon(camera, isHosted);
+                    // Module 33: the owner opens the win screen or the continue offer instead of the overlay.
+                    IsResultDue = true;
                 }
                 else
                 {
-                    Overlay.ShowLost(camera, revealLossReason, isHosted);
+                    ShowResultOverlay();
                 }
 
                 // The jingle comes with the overlay, over ducked music, which returns at the next start or restart.
                 sound.Play(isRevealWon ? SoundCue.Win : SoundCue.Loss);
                 sound.DuckMusic();
+            }
+        }
+
+        /// <summary>
+        /// Module 33: when true, the result reveal sets <see cref="IsResultDue"/> instead of showing the overlay, and
+        /// the owner (GameBootstrap) opens the win screen or the continue offer. Campaign levels, and level list runs
+        /// without Auto, set it; a direct run keeps the overlay.
+        /// </summary>
+        public bool DefersResult { get; set; }
+
+        /// <summary>The level's result is due and waits for its dialog (<see cref="DefersResult"/>); cleared by <see cref="TakeResultDue"/>.</summary>
+        public bool IsResultDue { get; private set; }
+
+        /// <summary>Whether the due result is a win (else a loss for <see cref="RevealLossReason"/>).</summary>
+        public bool IsRevealWon => isRevealWon;
+
+        /// <summary>The loss reason of a due loss.</summary>
+        public LossReason RevealLossReason => revealLossReason;
+
+        /// <summary>Takes the due result: true once per reveal.</summary>
+        public bool TakeResultDue()
+        {
+            if (!IsResultDue)
+            {
+                return false;
+            }
+
+            IsResultDue = false;
+            return true;
+        }
+
+        /// <summary>Shows the overlay for the revealed result (a direct run, or a development run's win and declined continue).</summary>
+        public void ShowResultOverlay()
+        {
+            if (isRevealWon)
+            {
+                Overlay.ShowWon(camera, isHosted);
+            }
+            else
+            {
+                Overlay.ShowLost(camera, revealLossReason, isHosted);
             }
         }
 
@@ -984,7 +1064,10 @@ namespace LoopBlast.Runtime
                     continue;
                 }
 
-                var size = shooters[i].Location == ShooterLocation.Parked ? Layout.SlotBotSize : botSize;
+                var size = shooters[i].Location == ShooterLocation.OnConveyor ? botSize
+                    : shooters[i].Location == ShooterLocation.InTemporaryRow || shooters[i + 1].Location == ShooterLocation.InTemporaryRow
+                        ? Slots.TemporaryBotSize
+                        : Layout.SlotBotSize;
                 var bodyHalf = LinkConnectorView.BodyHalf(size, bodyWidthFraction);
                 links[i].Show(bots[i].Position, bots[i + 1].Position, bodyHalf, 0f, false);
             }
@@ -995,9 +1078,13 @@ namespace LoopBlast.Runtime
         private static ConveyorVisualPath BotPath(SimState forState, in ScreenLayout layout) =>
             new ConveyorVisualPath(ConveyorPath.ForLevel(forState.Lap), forState.Lap, Layout.TrackCenterlineRadius, layout.ExitStubLength);
 
+        // Both riding, or both waiting: in the Slots, in the temporary Slot row, or split between them (D25).
         private static bool AreJoined(ShooterInstance a, ShooterInstance b) =>
-            a.GroupId == b.GroupId && a.Location == b.Location &&
-            (a.Location == ShooterLocation.OnConveyor || a.Location == ShooterLocation.Parked);
+            a.GroupId == b.GroupId &&
+            ((a.Location == ShooterLocation.OnConveyor && b.Location == ShooterLocation.OnConveyor) || (IsWaiting(a) && IsWaiting(b)));
+
+        private static bool IsWaiting(ShooterInstance shooter) =>
+            shooter.Location == ShooterLocation.Parked || shooter.Location == ShooterLocation.InTemporaryRow;
 
         // A hit waiting for this frame's Bot positions: the firing Shooter, the hit Cell and the element (-1 for a Cube).
         private readonly struct ShotRequest

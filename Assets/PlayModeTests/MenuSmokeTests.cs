@@ -28,6 +28,14 @@ namespace LoopBlast.PlayModeTests
         private const int WinCoins = 40;
         private const int StartingCoins = 500;
 
+        // Module 33: the campaign level that a launches-only policy fills to "Out of space" (headless check) and that
+        // one continue then lets win; reached through the Dev panel's Set current level.
+        private const int OverflowLevel = 6;
+        private const string OverflowLevelId = "level_006";
+
+        // Ticks of frame time for the first frame after the continue.
+        private const float ContinueFrameTicks = 1.5f;
+
         private readonly PlayerPrefsTextStorage storage = new PlayerPrefsTextStorage();
         private Dictionary<string, string> savedKeys;
         private float savedCaptureDeltaTime;
@@ -113,13 +121,14 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(2, appRoot.Session.CurrentLevel, "the win is recorded at the Won event");
             Assert.AreEqual(StartingCoins + WinCoins, appRoot.Session.State.Wallet.Coins, "40 coins, no x2");
 
-            while (!bootstrap.IsOverlayVisible && frames < MaxFrames)
+            while (!bootstrap.IsResultShown && frames < MaxFrames)
             {
                 frames++;
                 yield return null;
             }
 
-            Assert.IsTrue(bootstrap.IsOverlayVisible, "the win result showed");
+            Assert.IsTrue(bootstrap.IsResultShown, "the win result showed");
+            Assert.AreEqual(LoopBlast.UI.ScreenId.WinResult, bootstrap.TopDialog, "Module 33: the win screen");
             bootstrap.PressResultButton();
             while (appRoot.IsInLevel && frames < MaxFrames)
             {
@@ -186,10 +195,11 @@ namespace LoopBlast.PlayModeTests
                 yield return null;
             }
 
-            Assert.IsFalse(bootstrap.IsPaused);
+            // Module 33: the win screen is a dialog of the level too, so only the pause panel is checked here.
+            Assert.AreNotEqual(LoopBlast.UI.ScreenId.Pause, bootstrap.TopDialog, "Resume closed the pause panel");
             Assert.AreEqual(SimPhase.Won, driver.Sim.State.Phase);
             Assert.AreEqual(wonTick, driver.Sim.State.Tick, "the pause moved nothing");
-            while (!bootstrap.IsOverlayVisible && frames < MaxFrames)
+            while (!bootstrap.IsResultShown && frames < MaxFrames)
             {
                 frames++;
                 yield return null;
@@ -204,6 +214,140 @@ namespace LoopBlast.PlayModeTests
 
             Assert.IsFalse(appRoot.IsInLevel, "Continue returned to the map");
             Assert.AreEqual(2, appRoot.Session.CurrentLevel);
+        }
+
+        // Module 33: level_006 played with launches only fills the Slots ("Out of space", found with the headless
+        // Sim); the free first continue opens the temporary Slot row, the level is played on to the win, and the win
+        // screen's Continue returns to the map.
+        [UnityTest]
+        public IEnumerator Menu_OutOfSpaceContinueTemporaryRowThenWon()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            appRoot.DevSetCurrentLevel(OverflowLevel);
+            var coins = appRoot.Session.State.Wallet.Coins;
+            appRoot.PressPlay();
+            var frames = 0;
+            GameBootstrap bootstrap = null;
+            while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+                bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
+            }
+
+            Assert.IsNotNull(bootstrap?.Driver, "Play loaded the Game scene and started a level");
+            Assert.AreEqual(OverflowLevelId, bootstrap.Level.Id);
+            var script = RecordOverflow(bootstrap.Level, bootstrap.Config, true, out var lossTick, out var wonTick);
+            bootstrap.Restart();
+            var driver = bootstrap.Driver;
+            driver.SetScript(script);
+            Time.captureDeltaTime = (float)SimConfig.DefaultMaxStepsPerFrame / bootstrap.Config.TicksPerSecond;
+            while (driver.IsRunning && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.AreEqual(SimPhase.Lost, driver.Sim.State.Phase);
+            Assert.AreEqual(LossReason.SlotOverflow, driver.Sim.State.LossReason);
+            Assert.AreEqual(lossTick, driver.Sim.State.Tick);
+            while (bootstrap.TopDialog != LoopBlast.UI.ScreenId.ContinueOffer && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.AreEqual(LoopBlast.UI.ScreenId.ContinueOffer, bootstrap.TopDialog, "the continue offer showed");
+            Assert.IsTrue(bootstrap.PressContinueOffer(), "the first continue in the game is free");
+
+            // One short frame (at most two ticks: the continue and one relaunch from the row), so the row's two
+            // Shooters cannot both leave before it is checked.
+            var fastFrame = Time.captureDeltaTime;
+            Time.captureDeltaTime = ContinueFrameTicks / bootstrap.Config.TicksPerSecond;
+            frames++;
+            yield return null;
+            Assert.IsTrue(driver.Sim.State.IsTemporaryRowOpen, "the continue opened the temporary row");
+            Assert.That(bootstrap.TemporaryCellsShown, Is.GreaterThan(0), "SlotsView draws the temporary row");
+            Time.captureDeltaTime = fastFrame;
+            while (driver.IsRunning && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.AreEqual(SimPhase.Won, driver.Sim.State.Phase);
+            Assert.AreEqual(wonTick, driver.Sim.State.Tick, "the continued level ends as recorded");
+            Assert.AreEqual(coins + WinCoins, appRoot.Session.State.Wallet.Coins, "the continue was free, the win paid 40");
+            while (bootstrap.TopDialog != LoopBlast.UI.ScreenId.WinResult && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.AreEqual(LoopBlast.UI.ScreenId.WinResult, bootstrap.TopDialog);
+            bootstrap.PressResultButton();
+            while (appRoot.IsInLevel && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.IsFalse(appRoot.IsInLevel, "Continue returned to the map");
+            Assert.AreEqual(OverflowLevel + 1, appRoot.Session.CurrentLevel);
+        }
+
+        // Module 33: the same loss declined: the loss warning lists the heart, Give up shows the Defeated card, and Map
+        // returns to the map with one heart less and the heart countdown running.
+        [UnityTest]
+        public IEnumerator Menu_DeclineContinue_DefeatedThenMapOneHeartLess()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            appRoot.DevSetCurrentLevel(OverflowLevel);
+            var hearts = appRoot.Session.HeartCount;
+            appRoot.PressPlay();
+            var frames = 0;
+            GameBootstrap bootstrap = null;
+            while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+                bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
+            }
+
+            Assert.IsNotNull(bootstrap?.Driver, "Play loaded the Game scene and started a level");
+            var script = RecordOverflow(bootstrap.Level, bootstrap.Config, false, out _, out _);
+            bootstrap.Restart();
+            var driver = bootstrap.Driver;
+            driver.SetScript(script);
+            Time.captureDeltaTime = (float)SimConfig.DefaultMaxStepsPerFrame / bootstrap.Config.TicksPerSecond;
+            while (bootstrap.TopDialog != LoopBlast.UI.ScreenId.ContinueOffer && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.AreEqual(LoopBlast.UI.ScreenId.ContinueOffer, bootstrap.TopDialog, "the continue offer showed");
+            bootstrap.DeclineContinueOffer();
+            Assert.AreEqual(LoopBlast.UI.ScreenId.LossWarning, bootstrap.TopDialog, "level 6 costs a heart: the warning shows");
+            Assert.AreEqual(hearts, appRoot.Session.HeartCount, "nothing is lost before Give up");
+            bootstrap.ConfirmLossWarning();
+            Assert.AreEqual(LoopBlast.UI.ScreenId.Defeated, bootstrap.TopDialog);
+            Assert.AreEqual(hearts - 1, appRoot.Session.HeartCount, "Give up recorded the loss once");
+            bootstrap.PressDefeatedMap();
+            while (appRoot.IsInLevel && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.IsFalse(appRoot.IsInLevel, "Map returned to the map");
+            Assert.AreEqual(hearts - 1, appRoot.Session.HeartCount, "one heart less, not two");
+            Assert.AreEqual(OverflowLevel, appRoot.Session.CurrentLevel);
+            var status = LoopBlast.UI.TopBarPresenter.StatusOf(appRoot.Session, System.DateTime.UtcNow);
+            Assert.IsFalse(status.IsFull, "below the cap the top bar shows the countdown");
+            Assert.AreNotEqual(LoopBlast.UI.TopBarPresenter.MaxText, status.TimerText);
         }
 
         // The saved data keys are copied aside and removed, so the test starts as a new player.
@@ -246,6 +390,106 @@ namespace LoopBlast.PlayModeTests
 
             storage.Flush();
             savedKeys = null;
+        }
+
+        // Plays level on a headless Sim launching from the Queue only, never from the Slots, until "Out of space"
+        // (lossTick is the tick after the loss, where the continue lands). With isPlayedOn, then continues and plays on
+        // (temporary row first, then the Slots, then the Queue) until Won. Returns every input but the continue,
+        // which the test sends through the continue offer, with its tick.
+        private static List<(int Tick, SimInput Input)> RecordOverflow(LevelData level, SimConfigData config, bool isPlayedOn,
+            out int lossTick, out int wonTick)
+        {
+            var sim = new Sim(level, config);
+            var script = new List<(int Tick, SimInput Input)>();
+            var inputs = new List<SimInput>();
+            var maxTicks = config.TicksPerSecond * RecordSeconds;
+            while (sim.State.Phase != SimPhase.Lost && sim.State.Phase != SimPhase.Won && sim.State.Tick < maxTicks)
+            {
+                inputs.Clear();
+                if (TryLaunchFromQueue(sim.State, out var input))
+                {
+                    script.Add((sim.State.Tick, input));
+                    inputs.Add(input);
+                }
+
+                sim.Step(inputs);
+            }
+
+            Assert.AreEqual(LossReason.SlotOverflow, sim.State.LossReason, $"{level.Id} fills the Slots with launches only");
+            lossTick = sim.State.Tick;
+            wonTick = -1;
+            if (!isPlayedOn)
+            {
+                return script;
+            }
+
+            inputs.Clear();
+            inputs.Add(SimInput.Continue());
+            sim.Step(inputs);
+            while (sim.State.Phase != SimPhase.Won && sim.State.Phase != SimPhase.Lost && sim.State.Tick < maxTicks)
+            {
+                inputs.Clear();
+                if (TryPlayOn(sim.State, out var input))
+                {
+                    script.Add((sim.State.Tick, input));
+                    inputs.Add(input);
+                }
+
+                sim.Step(inputs);
+            }
+
+            Assert.AreEqual(SimPhase.Won, sim.State.Phase, $"{level.Id} is won after one continue");
+            wonTick = sim.State.Tick;
+            return script;
+        }
+
+        private static bool TryLaunchFromQueue(SimState state, out SimInput input)
+        {
+            input = default;
+            if (state.FreeTrays <= 0)
+            {
+                return false;
+            }
+
+            for (var column = 0; column < state.Queue.ColumnCount; column++)
+            {
+                if (state.Queue.IsFrontGroupLaunchable(column) && state.Queue.FrontGroup(column).Count <= state.FreeTrays)
+                {
+                    input = SimInput.LaunchFromQueue(column);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool TryPlayOn(SimState state, out SimInput input)
+        {
+            input = default;
+            if (state.FreeTrays <= 0)
+            {
+                return false;
+            }
+
+            for (var cell = 0; cell < state.TemporaryRowLength; cell++)
+            {
+                if (state.CanRelaunchFromTemporaryRow(cell))
+                {
+                    input = SimInput.LaunchFromTemporarySlot(cell);
+                    return true;
+                }
+            }
+
+            for (var slot = 0; slot < state.SlotCount; slot++)
+            {
+                if (state.CanRelaunch(slot))
+                {
+                    input = SimInput.LaunchFromSlot(slot);
+                    return true;
+                }
+            }
+
+            return TryLaunchFromQueue(state, out input);
         }
 
         // Plays level on a headless Sim with the Auto rule until Won and returns every input with its tick.

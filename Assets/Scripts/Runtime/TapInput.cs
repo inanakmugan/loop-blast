@@ -49,7 +49,10 @@ namespace LoopBlast.Runtime
         ResultSecondary,
 
         /// <summary>The Dev panel's "Map" item: leave the level list for the map (Module 31).</summary>
-        Map
+        Map,
+
+        /// <summary>A cell of the temporary Slot row (Module 33); Index is the cell.</summary>
+        TemporarySlot
     }
 
     /// <summary>The result of one <see cref="TapInput.Poll"/>.</summary>
@@ -88,7 +91,7 @@ namespace LoopBlast.Runtime
     /// - Hand: Queue entries at any visible row first, then the close button; a
     ///   press counts on release and only if it did not drag, since a vertical
     ///   drag or the mouse wheel scrolls the Queue (<see cref="ScrollDelta"/>);
-    /// - otherwise: booster bar, Slots, Queue front cells.
+    /// - otherwise: booster bar, Slots, the temporary Slot row (Module 33), Queue front cells.
     /// No gameplay logic: whether the tap does anything is the simulation's call.
     /// </summary>
     public sealed class TapInput
@@ -218,6 +221,13 @@ namespace LoopBlast.Runtime
             if (slot.HasValue)
             {
                 return new Tap(TapKind.Slot, slot.Value);
+            }
+
+            // Module 33: the temporary Slot row, drawn over the bottom track (only while a continue keeps it open).
+            var temporary = slots.HitTestTemporary(world);
+            if (temporary.HasValue)
+            {
+                return new Tap(TapKind.TemporarySlot, temporary.Value);
             }
 
             var column = queue.HitTest(world);

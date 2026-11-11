@@ -80,6 +80,13 @@ namespace LoopBlast.Runtime
         /// </summary>
         bool RetryAfterLoss();
 
+        /// <summary>
+        /// The loss is accepted (Module 33): Give up on the loss warning, or a declined continue whose warning was
+        /// skipped. Recorded once with its heart; free on levels 1 to 3 (the attempt is cancelled). The Defeated
+        /// card follows; its Retry and Map are <see cref="RetryAfterLoss"/> and <see cref="MapAfterLoss"/>.
+        /// </summary>
+        void AcceptLoss();
+
         /// <summary>The loss result's Map: records the loss and returns to the map.</summary>
         void MapAfterLoss();
 

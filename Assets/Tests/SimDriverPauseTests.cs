@@ -112,6 +112,49 @@ namespace LoopBlast.Tests
             Assert.AreEqual(tick + 1, driver.Sim.State.Tick, "one frame of a tick after resuming runs one tick, not thirty seconds of them");
         }
 
+        // Module 33: the continue offer's Continue resumes a lost level; the continue lands on the tick after the
+        // loss, as in a headless run, and the level plays on.
+        [Test]
+        public void Continue_AfterOverflowLoss_RunsAgainFromTheNextTick()
+        {
+            var config = SimTestHelpers.Config;
+            var log = new EventLog();
+            var driver = new SimDriver(log, SimConfig.DefaultMaxStepsPerFrame);
+            driver.Reset(new Sim(ContinueTestHelpers.SixInOneColumn(), config));
+            var tickSeconds = 1.0 / config.TicksPerSecond;
+            Assert.IsFalse(driver.Continue(), "nothing to continue while running");
+            for (var i = 0; i < 5; i++)
+            {
+                driver.Enqueue(SimInput.LaunchFromQueue(0));
+            }
+
+            var isSixthLaunched = false;
+            while (driver.IsRunning && driver.Sim.State.Tick < MaxTicks)
+            {
+                if (!isSixthLaunched && driver.Sim.State.FreeSlots == 0)
+                {
+                    driver.Enqueue(SimInput.LaunchFromQueue(0));
+                    isSixthLaunched = true;
+                }
+
+                driver.Advance(tickSeconds);
+            }
+
+            Assert.AreEqual(SimPhase.Lost, driver.Sim.State.Phase);
+            var continueTick = driver.Sim.State.Tick;
+            driver.Advance(tickSeconds * 10);
+            Assert.AreEqual(continueTick, driver.Sim.State.Tick, "stopped until the continue");
+
+            Assert.IsTrue(driver.Continue());
+            driver.Advance(tickSeconds);
+
+            Assert.IsTrue(driver.IsRunning);
+            Assert.AreEqual(continueTick + 1, driver.Sim.State.Tick);
+            Assert.IsTrue(log.Events.Exists(e => e is ContinueApplied applied && applied.Tick == continueTick && applied.ContinueNumber == 1));
+            Assert.IsTrue(driver.Sim.State.IsTemporaryRowOpen);
+            Assert.IsFalse(driver.Continue(), "running again: nothing to continue");
+        }
+
         // A restart keeps the pause state: the dialogs own it, not the driver.
         [Test]
         public void Reset_KeepsThePauseState()

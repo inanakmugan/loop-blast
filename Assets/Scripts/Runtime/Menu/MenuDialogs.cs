@@ -78,6 +78,12 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>
+        /// The level's tier (D65, Module 33 rule in <see cref="DialogTint"/>): the frame and the title take the tier
+        /// colour, the inner panel, text and buttons keep their normal colours. Normal restores the normal look.
+        /// </summary>
+        public void ApplyTier(LoopBlast.Meta.DifficultyTier tier) => DialogTint.Apply(Config, tier, Panel, title);
+
         /// <summary>Whether the close button counts taps (dialogs closed only by their own buttons hide it).</summary>
         protected void SetCloseVisible(bool isVisible) => CloseButton.SetVisible(isVisible);
 
@@ -291,15 +297,42 @@ namespace LoopBlast.Runtime
         Close,
 
         /// <summary>Toggle the D34 development booster counts for campaign levels (Module 32).</summary>
-        DevBoosters
+        DevBoosters,
+
+        /// <summary>The chosen level for "Set current level" down by ten (Module 33).</summary>
+        LevelMinusTen,
+
+        /// <summary>The chosen level down by one.</summary>
+        LevelMinus,
+
+        /// <summary>The chosen level up by one.</summary>
+        LevelPlus,
+
+        /// <summary>The chosen level up by ten.</summary>
+        LevelPlusTen,
+
+        /// <summary>Make the chosen level the current one (development tool, Module 33).</summary>
+        SetCurrentLevel
     }
 
     /// <summary>
     /// The map's development panel (Module 31, development builds only): Levels, Clear Saved Data and, since
-    /// Module 32, the "Dev boosters" toggle (off by default, kept for the run only).
+    /// Module 32, the "Dev boosters" toggle (off by default, kept for the run only). Module 33: "Set current
+    /// level N" with -10, -1, +1 and +10 steppers, which makes N the current level (earlier levels won, no rewards).
     /// </summary>
     public sealed class DevPanelView : DialogView
     {
+        /// <summary>The set-level button; {0} is the chosen level.</summary>
+        public const string SetLevelFormat = "Set current level {0}";
+
+        /// <summary>Step of the large stepper buttons.</summary>
+        public const int LargeLevelStep = 10;
+
+        private const float StepperY = -3.3f;
+        private const float SetLevelY = -5.9f;
+        private const float StepperButtonWidth = 2.2f;
+        private const float StepperSpacing = 2.45f;
+
         /// <summary>Title.</summary>
         public const string TitleText = "Dev";
 
@@ -315,16 +348,19 @@ namespace LoopBlast.Runtime
         /// <summary>The development booster toggle while on.</summary>
         public const string DevBoostersOnLabel = "Dev boosters: On";
 
-        private const float LevelsY = 1.9f;
-        private const float BoostersY = -0.7f;
-        private const float ClearY = -3.3f;
+        private const float LevelsY = 4.5f;
+        private const float BoostersY = 1.9f;
+        private const float ClearY = -0.7f;
         private const float WideButtonWidth = 9.5f;
-        private const float PanelHeight = 11f;
+        private const float PanelHeight = 18f;
 
         private readonly UiButton levelsButton;
         private readonly UiButton boostersButton;
         private readonly UiButton clearButton;
+        private readonly UiButton[] steppers = new UiButton[4];
+        private readonly UiButton setLevelButton;
         private readonly UiButton[] dialogButtons;
+        private int shownLevel = int.MinValue;
 
         /// <summary>Creates the hidden panel under <paramref name="parent"/>.</summary>
         public DevPanelView(Transform parent, SpriteLibrary sprites, UiConfig config)
@@ -340,11 +376,53 @@ namespace LoopBlast.Runtime
             clearButton = new UiButton(Root, "Clear", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
             clearButton.SetLabel(ClearLabel);
             clearButton.SetLocalPosition(new Vector2(0f, ClearY));
-            dialogButtons = new[] { levelsButton, boostersButton, clearButton, CloseButton };
+            var stepperSize = new Vector2(StepperButtonWidth, UiLayout.DialogButtonSize.y);
+            for (var i = 0; i < steppers.Length; i++)
+            {
+                steppers[i] = new UiButton(Root, "Step" + i, sprites, config, stepperSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
+                var step = StepOf(DevPanelAction.LevelMinusTen + i);
+                steppers[i].SetLabel(step > 0 ? "+" + step.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    : step.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                steppers[i].SetLocalPosition(new Vector2((i - (steppers.Length - 1) / 2f) * StepperSpacing, StepperY));
+            }
+
+            setLevelButton = new UiButton(Root, "SetLevel", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, false);
+            setLevelButton.SetLocalPosition(new Vector2(0f, SetLevelY));
+            dialogButtons = new[] { levelsButton, boostersButton, clearButton, steppers[0], steppers[1], steppers[2], steppers[3], setLevelButton, CloseButton };
         }
 
         /// <summary>Shows the toggle's state.</summary>
         public void SetDevBoosters(bool isOn) => boostersButton.SetLabel(isOn ? DevBoostersOnLabel : DevBoostersOffLabel);
+
+        /// <summary>Shows the level "Set current level" would set.</summary>
+        public void SetPendingLevel(int level)
+        {
+            if (level == shownLevel)
+            {
+                return;
+            }
+
+            shownLevel = level;
+            setLevelButton.SetLabel(string.Format(System.Globalization.CultureInfo.InvariantCulture, SetLevelFormat, level));
+        }
+
+        /// <summary>The change a stepper action makes to the chosen level (0 for any other action).</summary>
+        public static int StepOf(DevPanelAction action)
+        {
+            switch (action)
+            {
+                case DevPanelAction.LevelMinusTen:
+                    return -LargeLevelStep;
+                case DevPanelAction.LevelMinus:
+                    return -1;
+                case DevPanelAction.LevelPlus:
+                    return 1;
+                case DevPanelAction.LevelPlusTen:
+                    return LargeLevelStep;
+                default:
+                    return 0;
+            }
+        }
 
         /// <summary>Handles one frame of <paramref name="input"/>; nothing while coming in or going out.</summary>
         public DevPanelAction Poll(in UiPointer input)
@@ -364,6 +442,19 @@ namespace LoopBlast.Runtime
             if (tapped == boostersButton)
             {
                 return DevPanelAction.DevBoosters;
+            }
+
+            if (tapped == setLevelButton)
+            {
+                return DevPanelAction.SetCurrentLevel;
+            }
+
+            for (var i = 0; i < steppers.Length; i++)
+            {
+                if (tapped == steppers[i])
+                {
+                    return DevPanelAction.LevelMinusTen + i;
+                }
             }
 
             return tapped == levelsButton ? DevPanelAction.Levels : tapped == clearButton ? DevPanelAction.ClearSavedData : DevPanelAction.Close;

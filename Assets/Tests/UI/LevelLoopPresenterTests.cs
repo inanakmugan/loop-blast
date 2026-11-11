@@ -83,14 +83,15 @@ namespace LoopBlast.Tests
         public void ChooseAfterLoss_Map_RecordsOneLoss()
         {
             var t = new UiTestSession();
+            t.WinLevels(3);
             var loop = new LevelLoopPresenter(t.Session);
-            loop.Play(1);
+            loop.Play(4);
 
             Assert.AreEqual(AfterLevel.ShowMap, loop.ChooseAfterLoss(LossChoice.Map));
             Assert.AreEqual(AfterLevel.ShowMap, loop.ChooseAfterLoss(LossChoice.Map));
 
             Assert.AreEqual(4, t.Session.HeartCount);
-            Assert.AreEqual(1, t.Session.State.Progression.RecordOf(1).Attempts);
+            Assert.AreEqual(1, t.Session.State.Progression.RecordOf(4).Attempts);
             Assert.AreEqual(MetaState.NoPendingAttempt, t.Session.State.PendingAttempt);
         }
 
@@ -98,13 +99,14 @@ namespace LoopBlast.Tests
         public void ChooseAfterLoss_RetryWithHearts_LossThenNewAttemptInPlace()
         {
             var t = new UiTestSession();
+            t.WinLevels(3);
             var loop = new LevelLoopPresenter(t.Session);
-            loop.Play(1);
+            loop.Play(4);
 
             Assert.AreEqual(AfterLevel.RestartInPlace, loop.ChooseAfterLoss(LossChoice.Retry));
 
             Assert.AreEqual(4, t.Session.HeartCount);
-            Assert.AreEqual(1, t.Session.State.PendingAttempt, "the retry is a new pending attempt");
+            Assert.AreEqual(4, t.Session.State.PendingAttempt, "the retry is a new pending attempt");
             Assert.IsFalse(loop.IsResultRecorded);
         }
 
@@ -112,14 +114,67 @@ namespace LoopBlast.Tests
         public void ChooseAfterLoss_RetryOnLastHeart_HeartRefill()
         {
             var t = new UiTestSession();
-            t.LoseLevel(1, 4);
+            t.WinLevels(3);
+            t.LoseLevel(4, 4);
             var loop = new LevelLoopPresenter(t.Session);
-            loop.Play(1);
+            loop.Play(4);
 
             Assert.AreEqual(AfterLevel.ShowHeartRefill, loop.ChooseAfterLoss(LossChoice.Retry));
 
             Assert.AreEqual(0, t.Session.HeartCount);
-            Assert.AreEqual(1, loop.ActiveLevel);
+            Assert.AreEqual(4, loop.ActiveLevel);
+        }
+
+        // Module 33 (owner answer 3): a declined continue on levels 1 to 3 is free, like Restart and Return there.
+        [Test]
+        public void AcceptLoss_LevelTwo_FreeAttemptCancelled()
+        {
+            var t = new UiTestSession();
+            t.WinLevels(1);
+            var loop = new LevelLoopPresenter(t.Session);
+            loop.Play(2);
+
+            Assert.IsTrue(loop.AcceptLoss());
+
+            Assert.AreEqual(5, t.Session.HeartCount);
+            Assert.AreEqual(0, t.Session.State.Progression.RecordOf(2).Attempts, "no lost attempt in the record");
+            Assert.AreEqual(MetaState.NoPendingAttempt, t.Session.State.PendingAttempt);
+            Assert.AreEqual(2, loop.ActiveLevel, "Retry and Map still follow");
+        }
+
+        [Test]
+        public void AcceptLoss_LevelFour_OneLossOnce()
+        {
+            var t = new UiTestSession();
+            t.WinLevels(3);
+            var loop = new LevelLoopPresenter(t.Session);
+            loop.Play(4);
+
+            Assert.IsTrue(loop.AcceptLoss());
+            Assert.IsFalse(loop.AcceptLoss(), "recorded once");
+            loop.ChooseAfterLoss(LossChoice.Map);
+
+            Assert.AreEqual(4, t.Session.HeartCount);
+            Assert.AreEqual(1, t.Session.State.Progression.RecordOf(4).Attempts);
+        }
+
+        [Test]
+        public void AcceptLoss_ThenRetryOnFreeLevel_StartsAgainInPlace()
+        {
+            var t = new UiTestSession();
+            var loop = new LevelLoopPresenter(t.Session);
+            loop.Play(1);
+            loop.AcceptLoss();
+
+            Assert.AreEqual(AfterLevel.RestartInPlace, loop.ChooseAfterLoss(LossChoice.Retry));
+            Assert.AreEqual(5, t.Session.HeartCount);
+            Assert.AreEqual(1, t.Session.State.PendingAttempt);
+        }
+
+        [Test]
+        public void AcceptLoss_NoAttempt_False()
+        {
+            Assert.IsFalse(new LevelLoopPresenter(new UiTestSession().Session).AcceptLoss());
         }
 
         [Test]
