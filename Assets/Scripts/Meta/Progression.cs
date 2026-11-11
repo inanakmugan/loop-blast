@@ -140,6 +140,19 @@ namespace LoopBlast.Meta
         }
 
         /// <summary>
+        /// Development tool (the map's Dev panel, Module 33): progress with
+        /// <paramref name="level"/> as the current level, every level before it
+        /// counted as won (the map draws won nodes from <see cref="HighestCompleted"/>).
+        /// The level records are kept as they are: no win, attempt or best time is
+        /// invented. Throws outside 1..<see cref="LevelCount"/>.
+        /// </summary>
+        public Progression WithCurrentLevel(int level)
+        {
+            IndexOf(level);
+            return level - 1 == HighestCompleted ? this : new Progression(level - 1, records);
+        }
+
+        /// <summary>
         /// The same progress over a campaign of <paramref name="levelCount"/> levels:
         /// new levels start empty, removed levels are dropped and the highest
         /// completed level is capped. Used when a save predates a campaign change.

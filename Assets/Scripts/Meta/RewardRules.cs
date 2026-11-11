@@ -12,6 +12,13 @@ namespace LoopBlast.Meta
         public static int WinCoins(MetaConfig config, bool isAdDoubled) =>
             isAdDoubled ? config.WinCoins * config.AdRewardMultiplier : config.WinCoins;
 
+        /// <summary>
+        /// Coins the win screen's x2 adds after the representative ad (D67): the
+        /// doubled win reward less the reward already credited at the Won event, so
+        /// the win's coins come once more with the default multiplier of 2.
+        /// </summary>
+        public static int AdBonusCoins(MetaConfig config) => WinCoins(config, true) - WinCoins(config, false);
+
         /// <summary>The win reward as grants for the reward queue (empty when it is 0 coins).</summary>
         public static IReadOnlyList<RewardGrant> WinGrants(MetaConfig config, bool isAdDoubled)
         {
