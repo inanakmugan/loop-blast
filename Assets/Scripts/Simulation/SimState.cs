@@ -204,6 +204,48 @@ namespace LoopBlast.Simulation
             return Tick - shooter.ParkedAtTick >= ParkDelayTicks && groups[shooter.GroupId].MemberCount <= FreeTrays;
         }
 
+        /// <summary>
+        /// True when the level is lost to a stall ("Locked") and a continue would
+        /// open at least one front-row Lock (D25): some Queue column's front entry
+        /// is Locked and no Key is already flying to it. Read only; the result
+        /// flow offers the Locked continue only then, so a continue that could open
+        /// nothing (a plain soft-lock, MECHANICS 7.1) is never sold.
+        /// </summary>
+        public bool CanContinueStall
+        {
+            get
+            {
+                if (Phase != SimPhase.Lost || LossReason != global::LoopBlast.Simulation.LossReason.Stall)
+                {
+                    return false;
+                }
+
+                for (var column = 0; column < Queue.ColumnCount; column++)
+                {
+                    var front = Queue.Front(column);
+                    if (front != null && front.IsLocked && !IsKeyFlyingTo(front.Id))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        private bool IsKeyFlyingTo(int entryId)
+        {
+            for (var i = 0; i < keys.Count; i++)
+            {
+                if (keys[i].Phase == KeyPhase.Flying && keys[i].TargetEntryId == entryId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         internal int TemporaryOccupant(int index) => temporaryRow[index];
 
         // Appends a cell holding shooterId; returns its index.
