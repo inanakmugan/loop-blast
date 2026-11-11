@@ -55,6 +55,10 @@ namespace LoopBlast.Runtime
         private float shownAngle = float.NaN;
         private bool isHandLayer;
 
+        // The launched Bot's SortingGroup (DrawAsOneUnit); null for Queue Bots. Its order rises while the Bot waits
+        // in the temporary Slot row, which is drawn over the Conveyor (Module 33).
+        private SortingGroup sortingGroup;
+
         // What the body shows; each look decides the sprite, the tint and whether screen and number show.
         private enum Look
         {
@@ -280,9 +284,15 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void DrawAsOneUnit()
         {
-            if (root.GetComponent<SortingGroup>() == null)
+            if (sortingGroup == null)
             {
-                root.gameObject.AddComponent<SortingGroup>().sortingOrder = Layout.Sorting.Bots;
+                sortingGroup = root.GetComponent<SortingGroup>();
+                if (sortingGroup == null)
+                {
+                    sortingGroup = root.gameObject.AddComponent<SortingGroup>();
+                }
+
+                sortingGroup.sortingOrder = Layout.Sorting.Bots;
             }
         }
 
@@ -347,9 +357,22 @@ namespace LoopBlast.Runtime
                     position = slots.SlotAnchor(shooter.SlotIndex);
                     size = Layout.SlotBotSize;
                     break;
+                case ShooterLocation.InTemporaryRow:
+                    position = slots.TemporaryAnchor(shooter.TemporaryIndex);
+                    size = slots.TemporaryBotSize;
+                    break;
                 default:
                     Hide();
                     return;
+            }
+
+            if (sortingGroup != null)
+            {
+                var order = shooter.Location == ShooterLocation.InTemporaryRow ? Layout.Sorting.TemporaryRowBots : Layout.Sorting.Bots;
+                if (sortingGroup.sortingOrder != order)
+                {
+                    sortingGroup.sortingOrder = order;
+                }
             }
 
             Show(position, Look.Colored, colors[shooter.Color.Value], shooter.Ammo, 1f, size, angle, isOnBelt);

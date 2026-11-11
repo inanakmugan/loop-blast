@@ -937,6 +937,15 @@ namespace LoopBlast.Runtime
             public const int Hud = 30;
 
             /// <summary>
+            /// The temporary Slot row's frames (Module 33): over the bottom track and the Conveyor Bots riding it,
+            /// which pass under the row while it is open; below the Hand-mode panel.
+            /// </summary>
+            public const int TemporaryRow = 31;
+
+            /// <summary>Bots waiting in the temporary Slot row, over its frames (their SortingGroup order).</summary>
+            public const int TemporaryRowBots = 32;
+
+            /// <summary>
             /// The booster strip and its lighter top edge, above the Hand-mode Queue layers (Module 27) so it covers
             /// the Hand-mode peek row the same way it covers the normal one.
             /// </summary>

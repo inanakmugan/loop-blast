@@ -55,6 +55,15 @@ namespace LoopBlast.Runtime
     /// Booster purchase); level list runs, direct starts and the Dev boosters
     /// toggle use the D34 development counts. A level that fails to load is
     /// handed to the host, which cancels the attempt without a loss.
+    /// Module 33: on a campaign level the result opens the result flow in
+    /// <see cref="LevelDialogs"/>: the win screen (x2 from the WinAdDouble level), or
+    /// the continue offer ("Out of space" always, "Locked" only while a front-row
+    /// Lock can open, SimState.CanContinueStall), whose Continue resumes the
+    /// simulation through <see cref="SimDriver.Continue"/>; declining goes through
+    /// the single loss warning (skipped when nothing would be lost) to the Defeated
+    /// card. The pause panel's Restart and Return go through the same warning. A
+    /// level list run without Auto gets a free continue offer and otherwise the old
+    /// overlay; a direct run and Auto keep the overlay.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -112,6 +121,9 @@ namespace LoopBlast.Runtime
 
         // A campaign level hosted by the map: its result goes to the host.
         private bool IsCampaign => host != null && !request.IsDevPicker;
+
+        // The host is a MonoBehaviour (AppRoot); Unity's null check says whether it was destroyed already.
+        private bool IsHostAlive => host is UnityEngine.Object hostObject ? hostObject != null : host != null;
 
         private void Awake()
         {
@@ -454,7 +466,9 @@ namespace LoopBlast.Runtime
                 view = new GameView(gameRoot, viewCamera, effectsConfig, uiConfig, sound, sprites);
                 strip = MakeBoosterStrip();
                 view.Build(level, strip);
-                view.SetLevelContext(TierOf(levelToLoad), IsCampaign);
+                var tier = TierOf(levelToLoad);
+                view.SetLevelContext(tier, IsCampaign);
+                dialogs.SetTier(tier);
                 driver = new SimDriver(view, simConfig.MaxStepsPerFrame);
                 tapInput = new TapInput(
                     viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board,
@@ -726,6 +740,9 @@ namespace LoopBlast.Runtime
                 case TapKind.Slot:
                     driver.Enqueue(SimInput.LaunchFromSlot(tap.Index));
                     break;
+                case TapKind.TemporarySlot:
+                    driver.Enqueue(SimInput.LaunchFromTemporarySlot(tap.Index));
+                    break;
                 case TapKind.Column:
                     driver.Enqueue(SimInput.LaunchFromQueue(tap.Index));
                     break;
@@ -781,8 +798,99 @@ namespace LoopBlast.Runtime
 
             driver.Advance(Time.deltaTime);
             ReportWin();
+
+            // Module 33: a campaign level, and a level list run without Auto, open the result flow's dialogs instead of
+            // the overlay; Auto and a direct run keep the overlay (Auto restarts from it).
+            view.DefersResult = IsCampaign || (picker != null && !isAutoOn);
             view.Animate(Time.deltaTime);
+            if (view.TakeResultDue())
+            {
+                OpenResult();
+                SyncPause();
+            }
+
             view.RefreshContinuous(driver.Alpha);
+        }
+
+        // The level's result is revealed (Module 33): the win screen, or the continue offer for a loss that can be
+        // continued (Out of space always; Locked only when a front-row Lock can open), else straight to the decline.
+        private void OpenResult()
+        {
+            var state = driver.Sim.State;
+            if (state.Phase == SimPhase.Won)
+            {
+                if (IsCampaign)
+                {
+                    dialogs.OpenWin(new WinScreenPresenter(host.Session, request.Level, uiConfig.AdWaitSeconds));
+                }
+                else
+                {
+                    view.ShowResultOverlay();
+                }
+
+                return;
+            }
+
+            var reason = state.LossReason ?? LossReason.SlotOverflow;
+            var canContinue = reason == LossReason.SlotOverflow || state.CanContinueStall;
+            if (!canContinue)
+            {
+                Decline();
+                return;
+            }
+
+            var kind = reason == LossReason.Stall ? LossKind.Locked : LossKind.OutOfSpace;
+            dialogs.OpenContinue(IsCampaign ? ContinueOfferPresenter.ForCampaign(host.Session, kind) : ContinueOfferPresenter.ForDevelopment(kind));
+        }
+
+        // The continue is declined (or cannot be offered): on a campaign level the loss warning, skipped when nothing
+        // would be lost; a level list run shows the loss overlay as before (no warning, no Defeated card).
+        private void Decline()
+        {
+            if (!IsCampaign)
+            {
+                dialogs.CloseAll();
+                view.ShowResultOverlay();
+                return;
+            }
+
+            var warning = new LossWarningPresenter(host.Session, request.Level, LossAction.GiveUp);
+            if (warning.IsSkipped)
+            {
+                GiveUp();
+                return;
+            }
+
+            dialogs.OpenWarning(warning);
+        }
+
+        // The loss is accepted: recorded once by the host (free on levels 1 to 3), then the Defeated card.
+        private void GiveUp()
+        {
+            var card = new DefeatedCardPresenter(host.Session, request.Level);
+            host.AcceptLoss();
+            dialogs.CloseAll();
+            dialogs.OpenDefeated(card);
+        }
+
+        // The pause panel's Restart or Return on a campaign level goes through the loss warning first (Module 33).
+        private void WarnThen(LossAction action)
+        {
+            var warning = new LossWarningPresenter(host.Session, request.Level, action);
+            if (!warning.IsSkipped)
+            {
+                dialogs.OpenWarning(warning);
+                return;
+            }
+
+            if (action == LossAction.Restart)
+            {
+                PauseRestart();
+            }
+            else
+            {
+                PauseReturn();
+            }
         }
 
         // Opens the pause panel while the level runs; false once it is won or lost (the result overlay rules then).
@@ -824,13 +932,83 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            switch (dialogs.Poll(input))
+            HandleDialogEvent(dialogs.Poll(input));
+        }
+
+        // What a dialog asked for: the pause panel's buttons and sound rows, a bought booster, and the result flow.
+        private void HandleDialogEvent(LevelDialogEvent dialogEvent)
+        {
+            switch (dialogEvent)
             {
                 case LevelDialogEvent.Restart:
-                    PauseRestart();
+                    if (IsCampaign)
+                    {
+                        WarnThen(LossAction.Restart);
+                    }
+                    else
+                    {
+                        PauseRestart();
+                    }
+
                     break;
                 case LevelDialogEvent.Return:
-                    PauseReturn();
+                    if (IsCampaign)
+                    {
+                        WarnThen(LossAction.Leave);
+                    }
+                    else
+                    {
+                        PauseReturn();
+                    }
+
+                    break;
+                case LevelDialogEvent.WinContinue:
+                    dialogs.CloseAll();
+
+                    // The host unloads the scene for the map; the level stays held until then.
+                    isLeaving = IsCampaign;
+                    PressResultPrimary();
+                    break;
+                case LevelDialogEvent.ContinueAccepted:
+                    // The level runs on from the tick after its loss; the next frame (no dialog left) steps it.
+                    dialogs.CloseAll();
+                    driver.Continue();
+                    break;
+                case LevelDialogEvent.ContinueDeclined:
+                    Decline();
+                    break;
+                case LevelDialogEvent.WarningConfirmed:
+                    switch (dialogs.ConfirmedAction)
+                    {
+                        case LossAction.GiveUp:
+                            GiveUp();
+                            break;
+                        case LossAction.Restart:
+                            PauseRestart();
+                            break;
+                        default:
+                            PauseReturn();
+                            break;
+                    }
+
+                    break;
+                case LevelDialogEvent.DefeatedRetry:
+                    dialogs.CloseAll();
+                    if (host.RetryAfterLoss())
+                    {
+                        Restart();
+                    }
+                    else
+                    {
+                        // No heart left: the host unloads the scene for Heart refill; the level stays held until then.
+                        isLeaving = true;
+                    }
+
+                    break;
+                case LevelDialogEvent.DefeatedMap:
+                    dialogs.CloseAll();
+                    isLeaving = true;
+                    host.MapAfterLoss();
                     break;
                 case LevelDialogEvent.SoundChanged:
                     var isMuted = dialogs.Pause.IsMuted;
@@ -980,10 +1158,12 @@ namespace LoopBlast.Runtime
             {
                 sound?.Dispose();
             }
-            else
+            else if (IsHostAlive && sound != null && sound.IsAlive)
             {
-                // The app root's sound plays on (music across the scene change); only this level's cues stop.
-                sound?.StopEffects();
+                // The app root's sound plays on (music across the scene change); only this level's cues stop. When the
+                // host is already gone (leaving Play mode or quitting destroys every scene in no fixed order), its sound
+                // is not this scene's to touch.
+                sound.StopEffects();
             }
 
             sprites?.Dispose();
@@ -1014,8 +1194,63 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: true while the Won or Lost overlay shows.</summary>
         internal bool IsOverlayVisible => view != null && view.Overlay.IsVisible;
 
-        /// <summary>Test hook (Module 31): the result's main button, exactly as a tap on it.</summary>
-        internal void PressResultButton() => PressResultPrimary();
+        /// <summary>Test hook (Module 31): the result's main button, exactly as a tap on it (the win screen's Continue since Module 33).</summary>
+        internal void PressResultButton()
+        {
+            if (dialogs.Top == ScreenId.WinResult)
+            {
+                HandleDialogEvent(dialogs.Win.TapContinue() ? LevelDialogEvent.WinContinue : LevelDialogEvent.None);
+                return;
+            }
+
+            PressResultPrimary();
+        }
+
+        /// <summary>Test hook (Module 33): true while a result shows, as the overlay or as a result flow dialog.</summary>
+        internal bool IsResultShown =>
+            IsOverlayVisible || dialogs.Top == ScreenId.WinResult || dialogs.Top == ScreenId.ContinueOffer || dialogs.Top == ScreenId.Defeated;
+
+        /// <summary>Test hook (Module 33): the continue offer's Continue, exactly as a tap on it; false unless it was accepted.</summary>
+        internal bool PressContinueOffer()
+        {
+            if (dialogs.Top != ScreenId.ContinueOffer || dialogs.Offer.TapContinue() != ContinueOutcome.Accepted)
+            {
+                return false;
+            }
+
+            HandleDialogEvent(LevelDialogEvent.ContinueAccepted);
+            return true;
+        }
+
+        /// <summary>Test hook (Module 33): the continue offer's close button (decline).</summary>
+        internal void DeclineContinueOffer()
+        {
+            if (dialogs.Top == ScreenId.ContinueOffer)
+            {
+                HandleDialogEvent(LevelDialogEvent.ContinueDeclined);
+            }
+        }
+
+        /// <summary>Test hook (Module 33): the loss warning's action button.</summary>
+        internal void ConfirmLossWarning()
+        {
+            if (dialogs.Top == ScreenId.LossWarning)
+            {
+                HandleDialogEvent(dialogs.ConfirmWarning());
+            }
+        }
+
+        /// <summary>Test hook (Module 33): the Defeated card's Map button.</summary>
+        internal void PressDefeatedMap()
+        {
+            if (dialogs.Top == ScreenId.Defeated)
+            {
+                HandleDialogEvent(LevelDialogEvent.DefeatedMap);
+            }
+        }
+
+        /// <summary>Test hook (Module 33): temporary Slot row cells drawn now.</summary>
+        internal int TemporaryCellsShown => view != null ? view.Slots.TemporaryCellsShown : 0;
 
         /// <summary>
         /// Starts the level over: a fresh Sim from the same LevelData, every view

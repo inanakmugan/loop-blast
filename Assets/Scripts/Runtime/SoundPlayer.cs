@@ -69,6 +69,13 @@ namespace LoopBlast.Runtime
         public bool IsMuted => isMuted;
 
         /// <summary>
+        /// False once the sound's GameObject has been destroyed (Unity's null check): leaving Play mode or quitting
+        /// destroys every scene in no fixed order, so the Game scene can outlive the app root's sound by a moment.
+        /// Every method checks its sources, so none throws then.
+        /// </summary>
+        public bool IsAlive => root != null;
+
+        /// <summary>
         /// Starts <paramref name="cue"/> on a voice, with its volume and a random
         /// pitch within its spread; dropped when the limiter refuses it (too soon,
         /// too many voices of the cue, or only higher-priority voices to steal).
@@ -98,6 +105,11 @@ namespace LoopBlast.Runtime
             }
 
             var source = voices[voice];
+            if (source == null)
+            {
+                return;
+            }
+
             source.clip = clip;
             source.volume = settings.Volume * effectsVolume;
             source.pitch = pitch;
@@ -109,7 +121,11 @@ namespace LoopBlast.Runtime
         {
             for (var i = 0; i < voices.Length; i++)
             {
-                voices[i].Stop();
+                // Unity's null check: a source destroyed with its scene is skipped.
+                if (voices[i] != null)
+                {
+                    voices[i].Stop();
+                }
             }
 
             limiter.StopAll();
@@ -148,7 +164,10 @@ namespace LoopBlast.Runtime
         public void Update(float unscaledDeltaSeconds)
         {
             var mix = duck.Advance(unscaledDeltaSeconds);
-            music.volume = MusicSourceVolume(mix);
+            if (music != null)
+            {
+                music.volume = MusicSourceVolume(mix);
+            }
         }
 
         /// <summary>The player's volumes (Module 32), each 0..1 and clamped: music at once, effects from the next cue.</summary>
@@ -156,7 +175,10 @@ namespace LoopBlast.Runtime
         {
             musicVolume = Mathf.Clamp01(music01);
             effectsVolume = Mathf.Clamp01(effects01);
-            music.volume = MusicSourceVolume(duck.Mix);
+            if (music != null)
+            {
+                music.volume = MusicSourceVolume(duck.Mix);
+            }
         }
 
         /// <summary>The music volume setting now.</summary>
@@ -199,7 +221,7 @@ namespace LoopBlast.Runtime
 
         private void TryStartMusic()
         {
-            if (!isMusicWanted || (needsGestureForMusic && !hasGesture) || music.isPlaying || config.MusicClip == null)
+            if (!isMusicWanted || (needsGestureForMusic && !hasGesture) || music == null || music.isPlaying || config.MusicClip == null)
             {
                 return;
             }

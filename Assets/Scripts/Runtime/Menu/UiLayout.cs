@@ -150,6 +150,63 @@ namespace LoopBlast.Runtime
         /// <summary>Size of a one-line notice.</summary>
         public static readonly Vector2 NoticeSize = new Vector2(15f, 8f);
 
+        /// <summary>The win screen (Module 33).</summary>
+        public static readonly Vector2 WinScreenSize = new Vector2(15f, 15f);
+
+        /// <summary>The continue offer (Module 33).</summary>
+        public static readonly Vector2 ContinueOfferSize = new Vector2(15f, 18f);
+
+        /// <summary>The single loss warning (Module 33).</summary>
+        public static readonly Vector2 LossWarningSize = new Vector2(15f, 13f);
+
+        /// <summary>The Defeated card (Module 33).</summary>
+        public static readonly Vector2 DefeatedSize = new Vector2(15f, 14f);
+
+        /// <summary>One reward card of the win screen, at a row scale of 1.</summary>
+        public static readonly Vector2 RewardCardSize = new Vector2(4.2f, 4.6f);
+
+        /// <summary>Distance between reward card centres, at a row scale of 1.</summary>
+        public const float RewardCardSpacing = 4.6f;
+
+        /// <summary>Margin inside a reward card around its icon and amount.</summary>
+        public const float RewardCardPadding = 0.4f;
+
+        /// <summary>The icon (coin) on a reward card, at a row scale of 1.</summary>
+        public const float RewardCardIconSize = 2.2f;
+
+        /// <summary>Gap between a reward card's icon and its amount.</summary>
+        public const float RewardCardTextGap = 0.25f;
+
+        /// <summary>Height reserved for a reward card's amount line (DialogBodyFontSize text).</summary>
+        public const float RewardCardTextHeight = 1f;
+
+        /// <summary>Margin on each side between the win screen's edge and its row of reward cards.</summary>
+        public const float RewardRowSideMargin = 1f;
+
+        /// <summary>The "video" icon of an ad button (x2): its rounded rectangle.</summary>
+        public static readonly Vector2 AdIconSize = new Vector2(1.15f, 0.8f);
+
+        /// <summary>Corner radius of the ad icon's rectangle.</summary>
+        public const float AdIconCornerRadius = 0.18f;
+
+        /// <summary>The play triangle inside the ad icon.</summary>
+        public const float AdIconTriangleSize = 0.5f;
+
+        /// <summary>Horizontal offset of the ad icon from its button's centre, left of the label.</summary>
+        public const float AdIconOffsetX = -1.55f;
+
+        /// <summary>The heart of the Defeated card.</summary>
+        public const float DefeatedHeartSize = 3.6f;
+
+        /// <summary>The placeholder icon of the continue offer (D65: images come later).</summary>
+        public const float ContinueIconSize = 3.4f;
+
+        /// <summary>Lines the loss warning can list (the heart, and event lines from Module 36).</summary>
+        public const int MaxLossLines = 4;
+
+        /// <summary>Distance between two loss warning lines.</summary>
+        public const float LossLineSpacing = 1.3f;
+
         /// <summary>Size of a wide button that spans a panel row (Resume, Restart, packs).</summary>
         public static readonly Vector2 WideButtonSize = new Vector2(10f, 2.1f);
 

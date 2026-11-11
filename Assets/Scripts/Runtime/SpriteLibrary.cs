@@ -73,6 +73,11 @@ namespace LoopBlast.Runtime
         private const float CheckEndX = 0.81f;
         private const float CheckEndY = 0.74f;
 
+        // The play triangle of the ad icon (Module 33): pointing right, its left edge and tip in texture units.
+        private const float PlayLeftX = 0.2f;
+        private const float PlayTipX = 0.85f;
+        private const float PlayHalfHeight = 0.36f;
+
         // The background gradient texture's height in pixels (one column).
         private const int GradientTextureHeight = 128;
 
@@ -96,6 +101,7 @@ namespace LoopBlast.Runtime
         private Texture2D speakerMutedTexture;
         private Texture2D heartTexture;
         private Texture2D checkTexture;
+        private Texture2D playTexture;
         private Material uiOutlineMaterial;
         private Sprite[] iceShards = new Sprite[0];
         private Sprite[] plankShards = new Sprite[0];
@@ -127,6 +133,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>A white check mark, 1 world unit across (won map nodes, Module 31).</summary>
         public Sprite CheckIcon { get; private set; }
+
+        /// <summary>A white play triangle pointing right, 1 world unit across (the ad icon of x2, Module 33).</summary>
+        public Sprite PlayIcon { get; private set; }
 
         /// <summary>The sprite material (Sprite-Unlit-Default) assigned on GameBootstrap.</summary>
         public Material SpriteMaterial { get; private set; }
@@ -296,6 +305,10 @@ namespace LoopBlast.Runtime
             CheckIcon = Sprite.Create(checkTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
             CheckIcon.name = "LoopBlastCheck";
 
+            playTexture = MakeShapeTexture("LoopBlastPlay", IconTextureSize, PlayDistance);
+            PlayIcon = Sprite.Create(playTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
+            PlayIcon.name = "LoopBlastPlay";
+
             fadeTexture = MakeFadeTexture();
             FadeRamp = Sprite.Create(fadeTexture, new Rect(0f, 0f, FadeTextureWidth, 1f), new Vector2(0.5f, 0.5f), FadeTextureWidth);
             FadeRamp.name = "LoopBlastFadeRamp";
@@ -342,6 +355,8 @@ namespace LoopBlast.Runtime
             DestroyIfAny(heartTexture);
             DestroyIfAny(CheckIcon);
             DestroyIfAny(checkTexture);
+            DestroyIfAny(PlayIcon);
+            DestroyIfAny(playTexture);
             DestroyIfAny(uiOutlineMaterial);
             DestroyIfAny(FadeRamp);
             DestroyIfAny(fadeTexture);
@@ -840,6 +855,29 @@ namespace LoopBlast.Runtime
             var ring = Mathf.Abs(offset.magnitude - radius) - SpeakerHalfStroke;
             var wedge = (Mathf.Abs(offset.y) - offset.x) * 0.70710678f;
             return Mathf.Max(ring, wedge);
+        }
+
+        // A filled triangle pointing right: inside all three edges; the largest edge distance is a close enough signed
+        // distance for the one-pixel soft edge.
+        private static float PlayDistance(float u, float v, int size)
+        {
+            var point = new Vector2(u, v);
+            var top = new Vector2(PlayLeftX, 0.5f + PlayHalfHeight);
+            var bottom = new Vector2(PlayLeftX, 0.5f - PlayHalfHeight);
+            var tip = new Vector2(PlayTipX, 0.5f);
+            var left = PlayLeftX - u;
+            var upper = EdgeDistance(point, top, tip);
+            var lower = EdgeDistance(point, tip, bottom);
+            return Mathf.Max(left, Mathf.Max(upper, lower)) * size;
+        }
+
+        // Signed distance from the line a->b, positive on its left: outside for the triangle top -> tip -> bottom,
+        // which turns clockwise.
+        private static float EdgeDistance(Vector2 point, Vector2 a, Vector2 b)
+        {
+            var edge = (b - a).normalized;
+            var normal = new Vector2(-edge.y, edge.x);
+            return Vector2.Dot(point - a, normal);
         }
 
         private static float SegmentDistance(Vector2 point, Vector2 a, Vector2 b)

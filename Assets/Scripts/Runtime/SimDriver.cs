@@ -63,6 +63,25 @@ namespace LoopBlast.Runtime
             IsRunning = true;
         }
 
+        /// <summary>
+        /// The continue offer was accepted (Module 33, D25): the level lost to Out of space or Locked runs again and
+        /// the simulation's continue input goes to the next tick, the one after the loss, exactly as in a headless
+        /// run. False, changing nothing, unless the level is lost.
+        /// </summary>
+        public bool Continue()
+        {
+            if (Sim == null || IsRunning || Sim.State.Phase != SimPhase.Lost)
+            {
+                return false;
+            }
+
+            IsRunning = true;
+            clock.Thaw();
+            pending.Clear();
+            pending.Add(SimInput.Continue());
+            return true;
+        }
+
         /// <summary>Queues a tap; it is applied at the next tick that runs.</summary>
         public void Enqueue(SimInput input)
         {

@@ -89,5 +89,20 @@ namespace LoopBlast.Runtime
             isFrozen = true;
             accumulator = 0;
         }
+
+        /// <summary>
+        /// A continue brought the level back (Module 33): ticks run again from the alpha shown while frozen, so no
+        /// Bot jumps on the first frame after it. No time was banked while frozen.
+        /// </summary>
+        public void Thaw()
+        {
+            if (!isFrozen)
+            {
+                return;
+            }
+
+            isFrozen = false;
+            accumulator = shownAlpha * tickSeconds;
+        }
     }
 }
