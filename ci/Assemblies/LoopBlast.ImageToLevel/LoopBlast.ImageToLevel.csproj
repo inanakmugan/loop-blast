@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The image-to-level pipeline (Module 34): engine-free, editor and test only in Unity. -->
+
+  <ItemGroup>
+    <Compile Include="$(AssetsDir)Scripts/ImageToLevel/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../LoopBlast.Core/LoopBlast.Core.csproj" />
+    <ProjectReference Include="../LoopBlast.Simulation/LoopBlast.Simulation.csproj" />
+    <ProjectReference Include="../LoopBlast.Solver/LoopBlast.Solver.csproj" />
+  </ItemGroup>
+
+</Project>
