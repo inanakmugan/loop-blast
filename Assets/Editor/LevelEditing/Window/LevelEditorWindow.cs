@@ -207,6 +207,7 @@ namespace LoopBlast.EditorTools.LevelEditing
             EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
             AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
             pendingCommand.Clear();
+            ReleaseImageTextures();
         }
 
         // The only place the reload file is written: just before a domain reload, read back by OnEnable after it.

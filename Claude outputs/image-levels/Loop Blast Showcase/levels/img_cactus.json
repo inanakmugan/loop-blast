@@ -1,0 +1,98 @@
+{
+    "formatVersion": 1,
+    "id": "img_cactus",
+    "name": "Cactus",
+    "palette": [
+        {
+            "id": 0,
+            "name": "green",
+            "symbol": "G",
+            "hex": "#43A047"
+        },
+        {
+            "id": 1,
+            "name": "red",
+            "symbol": "R",
+            "hex": "#E53935"
+        },
+        {
+            "id": 2,
+            "name": "orange",
+            "symbol": "O",
+            "hex": "#FB8C00"
+        }
+    ],
+    "board": {
+        "width": 20,
+        "height": 20,
+        "rows": [
+            "....................",
+            "........GGGRR.......",
+            ".......GGGRRR.......",
+            "......GGGGGRR.......",
+            "...GG.GGGGGGG.......",
+            "...GGGGGGGGGG..GG...",
+            "..GGGGGGGGGGG.GGG...",
+            "..GGGGGGGGGGG.GGG...",
+            "...GGGGGGGGGG.GGG...",
+            "....GGGGGGGGGGGGG...",
+            ".......GGGGGGGGG....",
+            ".......GGGGGGGGG....",
+            ".......GGGGGG.......",
+            ".....OOOOOOOOOO.....",
+            ".....OOOOOOOOOO.....",
+            "......RRRRRRRR......",
+            "......RRRRRRR.......",
+            "......RRRRRRR.......",
+            "......RRRRRRR.......",
+            "........RRRR........"
+        ]
+    },
+    "queue": {
+        "columnCount": 4,
+        "cells": [
+            {
+                "column": 0,
+                "row": 0,
+                "color": 0,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": 0
+            },
+            {
+                "column": 0,
+                "row": 1,
+                "color": 0,
+                "ammo": 30,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 1,
+                "row": 0,
+                "color": 1,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": 0
+            },
+            {
+                "column": 2,
+                "row": 0,
+                "color": 2,
+                "ammo": 20,
+                "hidden": false,
+                "linkId": -1
+            },
+            {
+                "column": 3,
+                "row": 0,
+                "color": 0,
+                "ammo": 40,
+                "hidden": false,
+                "linkId": -1
+            }
+        ]
+    },
+    "trayCount": 5,
+    "slotCount": 3
+}

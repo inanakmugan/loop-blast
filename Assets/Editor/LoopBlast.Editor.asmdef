@@ -5,6 +5,7 @@
         "LoopBlast.Core",
         "LoopBlast.Simulation",
         "LoopBlast.Solver",
+        "LoopBlast.ImageToLevel",
         "LoopBlast.Meta",
         "LoopBlast.Platform",
         "LoopBlast.Serialization",
