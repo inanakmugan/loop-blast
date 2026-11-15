@@ -149,3 +149,46 @@ place, each pipeline step with its tests, the playability loop and its
 timings, the panel, the batch command and the report layout, the
 config fields with defaults, test counts, owner steps in order with
 exact menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Assembly LoopBlast.ImageToLevel in Assets/Scripts/ImageToLevel, engine
+  free and Editor platform only, referencing Core, Simulation and
+  Solver; decoding (ImageConversion.LoadImage) and the panel stay in the
+  Editor. The real QueueGenerator lives in LoopBlast.Editor, so the
+  pipeline takes an IQueueBuilder (DraftQueueBuilder in the Editor, a
+  test builder in CI).
+- Determinism: sRGB and OKLab use only basic operations and fixed
+  Newton steps; colours become fixed-point OKLab once and everything
+  after is integer arithmetic with fixed seeds, orders and tie rules.
+- First pass worked per cell (average colour) and gave halos, blended
+  stripes and wrong whites. Final pipeline works on pixels: background
+  removal (alpha, crop to the opaque box, or a flood fill over the
+  dominant edge colour), k-means on foreground pixels, merging of
+  shades that share a master entry or map too far, then each cell takes
+  the colour with the largest pixel area.
+- Master palette: only entries closer than 0.12 OKLab to the Board panel
+  colour are excluded (navy and black). Dark details take the nearest
+  allowed dark entry, then brown, then the darkest allowed entry. Thin
+  dark outlines are merged into the fill below a long side of 32 unless
+  "Keep outlines" is on.
+- Counts are rounded to multiples of 10 (I1a): colours under 10 cells
+  join the nearest colour in OKLab, then cells are taken from tips,
+  corners and spread edges.
+- Refusals: TooFewForegroundCells, NotSeparable, ColorsTooClose,
+  TooNoisy, MasterPaletteTooSmall. Warning SubjectEatenByBackground:
+  flood-removed pixels that are not exactly background coloured, above
+  5 percent of the foreground.
+- Playability loop: colour count, profile, seed, then Slots from the
+  tier count down to 3 and 1 or 2 linked pairs (hidden Shooters do not
+  change the measure); a clean Lookahead win is required; in-band tries
+  are confirmed with 50 seeds and the search continues when the
+  confirmation falls out. Tray and Slot defaults per tier are the
+  campaign medians: 5/5, 5/4, 5/4. Try limit 24.
+- Showcase (15 generated images, outside the repo): simple pictures are
+  recognisable and mostly inside the Normal and Hard bands at long side
+  20 and 30; the photo and the watercolour are refused; images with
+  white subject parts on white warn and lose those parts. Known gaps:
+  at 20 the sailboat mast is red; a dark detail turns purple when brown
+  is already used.
+- Edit Mode 3304 tests green; CI green.

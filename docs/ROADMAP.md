@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 to 33 are Done.
+  draw fewer Slots. Modules 28 to 34 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -184,11 +184,16 @@ when its exit check passes in the Unity Editor.
   review removed. Tests: a Play Mode smoke test; PatientPolicy and
   RandomPolicy tests; FrontFirst labelled as a baseline in reports.
 - Proposals, not scheduled: split Sim.cs (Pipe, boosters, Keys,
-  overlays) and replace the LevelJson.cs mirror classes with one writer
-  that drops unused optional keys, guarded by the round-trip test; split
-  GameView and BoardRenderer; tests for the Editor menu commands; one
-  level catalog for Editor and Runtime; Undo history across a domain
-  reload.
+  overlays) and replace the LevelJson.cs mirror classes with one
+  writer that drops unused optional keys, guarded by the round-trip
+  test; split GameView and BoardRenderer; tests for the Editor menu
+  commands; one level catalog for Editor and Runtime; Undo history
+  across a domain reload; image to level: thin details (a mast) lost
+  at small Boards, a dark-detail colour when brown is already taken,
+  background removal per pixel for cream subjects on white, varying
+  Queue columns, an early stop for the difficulty measure, and the
+  pure LevelEditing core as its own assembly so QueueGenerator runs in
+  CI.
 - Menus and meta screens (D65, D66), on the Meta core and MetaSession:
   Module 31 (Done), UI foundation, map and level loop (spec:
   docs/Modules/31-ui-foundation-and-map.md). Module 32 (Done), shell
@@ -200,18 +205,18 @@ when its exit check passes in the Unity Editor.
   fails to load. Module 33 (Done), result flow (D67, spec:
   docs/Modules/33-result-flow.md): win with coins, x2 from level 10
   and the reward queue; loss and continue with the temporary Slot row;
-  the single loss warning; the Defeated card. Module 34, image to
-  level (D68, spec: docs/Modules/34-image-to-level.md): any suitable
-  image (illustration, icon, logo) turned into a playable level in the
-  Level Editor: resampling to the Board size, automatic palette by
-  colour quantisation, background removal, cleanup of stray pixels and
-  small islands, queue generation and a solver loop until Lookahead
-  wins inside the wanted difficulty band, a clear reason when an image
-  is unsuitable, and a showcase set of generated levels with their
-  metrics. Board Elements are added by hand afterwards, never
-  automatically. Module 35, tutorials and intro cards. Module 36,
-  daily rewards, Win Streak, Pixel Pass, the leaderboard and the map
-  tabs.
+  the single loss warning; the Defeated card. Module 34 (Done), image
+  to level (D68, spec: docs/Modules/34-image-to-level.md): any
+  suitable image (illustration, icon, logo) turned into a playable
+  level in the Level Editor: resampling to the Board size, automatic
+  palette by colour quantisation, background removal, cleanup of stray
+  pixels and small islands, queue generation and a solver loop until
+  Lookahead wins inside the wanted difficulty band, a clear reason
+  when an image is unsuitable, and a showcase set of generated levels
+  with their metrics. Board Elements are added by hand afterwards,
+  never automatically. Module 35, tutorials and intro cards. Module
+  36, daily rewards, Win Streak, Pixel Pass, the leaderboard and the
+  map tabs.
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25;
   its screen also draws the temporary Slot row, which no view draws yet),
   level map with difficulty tiers, tutorials and intro cards, settings,
