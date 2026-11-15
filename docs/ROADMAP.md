@@ -214,9 +214,10 @@ when its exit check passes in the Unity Editor.
   Lookahead wins inside the wanted difficulty band, a clear reason
   when an image is unsuitable, and a showcase set of generated levels
   with their metrics. Board Elements are added by hand afterwards,
-  never automatically. Module 35, tutorials and intro cards. Module
-  36, daily rewards, Win Streak, Pixel Pass, the leaderboard and the
-  map tabs.
+  never automatically. Module 35, tutorials and intro cards (D69,
+  spec: docs/Modules/35-tutorials-and-intro-cards.md). Module 36,
+  daily rewards, Win Streak, Pixel Pass, the leaderboard and the map
+  tabs.
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25;
   its screen also draws the temporary Slot row, which no view draws yet),
   level map with difficulty tiers, tutorials and intro cards, settings,

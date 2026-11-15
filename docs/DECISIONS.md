@@ -1289,3 +1289,31 @@ a person.
 
 **Rejected.** Automatic Element placement; a generator that accepts any
 image silently; image processing inside the runtime build.
+
+## D69: Tutorials and intro cards (Module 35)
+
+**Decision.**
+- Forced tutorial steps follow the tutorial entries of UnlockSchedule
+  (levels 1 to 3). A step dims the screen, highlights its target with a
+  pointing hand and accepts input only on that target (D65); the
+  simulation waits until the step is done. Step order and text come
+  from a data file, not code.
+- A New Feature card opens at the start of the level where a Board
+  Element or mechanic first appears: its name, a small picture built
+  from the game's own sprites, one line in our own words.
+- A booster intro card opens at the booster's unlock level ("new
+  booster, one free"), consumes that booster's BoosterIntro reward
+  entry, then a pointing hand shows the booster button; using it is
+  optional.
+- Seen and done flags are saved in MetaState; the save format becomes
+  version 2 with a migration from version 1. A forced step not finished
+  repeats after a restart. Cards and steps show once; a Dev panel item
+  resets them.
+- Pictures are placeholders from code and existing sprites until the
+  image pass.
+
+**Rationale.** Teaching by doing on the first levels and one short card
+per new idea keeps the start light and every new element explained.
+
+**Rejected.** A tutorial screen before play; showing cards on replays;
+a forced booster use.
