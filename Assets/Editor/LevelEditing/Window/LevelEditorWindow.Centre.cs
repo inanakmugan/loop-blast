@@ -84,6 +84,7 @@ namespace LoopBlast.EditorTools.LevelEditing
                 bottomScroll = scroll.scrollPosition;
                 DrawMessageLine();
                 DrawImportPanel(inner);
+                DrawImageToLevelPanel(inner);
                 DrawLivePanel(inner);
             }
         }

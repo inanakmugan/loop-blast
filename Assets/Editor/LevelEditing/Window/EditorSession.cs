@@ -135,6 +135,19 @@ namespace LoopBlast.EditorTools.LevelEditing
         }
 
         /// <summary>
+        /// Opens <paramref name="draft"/> as a new, never-saved draft (Image to
+        /// Level's Open as Draft, Module 34): no file is read or written, the
+        /// history starts empty and the draft counts as unsaved until the owner
+        /// saves it with the usual commands. Ask first when <see cref="IsDirty"/>.
+        /// </summary>
+        public void OpenUnsaved(LevelDraft draft)
+        {
+            Reset(draft ?? throw new ArgumentNullException(nameof(draft)), null);
+            snapshot = NewEmptyDraft();
+            ClearMessage();
+        }
+
+        /// <summary>
         /// Puts back a session kept across a domain reload: the draft, what was
         /// last loaded or saved (so <see cref="IsDirty"/> is as before) and the
         /// file it came from. The undo history is not kept and starts empty.

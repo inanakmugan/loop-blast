@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4beb4de50be8c3d43a1530d35e273b0c, type: 3}
+  m_Name: ImageToLevelConfig
+  m_EditorClassIdentifier: LoopBlast.Editor::LoopBlast.EditorTools.ImageToLevel.ImageToLevelConfig
+  values:
+    alphaThreshold: 128
+    cropToSubject: 1
+    coverageThresholdPerMille: 500
+    edgeColorTolerance: 0.06
+    minEdgeDominancePerMille: 600
+    kMeansSeed: 1
+    kMeansRestarts: 3
+    kMeansMaxIterations: 50
+    minIslandSize: 3
+    maxNoisePerMille: 110
+    minClusterDistance: 0.08
+    minForegroundCells: 60
+    roundingMinColorCells: 10
+    subjectEatenWarnPerMille: 50
+    boardMinSide: 10
+    boardMaxSide: 40
+    defaultLongSide: 20
+    colorCountMin: 3
+    colorCountMax: 8
+    defaultColorMin: 4
+    defaultColorMax: 6
+    queueColumnCount: 4
+    trayCounts: 050000000500000005000000
+    slotCounts: 050000000400000004000000
+    bandMinPercent: 050000001400000028000000
+    bandMaxPercent: 140000002800000041000000
+    queueSeedStart: 1
+    seedsPerProfile: 1
+    tryLimit: 24
+    measureSeeds: 20
+    confirmSeeds: 50
+    backgroundExactTolerance: 0.015
+    maxMappingDistance: 0.16
+    preferredDarkEntries:
+    - brown
+    panelExclusionDistance: 0.12
+    clusterSampleLimit: 16384
+    darkLightnessMax: 0.36
+    outlineMaxThicknessPerMille: 1000
+    outlineMinAreaPerMille: 2000
+    outlineMergeBelowSide: 32
+    darkDetailMinAreaPerMille: 250
+    minSlotCount: 3
+    hiddenPercentSteps: 00000000
+    linkCountSteps: 000000000100000002000000
+    previewCellPixels: 12
+    previewGapPixels: 1
+    thumbnailMaxPixels: 128
+    previewBackgroundHex: '#3B3F6B'
