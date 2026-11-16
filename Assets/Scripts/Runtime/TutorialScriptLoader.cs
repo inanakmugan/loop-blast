@@ -46,7 +46,16 @@ namespace LoopBlast.Runtime
         public static IReadOnlyList<string> Check(TutorialScript script, UnlockSchedule schedule, UiConfig config)
         {
             var errors = new List<string>(script.Validate(schedule));
-            foreach (var card in script.FeatureCards)
+            CheckPictures(script.FeatureCards, "Feature card", config, errors);
+
+            // Module 36: the map's cards use the same card view.
+            CheckPictures(script.MapCards, "Map card", config, errors);
+            return errors;
+        }
+
+        private static void CheckPictures(IReadOnlyList<FeatureCard> cards, string kind, UiConfig config, List<string> errors)
+        {
+            foreach (var card in cards)
             {
                 if (card == null)
                 {
@@ -55,7 +64,7 @@ namespace LoopBlast.Runtime
 
                 if (card.Picture.Count > config.FeaturePictureCapacity)
                 {
-                    errors.Add($"Feature card '{card.Title}' has {card.Picture.Count} picture parts; UiConfig featurePictureCapacity is {config.FeaturePictureCapacity}.");
+                    errors.Add($"{kind} '{card.Title}' has {card.Picture.Count} picture parts; UiConfig featurePictureCapacity is {config.FeaturePictureCapacity}.");
                 }
 
                 // The card view holds one SnakeView.
@@ -67,11 +76,9 @@ namespace LoopBlast.Runtime
 
                 if (snakes > 1)
                 {
-                    errors.Add($"Feature card '{card.Title}' has {snakes} Snake parts; a card draws at most one.");
+                    errors.Add($"{kind} '{card.Title}' has {snakes} Snake parts; a card draws at most one.");
                 }
             }
-
-            return errors;
         }
     }
 }

@@ -28,7 +28,10 @@ namespace LoopBlast.Runtime
         Shop,
 
         /// <summary>The settings gear (Module 32).</summary>
-        Settings
+        Settings,
+
+        /// <summary>The daily rewards button (Module 36).</summary>
+        Daily
     }
 
     /// <summary>
@@ -41,20 +44,31 @@ namespace LoopBlast.Runtime
     /// locked ones are dimmed with their number; Hard and Very Hard nodes take
     /// the tier colour and show their label. A vertical drag or the mouse wheel
     /// scrolls (with inertia); a press that did not drag is a tap.
+    /// Module 36: everything but the top bar sits under one page transform that
+    /// the tab switch slides and hides (the top bar stays on every tab), and a
+    /// round daily rewards button with a dot while today's reward waits.
     /// </summary>
     public sealed class MapView
     {
         /// <summary>Label of the development button.</summary>
         public const string DevLabel = "Dev";
 
+        // The coin on the daily button and the dot over its top-right edge, as fractions of the button.
+        private const float DailyIconFraction = 0.5f;
+        private const float DailyBadgeOffsetFraction = 0.36f;
+
         private readonly SpriteLibrary sprites;
         private readonly UiConfig config;
         private readonly Transform root;
+        private readonly Transform page;
         private readonly Transform content;
         private readonly SpriteRenderer bottomBand;
         private readonly UiButton playButton;
         private readonly UiButton devButton;
+        private readonly UiButton dailyButton;
+        private readonly SpriteRenderer dailyBadge;
         private readonly UiButton[] buttons;
+        private readonly UiButton[] topBarButtons;
         private readonly UiPress press = new UiPress();
         private readonly MapScroll scroll;
         private MapPresenter presenter;
@@ -87,23 +101,92 @@ namespace LoopBlast.Runtime
             this.config = config != null ? config : throw new ArgumentNullException(nameof(config));
             root = new GameObject("Map").transform;
             root.SetParent(parent, false);
+            page = new GameObject("Page").transform;
+            page.SetParent(root, false);
             content = new GameObject("Path").transform;
-            content.SetParent(root, false);
+            content.SetParent(page, false);
             scroll = new MapScroll(0f, 0f, config.MapScrollDecay);
 
             TopBar = new TopBarView(root, sprites, config);
-            bottomBand = sprites.MakeSquare(root, "BottomBand", config.TopBarColor, Vector2.one, UiLayout.Sorting.Band);
-            playButton = new UiButton(root, "Play", sprites, config, UiLayout.PlayButtonSize, UiLayout.PlayFontSize,
-                UiLayout.Sorting.BarContent - UiLayout.DialogLayer.ButtonShadow, false);
+            bottomBand = sprites.MakeSquare(page, "BottomBand", config.TopBarColor, Vector2.one, UiLayout.Sorting.Band);
+            var barButtonOrder = UiLayout.Sorting.BarContent - UiLayout.DialogLayer.ButtonShadow;
+            playButton = new UiButton(page, "Play", sprites, config, UiLayout.PlayButtonSize, UiLayout.PlayFontSize, barButtonOrder, false);
             if (hasDevButton)
             {
-                devButton = new UiButton(root, "Dev", sprites, config, UiLayout.DevButtonSize, UiLayout.ButtonFontSize,
-                    UiLayout.Sorting.BarContent - UiLayout.DialogLayer.ButtonShadow, true);
+                devButton = new UiButton(page, "Dev", sprites, config, UiLayout.DevButtonSize, UiLayout.ButtonFontSize, barButtonOrder, true);
                 devButton.SetLabel(DevLabel);
             }
 
-            buttons = new[] { playButton, TopBar.Plus, TopBar.CoinPlus, TopBar.Settings, devButton };
+            var dailySize = config.DailyButtonSize;
+            dailyButton = new UiButton(page, "Daily", sprites, config, new Vector2(dailySize, dailySize), UiLayout.ButtonFontSize, barButtonOrder,
+                true, dailySize / 2f);
+            dailyButton.SetLabel(string.Empty);
+            var icon = sprites.MakeSprite(dailyButton.Root, "Coin", sprites.Circle, config.CoinColor, barButtonOrder + UiLayout.DialogLayer.Icon);
+            icon.transform.localScale = new Vector3(dailySize * DailyIconFraction, dailySize * DailyIconFraction, 1f);
+            dailyBadge = sprites.MakeSprite(dailyButton.Root, "Badge", sprites.Circle, config.HeartColor, barButtonOrder + UiLayout.DialogLayer.Text);
+            dailyBadge.transform.localScale = new Vector3(config.DailyBadgeSize, config.DailyBadgeSize, 1f);
+            dailyBadge.transform.localPosition = new Vector2(dailySize * DailyBadgeOffsetFraction, dailySize * DailyBadgeOffsetFraction);
+            dailyButton.SetVisible(false);
+
+            buttons = new[] { playButton, TopBar.Plus, TopBar.CoinPlus, TopBar.Settings, devButton, dailyButton };
+            topBarButtons = new[] { TopBar.Plus, TopBar.CoinPlus, TopBar.Settings };
             SetPresenter(mapPresenter);
+        }
+
+        /// <summary>Whether the current marker's move after a win is still running (map arrivals wait for it, Module 36).</summary>
+        public bool IsMarkerMoving => opening.IsMarkerMoving && markerElapsed < config.MarkerMoveSeconds;
+
+        /// <summary>Test hook: whether the daily button shows.</summary>
+        internal bool IsDailyButtonShown => dailyButton.IsVisible;
+
+        /// <summary>Shows the daily button from the unlock level, with its dot while today's reward waits (Module 36).</summary>
+        public void SetDaily(bool isVisible, bool hasBadge)
+        {
+            dailyButton.SetVisible(isVisible);
+            if (dailyBadge.gameObject.activeSelf != hasBadge)
+            {
+                dailyBadge.gameObject.SetActive(hasBadge);
+            }
+        }
+
+        /// <summary>World centre of the daily button (where the calendar's coin burst would start if opened from it).</summary>
+        public Vector2 DailyButtonCenter => dailyButton.Root.position;
+
+        /// <summary>Shows or hides the map page (the path, Play and their buttons); the top bar stays (Module 36).</summary>
+        public void SetPageVisible(bool isVisible)
+        {
+            if (page.gameObject.activeSelf != isVisible)
+            {
+                page.gameObject.SetActive(isVisible);
+            }
+
+            if (!isVisible)
+            {
+                press.Cancel();
+                isPathPress = false;
+            }
+        }
+
+        /// <summary>Moves the map page sideways by <paramref name="offsetX"/> world units (the tab slide).</summary>
+        public void SetPageOffset(float offsetX) => page.localPosition = new Vector3(offsetX, 0f, 0f);
+
+        /// <summary>The top bar's buttons only, for the Shop and Leaderboard tabs where the map page takes no input.</summary>
+        public MapAction PollTopBar(in UiPointer input)
+        {
+            var tapped = press.Poll(input, topBarButtons);
+            if (tapped == null)
+            {
+                return MapAction.None;
+            }
+
+            return tapped == TopBar.CoinPlus ? MapAction.Shop : tapped == TopBar.Settings ? MapAction.Settings : MapAction.AddHearts;
+        }
+
+        /// <summary>Drops a held button without a tap.</summary>
+        public void CancelPress()
+        {
+            press.Cancel();
+            isPathPress = false;
         }
 
         /// <summary>The top bar.</summary>
@@ -164,6 +247,7 @@ namespace LoopBlast.Runtime
             bottomBand.transform.localScale = new Vector3(bandRect.width, bandRect.height, 1f);
             playButton.SetLocalPosition(layout.PlayButton);
             devButton?.SetLocalPosition(layout.DevButton);
+            dailyButton.SetLocalPosition(layout.DailyButton(config.DailyButtonSize));
             scroll.SetBounds(0f, Math.Max(0, nodes.Length - 1) * config.MapNodeSpacing);
             PlaceContent();
         }
@@ -214,6 +298,11 @@ namespace LoopBlast.Runtime
                 if (tapped == TopBar.Settings)
                 {
                     return MapAction.Settings;
+                }
+
+                if (tapped == dailyButton)
+                {
+                    return MapAction.Daily;
                 }
 
                 return tapped == playButton ? MapAction.Play : tapped == devButton ? MapAction.Dev : MapAction.AddHearts;
@@ -288,6 +377,7 @@ namespace LoopBlast.Runtime
             playButton.Animate(deltaSeconds);
             TopBar.Animate(deltaSeconds);
             devButton?.Animate(deltaSeconds);
+            dailyButton.Animate(deltaSeconds);
             pulseTime += deltaSeconds;
 
             if (markerElapsed < config.MarkerMoveSeconds)

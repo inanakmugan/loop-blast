@@ -307,6 +307,38 @@ namespace LoopBlast.Platform
             return true;
         }
 
+        /// <summary>Whether daily rewards are unlocked at the current level (Module 36: the map button shows from here).</summary>
+        public bool IsDailyUnlocked => Schedule.IsUnlocked(Feature.DailyRewards, CurrentLevel);
+
+        /// <summary>Whether today's daily reward has been claimed (unlock aside: the calendar view's checks).</summary>
+        public bool IsDailyClaimedToday => !State.Daily.CanClaim(Config, clock.UtcNow, clock.LocalUtcOffset);
+
+        /// <summary>The 0-based calendar day today's claim pays (or the next claim pays, after today's), missed-day rule applied.</summary>
+        public int DailyNextCalendarIndex => State.Daily.NextCalendarIndex(Config, clock.UtcNow, clock.LocalUtcOffset);
+
+        /// <summary>
+        /// Whether the calendar should open by itself on this map open (Module 36, D70): unlocked, today's reward
+        /// unclaimed and the calendar not yet shown today.
+        /// </summary>
+        public bool ShouldAutoShowDaily =>
+            IsDailyUnlocked && State.Daily.ShouldAutoShow(Config, clock.UtcNow, clock.LocalUtcOffset);
+
+        /// <summary>Saves that the calendar was shown today, so it does not open by itself again until tomorrow.</summary>
+        public void MarkDailyShown()
+        {
+            var daily = State.Daily.WithShown(Config, clock.UtcNow, clock.LocalUtcOffset);
+            if (!ReferenceEquals(daily, State.Daily))
+            {
+                Commit(State.WithDaily(daily), null, false);
+            }
+        }
+
+        /// <summary>
+        /// Development tool only (the map's Dev panel, Module 36): the daily rewards record starts over as a new
+        /// player's (nothing claimed, never shown), so today's claim and the auto-open can be tried again. Saves.
+        /// </summary>
+        public void DevResetDaily() => Commit(State.WithDaily(DailyRewards.New()), null, false);
+
         /// <summary>Unlocks the paid track of an event (flag only, D24); false when unknown or owned.</summary>
         public bool TryUnlockPaidTrack(string eventId)
         {

@@ -138,5 +138,36 @@ namespace LoopBlast.Tests
         {
             Assert.Catch<Exception>(() => Read("not a save"));
         }
+
+        // Module 36: the day the calendar last opened by itself rides in the daily record; the format stays 2.
+        [Test]
+        public void WriteRead_LastShownDay_RoundTrips()
+        {
+            var fresh = MetaState.New(MetaConfig.Default, LevelTierTable.Default, Now);
+            var state = fresh.WithDaily(new DailyRewards(4, 4, 20510L, 20511L));
+
+            var read = Read(MetaStateMapper.Write(state));
+
+            Assert.AreEqual(20511L, read.Daily.LastShownDay);
+            Assert.AreEqual(20510L, read.Daily.LastClaimDay);
+            Assert.AreEqual(2, MetaState.CurrentFormatVersion, "no format bump for the new key");
+        }
+
+        [Test]
+        public void Read_DailyWithoutLastShownDay_NeverShown()
+        {
+            var read = Read("{\"formatVersion\":2,\"daily\":{\"claimedDays\":3,\"calendarIndex\":3,\"lastClaimDay\":20500}}");
+
+            Assert.AreEqual(DailyRewards.NeverShown, read.Daily.LastShownDay);
+            Assert.AreEqual(20500L, read.Daily.LastClaimDay);
+        }
+
+        [Test]
+        public void WriteRead_NewPlayer_NeverShownKept()
+        {
+            var read = Read(MetaStateMapper.Write(MetaState.New(MetaConfig.Default, LevelTierTable.Default, Now)));
+
+            Assert.AreEqual(DailyRewards.NeverShown, read.Daily.LastShownDay);
+        }
     }
 }

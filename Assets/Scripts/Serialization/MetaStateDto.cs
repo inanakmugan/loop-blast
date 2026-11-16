@@ -138,6 +138,12 @@ namespace LoopBlast.Serialization
 
         /// <summary>Day number of the last claim, or <see cref="Meta.DailyRewards.NeverClaimed"/>.</summary>
         public long lastClaimDay = MetaStateMapper.MissingTicks;
+
+        /// <summary>
+        /// Day number on which the calendar last opened, or <see cref="Meta.DailyRewards.NeverShown"/> (Module 36).
+        /// Absent in older saves, which read as never shown; the format stays 2.
+        /// </summary>
+        public long lastShownDay = MetaStateMapper.MissingTicks;
     }
 
     /// <summary>JSON shape of <see cref="Meta.EventProgress"/>.</summary>

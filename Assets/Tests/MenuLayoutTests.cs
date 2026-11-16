@@ -164,6 +164,101 @@ namespace LoopBlast.Tests
             Assert.AreEqual(layout.TopBar.center.y, gear.y, Tolerance);
         }
 
+        // Module 36 (D61, D70): the tab bar on the bottom safe edge, Play's band on it, the viewport shrinks by its height.
+        private const float TabBar = 3.2f;
+
+        private static MenuLayout WithTabs(float width, float height) =>
+            MenuLayout.From(ScreenLayout.Compute(new Vector2(width, height), new Rect(0f, 0f, width, height)), TabBar);
+
+        [TestCase(1080f, 1920f)]
+        [TestCase(1080f, 2520f)]
+        [TestCase(1920f, 1080f)]
+        public void TabBar_OnTheBottomSafeEdge_PlayBandOnTop(float width, float height)
+        {
+            var layout = WithTabs(width, height);
+
+            Assert.AreEqual(layout.Safe.yMin, layout.TabBar.yMin, Tolerance);
+            Assert.AreEqual(TabBar, layout.TabBar.height, Tolerance);
+            Assert.AreEqual(layout.Column.width, layout.TabBar.width, Tolerance);
+            Assert.AreEqual(layout.TabBar.yMax, layout.BottomBar.yMin, Tolerance);
+            Assert.AreEqual(layout.BottomBar.yMax, layout.Viewport.yMin, Tolerance);
+        }
+
+        [Test]
+        public void Viewport_WithTabs_ShrinksByTheBarHeight()
+        {
+            var without = For(1080f, 1920f);
+            var with = WithTabs(1080f, 1920f);
+
+            Assert.AreEqual(without.Viewport.height - TabBar, with.Viewport.height, Tolerance);
+        }
+
+        [Test]
+        public void Viewport_WithTabs_TallScreen_OnlyTheViewportGrows()
+        {
+            var reference = WithTabs(1080f, 1920f);
+            var tall = WithTabs(1080f, 2520f);
+
+            Assert.AreEqual(reference.TabBar.height, tall.TabBar.height, Tolerance);
+            Assert.AreEqual(tall.Safe.height - UiLayout.TopBarHeight - UiLayout.BottomBarHeight - TabBar, tall.Viewport.height, Tolerance);
+        }
+
+        [Test]
+        public void PageArea_BetweenTheTabBarAndTheTopBar_HoldsTheShop()
+        {
+            var layout = WithTabs(1080f, 1920f);
+
+            Assert.AreEqual(layout.TabBar.yMax, layout.PageArea.yMin, Tolerance);
+            Assert.AreEqual(layout.TopBar.yMin, layout.PageArea.yMax, Tolerance);
+            Assert.LessOrEqual(UiLayout.ShopSize.y, layout.PageArea.height, "the shop page fits between the bars at 9:16");
+        }
+
+        [Test]
+        public void TabButtons_EvenlyAcrossTheColumn()
+        {
+            var layout = WithTabs(1080f, 1920f);
+
+            var left = layout.TabButton(0, 3);
+            var middle = layout.TabButton(1, 3);
+            var right = layout.TabButton(2, 3);
+
+            Assert.AreEqual(layout.Column.center.x, middle.x, Tolerance);
+            Assert.AreEqual(middle.x - left.x, right.x - middle.x, Tolerance);
+            Assert.AreEqual(layout.TabBar.center.y, left.y, Tolerance);
+        }
+
+        [Test]
+        public void TabBand_CoversTheScreenBottom()
+        {
+            var layout = WithTabs(1080f, 2400f);
+
+            Assert.AreEqual(layout.Visible.yMin, layout.TabBand.yMin, Tolerance);
+            Assert.AreEqual(layout.TabBar.yMax, layout.TabBand.yMax, Tolerance);
+            Assert.AreEqual(layout.Visible.width, layout.TabBand.width, Tolerance);
+        }
+
+        [Test]
+        public void DailyButton_UnderTheTopBarOnTheRight()
+        {
+            var layout = WithTabs(1080f, 1920f);
+            const float size = 2f;
+
+            var center = layout.DailyButton(size);
+
+            Assert.LessOrEqual(center.y + size / 2f, layout.TopBar.yMin);
+            Assert.LessOrEqual(center.x + size / 2f, layout.Column.xMax);
+            Assert.Greater(center.x, layout.Column.center.x);
+        }
+
+        [Test]
+        public void From_WithoutTabs_TabBarHasNoHeight()
+        {
+            var layout = For(1080f, 1920f);
+
+            Assert.AreEqual(0f, layout.TabBar.height, Tolerance);
+            Assert.AreEqual(layout.Safe.yMin, layout.BottomBar.yMin, Tolerance);
+        }
+
         [Test]
         public void CoinTextLeft_JustRightOfTheCoinIcon()
         {

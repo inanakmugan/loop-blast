@@ -72,6 +72,7 @@
     <Compile Include="$(AssetsDir)Tests/KeyReleaseOrderTests.cs" />
     <Compile Include="$(AssetsDir)Tests/KeyTests.cs" />
     <Compile Include="$(AssetsDir)Tests/LapGeometryTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/LeaderboardJsonTests.cs" />
     <Compile Include="$(AssetsDir)Tests/LaunchTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Level001PlaythroughTests.cs" />
     <Compile Include="$(AssetsDir)Tests/LevelDataTests.cs" />
@@ -152,9 +153,11 @@
     <Compile Include="$(AssetsDir)Tests/Meta/EventDefsTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/EventProgressTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/HeartsTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/LeaderboardRosterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/LevelTierTableTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/LossWarningTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaConfigTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionDailyTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionTutorialTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaStateTests.cs" />
@@ -173,12 +176,16 @@
     <Compile Include="$(AssetsDir)Tests/UI/CampaignLevelsTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/CoinPackCardPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/ContinueOfferPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/DailyRewardsPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/DefeatedCardPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/HeartRefillPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/LeaderboardPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LevelIntroPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LevelLoopPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LossWarningPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/MapArrivalPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/MapPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/MapTabsPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/PausePresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/ScreenStackTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/ShopPresenterTests.cs" />

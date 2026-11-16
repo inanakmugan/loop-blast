@@ -112,6 +112,116 @@ namespace LoopBlast.Runtime
         [SerializeField] private int featurePictureCapacity = 6;
         [SerializeField] private float boosterHintSeconds = 6f;
 
+        [Header("Map tabs (Module 36)")]
+        [SerializeField] private float tabBarHeight = 3.2f;
+        [SerializeField] private Vector2 tabButtonSize = new Vector2(5.2f, 2.2f);
+        [SerializeField] private float tabFontSize = 4.5f;
+        [SerializeField] private float tabRaise = 0.45f;
+        [SerializeField] private float tabRaisedScale = 1.1f;
+        [SerializeField] private float tabSlideSeconds = 0.2f;
+
+        [Header("Daily rewards (Module 36)")]
+        [SerializeField] private Vector2 dailyDialogSize = new Vector2(16f, 20f);
+        [SerializeField] private int dailyColumns = 4;
+        [SerializeField] private int dailyRows = 2;
+        [SerializeField] private Vector2 dailyDayBoxSize = new Vector2(3.5f, 4.6f);
+        [SerializeField] private Vector2 dailyDaySpacing = new Vector2(3.75f, 5f);
+        [SerializeField] private int dailyMaxRewardsPerDay = 3;
+        [SerializeField] private float dailyRewardIconSize = 1.1f;
+        [SerializeField] private Color dailyTodayColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
+        [SerializeField] private float dailyClaimedDim = 0.45f;
+        [SerializeField] private float dailyTodayPulseScale = 1.06f;
+        [SerializeField] private float dailyTodayPulseSeconds = 0.9f;
+        [SerializeField] private float dailyButtonSize = 2f;
+        [SerializeField] private float dailyBadgeSize = 0.6f;
+
+        [Header("Leaderboard (Module 36)")]
+        [SerializeField] private float leaderboardHeaderHeight = 3.4f;
+        [SerializeField] private float leaderboardRowHeight = 1.7f;
+        [SerializeField] private float leaderboardRowWidth = 16f;
+        [SerializeField] private float leaderboardFontSize = 5f;
+        [SerializeField] private int leaderboardMaxRows = 100;
+        [SerializeField] private Color leaderboardRowColor = new Color32(0xF3, 0xEE, 0xFF, 0xFF);
+        [SerializeField] private Color leaderboardPlayerRowColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
+
+        /// <summary>Height of the map's bottom tab bar, from the bottom safe edge up (Module 36).</summary>
+        public float TabBarHeight => tabBarHeight;
+
+        /// <summary>Size of a tab button.</summary>
+        public Vector2 TabButtonSize => tabButtonSize;
+
+        /// <summary>Font size of a tab's label.</summary>
+        public float TabFontSize => tabFontSize;
+
+        /// <summary>How far the current tab stands above the others, in world units.</summary>
+        public float TabRaise => tabRaise;
+
+        /// <summary>Scale of the current tab against the others.</summary>
+        public float TabRaisedScale => tabRaisedScale;
+
+        /// <summary>Seconds a tab switch slides the pages; 0 switches at once.</summary>
+        public float TabSlideSeconds => tabSlideSeconds;
+
+        /// <summary>Size of the daily rewards calendar.</summary>
+        public Vector2 DailyDialogSize => dailyDialogSize;
+
+        /// <summary>Day boxes per row of the calendar.</summary>
+        public int DailyColumns => dailyColumns;
+
+        /// <summary>Rows of day boxes; with <see cref="DailyColumns"/> the most days the calendar view holds.</summary>
+        public int DailyRows => dailyRows;
+
+        /// <summary>Size of one day box.</summary>
+        public Vector2 DailyDayBoxSize => dailyDayBoxSize;
+
+        /// <summary>Distance between day box centres (across, down).</summary>
+        public Vector2 DailyDaySpacing => dailyDaySpacing;
+
+        /// <summary>Reward icons each day box builds once (a calendar day with more is refused at startup).</summary>
+        public int DailyMaxRewardsPerDay => dailyMaxRewardsPerDay;
+
+        /// <summary>Side of one reward icon in a day box (several share the box at a smaller size).</summary>
+        public float DailyRewardIconSize => dailyRewardIconSize;
+
+        /// <summary>The frame of today's box.</summary>
+        public Color DailyTodayColor => dailyTodayColor;
+
+        /// <summary>How far a claimed day's box is mixed toward the panel, 0..1.</summary>
+        public float DailyClaimedDim => dailyClaimedDim;
+
+        /// <summary>Peak of today's box pulse.</summary>
+        public float DailyTodayPulseScale => dailyTodayPulseScale;
+
+        /// <summary>One pulse of today's box, in seconds.</summary>
+        public float DailyTodayPulseSeconds => dailyTodayPulseSeconds;
+
+        /// <summary>Side of the map's round daily rewards button.</summary>
+        public float DailyButtonSize => dailyButtonSize;
+
+        /// <summary>Side of the dot on the daily button while today's reward waits.</summary>
+        public float DailyBadgeSize => dailyBadgeSize;
+
+        /// <summary>Space at the top of the leaderboard page for its title and demo label.</summary>
+        public float LeaderboardHeaderHeight => leaderboardHeaderHeight;
+
+        /// <summary>Height of one leaderboard row (row pitch).</summary>
+        public float LeaderboardRowHeight => leaderboardRowHeight;
+
+        /// <summary>Width of a leaderboard row.</summary>
+        public float LeaderboardRowWidth => leaderboardRowWidth;
+
+        /// <summary>Font size of a leaderboard row.</summary>
+        public float LeaderboardFontSize => leaderboardFontSize;
+
+        /// <summary>Rows the leaderboard page builds once (a roster with more is refused at startup).</summary>
+        public int LeaderboardMaxRows => leaderboardMaxRows;
+
+        /// <summary>A leaderboard row.</summary>
+        public Color LeaderboardRowColor => leaderboardRowColor;
+
+        /// <summary>The player's own row.</summary>
+        public Color LeaderboardPlayerRowColor => leaderboardPlayerRowColor;
+
         /// <summary>The dim around a tutorial step's target (its alpha is the dim's strength).</summary>
         public Color TutorialDimColor => tutorialDimColor;
 
@@ -449,7 +559,77 @@ namespace LoopBlast.Runtime
             }
 
             Positive(errors, nameof(boosterHintSeconds), boosterHintSeconds);
+
+            Positive(errors, nameof(tabBarHeight), tabBarHeight);
+            Positive(errors, nameof(tabButtonSize) + ".x", tabButtonSize.x);
+            Positive(errors, nameof(tabButtonSize) + ".y", tabButtonSize.y);
+            Positive(errors, nameof(tabFontSize), tabFontSize);
+            NotNegative(errors, nameof(tabRaise), tabRaise);
+            Positive(errors, nameof(tabRaisedScale), tabRaisedScale);
+            NotNegative(errors, nameof(tabSlideSeconds), tabSlideSeconds);
+            if (tabButtonSize.x * LoopBlast.UI.MapTabsPresenter.TabCount > 2f * Layout.ReferenceHalfWidth)
+            {
+                errors.Add($"{nameof(tabButtonSize)}.x is too wide for {LoopBlast.UI.MapTabsPresenter.TabCount} tabs in the reference column (is {tabButtonSize.x}).");
+            }
+
+            Positive(errors, nameof(dailyDialogSize) + ".x", dailyDialogSize.x);
+            Positive(errors, nameof(dailyDialogSize) + ".y", dailyDialogSize.y);
+            AtLeastOne(errors, nameof(dailyColumns), dailyColumns);
+            AtLeastOne(errors, nameof(dailyRows), dailyRows);
+            Positive(errors, nameof(dailyDayBoxSize) + ".x", dailyDayBoxSize.x);
+            Positive(errors, nameof(dailyDayBoxSize) + ".y", dailyDayBoxSize.y);
+            Positive(errors, nameof(dailyDaySpacing) + ".x", dailyDaySpacing.x);
+            Positive(errors, nameof(dailyDaySpacing) + ".y", dailyDaySpacing.y);
+            AtLeastOne(errors, nameof(dailyMaxRewardsPerDay), dailyMaxRewardsPerDay);
+            Positive(errors, nameof(dailyRewardIconSize), dailyRewardIconSize);
+            Opaque(errors, nameof(dailyTodayColor), dailyTodayColor);
+            Unit(errors, nameof(dailyClaimedDim), dailyClaimedDim);
+            Positive(errors, nameof(dailyTodayPulseScale), dailyTodayPulseScale);
+            Positive(errors, nameof(dailyTodayPulseSeconds), dailyTodayPulseSeconds);
+            Positive(errors, nameof(dailyButtonSize), dailyButtonSize);
+            Positive(errors, nameof(dailyBadgeSize), dailyBadgeSize);
+
+            NotNegative(errors, nameof(leaderboardHeaderHeight), leaderboardHeaderHeight);
+            Positive(errors, nameof(leaderboardRowHeight), leaderboardRowHeight);
+            Positive(errors, nameof(leaderboardRowWidth), leaderboardRowWidth);
+            Positive(errors, nameof(leaderboardFontSize), leaderboardFontSize);
+            AtLeastOne(errors, nameof(leaderboardMaxRows), leaderboardMaxRows);
+            Opaque(errors, nameof(leaderboardRowColor), leaderboardRowColor);
+            Opaque(errors, nameof(leaderboardPlayerRowColor), leaderboardPlayerRowColor);
             return errors;
+        }
+
+        /// <summary>
+        /// Whether the calendar view can draw <paramref name="config"/>'s calendar: no more days than its
+        /// <see cref="DailyColumns"/> x <see cref="DailyRows"/> boxes, no day with more than
+        /// <see cref="DailyMaxRewardsPerDay"/> rewards. Every problem, named; empty when it fits.
+        /// </summary>
+        public IReadOnlyList<string> ValidateCalendar(MetaConfig config)
+        {
+            var errors = new List<string>();
+            var boxes = dailyColumns * dailyRows;
+            if (config.DailyCalendar.Count > boxes)
+            {
+                errors.Add($"The calendar has {config.DailyCalendar.Count} days; the view holds {boxes} ({nameof(dailyColumns)} x {nameof(dailyRows)}).");
+            }
+
+            for (var i = 0; i < config.DailyCalendar.Count; i++)
+            {
+                if (config.DailyCalendar[i].Count > dailyMaxRewardsPerDay)
+                {
+                    errors.Add($"Calendar day {i + 1} has {config.DailyCalendar[i].Count} rewards; a box holds {dailyMaxRewardsPerDay}.");
+                }
+            }
+
+            return errors;
+        }
+
+        private static void AtLeastOne(List<string> errors, string name, int value)
+        {
+            if (value < 1)
+            {
+                errors.Add($"{name} must be at least 1 (is {value}).");
+            }
         }
 
         private static void Positive(List<string> errors, string name, float value)

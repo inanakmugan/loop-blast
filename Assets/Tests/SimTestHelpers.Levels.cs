@@ -86,6 +86,14 @@ namespace LoopBlast.Tests
             return asset.text;
         }
 
+        /// <summary>The raw text of the shipped leaderboard data file, Resources/Leaderboard/leaderboard.json (Module 36).</summary>
+        public static string ShippedLeaderboardJson()
+        {
+            var asset = Resources.Load<TextAsset>(LeaderboardJson.ResourcePath);
+            Assert.IsNotNull(asset, $"Resources/{LeaderboardJson.ResourcePath}.json not found.");
+            return asset.text;
+        }
+
         private static string LevelJsonText(string name)
         {
             var asset = Resources.Load<TextAsset>("Levels/" + name);

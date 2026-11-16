@@ -247,9 +247,14 @@ namespace LoopBlast.Runtime
     /// The demo coin shop of the map (Module 32, D66): every MetaConfig pack in
     /// two columns with its ribbon, and the "Free demo" label. Draws a
     /// <see cref="ShopPresenter"/>; the app root credits and starts the burst.
+    /// Module 36 (D70): the shop is the Shop tab's full-screen page, centred in
+    /// the page area between the tab bar and the top bar, with no close button,
+    /// no dim and no in or out motion; the tab slide moves it sideways.
     /// </summary>
     public sealed class ShopDialogView : DialogView
     {
+        private Vector2 pageCenter;
+
         /// <summary>Returned by <see cref="Poll"/> for the close button.</summary>
         public const int ClosePicked = -2;
 
@@ -282,9 +287,35 @@ namespace LoopBlast.Runtime
             }
 
             dialogButtons[packCount] = CloseButton;
+            SetCloseVisible(false);
             var demo = Line("Demo", -UiLayout.ShopSize.y / 2f + DemoInset, UiLayout.DialogBodyFontSize);
             demo.SetText(ShopPresenter.DemoLabel);
         }
+
+        /// <summary>Centres the page in <paramref name="layout"/>'s page area (Module 36).</summary>
+        public void ApplyPageLayout(in MenuLayout layout)
+        {
+            pageCenter = layout.PageArea.center;
+            Root.localPosition = pageCenter;
+        }
+
+        /// <summary>Shows the page at once, unscaled.</summary>
+        public void ShowPage()
+        {
+            Press.Cancel();
+            Root.localScale = Vector3.one;
+            Root.gameObject.SetActive(true);
+        }
+
+        /// <summary>Hides the page at once.</summary>
+        public void HidePage()
+        {
+            Press.Cancel();
+            Root.gameObject.SetActive(false);
+        }
+
+        /// <summary>Moves the page sideways by <paramref name="offsetX"/> world units from its centre (the tab slide).</summary>
+        public void SetPageOffset(float offsetX) => Root.localPosition = new Vector3(pageCenter.x + offsetX, pageCenter.y, 0f);
 
         /// <summary>Shows every offer of <paramref name="presenter"/> (amount, ribbon, enabled).</summary>
         public void Refresh(ShopPresenter presenter)

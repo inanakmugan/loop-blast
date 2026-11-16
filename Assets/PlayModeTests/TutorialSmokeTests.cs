@@ -205,6 +205,9 @@ namespace LoopBlast.PlayModeTests
         {
             var appRoot = Object.FindAnyObjectByType<AppRoot>();
             appRoot.DevSetCurrentLevel(DoorLevel);
+
+            // Module 36: past the daily rewards unlock the calendar would open over the map.
+            appRoot.DismissMapArrivals();
             var bootstrap = default(GameBootstrap);
             yield return Play(appRoot, b => bootstrap = b);
 
@@ -226,6 +229,7 @@ namespace LoopBlast.PlayModeTests
         {
             var appRoot = Object.FindAnyObjectByType<AppRoot>();
             appRoot.DevSetCurrentLevel(HandLevel);
+            appRoot.DismissMapArrivals();
             var bootstrap = default(GameBootstrap);
             yield return Play(appRoot, b => bootstrap = b);
 

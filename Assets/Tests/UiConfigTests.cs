@@ -144,6 +144,67 @@ namespace LoopBlast.Tests
             StringAssert.Contains("boosterHintSeconds", errors);
         }
 
+        // Module 36: tabs, the daily calendar and the leaderboard.
+        [Test]
+        public void Defaults_Module36Values()
+        {
+            Assert.AreEqual(3.2f, config.TabBarHeight);
+            Assert.AreEqual(0.2f, config.TabSlideSeconds);
+            Assert.AreEqual(4, config.DailyColumns);
+            Assert.AreEqual(2, config.DailyRows);
+            Assert.AreEqual(3, config.DailyMaxRewardsPerDay);
+            Assert.AreEqual(1.7f, config.LeaderboardRowHeight);
+            Assert.AreEqual(100, config.LeaderboardMaxRows);
+        }
+
+        [Test]
+        public void Validate_BrokenModule36Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("tabBarHeight").floatValue = 0f;
+            serialized.FindProperty("tabSlideSeconds").floatValue = -1f;
+            serialized.FindProperty("tabButtonSize").vector2Value = new Vector2(7f, 2f);
+            serialized.FindProperty("dailyColumns").intValue = 0;
+            serialized.FindProperty("dailyClaimedDim").floatValue = 2f;
+            serialized.FindProperty("dailyTodayColor").colorValue = new Color(1f, 1f, 0f, 0.5f);
+            serialized.FindProperty("leaderboardRowHeight").floatValue = 0f;
+            serialized.FindProperty("leaderboardMaxRows").intValue = 0;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("tabBarHeight", errors);
+            StringAssert.Contains("tabSlideSeconds", errors);
+            StringAssert.Contains("tabButtonSize", errors);
+            StringAssert.Contains("dailyColumns", errors);
+            StringAssert.Contains("dailyClaimedDim", errors);
+            StringAssert.Contains("dailyTodayColor", errors);
+            StringAssert.Contains("leaderboardRowHeight", errors);
+            StringAssert.Contains("leaderboardMaxRows", errors);
+        }
+
+        [Test]
+        public void ValidateCalendar_DefaultCalendar_Fits()
+        {
+            CollectionAssert.IsEmpty(config.ValidateCalendar(MetaConfig.Default));
+        }
+
+        [Test]
+        public void ValidateCalendar_TooManyDaysOrRewards_Named()
+        {
+            var day = new[] { Reward.CoinReward(1), Reward.CoinReward(2), Reward.CoinReward(3), Reward.CoinReward(4) };
+            var days = new System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<Reward>>();
+            for (var i = 0; i < 9; i++)
+            {
+                days.Add(day);
+            }
+
+            var errors = string.Join(" ", config.ValidateCalendar(new MetaConfig(dailyCalendar: days)));
+
+            StringAssert.Contains("9 days", errors);
+            StringAssert.Contains("4 rewards", errors);
+        }
+
         [Test]
         public void TintOf_HardAndVeryHard_RedFamilyAndDistinct()
         {

@@ -23,6 +23,9 @@ namespace LoopBlast.Serialization
 
         /// <summary>Booster intro cards.</summary>
         public BoosterCardDto[] boosterCards = new BoosterCardDto[0];
+
+        /// <summary>Intro cards shown on the map for meta screens and events (Module 36); absent means none.</summary>
+        public FeatureCardDto[] mapCards = new FeatureCardDto[0];
     }
 
     /// <summary>JSON shape of <see cref="Meta.LevelTutorial"/>.</summary>

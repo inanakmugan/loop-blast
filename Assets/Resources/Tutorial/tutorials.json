@@ -221,5 +221,34 @@
             "title": "Super Shooter",
             "line": "Pick a colour and clear every pixel of it."
         }
+    ],
+    "mapCards": [
+        {
+            "features": [ "DailyRewards" ],
+            "title": "Daily Rewards",
+            "line": "Come back every day for a new reward. Day 7 is the big one.",
+            "picture": [
+                { "sprite": "Cube", "x": -0.08, "y": 0.04, "size": 0.55, "color": "#5B9BE8", "text": "7" },
+                { "sprite": "Circle", "x": 0.26, "y": -0.22, "size": 0.26, "color": "#FFC93C" }
+            ]
+        },
+        {
+            "features": [ "WinStreak" ],
+            "title": "Win Streak",
+            "line": "Win levels in a row to climb the track. A loss sends you back to the last checkpoint.",
+            "picture": [
+                { "sprite": "Chevron", "x": -0.26, "y": 0, "size": 0.24, "color": "#FF8A3D" },
+                { "sprite": "Chevron", "x": 0, "y": 0, "size": 0.24, "color": "#FF8A3D" },
+                { "sprite": "Chevron", "x": 0.26, "y": 0, "size": 0.24, "color": "#FF8A3D" }
+            ]
+        },
+        {
+            "features": [ "PixelPass" ],
+            "title": "Pixel Pass",
+            "line": "Every win earns keys. Keys open the pass rewards.",
+            "picture": [
+                { "sprite": "Key", "x": 0, "y": 0, "size": 0.55 }
+            ]
+        }
     ]
 }

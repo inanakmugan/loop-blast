@@ -159,6 +159,49 @@ namespace LoopBlast.Tests
             {
                 Assert.LessOrEqual(card.Picture.Count, defaultFeaturePictureCapacity, card.Title);
             }
+
+            foreach (var card in script.MapCards)
+            {
+                Assert.LessOrEqual(card.Picture.Count, defaultFeaturePictureCapacity, card.Title);
+            }
+        }
+
+        // Module 36 (D70): the map cards of Daily rewards (4), Win Streak (9) and Pixel Pass (15).
+        [Test]
+        public void ShippedFile_MapCardsForDailyWinStreakPixelPass()
+        {
+            var script = TutorialScriptJson.Read(SimTestHelpers.ShippedTutorialJson());
+
+            var cards = script.MapCardsUnlockedAt(UnlockSchedule.Default, UnlockSchedule.Default.LevelOf(Feature.PixelPass));
+            Assert.AreEqual(3, script.MapCards.Count);
+            Assert.AreEqual(3, cards.Count);
+            Assert.AreEqual(Feature.DailyRewards, cards[0].Features[0]);
+            Assert.AreEqual(Feature.WinStreak, cards[1].Features[0]);
+            Assert.AreEqual(Feature.PixelPass, cards[2].Features[0]);
+            Assert.AreEqual(4, UnlockSchedule.Default.LevelOf(Feature.DailyRewards));
+            Assert.AreEqual(9, UnlockSchedule.Default.LevelOf(Feature.WinStreak));
+            Assert.AreEqual(15, UnlockSchedule.Default.LevelOf(Feature.PixelPass));
+        }
+
+        [Test]
+        public void Read_MapCards_Mapped()
+        {
+            var json = OneStep.Substring(0, OneStep.Length - 1) +
+                ",\"mapCards\":[{\"features\":[\"WinStreak\"],\"title\":\"Streak\",\"line\":\"Win in a row.\"," +
+                "\"picture\":[{\"sprite\":\"Chevron\",\"size\":0.3,\"color\":\"#FF8A3D\"}]}]}";
+
+            var script = TutorialScriptJson.Read(json);
+
+            Assert.AreEqual(1, script.MapCards.Count);
+            Assert.AreEqual(Feature.WinStreak, script.MapCards[0].Features[0]);
+            Assert.AreEqual("Streak", script.MapCards[0].Title);
+            Assert.AreEqual(PictureSprite.Chevron, script.MapCards[0].Picture[0].Sprite);
+        }
+
+        [Test]
+        public void Read_NoMapCards_Empty()
+        {
+            Assert.AreEqual(0, TutorialScriptJson.Read(OneStep).MapCards.Count);
         }
     }
 }

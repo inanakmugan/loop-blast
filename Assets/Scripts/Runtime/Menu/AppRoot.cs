@@ -26,6 +26,11 @@ namespace LoopBlast.Runtime
     /// the map and plays on through every level), the map's settings panel and
     /// Credits page, the demo shop with its coin burst, the coin-pack card over
     /// Heart refill, and a notice for a level that could not be loaded.
+    /// Module 36: the bottom tabs (Shop as a full-screen page, the map, the
+    /// representative leaderboard) with a short slide between them, the coin
+    /// "+" going to the Shop tab; the daily rewards calendar with its map button
+    /// and claim burst; and the map arrivals: the map intro cards of the tutorial
+    /// data, then the calendar on the first map open of a local day.
     /// </summary>
     public sealed class AppRoot : MonoBehaviour, ILevelHost
     {
@@ -45,7 +50,8 @@ namespace LoopBlast.Runtime
         [SerializeField] private Camera menuCamera;
 
         private readonly ScreenStack stack = new ScreenStack();
-        private IClock clock;
+        private readonly MapTabsPresenter tabs = new MapTabsPresenter();
+        private SystemClock clock;
         private TextSaveStore store;
         private SettingsStore settingsStore;
         private GameSettings settings;
@@ -58,6 +64,11 @@ namespace LoopBlast.Runtime
         private PausePresenter settingsPresenter;
         private ShopPresenter shopPresenter;
         private CoinPackCardPresenter cardPresenter;
+        private DailyRewardsPresenter dailyPresenter;
+        private LeaderboardPresenter leaderboardPresenter;
+        private MapArrivalPresenter arrivals;
+        private TutorialScript tutorialScript;
+        private LeaderboardRoster roster;
 
         private SpriteLibrary sprites;
         private Transform menuRoot;
@@ -73,6 +84,18 @@ namespace LoopBlast.Runtime
         private CoinPackCardView cardView;
         private NoticeDialogView noticeView;
         private CoinBurstView coinBurst;
+        private TabBarView tabBar;
+        private LeaderboardPageView leaderboardView;
+        private DailyRewardsDialogView dailyView;
+        private IntroCardView mapCardView;
+
+        // The tab slide (Module 36): from one page to the next, with the sign of the tab order.
+        private MapTab slideFrom;
+        private MapTab slideTo;
+        private int slideDirection;
+        private float slideElapsed;
+        private bool isSliding;
+        private float pageWidth;
 
         private bool isLoading;
         private Scene gameScene;
@@ -115,6 +138,58 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: what the Play button does.</summary>
         internal void PressPlay() => StartCampaign(mapPresenter.CurrentLevel);
 
+        /// <summary>Test hook: the bottom tab showing (Module 36).</summary>
+        internal MapTab CurrentTab => tabs.Current;
+
+        /// <summary>Test hook: whether a tab slide is running.</summary>
+        internal bool IsTabSliding => isSliding;
+
+        /// <summary>Test hook: a tap on the tab button of <paramref name="tab"/>.</summary>
+        internal void PressTab(MapTab tab) => SelectTab(tab);
+
+        /// <summary>Test hook: a tap on the coin "+" of the top bar.</summary>
+        internal void PressCoinPlus() => HandleMap(MapAction.Shop);
+
+        /// <summary>Test hook: the map card open now, or null.</summary>
+        internal IntroCard ShownMapCard => stack.Top == ScreenId.MapCard ? arrivals.Current : null;
+
+        /// <summary>Test hook: a tap that closes the open map card.</summary>
+        internal void CloseMapCardTap()
+        {
+            if (stack.Top == ScreenId.MapCard)
+            {
+                CloseMapCard();
+            }
+        }
+
+        /// <summary>Test hook: the calendar's Claim button.</summary>
+        internal void PressDailyClaim() => HandleDaily(DailyAction.Claim);
+
+        /// <summary>Test hook: the calendar's close button.</summary>
+        internal void PressDailyClose() => HandleDaily(DailyAction.Close);
+
+        /// <summary>Test hook: the leaderboard page.</summary>
+        internal LeaderboardPageView Leaderboard => leaderboardView;
+
+        /// <summary>
+        /// Test hook (Module 36): drops what the map would open by itself and closes an open map card or calendar
+        /// without saving anything, so a test that jumps levels with the Dev tools plays on an uncovered map.
+        /// </summary>
+        internal void DismissMapArrivals()
+        {
+            arrivals.Clear();
+            if (stack.Top == ScreenId.MapCard)
+            {
+                stack.Close(ScreenId.MapCard);
+                mapCardView.Close();
+            }
+
+            if (stack.Top == ScreenId.DailyRewards)
+            {
+                CloseDaily();
+            }
+        }
+
         private void Awake()
         {
             try
@@ -149,6 +224,21 @@ namespace LoopBlast.Runtime
                 throw new InvalidOperationException($"SoundConfig is invalid: {string.Join(" ", soundErrors)}");
             }
 
+            var calendarErrors = uiConfig.ValidateCalendar(MetaConfig.Default);
+            if (calendarErrors.Count > 0)
+            {
+                throw new InvalidOperationException($"The daily calendar does not fit its view: {string.Join(" ", calendarErrors)}");
+            }
+
+            // Module 36: the map's intro cards come from the tutorial data; the leaderboard from its own file.
+            tutorialScript = TutorialScriptLoader.Load(UnlockSchedule.Default, uiConfig);
+            roster = LoadRoster(LevelTierTable.Default.LevelCount);
+            if (roster.Entries.Count + 1 > uiConfig.LeaderboardMaxRows)
+            {
+                throw new InvalidOperationException(
+                    $"The leaderboard has {roster.Entries.Count + 1} rows; UiConfig leaderboardMaxRows is {uiConfig.LeaderboardMaxRows}.");
+            }
+
             clock = new SystemClock();
             var storage = new PlayerPrefsTextStorage();
             store = new TextSaveStore(storage, SaveKeys.MetaState, SaveKeys.MetaStateBackup, MetaConfig.Default, LevelTierTable.Default, clock,
@@ -158,8 +248,9 @@ namespace LoopBlast.Runtime
             CreateSession();
             if (Debug.isDebugBuild)
             {
-                // WebGL may report UTC here; read in a phone browser's console (a .jslib may follow in Module 34).
-                Debug.Log($"Clock: local UTC offset {clock.LocalUtcOffset}");
+                // Module 36: the time zone check. In a WebGL player .NET may say UTC while the browser knows better.
+                var browser = clock.IsBrowserOffsetUsed ? clock.BrowserOffset.ToString() : "none (not a WebGL player)";
+                Debug.Log($"Clock: .NET offset {clock.DotNetOffset}, browser offset {browser}, using {clock.Source} ({clock.LocalUtcOffset})");
             }
 
             menuCamera.orthographic = true;
@@ -192,10 +283,15 @@ namespace LoopBlast.Runtime
             }
 
             creditsView = new CreditsDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.DialogOver, credits != null ? credits.text : null);
-            shopView = new ShopDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.Dialog, session.Config.CoinPacks.Count);
+            shopView = new ShopDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.Page, session.Config.CoinPacks.Count);
             cardView = new CoinPackCardView(menuRoot, sprites, uiConfig, UiLayout.Sorting.DialogOver);
             noticeView = new NoticeDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.Dialog);
             coinBurst = new CoinBurstView(menuRoot, sprites, uiConfig);
+            tabBar = new TabBarView(menuRoot, sprites, uiConfig);
+            tabBar.Show(tabs.Current);
+            leaderboardView = new LeaderboardPageView(menuRoot, sprites, uiConfig, roster.Entries.Count + 1);
+            dailyView = new DailyRewardsDialogView(menuRoot, sprites, uiConfig);
+            mapCardView = new IntroCardView(menuRoot, sprites, uiConfig, effectsConfig, UiLayout.Sorting.Dialog);
             if (Debug.isDebugBuild)
             {
                 devPanel = new DevPanelView(menuRoot, sprites, uiConfig);
@@ -241,7 +337,38 @@ namespace LoopBlast.Runtime
             topBarPresenter = new TopBarPresenter(session, clock);
             loop = new LevelLoopPresenter(session);
             shopPresenter = new ShopPresenter(session);
+            dailyPresenter = new DailyRewardsPresenter(session);
+            leaderboardPresenter = new LeaderboardPresenter(roster, session);
+            arrivals = new MapArrivalPresenter(tutorialScript, session);
             previousCurrentLevel = session.CurrentLevel;
+        }
+
+        // The leaderboard data file (Module 36): missing, unreadable or invalid fails once at startup, naming the problem.
+        private static LeaderboardRoster LoadRoster(int levelCount)
+        {
+            var asset = Resources.Load<TextAsset>(LeaderboardJson.ResourcePath);
+            if (asset == null)
+            {
+                throw new InvalidOperationException($"Assets/Resources/{LeaderboardJson.ResourcePath}.json is missing.");
+            }
+
+            LeaderboardSettings settings;
+            try
+            {
+                settings = LeaderboardJson.Read(asset.text);
+            }
+            catch (FormatException exception)
+            {
+                throw new InvalidOperationException($"Assets/Resources/{LeaderboardJson.ResourcePath}.json cannot be read: {exception.Message}");
+            }
+
+            var errors = settings.Validate(levelCount);
+            if (errors.Count > 0)
+            {
+                throw new InvalidOperationException($"Assets/Resources/{LeaderboardJson.ResourcePath}.json is invalid: {string.Join(" ", errors)}");
+            }
+
+            return LeaderboardRoster.Generate(settings, levelCount);
         }
 
         private void Update()
@@ -297,16 +424,279 @@ namespace LoopBlast.Runtime
                 heldBackCoins = 0;
             }
 
+            AdvanceSlide(deltaSeconds);
+            RunArrivals();
+            mapView.SetDaily(dailyPresenter.IsAvailable, session.CanClaimDaily);
             mapView.TopBar.Refresh(topBarPresenter.Hearts(), Math.Max(0, topBarPresenter.Coins - heldBackCoins));
             mapView.Animate(deltaSeconds);
+            tabBar.Animate(deltaSeconds);
+            leaderboardView.Animate(deltaSeconds);
             refillView.Animate(deltaSeconds);
             settingsView.Animate(deltaSeconds);
             creditsView.Animate(deltaSeconds);
             shopView.Animate(deltaSeconds);
             cardView.Animate(deltaSeconds);
             noticeView.Animate(deltaSeconds);
+            dailyView.Animate(deltaSeconds);
+            mapCardView.Animate(deltaSeconds);
             devPanel?.Animate(deltaSeconds);
             UpdateBackdrops();
+        }
+
+        // Module 36: what the map opens by itself, one at a time, once the Map tab is on top with nothing over it and
+        // the marker's walk after a win is over.
+        private void RunArrivals()
+        {
+            if (stack.Top != ScreenId.Map || isSliding || mapView.IsMarkerMoving || arrivals.Waiting == 0)
+            {
+                return;
+            }
+
+            switch (arrivals.TryNext())
+            {
+                case MapArrival.Card:
+                    OpenMapCard(arrivals.Current);
+                    break;
+                case MapArrival.Calendar:
+                    OpenDaily();
+                    break;
+            }
+        }
+
+        // A tap on a tab; the Shop and Leaderboard pages are filled as they come in.
+        private void SelectTab(MapTab tab)
+        {
+            if (isSliding || IsInLevel || !tabs.Select(tab, out var direction))
+            {
+                return;
+            }
+
+            var from = tabBar.Shown;
+            stack.ShowFull(MapTabsPresenter.ScreenOf(tab));
+            tabBar.Show(tab);
+            tabBar.Cancel();
+            mapView.CancelPress();
+            leaderboardView.CancelPress();
+            SetPageShown(tab, true);
+            if (uiConfig.TabSlideSeconds > 0f)
+            {
+                slideFrom = from;
+                slideTo = tab;
+                slideDirection = direction;
+                slideElapsed = 0f;
+                isSliding = true;
+                SetPageOffset(slideTo, slideDirection * pageWidth);
+                return;
+            }
+
+            SetPageShown(from, false);
+            SetPageOffset(tab, 0f);
+        }
+
+        // The old page leaves on the side away from the new tab while the new one comes in from the other side.
+        private void AdvanceSlide(float deltaSeconds)
+        {
+            if (!isSliding)
+            {
+                return;
+            }
+
+            slideElapsed += deltaSeconds;
+            var t = UiMotion.InOut(slideElapsed / uiConfig.TabSlideSeconds);
+            SetPageOffset(slideFrom, -slideDirection * pageWidth * t);
+            SetPageOffset(slideTo, slideDirection * pageWidth * (1f - t));
+            if (slideElapsed < uiConfig.TabSlideSeconds)
+            {
+                return;
+            }
+
+            isSliding = false;
+            SetPageShown(slideFrom, false);
+            SetPageOffset(slideFrom, 0f);
+            SetPageOffset(slideTo, 0f);
+        }
+
+        // Back to the Map tab at once, without a slide (a map open after a level, a new session).
+        private void ResetTabs()
+        {
+            var from = tabs.Current;
+            if (isSliding)
+            {
+                isSliding = false;
+                SetPageShown(slideFrom, false);
+                SetPageOffset(slideFrom, 0f);
+                SetPageOffset(slideTo, 0f);
+            }
+
+            if (tabs.Reset())
+            {
+                SetPageShown(from, false);
+                stack.ShowFull(ScreenId.Map);
+            }
+
+            tabBar.Show(MapTab.Map);
+            SetPageShown(MapTab.Map, true);
+            SetPageOffset(MapTab.Map, 0f);
+        }
+
+        private void SetPageShown(MapTab tab, bool isShown)
+        {
+            switch (tab)
+            {
+                case MapTab.Shop:
+                    if (isShown)
+                    {
+                        shopView.Refresh(shopPresenter);
+                        shopView.ShowPage();
+                    }
+                    else
+                    {
+                        shopView.HidePage();
+                    }
+
+                    break;
+                case MapTab.Leaderboard:
+                    if (isShown)
+                    {
+                        leaderboardView.ShowPage();
+                        leaderboardView.Refresh(leaderboardPresenter);
+                    }
+                    else
+                    {
+                        leaderboardView.HidePage();
+                    }
+
+                    break;
+                default:
+                    mapView.SetPageVisible(isShown);
+                    break;
+            }
+        }
+
+        private void SetPageOffset(MapTab tab, float offsetX)
+        {
+            switch (tab)
+            {
+                case MapTab.Shop:
+                    shopView.SetPageOffset(offsetX);
+                    break;
+                case MapTab.Leaderboard:
+                    leaderboardView.SetPageOffset(offsetX);
+                    break;
+                default:
+                    mapView.SetPageOffset(offsetX);
+                    break;
+            }
+        }
+
+        // The top bar and the tab bar take input on every tab; the page under them takes the rest.
+        private void PollTab(in UiPointer input)
+        {
+            if (isSliding)
+            {
+                return;
+            }
+
+            var tab = tabBar.Poll(input);
+            if (tab.HasValue)
+            {
+                Tap();
+                SelectTab(tab.Value);
+                return;
+            }
+
+            switch (stack.Top)
+            {
+                case ScreenId.Map:
+                    HandleMap(mapView.Poll(input));
+                    break;
+                case ScreenId.Shop:
+                    HandleMap(mapView.PollTopBar(input));
+                    if (stack.Top == ScreenId.Shop)
+                    {
+                        HandleShop(shopView.Poll(input));
+                    }
+
+                    break;
+                case ScreenId.Leaderboard:
+                    HandleMap(mapView.PollTopBar(input));
+                    if (stack.Top == ScreenId.Leaderboard)
+                    {
+                        leaderboardView.Poll(input);
+                    }
+
+                    break;
+            }
+        }
+
+        private void OpenDaily()
+        {
+            if (!dailyPresenter.IsAvailable || !stack.Push(ScreenId.DailyRewards))
+            {
+                return;
+            }
+
+            // Opened by itself or from its button: either way it does not open by itself again today.
+            session.MarkDailyShown();
+            dailyView.Refresh(dailyPresenter);
+            dailyView.Open();
+        }
+
+        private void CloseDaily()
+        {
+            stack.Close(ScreenId.DailyRewards);
+            dailyView.Close();
+        }
+
+        private void HandleDaily(DailyAction action)
+        {
+            if (action == DailyAction.None || stack.Top != ScreenId.DailyRewards)
+            {
+                return;
+            }
+
+            Tap();
+            if (action == DailyAction.Close)
+            {
+                CloseDaily();
+                return;
+            }
+
+            var dayIndex = dailyPresenter.TodayIndex;
+            var grants = dailyPresenter.Claim();
+            if (grants.Count == 0)
+            {
+                return;
+            }
+
+            // Credited now (and saved); the counter catches up when the burst reaches it, as in the shop.
+            var coins = DailyRewardsPresenter.CoinsOf(grants);
+            if (coins > 0)
+            {
+                heldBackCoins += coins;
+                var from = (Vector2)menuRoot.InverseTransformPoint(dailyView.BoxCenter(dayIndex));
+                coinBurst.Play(from, mapView.TopBar.CoinIconPosition);
+            }
+
+            dailyView.Refresh(dailyPresenter);
+        }
+
+        private void OpenMapCard(IntroCard card)
+        {
+            if (card == null || !stack.Push(ScreenId.MapCard))
+            {
+                return;
+            }
+
+            mapCardView.Configure(card, null);
+            mapCardView.Open();
+        }
+
+        private void CloseMapCard()
+        {
+            stack.Close(ScreenId.MapCard);
+            arrivals.CloseCurrent();
+            mapCardView.Close();
         }
 
         private void PollTop(in UiPointer input)
@@ -314,7 +704,20 @@ namespace LoopBlast.Runtime
             switch (stack.Top)
             {
                 case ScreenId.Map:
-                    HandleMap(mapView.Poll(input));
+                case ScreenId.Shop:
+                case ScreenId.Leaderboard:
+                    PollTab(input);
+                    break;
+                case ScreenId.DailyRewards:
+                    HandleDaily(dailyView.Poll(input));
+                    break;
+                case ScreenId.MapCard:
+                    if (mapCardView.Poll(input))
+                    {
+                        Tap();
+                        CloseMapCard();
+                    }
+
                     break;
                 case ScreenId.HeartRefill:
                     HandleRefill(refillView.Poll(input));
@@ -332,9 +735,6 @@ namespace LoopBlast.Runtime
                         CloseCredits();
                     }
 
-                    break;
-                case ScreenId.Shop:
-                    HandleShop(shopView.Poll(input));
                     break;
                 case ScreenId.CoinPackCard:
                     HandleCard(cardView.Poll(input));
@@ -369,8 +769,9 @@ namespace LoopBlast.Runtime
             var cameraTransform = menuCamera.transform;
             cameraTransform.position = new Vector3(screen.CameraPosition.x, screen.CameraPosition.y, cameraTransform.position.z);
 
-            var layout = MenuLayout.From(screen);
+            var layout = MenuLayout.From(screen, uiConfig.TabBarHeight);
             var visible = layout.Visible;
+            pageWidth = visible.width;
             var gradientHeight = Layout.BackgroundGradientHeight * visible.height / (2f * Layout.ReferenceHalfHeight);
             background.transform.localScale = SpriteLibrary.FitScale(background.sprite, Mathf.Max(Layout.BackgroundGradientWidth, visible.width), gradientHeight);
             background.transform.localPosition = visible.center;
@@ -380,9 +781,13 @@ namespace LoopBlast.Runtime
             refillView.ApplyLayout(layout);
             settingsView.ApplyLayout(layout);
             creditsView.ApplyLayout(layout);
-            shopView.ApplyLayout(layout);
+            shopView.ApplyPageLayout(layout);
             cardView.ApplyLayout(layout);
             noticeView.ApplyLayout(layout);
+            tabBar.ApplyLayout(layout);
+            leaderboardView.ApplyLayout(layout);
+            dailyView.ApplyLayout(layout);
+            mapCardView.ApplyLayout(layout);
             devPanel?.ApplyLayout(layout);
         }
 
@@ -395,7 +800,8 @@ namespace LoopBlast.Runtime
         // One dim under the first dialog, a second under a dialog stacked on it (the card, Credits).
         private void UpdateBackdrops()
         {
-            var alpha = Mathf.Max(Mathf.Max(refillView.Alpha, settingsView.Alpha), Mathf.Max(shopView.Alpha, noticeView.Alpha));
+            // The shop is a tab page since Module 36: it never dims the map.
+            var alpha = Mathf.Max(Mathf.Max(refillView.Alpha, settingsView.Alpha), Mathf.Max(dailyView.Alpha, Mathf.Max(mapCardView.Alpha, noticeView.Alpha)));
             if (devPanel != null)
             {
                 alpha = Mathf.Max(alpha, devPanel.Alpha);
@@ -423,6 +829,15 @@ namespace LoopBlast.Runtime
 
         private void OpenMap()
         {
+            // Module 36: a map open shows the Map tab and collects what opens by itself (cards, then the calendar).
+            ResetTabs();
+            if (stack.Top == ScreenId.MapCard)
+            {
+                stack.Close(ScreenId.MapCard);
+                mapCardView.Close();
+            }
+
+            arrivals.Begin();
             var opening = mapPresenter.Opening(previousCurrentLevel);
             mapView.Open(opening);
             if (!opening.IsMarkerMoving && lastPlayedLevel > 0)
@@ -458,7 +873,16 @@ namespace LoopBlast.Runtime
                     CloseCredits();
                     break;
                 case ScreenId.Shop:
-                    CloseShop();
+                case ScreenId.Leaderboard:
+                    // Module 36: Back on a tab page goes to the Map tab.
+                    isClosed = !isSliding && tabs.Current != MapTab.Map;
+                    SelectTab(MapTab.Map);
+                    break;
+                case ScreenId.DailyRewards:
+                    CloseDaily();
+                    break;
+                case ScreenId.MapCard:
+                    CloseMapCard();
                     break;
                 case ScreenId.CoinPackCard:
                     CloseCard();
@@ -500,10 +924,14 @@ namespace LoopBlast.Runtime
                     OpenRefill(0);
                     break;
                 case MapAction.Shop:
-                    OpenShop();
+                    // D70: the coin "+" goes to the Shop tab; one shop.
+                    SelectTab(MapTab.Shop);
                     break;
                 case MapAction.Settings:
                     OpenSettings();
+                    break;
+                case MapAction.Daily:
+                    OpenDaily();
                     break;
                 case MapAction.Dev:
                     if (devPanel != null && stack.Push(ScreenId.DevPanel))
@@ -597,6 +1025,15 @@ namespace LoopBlast.Runtime
                 case DevPanelAction.ResetTutorials:
                     DevSetTutorialsSeen(false);
                     CloseDevPanel();
+                    break;
+                case DevPanelAction.ResetDaily:
+                    // Module 36: today's claim and the calendar's auto-open come back; the map opens again to show it.
+                    session.DevResetDaily();
+                    previousCurrentLevel = session.CurrentLevel;
+                    lastPlayedLevel = 0;
+                    OpenMap();
+                    CloseDevPanel();
+                    Debug.Log("Dev: daily rewards reset; today's reward can be claimed again.");
                     break;
                 case DevPanelAction.Close:
                     CloseDevPanel();
@@ -698,7 +1135,7 @@ namespace LoopBlast.Runtime
             Tap();
             if (picked == ShopDialogView.ClosePicked)
             {
-                CloseShop();
+                SelectTab(MapTab.Map);
                 return;
             }
 
@@ -780,23 +1217,6 @@ namespace LoopBlast.Runtime
         {
             stack.Close(ScreenId.Credits);
             creditsView.Close();
-        }
-
-        private void OpenShop()
-        {
-            if (!stack.Push(ScreenId.Shop))
-            {
-                return;
-            }
-
-            shopView.Refresh(shopPresenter);
-            shopView.Open();
-        }
-
-        private void CloseShop()
-        {
-            stack.Close(ScreenId.Shop);
-            shopView.Close();
         }
 
         private void OpenCard(CoinPackCardPresenter presenter)
