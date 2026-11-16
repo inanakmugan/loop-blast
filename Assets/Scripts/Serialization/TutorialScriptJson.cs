@@ -75,12 +75,29 @@ namespace LoopBlast.Serialization
                 tutorials.Add(new LevelTutorial(feature, steps));
             }
 
+            var cards = Cards(dto.featureCards, "feature card");
+            var mapCards = Cards(dto.mapCards, "map card");
+
+            var boosterCards = new List<BoosterCard>();
+            var boosterDtos = dto.boosterCards ?? new BoosterCardDto[0];
+            for (var b = 0; b < boosterDtos.Length; b++)
+            {
+                var item = boosterDtos[b] ?? throw new FormatException($"Booster card {b + 1} is empty.");
+                boosterCards.Add(new BoosterCard(Parse<BoosterId>(item.booster, $"booster card {b + 1}"), item.title, item.line));
+            }
+
+            return new TutorialScript(tutorials, cards, boosterCards, mapCards);
+        }
+
+        // New Feature cards and map cards share one shape (Module 36).
+        private static List<FeatureCard> Cards(FeatureCardDto[] source, string kind)
+        {
             var cards = new List<FeatureCard>();
-            var cardDtos = dto.featureCards ?? new FeatureCardDto[0];
+            var cardDtos = source ?? new FeatureCardDto[0];
             for (var c = 0; c < cardDtos.Length; c++)
             {
-                var item = cardDtos[c] ?? throw new FormatException($"Feature card {c + 1} is empty.");
-                var name = $"feature card {c + 1} ('{item.title}')";
+                var item = cardDtos[c] ?? throw new FormatException($"The {kind} {c + 1} is empty.");
+                var name = $"{kind} {c + 1} ('{item.title}')";
                 var features = new List<Feature>();
                 foreach (var featureName in item.features ?? new string[0])
                 {
@@ -99,15 +116,7 @@ namespace LoopBlast.Serialization
                 cards.Add(new FeatureCard(features, item.title, item.line, parts));
             }
 
-            var boosterCards = new List<BoosterCard>();
-            var boosterDtos = dto.boosterCards ?? new BoosterCardDto[0];
-            for (var b = 0; b < boosterDtos.Length; b++)
-            {
-                var item = boosterDtos[b] ?? throw new FormatException($"Booster card {b + 1} is empty.");
-                boosterCards.Add(new BoosterCard(Parse<BoosterId>(item.booster, $"booster card {b + 1}"), item.title, item.line));
-            }
-
-            return new TutorialScript(tutorials, cards, boosterCards);
+            return cards;
         }
 
         // An enum value by its exact name; numbers and unknown names are refused.

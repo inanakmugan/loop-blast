@@ -110,7 +110,8 @@ namespace LoopBlast.Serialization
                 {
                     claimedDays = state.Daily.ClaimedDays,
                     calendarIndex = state.Daily.CalendarIndex,
-                    lastClaimDay = state.Daily.LastClaimDay
+                    lastClaimDay = state.Daily.LastClaimDay,
+                    lastShownDay = state.Daily.LastShownDay
                 },
                 events = events,
                 pendingAttempt = state.PendingAttempt,
@@ -217,7 +218,8 @@ namespace LoopBlast.Serialization
             var daily = new DailyRewards(
                 Or(dailyDto.claimedDays, fresh.Daily.ClaimedDays),
                 Or(dailyDto.calendarIndex, fresh.Daily.CalendarIndex),
-                dailyDto.lastClaimDay == MissingTicks ? fresh.Daily.LastClaimDay : dailyDto.lastClaimDay);
+                dailyDto.lastClaimDay == MissingTicks ? fresh.Daily.LastClaimDay : dailyDto.lastClaimDay,
+                dailyDto.lastShownDay == MissingTicks ? fresh.Daily.LastShownDay : dailyDto.lastShownDay);
 
             // Read in any readable format, the state is the current format from here on: the next save writes it, so a
             // migration runs once (Module 35).
