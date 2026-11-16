@@ -58,7 +58,16 @@ namespace LoopBlast.UI
         FeatureCard = 16,
 
         /// <summary>A booster intro card at the booster's unlock level (Module 35).</summary>
-        BoosterCard = 17
+        BoosterCard = 17,
+
+        /// <summary>The leaderboard tab (Module 36, full screen). The Shop tab is <see cref="Shop"/> as a full screen.</summary>
+        Leaderboard = 18,
+
+        /// <summary>The daily rewards calendar over the map (Module 36).</summary>
+        DailyRewards = 19,
+
+        /// <summary>An intro card on the map for a meta screen or event (Module 36).</summary>
+        MapCard = 20
     }
 
     /// <summary>

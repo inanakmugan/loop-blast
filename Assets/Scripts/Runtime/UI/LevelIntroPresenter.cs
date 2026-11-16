@@ -14,25 +14,34 @@ namespace LoopBlast.UI
         /// <summary>Heading of a booster intro card.</summary>
         public const string NewBoosterText = "New booster";
 
+        /// <summary>Heading of a map card (Module 36: a meta screen or event).</summary>
+        public const string NowUnlockedText = "Now unlocked";
+
         /// <summary>The hint under every card.</summary>
         public const string TapToContinueText = "Tap to continue";
 
         /// <summary>The free grant line; {0} is the amount.</summary>
         public const string FreeFormat = "{0} free";
 
-        private IntroCard(FeatureCard feature, BoosterCard booster, int freeAmount)
+        private IntroCard(FeatureCard feature, BoosterCard booster, int freeAmount, bool isMapCard)
         {
             Feature = feature;
             Booster = booster;
             FreeAmount = freeAmount;
+            IsMapCard = isMapCard;
         }
 
-        internal static IntroCard ForFeature(FeatureCard card) => new IntroCard(card, null, 0);
+        internal static IntroCard ForFeature(FeatureCard card) => new IntroCard(card, null, 0, false);
 
-        internal static IntroCard ForBooster(BoosterCard card, int freeAmount) => new IntroCard(null, card, freeAmount);
+        internal static IntroCard ForBooster(BoosterCard card, int freeAmount) => new IntroCard(null, card, freeAmount, false);
+
+        internal static IntroCard ForMapCard(FeatureCard card) => new IntroCard(card, null, 0, true);
 
         /// <summary>Whether it is a booster intro card.</summary>
         public bool IsBooster => Booster != null;
+
+        /// <summary>Whether it is a map card (Module 36), drawn like a New Feature card under its own heading.</summary>
+        public bool IsMapCard { get; }
 
         /// <summary>The New Feature card, or null.</summary>
         public FeatureCard Feature { get; }
@@ -41,7 +50,7 @@ namespace LoopBlast.UI
         public BoosterCard Booster { get; }
 
         /// <summary>The heading.</summary>
-        public string Heading => IsBooster ? NewBoosterText : NewFeatureText;
+        public string Heading => IsBooster ? NewBoosterText : IsMapCard ? NowUnlockedText : NewFeatureText;
 
         /// <summary>The name.</summary>
         public string Title => IsBooster ? Booster.Title : Feature.Title;
