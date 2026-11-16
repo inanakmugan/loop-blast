@@ -103,6 +103,47 @@ namespace LoopBlast.Tests
             StringAssert.Contains("temporaryRowFrameColor", errors);
         }
 
+        // Module 35: tutorial steps and intro cards.
+        [Test]
+        public void Defaults_Module35Values()
+        {
+            Assert.AreEqual(0.6f, config.TutorialDimColor.a);
+            Assert.AreEqual(0.25f, config.TutorialHoleMargin);
+            Assert.AreEqual(0.2f, config.TutorialFadeSeconds);
+            Assert.AreEqual(1.4f, config.HandSize);
+            Assert.AreEqual(0.8f, config.HandBobSeconds);
+            Assert.AreEqual(12f, config.TutorialPanelWidth);
+            Assert.AreEqual(new Vector2(13f, 15f), config.FeatureCardSize);
+            Assert.AreEqual(6, config.FeaturePictureCapacity);
+            Assert.AreEqual(6f, config.BoosterHintSeconds);
+        }
+
+        [Test]
+        public void Validate_BrokenModule35Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("tutorialHoleMargin").floatValue = -1f;
+            serialized.FindProperty("tutorialFadeSeconds").floatValue = 0f;
+            serialized.FindProperty("handSize").floatValue = 0f;
+            serialized.FindProperty("handBobSeconds").floatValue = 0f;
+            serialized.FindProperty("tutorialPanelPadding").floatValue = 7f;
+            serialized.FindProperty("featurePictureBox").floatValue = 0f;
+            serialized.FindProperty("featurePictureCapacity").intValue = TutorialScript.MaxPictureParts + 1;
+            serialized.FindProperty("boosterHintSeconds").floatValue = 0f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("tutorialHoleMargin", errors);
+            StringAssert.Contains("tutorialFadeSeconds", errors);
+            StringAssert.Contains("handSize", errors);
+            StringAssert.Contains("handBobSeconds", errors);
+            StringAssert.Contains("tutorialPanelWidth", errors);
+            StringAssert.Contains("featurePictureBox", errors);
+            StringAssert.Contains("featurePictureCapacity", errors);
+            StringAssert.Contains("boosterHintSeconds", errors);
+        }
+
         [Test]
         public void TintOf_HardAndVeryHard_RedFamilyAndDistinct()
         {

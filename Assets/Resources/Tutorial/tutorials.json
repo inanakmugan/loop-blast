@@ -1,0 +1,225 @@
+{
+    "formatVersion": 1,
+    "tutorials": [
+        {
+            "feature": "TutorialPickShooter",
+            "steps": [
+                {
+                    "start": "LevelStart",
+                    "target": "QueueFront",
+                    "index": 0,
+                    "end": "Tap",
+                    "text": "Tap a shooter to send it around the picture."
+                },
+                {
+                    "start": "AfterPrevious",
+                    "target": "Board",
+                    "end": "Event",
+                    "endEvent": "ShooterParked",
+                    "ticks": 600,
+                    "text": "It shoots every pixel of its own colour that it can see."
+                },
+                {
+                    "start": "AfterPrevious",
+                    "target": "Slot",
+                    "index": 0,
+                    "end": "Tap",
+                    "text": "It came back with ammo left and waits in a slot. Tap it to send it out again."
+                }
+            ]
+        },
+        {
+            "feature": "TutorialFiveTrays",
+            "steps": [
+                {
+                    "start": "LevelStart",
+                    "target": "QueueFront",
+                    "index": 0,
+                    "end": "Tap",
+                    "text": "You can send more than one shooter at a time."
+                },
+                {
+                    "start": "AfterPrevious",
+                    "target": "QueueFront",
+                    "index": 1,
+                    "end": "Tap",
+                    "text": "Send another one."
+                },
+                {
+                    "start": "AfterPrevious",
+                    "target": "QueueFront",
+                    "index": 2,
+                    "end": "Tap",
+                    "text": "And one more."
+                },
+                {
+                    "start": "AfterPrevious",
+                    "target": "TrayCounter",
+                    "end": "Ticks",
+                    "ticks": 150,
+                    "text": "Up to five shooters ride at once. The counter shows the free trays."
+                }
+            ]
+        },
+        {
+            "feature": "TutorialSlotsFull",
+            "steps": [
+                {
+                    "start": "LevelStart",
+                    "target": "SlotRow",
+                    "end": "Ticks",
+                    "ticks": 180,
+                    "text": "Shooters with ammo left wait in these slots. When all of them are full, the next one has nowhere to land."
+                },
+                {
+                    "start": "OnEvent",
+                    "startEvent": "SlotsFull",
+                    "target": "Slot",
+                    "index": 0,
+                    "end": "Tap",
+                    "text": "The slots are full! Send one back out before the next shooter lands."
+                }
+            ]
+        }
+    ],
+    "featureCards": [
+        {
+            "features": [ "SurpriseShooter" ],
+            "title": "Surprise Shooter",
+            "line": "Its colour and ammo stay hidden until it reaches the front.",
+            "picture": [
+                { "sprite": "BotHidden", "x": 0, "y": 0, "size": 0.8 }
+            ]
+        },
+        {
+            "features": [ "LinkedShooter" ],
+            "title": "Linked Shooters",
+            "line": "Tied together: they leave together and each needs a slot.",
+            "picture": [
+                { "sprite": "LinkBar", "x": 0, "y": 0, "size": 0.4 },
+                { "sprite": "BotBody", "x": -0.28, "y": 0, "size": 0.4, "color": "#F063B0" },
+                { "sprite": "BotBody", "x": 0.28, "y": 0, "size": 0.4, "color": "#4FD8F0" }
+            ]
+        },
+        {
+            "features": [ "HardPixel" ],
+            "title": "Hard Pixel",
+            "line": "Takes several hits. The number shows how many are left.",
+            "picture": [
+                { "sprite": "HardPixel", "x": 0, "y": 0, "size": 0.6, "color": "#52D669", "text": "3" }
+            ]
+        },
+        {
+            "features": [ "Lock", "Key" ],
+            "title": "Keys and Locks",
+            "line": "Clear the way to a key and it flies off to open a locked shooter.",
+            "picture": [
+                { "sprite": "Key", "x": -0.3, "y": 0, "size": 0.35 },
+                { "sprite": "Chevron", "x": 0, "y": 0, "size": 0.15, "color": "#4A3F78" },
+                { "sprite": "Lock", "x": 0.3, "y": 0, "size": 0.35 }
+            ]
+        },
+        {
+            "features": [ "Door" ],
+            "title": "Door",
+            "line": "Hit it with its colour to pull it back. The number shows the hits left.",
+            "picture": [
+                { "sprite": "DoorBar", "x": 0.08, "y": 0, "size": 0.7, "color": "#5B9BE8" },
+                { "sprite": "DoorHousing", "x": -0.36, "y": 0, "size": 0.22, "text": "12" }
+            ]
+        },
+        {
+            "features": [ "PixelPipe" ],
+            "title": "Pixel Pipe",
+            "line": "Refills pixels of its colour until its number runs out.",
+            "picture": [
+                { "sprite": "Pipe", "x": 0, "y": 0, "size": 0.65, "color": "#FFC93C", "text": "20" }
+            ]
+        },
+        {
+            "features": [ "SurprisePixel" ],
+            "title": "Surprise Pixel",
+            "line": "Shows its colour once nothing stands in front of it.",
+            "picture": [
+                { "sprite": "Cube", "x": -0.2, "y": 0, "size": 0.35, "color": "#9A9AA2", "text": "?" },
+                { "sprite": "Cube", "x": 0.2, "y": 0, "size": 0.35, "color": "#F2473F" }
+            ]
+        },
+        {
+            "features": [ "Snake" ],
+            "title": "Snake",
+            "line": "Each hit of its colour pulls it one cell back toward its nest.",
+            "picture": [
+                { "sprite": "Snake", "x": 0, "y": 0, "size": 0.16, "color": "#52D669", "cells": 5 }
+            ]
+        },
+        {
+            "features": [ "Wall" ],
+            "title": "Wall",
+            "line": "Stops every shot and never breaks. Aim around it.",
+            "picture": [
+                { "sprite": "Wall", "x": -0.27, "y": 0, "size": 0.27 },
+                { "sprite": "Wall", "x": 0, "y": 0, "size": 0.27 },
+                { "sprite": "Wall", "x": 0.27, "y": 0, "size": 0.27 }
+            ]
+        },
+        {
+            "features": [ "ShooterTube" ],
+            "title": "Shooter Tube",
+            "line": "Holds several shooters; the next steps out when the front one leaves.",
+            "picture": [
+                { "sprite": "TubePocket", "x": 0, "y": 0.08, "size": 0.55, "text": "x3" },
+                { "sprite": "BotBody", "x": 0, "y": 0.08, "size": 0.55, "color": "#FF8A3D" }
+            ]
+        },
+        {
+            "features": [ "IceBlock" ],
+            "title": "Ice Block",
+            "line": "Every pixel you clear cracks it. At zero, the pixels under it are free.",
+            "picture": [
+                { "sprite": "Ice", "x": 0, "y": 0, "size": 0.65, "text": "20" }
+            ]
+        },
+        {
+            "features": [ "PlankAndHammer" ],
+            "title": "Plank and Hammer",
+            "line": "Bring the hammers to the front row to break the plank.",
+            "picture": [
+                { "sprite": "Plank", "x": -0.15, "y": 0, "size": 0.55 },
+                { "sprite": "Hammer", "x": 0.3, "y": 0.1, "size": 0.3 }
+            ]
+        },
+        {
+            "features": [ "PipeColourChains" ],
+            "title": "Colour Chains",
+            "line": "A pipe can switch colour when one colour runs out.",
+            "picture": [
+                { "sprite": "Pipe", "x": -0.12, "y": 0, "size": 0.55, "color": "#52D669", "text": "30" },
+                { "sprite": "Cube", "x": 0.34, "y": 0.12, "size": 0.16, "color": "#52D669" },
+                { "sprite": "Cube", "x": 0.34, "y": -0.12, "size": 0.16, "color": "#FF8A3D" }
+            ]
+        }
+    ],
+    "boosterCards": [
+        {
+            "booster": "AddTray",
+            "title": "Add Tray",
+            "line": "One more tray on the belt for this level."
+        },
+        {
+            "booster": "Hand",
+            "title": "Hand",
+            "line": "Pick any shooter in the queue, not only the front row."
+        },
+        {
+            "booster": "Shuffle",
+            "title": "Shuffle",
+            "line": "Mix up the shooters waiting in the queue."
+        },
+        {
+            "booster": "SuperShooter",
+            "title": "Super Shooter",
+            "line": "Pick a colour and clear every pixel of it."
+        }
+    ]
+}

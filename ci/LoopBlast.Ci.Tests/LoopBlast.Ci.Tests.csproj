@@ -83,6 +83,7 @@
     <Compile Include="$(AssetsDir)Tests/MalformedLevelTests.cs" />
     <Compile Include="$(AssetsDir)Tests/MetaSmokeTests.cs" />
     <Compile Include="$(AssetsDir)Tests/MetaStateDtoTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/MetaStateMigrationTests.cs" />
     <Compile Include="$(AssetsDir)Tests/PaletteTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ParkAndLossTests.cs" />
     <Compile Include="$(AssetsDir)Tests/PatientPolicyTests.cs" />
@@ -114,6 +115,8 @@
     <Compile Include="$(AssetsDir)Tests/SurprisePixelTests.cs" />
     <Compile Include="$(AssetsDir)Tests/TextSaveStoreTests.cs" />
     <Compile Include="$(AssetsDir)Tests/TubeTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/TutorialLevelScriptTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/TutorialScriptJsonTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ValidationErrorTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ImageToLevel/AlphaMaskTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ImageToLevel/BackgroundRemovalTests.cs" />
@@ -153,12 +156,16 @@
     <Compile Include="$(AssetsDir)Tests/Meta/LossWarningTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaConfigTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionTutorialTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaStateTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaTestSupport.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/ProgressionTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/RewardQueueTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/RewardRulesTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/RewardTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/TutorialFixtures.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/TutorialFlagsTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/TutorialScriptTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/UnlockScheduleTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/WalletTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/BoosterPurchasePresenterTests.cs" />
@@ -168,6 +175,7 @@
     <Compile Include="$(AssetsDir)Tests/UI/ContinueOfferPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/DefeatedCardPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/HeartRefillPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/LevelIntroPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LevelLoopPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LossWarningPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/MapPresenterTests.cs" />
@@ -175,6 +183,7 @@
     <Compile Include="$(AssetsDir)Tests/UI/ScreenStackTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/ShopPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/TopBarPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/TutorialPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/UiMotionTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/UiTestSupport.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/WinScreenPresenterTests.cs" />

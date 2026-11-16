@@ -594,6 +594,10 @@ namespace LoopBlast.Runtime
                     DevSetCurrentLevel(devLevel);
                     CloseDevPanel();
                     break;
+                case DevPanelAction.ResetTutorials:
+                    DevSetTutorialsSeen(false);
+                    CloseDevPanel();
+                    break;
                 case DevPanelAction.Close:
                     CloseDevPanel();
                     break;
@@ -614,6 +618,17 @@ namespace LoopBlast.Runtime
             mapView.TopBar.Invalidate();
             OpenMap();
             Debug.Log($"Dev: current level set to {session.CurrentLevel}.");
+        }
+
+        /// <summary>
+        /// Development only (Module 35): with <paramref name="isSeen"/> false, "Reset tutorials" (every step and intro
+        /// card shows again); with true every one counts as seen, which the Play Mode tests use to play recorded runs
+        /// without the tutorial holding them. Saved.
+        /// </summary>
+        internal void DevSetTutorialsSeen(bool isSeen)
+        {
+            session.DevSetTutorialsSeen(isSeen);
+            Debug.Log(isSeen ? "Dev: every tutorial step and intro card counts as seen." : "Dev: tutorials and intro cards reset; they show again.");
         }
 
         private void HandleSettings(SettingsAction action)

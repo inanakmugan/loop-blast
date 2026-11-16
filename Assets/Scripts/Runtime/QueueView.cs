@@ -749,31 +749,10 @@ namespace LoopBlast.Runtime
             var labelOrder = isHandMode ? Layout.Sorting.HandTubeLabel : Layout.Sorting.TubeLabel;
             var textOrder = isHandMode ? Layout.Sorting.HandTubeCount : Layout.Sorting.TubeCount;
 
-            // The pocket: a little wider than the Bot, from just above its centre to below its cell, so its lower
-            // lip shows under the Bot's treads and carries the count.
-            var size = Layout.QueueBotSize;
-            var width = size * Layout.TubePocketWidthFraction;
-            var top = position.y + size * Layout.TubePocketTopFraction;
-            var bottom = position.y - size * 0.5f - Layout.TubePocketDrop;
-            var center = new Vector2(position.x, (top + bottom) * 0.5f);
-            var inset = 2f * Layout.TubePocketRimWidth;
-            view.Rim.transform.localPosition = center;
-            SpriteLibrary.SetRoundedRect(view.Rim, new Vector2(width, top - bottom), Layout.TubePocketCornerRadius);
+            PlaceTubeSleeve(view.Rim, view.Pocket, view.LabelRim, view.Label, view.Count.transform, position);
             Paint(view.Rim, Layout.TubePocketRimColor, alpha, darken, rimOrder);
-            view.Pocket.transform.localPosition = center;
-            SpriteLibrary.SetRoundedRect(
-                view.Pocket, new Vector2(width - inset, top - bottom - inset), Mathf.Max(0f, Layout.TubePocketCornerRadius - Layout.TubePocketRimWidth));
             Paint(view.Pocket, Layout.TubePocketColor, alpha, darken, pocketOrder);
-
-            // The count on a light pill over the pocket's lower edge, so it reads at a glance.
-            var labelCenter = new Vector2(position.x, bottom + Layout.TubeLabelLift);
-            var labelSize = new Vector2(Layout.TubeLabelWidth, Layout.TubeLabelHeight);
-            var labelInset = 2f * Layout.TubeLabelRimWidth;
-            view.LabelRim.transform.localPosition = labelCenter;
-            SpriteLibrary.SetRoundedRect(view.LabelRim, labelSize, Layout.TubeLabelHeight * 0.5f);
             Paint(view.LabelRim, Layout.TubeLabelRimColor, alpha, darken, labelRimOrder);
-            view.Label.transform.localPosition = labelCenter;
-            SpriteLibrary.SetRoundedRect(view.Label, labelSize - new Vector2(labelInset, labelInset), (Layout.TubeLabelHeight - labelInset) * 0.5f);
             Paint(view.Label, Layout.TubeLabelColor, alpha, darken, labelOrder);
 
             if (insideCount >= 0 && view.ShownCount != insideCount)
@@ -784,11 +763,43 @@ namespace LoopBlast.Runtime
 
             view.Count.color = BotView.Darkened(Layout.TubeLabelTextColor, darken, alpha);
             view.Count.sortingOrder = textOrder;
-            view.Count.transform.localPosition = labelCenter;
             if (!view.Count.gameObject.activeSelf)
             {
                 view.Count.gameObject.SetActive(true);
             }
+        }
+
+        /// <summary>
+        /// Places and sizes a Shooter Tube's pocket (rim and dark inside) and its label pill (rim, fill and the count's
+        /// transform) for a Queue Bot centred at <paramref name="position"/>, in Queue units: the one rule the Queue and
+        /// the Shooter Tube card (Module 35) share. Colours and sorting stay the caller's.
+        /// </summary>
+        public static void PlaceTubeSleeve(SpriteRenderer rim, SpriteRenderer pocket, SpriteRenderer labelRim, SpriteRenderer label,
+            Transform count, Vector2 position)
+        {
+            // The pocket: a little wider than the Bot, from just above its centre to below its cell, so its lower
+            // lip shows under the Bot's treads and carries the count.
+            var size = Layout.QueueBotSize;
+            var width = size * Layout.TubePocketWidthFraction;
+            var top = position.y + size * Layout.TubePocketTopFraction;
+            var bottom = position.y - size * 0.5f - Layout.TubePocketDrop;
+            var center = new Vector2(position.x, (top + bottom) * 0.5f);
+            var inset = 2f * Layout.TubePocketRimWidth;
+            rim.transform.localPosition = center;
+            SpriteLibrary.SetRoundedRect(rim, new Vector2(width, top - bottom), Layout.TubePocketCornerRadius);
+            pocket.transform.localPosition = center;
+            SpriteLibrary.SetRoundedRect(
+                pocket, new Vector2(width - inset, top - bottom - inset), Mathf.Max(0f, Layout.TubePocketCornerRadius - Layout.TubePocketRimWidth));
+
+            // The count on a light pill over the pocket's lower edge, so it reads at a glance.
+            var labelCenter = new Vector2(position.x, bottom + Layout.TubeLabelLift);
+            var labelSize = new Vector2(Layout.TubeLabelWidth, Layout.TubeLabelHeight);
+            var labelInset = 2f * Layout.TubeLabelRimWidth;
+            labelRim.transform.localPosition = labelCenter;
+            SpriteLibrary.SetRoundedRect(labelRim, labelSize, Layout.TubeLabelHeight * 0.5f);
+            label.transform.localPosition = labelCenter;
+            SpriteLibrary.SetRoundedRect(label, labelSize - new Vector2(labelInset, labelInset), (Layout.TubeLabelHeight - labelInset) * 0.5f);
+            count.localPosition = labelCenter;
         }
 
         // A Hammer's icon (D56, hammer.png, drawn tilted) in its cell at HammerIconFraction of a Bot, mixed toward the background

@@ -121,6 +121,9 @@ namespace LoopBlast.Runtime
             PlaceTemporaryFrames();
         }
 
+        /// <summary>Slots in the row (a tutorial SlotRow target spans them, Module 35).</summary>
+        public int SlotCount => slotCount;
+
         /// <summary>World centre of Slot <paramref name="index"/>, where a parked Bot sits.</summary>
         public Vector2 SlotAnchor(int index) => screen.SlotCenter(index, slotCount);
 

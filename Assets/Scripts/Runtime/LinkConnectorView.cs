@@ -57,7 +57,17 @@ namespace LoopBlast.Runtime
         /// background like a back Queue row. <paramref name="isHand"/> draws it above the
         /// Hand-mode panel.
         /// </summary>
-        public void Show(Vector2 from, Vector2 to, float bodyHalf, float darken, bool isHand)
+        public void Show(Vector2 from, Vector2 to, float bodyHalf, float darken, bool isHand) =>
+            Show(from, to, bodyHalf, darken,
+                isHand ? Layout.Sorting.HandLinkConnectorRim : Layout.Sorting.LinkConnectorRim,
+                isHand ? Layout.Sorting.HandLinkConnectorFill : Layout.Sorting.LinkConnectorFill,
+                isHand ? Layout.Sorting.HandLinkConnectorBolt : Layout.Sorting.LinkConnectorBolt);
+
+        /// <summary>
+        /// The same connector at explicit sorting orders (Module 35: the Linked Shooters card draws the game's link
+        /// inside a dialog, under its Bots); rim below fill below bolts, as in play.
+        /// </summary>
+        public void Show(Vector2 from, Vector2 to, float bodyHalf, float darken, int rimOrder, int fillOrder, int boltOrder)
         {
             var delta = to - from;
             var length = delta.magnitude;
@@ -76,9 +86,8 @@ namespace LoopBlast.Runtime
 
             // Bolts only where the gap between the Bots leaves room for them.
             var hasRoom = length > 2f * boltReach;
-            Paint(rim, Layout.LinkConnectorRimColor, darken, isHand ? Layout.Sorting.HandLinkConnectorRim : Layout.Sorting.LinkConnectorRim, true);
-            Paint(fill, Layout.LinkConnectorFillColor, darken, isHand ? Layout.Sorting.HandLinkConnectorFill : Layout.Sorting.LinkConnectorFill, true);
-            var boltOrder = isHand ? Layout.Sorting.HandLinkConnectorBolt : Layout.Sorting.LinkConnectorBolt;
+            Paint(rim, Layout.LinkConnectorRimColor, darken, rimOrder, true);
+            Paint(fill, Layout.LinkConnectorFillColor, darken, fillOrder, true);
             Paint(boltFrom, Layout.LinkConnectorBoltColor, darken, boltOrder, hasRoom);
             Paint(boltTo, Layout.LinkConnectorBoltColor, darken, boltOrder, hasRoom);
             if (!bar.gameObject.activeSelf)

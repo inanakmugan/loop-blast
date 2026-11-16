@@ -14,7 +14,10 @@ namespace LoopBlast.Platform
     public sealed class MetaState
     {
         /// <summary>Snapshot format; a store that reads an older one migrates or discards it.</summary>
-        public const int CurrentFormatVersion = 1;
+        public const int CurrentFormatVersion = 2;
+
+        /// <summary>The format before Module 35's tutorial flags; such a save reads with every level passed counted as seen.</summary>
+        public const int FormatVersionBeforeTutorials = 1;
 
         /// <summary><see cref="PendingAttempt"/> when no attempt is running.</summary>
         public const int NoPendingAttempt = 0;
@@ -34,7 +37,18 @@ namespace LoopBlast.Platform
         /// </summary>
         public MetaState(int formatVersion, Wallet wallet, Hearts hearts, BoosterInventory boosters, Progression progression,
             ContinueTracker continues, DailyRewards daily, IReadOnlyList<EventProgress> events, int pendingAttempt)
+            : this(formatVersion, wallet, hearts, boosters, progression, continues, daily, events, pendingAttempt, TutorialFlags.None)
         {
+        }
+
+        /// <summary>
+        /// Creates a snapshot with tutorial flags (Module 35); throws as the other constructors do, and on null
+        /// <paramref name="tutorials"/>.
+        /// </summary>
+        public MetaState(int formatVersion, Wallet wallet, Hearts hearts, BoosterInventory boosters, Progression progression,
+            ContinueTracker continues, DailyRewards daily, IReadOnlyList<EventProgress> events, int pendingAttempt, TutorialFlags tutorials)
+        {
+            Tutorials = tutorials ?? throw new ArgumentNullException(nameof(tutorials));
             if (pendingAttempt < NoPendingAttempt)
             {
                 throw new ArgumentOutOfRangeException(nameof(pendingAttempt), pendingAttempt, "A pending attempt is a level number or 0.");
@@ -98,6 +112,9 @@ namespace LoopBlast.Platform
         /// </summary>
         public int PendingAttempt { get; }
 
+        /// <summary>Tutorial steps done and intro cards seen (Module 35).</summary>
+        public TutorialFlags Tutorials { get; }
+
         /// <summary>Progress per event the player has taken part in.</summary>
         public IReadOnlyList<EventProgress> Events => events;
 
@@ -117,31 +134,39 @@ namespace LoopBlast.Platform
 
         /// <summary>Copy with another wallet.</summary>
         public MetaState WithWallet(Wallet value) =>
-            new MetaState(FormatVersion, value, Hearts, Boosters, Progression, Continues, Daily, events, PendingAttempt);
+            new MetaState(FormatVersion, value, Hearts, Boosters, Progression, Continues, Daily, events, PendingAttempt, Tutorials);
 
         /// <summary>Copy with other hearts.</summary>
         public MetaState WithHearts(Hearts value) =>
-            new MetaState(FormatVersion, Wallet, value, Boosters, Progression, Continues, Daily, events, PendingAttempt);
+            new MetaState(FormatVersion, Wallet, value, Boosters, Progression, Continues, Daily, events, PendingAttempt, Tutorials);
 
         /// <summary>Copy with another inventory.</summary>
         public MetaState WithBoosters(BoosterInventory value) =>
-            new MetaState(FormatVersion, Wallet, Hearts, value, Progression, Continues, Daily, events, PendingAttempt);
+            new MetaState(FormatVersion, Wallet, Hearts, value, Progression, Continues, Daily, events, PendingAttempt, Tutorials);
 
         /// <summary>Copy with other progress.</summary>
         public MetaState WithProgression(Progression value) =>
-            new MetaState(FormatVersion, Wallet, Hearts, Boosters, value, Continues, Daily, events, PendingAttempt);
+            new MetaState(FormatVersion, Wallet, Hearts, Boosters, value, Continues, Daily, events, PendingAttempt, Tutorials);
 
         /// <summary>Copy with another continue tracker.</summary>
         public MetaState WithContinues(ContinueTracker value) =>
-            new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, value, Daily, events, PendingAttempt);
+            new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, value, Daily, events, PendingAttempt, Tutorials);
 
         /// <summary>Copy with other daily rewards.</summary>
         public MetaState WithDaily(DailyRewards value) =>
-            new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, value, events, PendingAttempt);
+            new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, value, events, PendingAttempt, Tutorials);
 
         /// <summary>Copy with another pending attempt (a level number, or <see cref="NoPendingAttempt"/>).</summary>
         public MetaState WithPendingAttempt(int level) =>
-            new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, Daily, events, level);
+            new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, Daily, events, level, Tutorials);
+
+        /// <summary>Copy with other tutorial flags (Module 35).</summary>
+        public MetaState WithTutorials(TutorialFlags value) =>
+            new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, Daily, events, PendingAttempt, value);
+
+        /// <summary>Copy stamped with another format version (a migrated save is written in the current one).</summary>
+        public MetaState WithFormatVersion(int value) =>
+            new MetaState(value, Wallet, Hearts, Boosters, Progression, Continues, Daily, events, PendingAttempt, Tutorials);
 
         /// <summary>Copy with <paramref name="value"/> replacing (or adding) the progress of its event.</summary>
         public MetaState WithEvent(EventProgress value)
@@ -171,7 +196,7 @@ namespace LoopBlast.Platform
                 list.Add(value);
             }
 
-            return new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, Daily, list, PendingAttempt);
+            return new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, Daily, list, PendingAttempt, Tutorials);
         }
     }
 }

@@ -364,7 +364,54 @@ namespace LoopBlast.Platform
                 throw new ArgumentOutOfRangeException(nameof(level), level, $"Level must be 1..{Tiers.LevelCount}.");
             }
 
-            Commit(State.WithProgression(State.Progression.WithCurrentLevel(level)), null, false);
+            // Module 35: the levels counted as won count as taught too (exit check: the jumped-to level shows its card).
+            Commit(State.WithProgression(State.Progression.WithCurrentLevel(level)).WithTutorials(State.Tutorials.WithSeenThroughLevel(level - 1)),
+                null, false);
+        }
+
+        /// <summary>Tutorial steps done and intro cards seen (Module 35).</summary>
+        public TutorialFlags Tutorials => State.Tutorials;
+
+        /// <summary>Saves that <paramref name="count"/> steps of <paramref name="level"/>'s tutorial are finished; a lower count changes nothing.</summary>
+        public void MarkTutorialStepsDone(int level, int count) => CommitTutorials(State.Tutorials.WithStepsDone(level, count));
+
+        /// <summary>Saves that the New Feature card of <paramref name="feature"/> was seen.</summary>
+        public void MarkFeatureCardSeen(Feature feature) => CommitTutorials(State.Tutorials.WithFeatureCardSeen(feature));
+
+        /// <summary>Saves that the intro card of <paramref name="booster"/> was seen.</summary>
+        public void MarkBoosterCardSeen(BoosterId booster) => CommitTutorials(State.Tutorials.WithBoosterCardSeen(booster));
+
+        /// <summary>
+        /// Takes the waiting BoosterIntro reward of <paramref name="booster"/> and no other (Module 35: its intro card
+        /// consumes it; the grant is already in the inventory). False when none waits.
+        /// </summary>
+        public bool TryTakeBoosterIntro(BoosterId booster, out RewardGrant grant)
+        {
+            if (!Rewards.TryTakeLast(RewardSource.BoosterIntro, booster, out grant, out var rest))
+            {
+                return false;
+            }
+
+            Rewards = rest;
+            return true;
+        }
+
+        /// <summary>
+        /// Development tool only (the map's Dev panel, Module 35, and the Play Mode tests): with
+        /// <paramref name="isSeen"/> false every tutorial step and intro card shows again ("Reset tutorials"); with
+        /// true every one counts as seen. Saves.
+        /// </summary>
+        public void DevSetTutorialsSeen(bool isSeen) =>
+            CommitTutorials(isSeen ? State.Tutorials.WithSeenThroughLevel(Tiers.LevelCount) : TutorialFlags.None);
+
+        private void CommitTutorials(TutorialFlags flags)
+        {
+            if (ReferenceEquals(flags, State.Tutorials))
+            {
+                return;
+            }
+
+            Commit(State.WithTutorials(flags), null, false);
         }
 
         /// <summary>Takes the next reward to show; false when none waits.</summary>
