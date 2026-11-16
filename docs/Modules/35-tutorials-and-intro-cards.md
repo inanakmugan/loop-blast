@@ -101,3 +101,34 @@ Plain text: files created and modified, the step data format and the
 steps per level, the cards per level, the save migration, new config
 fields with defaults, test counts, owner steps in order with exact menu
 paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Data: Assets/Resources/Tutorial/tutorials.json, enum values by name.
+  Tutorials are keyed by their UnlockSchedule feature, so the level
+  comes from the schedule. The model (Meta) is validated against the
+  schedule; the reader is in Serialization; presenters are in
+  LoopBlast.UI and tested in CI.
+- Targets: QueueFront, Slot, Booster, Board, plus highlight-only SlotRow
+  and TrayCounter. Ends: Tap, Ticks, Event (ShooterLaunched,
+  ShooterParked, ShooterVanished, SlotsFull, FinaleEntered) with a tick
+  bound so a step cannot hang. SlotsFull counts only when the warning
+  comes on.
+- Steps: level 1 (tap a Shooter, watch it, tap it in Slot 0), level 2
+  (three launches, the tray counter), level 3 (the Slot row, and a
+  Slots-full step if it happens). A restart resumes at the start of the
+  unfinished chain; a win marks the level's tutorial done. The pause
+  button stays usable; only gameplay taps are gated. The tutorial hold
+  uses SimDriver.SetPaused with the view still animating.
+- Cards: one per Queue feature and Board Element at its first level
+  (Key and Lock share one), no tier card; booster cards at levels 4, 6,
+  8 and 11 take exactly their own BoosterIntro entry ("1 free" only when
+  one was taken), then a hint rests on the button for 6 s or until
+  tapped. Pictures use the game's own pieces: LinkConnectorView for
+  links, the Queue's Tube sleeve (QueueView.PlaceTubeSleeve), a real
+  SnakeView.
+- Save format 2: TutorialFlags (steps done per level, feature and
+  booster cards seen, seenThroughLevel). A format 1 save reads with
+  seenThroughLevel = HighestCompleted. Dev Set current level N sets it
+  to N - 1; Dev Reset tutorials clears every flag. Campaign runs only.
+- Edit Mode 3423 and Play Mode 9 tests green; CI green.
