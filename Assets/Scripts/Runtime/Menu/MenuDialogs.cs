@@ -312,13 +312,17 @@ namespace LoopBlast.Runtime
         LevelPlusTen,
 
         /// <summary>Make the chosen level the current one (development tool, Module 33).</summary>
-        SetCurrentLevel
+        SetCurrentLevel,
+
+        /// <summary>Clear every tutorial and intro card flag, so they all show again (Module 35).</summary>
+        ResetTutorials
     }
 
     /// <summary>
     /// The map's development panel (Module 31, development builds only): Levels, Clear Saved Data and, since
     /// Module 32, the "Dev boosters" toggle (off by default, kept for the run only). Module 33: "Set current
     /// level N" with -10, -1, +1 and +10 steppers, which makes N the current level (earlier levels won, no rewards).
+    /// Module 35: "Reset tutorials" clears the tutorial and intro card flags.
     /// </summary>
     public sealed class DevPanelView : DialogView
     {
@@ -328,8 +332,12 @@ namespace LoopBlast.Runtime
         /// <summary>Step of the large stepper buttons.</summary>
         public const int LargeLevelStep = 10;
 
-        private const float StepperY = -3.3f;
-        private const float SetLevelY = -5.9f;
+        /// <summary>The tutorial reset item (Module 35).</summary>
+        public const string ResetTutorialsLabel = "Reset tutorials";
+
+        private const float ResetTutorialsY = -2.0f;
+        private const float StepperY = -4.6f;
+        private const float SetLevelY = -7.2f;
         private const float StepperButtonWidth = 2.2f;
         private const float StepperSpacing = 2.45f;
 
@@ -348,15 +356,16 @@ namespace LoopBlast.Runtime
         /// <summary>The development booster toggle while on.</summary>
         public const string DevBoostersOnLabel = "Dev boosters: On";
 
-        private const float LevelsY = 4.5f;
-        private const float BoostersY = 1.9f;
-        private const float ClearY = -0.7f;
+        private const float LevelsY = 5.8f;
+        private const float BoostersY = 3.2f;
+        private const float ClearY = 0.6f;
         private const float WideButtonWidth = 9.5f;
-        private const float PanelHeight = 18f;
+        private const float PanelHeight = 20.6f;
 
         private readonly UiButton levelsButton;
         private readonly UiButton boostersButton;
         private readonly UiButton clearButton;
+        private readonly UiButton resetTutorialsButton;
         private readonly UiButton[] steppers = new UiButton[4];
         private readonly UiButton setLevelButton;
         private readonly UiButton[] dialogButtons;
@@ -376,6 +385,9 @@ namespace LoopBlast.Runtime
             clearButton = new UiButton(Root, "Clear", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
             clearButton.SetLabel(ClearLabel);
             clearButton.SetLocalPosition(new Vector2(0f, ClearY));
+            resetTutorialsButton = new UiButton(Root, "ResetTutorials", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
+            resetTutorialsButton.SetLabel(ResetTutorialsLabel);
+            resetTutorialsButton.SetLocalPosition(new Vector2(0f, ResetTutorialsY));
             var stepperSize = new Vector2(StepperButtonWidth, UiLayout.DialogButtonSize.y);
             for (var i = 0; i < steppers.Length; i++)
             {
@@ -388,7 +400,7 @@ namespace LoopBlast.Runtime
 
             setLevelButton = new UiButton(Root, "SetLevel", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, false);
             setLevelButton.SetLocalPosition(new Vector2(0f, SetLevelY));
-            dialogButtons = new[] { levelsButton, boostersButton, clearButton, steppers[0], steppers[1], steppers[2], steppers[3], setLevelButton, CloseButton };
+            dialogButtons = new[] { levelsButton, boostersButton, clearButton, resetTutorialsButton, steppers[0], steppers[1], steppers[2], steppers[3], setLevelButton, CloseButton };
         }
 
         /// <summary>Shows the toggle's state.</summary>
@@ -447,6 +459,11 @@ namespace LoopBlast.Runtime
             if (tapped == setLevelButton)
             {
                 return DevPanelAction.SetCurrentLevel;
+            }
+
+            if (tapped == resetTutorialsButton)
+            {
+                return DevPanelAction.ResetTutorials;
             }
 
             for (var i = 0; i < steppers.Length; i++)

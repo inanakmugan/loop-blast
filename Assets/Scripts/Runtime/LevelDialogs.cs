@@ -45,7 +45,10 @@ namespace LoopBlast.Runtime
         DefeatedRetry,
 
         /// <summary>The Defeated card's Map (Module 33).</summary>
-        DefeatedMap
+        DefeatedMap,
+
+        /// <summary>A New Feature or booster intro card was tapped closed (Module 35): the next card, or play.</summary>
+        IntroCardClosed
     }
 
     /// <summary>
@@ -63,6 +66,8 @@ namespace LoopBlast.Runtime
     /// over the continue offer or the pause panel ("Keep playing" closes only the
     /// warning) and the Defeated card. Which dialog opens when is GameBootstrap's
     /// call, with presenters it builds; this class only shows them and reports taps.
+    /// Module 35: the New Feature and booster intro cards of a level start (one
+    /// <see cref="IntroCardView"/>, closed by one tap, not by Escape).
     /// </summary>
     public sealed class LevelDialogs
     {
@@ -78,14 +83,18 @@ namespace LoopBlast.Runtime
         private readonly ContinueOfferView continueView;
         private readonly LossWarningView warningView;
         private readonly DefeatedCardView defeatedView;
+        private readonly IntroCardView introView;
         private BoosterPurchasePresenter purchase;
         private CoinPackCardPresenter card;
         private WinScreenPresenter win;
         private ContinueOfferPresenter offer;
         private LossWarningPresenter warning;
 
-        /// <summary>Creates the hidden dialogs under <paramref name="parent"/>; taps play UiTap through <paramref name="sound"/>.</summary>
-        public LevelDialogs(Transform parent, SpriteLibrary sprites, UiConfig config, SoundPlayer sound)
+        /// <summary>
+        /// Creates the hidden dialogs under <paramref name="parent"/>; taps play UiTap through <paramref name="sound"/>.
+        /// <paramref name="effects"/> sizes the game pieces the intro card draws (link bolts, the Snake).
+        /// </summary>
+        public LevelDialogs(Transform parent, SpriteLibrary sprites, UiConfig config, EffectsConfig effects, SoundPlayer sound)
         {
             if (sprites == null)
             {
@@ -107,6 +116,7 @@ namespace LoopBlast.Runtime
             continueView = new ContinueOfferView(root, sprites, config, Layout.Sorting.LevelDialog);
             warningView = new LossWarningView(root, sprites, config, Layout.Sorting.LevelDialogOver);
             defeatedView = new DefeatedCardView(root, sprites, config, Layout.Sorting.LevelDialog);
+            introView = new IntroCardView(root, sprites, config, effects, Layout.Sorting.LevelDialog);
             stack.ShowFull(ScreenId.Level);
         }
 
@@ -142,6 +152,7 @@ namespace LoopBlast.Runtime
             continueView.ApplyLayout(menu);
             warningView.ApplyLayout(menu);
             defeatedView.ApplyLayout(menu);
+            introView.ApplyLayout(menu);
             Cover(backdrop, menu.Visible);
             Cover(backdropOver, menu.Visible);
         }
@@ -156,7 +167,43 @@ namespace LoopBlast.Runtime
             continueView.ApplyTier(tier);
             warningView.ApplyTier(tier);
             defeatedView.ApplyTier(tier);
+            introView.ApplyTier(tier);
         }
+
+        /// <summary>
+        /// Opens <paramref name="card"/> (Module 35) before play: a booster card draws <paramref name="boosterIcon"/>.
+        /// Like every dialog it holds the level; one tap closes it (<see cref="LevelDialogEvent.IntroCardClosed"/>).
+        /// </summary>
+        public void OpenIntroCard(IntroCard card, Sprite boosterIcon)
+        {
+            if (card == null)
+            {
+                throw new ArgumentNullException(nameof(card));
+            }
+
+            if (!stack.Push(card.IsBooster ? ScreenId.BoosterCard : ScreenId.FeatureCard))
+            {
+                return;
+            }
+
+            introView.Configure(card, boosterIcon);
+            introView.Open();
+        }
+
+        /// <summary>Test hook: the open intro card's tap, exactly as a press on it; None when no card is on top.</summary>
+        internal LevelDialogEvent CloseIntroCard()
+        {
+            if (stack.Top != ScreenId.FeatureCard && stack.Top != ScreenId.BoosterCard)
+            {
+                return LevelDialogEvent.None;
+            }
+
+            CloseTop();
+            return LevelDialogEvent.IntroCardClosed;
+        }
+
+        /// <summary>Test hook: picture parts the intro card draws now.</summary>
+        internal int IntroPartsShown => introView.PartsShown;
 
         private static void Cover(SpriteRenderer dim, Rect visible)
         {
@@ -289,6 +336,16 @@ namespace LoopBlast.Runtime
                     return PollWarning(input);
                 case ScreenId.Defeated:
                     return PollDefeated(input);
+                case ScreenId.FeatureCard:
+                case ScreenId.BoosterCard:
+                    if (!introView.Poll(input))
+                    {
+                        return LevelDialogEvent.None;
+                    }
+
+                    sound.Play(SoundCue.UiTap);
+                    CloseTop();
+                    return LevelDialogEvent.IntroCardClosed;
                 default:
                     return LevelDialogEvent.None;
             }
@@ -305,7 +362,9 @@ namespace LoopBlast.Runtime
             continueView.Animate(deltaSeconds);
             warningView.Animate(deltaSeconds);
             defeatedView.Animate(deltaSeconds);
-            var baseAlpha = Mathf.Max(Mathf.Max(pauseView.Alpha, purchaseView.Alpha), Mathf.Max(winView.Alpha, defeatedView.Alpha));
+            introView.Animate(deltaSeconds);
+            var baseAlpha = Mathf.Max(Mathf.Max(Mathf.Max(pauseView.Alpha, purchaseView.Alpha), Mathf.Max(winView.Alpha, defeatedView.Alpha)),
+                introView.Alpha);
             ShowBackdrop(backdrop, Mathf.Max(baseAlpha, continueView.Alpha));
             ShowBackdrop(backdropOver, Mathf.Max(cardView.Alpha, warningView.Alpha));
         }
@@ -542,6 +601,10 @@ namespace LoopBlast.Runtime
                     break;
                 case ScreenId.Defeated:
                     defeatedView.Close();
+                    break;
+                case ScreenId.FeatureCard:
+                case ScreenId.BoosterCard:
+                    introView.Close();
                     break;
                 default:
                     return false;

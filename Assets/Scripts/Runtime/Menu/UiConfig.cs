@@ -90,6 +90,82 @@ namespace LoopBlast.Runtime
         [SerializeField] private float temporaryRowYOffset = 2.3f;
         [SerializeField] private Color temporaryRowFrameColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
 
+        [Header("Tutorial steps (Module 35)")]
+        [SerializeField] private Color tutorialDimColor = new Color(0f, 0f, 0f, 0.6f);
+        [SerializeField] private float tutorialHoleMargin = 0.25f;
+        [SerializeField] private Color tutorialRingColor = new Color(1f, 1f, 1f, 0.9f);
+        [SerializeField] private float tutorialRingWidth = 0.12f;
+        [SerializeField] private float tutorialFadeSeconds = 0.2f;
+        [SerializeField] private float handSize = 1.4f;
+        [SerializeField] private Color handColor = Color.white;
+        [SerializeField] private Vector2 handOffset = new Vector2(0.9f, -1.1f);
+        [SerializeField] private float handBobDistance = 0.35f;
+        [SerializeField] private float handBobSeconds = 0.8f;
+        [SerializeField] private float tutorialPanelWidth = 12f;
+        [SerializeField] private float tutorialPanelPadding = 0.5f;
+        [SerializeField] private float tutorialPanelGap = 0.6f;
+        [SerializeField] private float tutorialFontSize = 4.5f;
+
+        [Header("Intro cards (Module 35)")]
+        [SerializeField] private Vector2 featureCardSize = new Vector2(13f, 15f);
+        [SerializeField] private float featurePictureBox = 5f;
+        [SerializeField] private int featurePictureCapacity = 6;
+        [SerializeField] private float boosterHintSeconds = 6f;
+
+        /// <summary>The dim around a tutorial step's target (its alpha is the dim's strength).</summary>
+        public Color TutorialDimColor => tutorialDimColor;
+
+        /// <summary>World units the hole reaches past the target on every side.</summary>
+        public float TutorialHoleMargin => tutorialHoleMargin;
+
+        /// <summary>The ring drawn around the hole.</summary>
+        public Color TutorialRingColor => tutorialRingColor;
+
+        /// <summary>Width of the ring, in world units.</summary>
+        public float TutorialRingWidth => tutorialRingWidth;
+
+        /// <summary>Seconds a step's dim, panel and hand take to fade in.</summary>
+        public float TutorialFadeSeconds => tutorialFadeSeconds;
+
+        /// <summary>Size of the pointing hand, in world units.</summary>
+        public float HandSize => handSize;
+
+        /// <summary>The pointing hand's colour.</summary>
+        public Color HandColor => handColor;
+
+        /// <summary>Where the hand rests from the target's centre; it points back at the centre.</summary>
+        public Vector2 HandOffset => handOffset;
+
+        /// <summary>How far the hand bobs toward the target.</summary>
+        public float HandBobDistance => handBobDistance;
+
+        /// <summary>One bob of the hand, in seconds.</summary>
+        public float HandBobSeconds => handBobSeconds;
+
+        /// <summary>Width of a step's text panel.</summary>
+        public float TutorialPanelWidth => tutorialPanelWidth;
+
+        /// <summary>Space between the panel's edge and its text.</summary>
+        public float TutorialPanelPadding => tutorialPanelPadding;
+
+        /// <summary>Space between the hole and the panel.</summary>
+        public float TutorialPanelGap => tutorialPanelGap;
+
+        /// <summary>Font size of a step's text.</summary>
+        public float TutorialFontSize => tutorialFontSize;
+
+        /// <summary>Size of a New Feature or booster intro card.</summary>
+        public Vector2 FeatureCardSize => featureCardSize;
+
+        /// <summary>Side of the square box a card picture is drawn in, in world units.</summary>
+        public float FeaturePictureBox => featurePictureBox;
+
+        /// <summary>Picture parts each card view builds once (a card with more is rejected when the data loads).</summary>
+        public int FeaturePictureCapacity => featurePictureCapacity;
+
+        /// <summary>Seconds of play the hand rests on a new booster's button after its card.</summary>
+        public float BoosterHintSeconds => boosterHintSeconds;
+
         /// <summary>Seconds the win screen's coin count takes to count up (also after x2).</summary>
         public float WinCountUpSeconds => winCountUpSeconds;
 
@@ -346,6 +422,33 @@ namespace LoopBlast.Runtime
             Within(errors, nameof(temporaryRowScale), temporaryRowScale, MinTemporaryRowScale, 1f);
             NotNegative(errors, nameof(temporaryRowYOffset), temporaryRowYOffset);
             Opaque(errors, nameof(temporaryRowFrameColor), temporaryRowFrameColor);
+            Unit(errors, nameof(tutorialDimColor) + ".a", tutorialDimColor.a);
+            NotNegative(errors, nameof(tutorialHoleMargin), tutorialHoleMargin);
+            Unit(errors, nameof(tutorialRingColor) + ".a", tutorialRingColor.a);
+            NotNegative(errors, nameof(tutorialRingWidth), tutorialRingWidth);
+            Positive(errors, nameof(tutorialFadeSeconds), tutorialFadeSeconds);
+            Positive(errors, nameof(handSize), handSize);
+            Unit(errors, nameof(handColor) + ".a", handColor.a);
+            NotNegative(errors, nameof(handBobDistance), handBobDistance);
+            Positive(errors, nameof(handBobSeconds), handBobSeconds);
+            Positive(errors, nameof(tutorialPanelWidth), tutorialPanelWidth);
+            NotNegative(errors, nameof(tutorialPanelPadding), tutorialPanelPadding);
+            NotNegative(errors, nameof(tutorialPanelGap), tutorialPanelGap);
+            Positive(errors, nameof(tutorialFontSize), tutorialFontSize);
+            if (!(tutorialPanelWidth > 2f * tutorialPanelPadding))
+            {
+                errors.Add($"{nameof(tutorialPanelWidth)} must be wider than twice {nameof(tutorialPanelPadding)} (is {tutorialPanelWidth}).");
+            }
+
+            Positive(errors, nameof(featureCardSize) + ".x", featureCardSize.x);
+            Positive(errors, nameof(featureCardSize) + ".y", featureCardSize.y);
+            Positive(errors, nameof(featurePictureBox), featurePictureBox);
+            if (featurePictureCapacity < 1 || featurePictureCapacity > LoopBlast.Meta.TutorialScript.MaxPictureParts)
+            {
+                errors.Add($"{nameof(featurePictureCapacity)} must be within 1..{LoopBlast.Meta.TutorialScript.MaxPictureParts} (is {featurePictureCapacity}).");
+            }
+
+            Positive(errors, nameof(boosterHintSeconds), boosterHintSeconds);
             return errors;
         }
 

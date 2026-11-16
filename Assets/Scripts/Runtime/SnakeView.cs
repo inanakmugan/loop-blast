@@ -24,6 +24,8 @@ namespace LoopBlast.Runtime
         private readonly SnakeStrip strip = new SnakeStrip(Layout.SnakeArcSteps);
         private readonly Mesh mesh;
         private readonly Mesh shadowMesh;
+        private readonly MeshRenderer bodyRenderer;
+        private readonly MeshRenderer shadowRenderer;
         private readonly SpriteRenderer head;
         private readonly SpriteRenderer nest;
         private readonly SpriteRenderer headShadow;
@@ -63,10 +65,10 @@ namespace LoopBlast.Runtime
             punch = new ProgressTween(levelId, ApplyPunch, null);
             root = new GameObject("Snake").transform;
             root.SetParent(parent, false);
-            mesh = SpriteLibrary.MakeMesh(root, "Body", sprites.SnakeMaterial, Layout.Sorting.SnakeBody, out _);
+            mesh = SpriteLibrary.MakeMesh(root, "Body", sprites.SnakeMaterial, Layout.Sorting.SnakeBody, out bodyRenderer);
 
             // The body's shadow: the same strip in black at a softer alpha, offset like every shadow.
-            shadowMesh = SpriteLibrary.MakeMesh(root, "BodyShadow", sprites.SnakeShadowMaterial, Layout.Sorting.BoardShadow, out var shadowRenderer);
+            shadowMesh = SpriteLibrary.MakeMesh(root, "BodyShadow", sprites.SnakeShadowMaterial, Layout.Sorting.BoardShadow, out shadowRenderer);
             shadowRenderer.transform.localPosition = Layout.ShadowOffset;
             nest = sprites.MakeTinted(root, "Nest", sprites.Art.SnakeNest, Color.white, Layout.Sorting.SnakeNest);
             nestShadow = sprites.MakeShadow(nest, Layout.Sorting.BoardShadow);
@@ -77,6 +79,20 @@ namespace LoopBlast.Runtime
 
         /// <summary>True while the Snake is on screen.</summary>
         public bool IsShown => root.gameObject.activeSelf;
+
+        /// <summary>
+        /// Moves every part to other sorting orders, keeping the Board's stacking: shadows, then the nest, the body
+        /// strip and the head (Module 35: the Snake card draws the game's Snake inside a dialog).
+        /// </summary>
+        public void SetSortingOrders(int shadowOrder, int nestOrder, int bodyOrder, int headOrder)
+        {
+            shadowRenderer.sortingOrder = shadowOrder;
+            nestShadow.sortingOrder = shadowOrder;
+            headShadow.sortingOrder = shadowOrder;
+            nest.sortingOrder = nestOrder;
+            bodyRenderer.sortingOrder = bodyOrder;
+            head.sortingOrder = headOrder;
+        }
 
         /// <summary>
         /// Shows the Snake along <paramref name="path"/> (Cell centres, head

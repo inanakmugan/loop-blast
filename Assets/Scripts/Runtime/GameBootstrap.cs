@@ -64,6 +64,14 @@ namespace LoopBlast.Runtime
     /// card. The pause panel's Restart and Return go through the same warning. A
     /// level list run without Auto gets a free continue offer and otherwise the old
     /// overlay; a direct run and Auto keep the overlay.
+    /// Module 35: on a campaign level each start and restart opens the level's
+    /// unseen New Feature and booster intro cards (dialogs, so they hold the
+    /// level), then its forced tutorial steps. Gameplay taps pass
+    /// <see cref="TutorialTapGate"/> (the pause button stays usable); a Tap step
+    /// holds the simulation through SimDriver.SetPaused while the view keeps
+    /// animating; simulation events reach the steps through
+    /// <see cref="TutorialEventTee"/>. After a booster card the hand rests on its
+    /// button. Level list and direct runs teach nothing.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -102,6 +110,20 @@ namespace LoopBlast.Runtime
         private bool isLeaving;
         private LevelDialogs dialogs;
         private BoosterStripPresenter strip;
+
+        // Module 35: the tutorial data (campaign runs only), the overlay built once per scene, and per level the event
+        // tee, the forced steps, the intro cards and the booster hint.
+        private TutorialScript tutorialScript;
+        private TutorialOverlayView tutorialOverlay;
+        private TutorialEventTee eventTee;
+        private TutorialPresenter tutorial;
+        private LevelIntroPresenter intro;
+        private BoosterHintPresenter boosterHint;
+        private int shownTutorialRevision = -1;
+        private bool isHintShown;
+
+        // Whether the view's tweens are held: by a dialog only, never by a tutorial hold (Module 35).
+        private bool isEffectsPaused;
 
         // Null unless the level list is active; never created in a release build.
         private LevelPickerView picker;
@@ -267,7 +289,14 @@ namespace LoopBlast.Runtime
 
             settings = host != null ? host.Settings : LoadLocalSettings();
             ApplySoundSettings(settings);
-            dialogs = new LevelDialogs(transform, sprites, uiConfig, sound);
+            dialogs = new LevelDialogs(transform, sprites, uiConfig, effectsConfig, sound);
+
+            // Module 35: built once, hidden; only campaign levels (hosted, not the level list) teach (D69).
+            tutorialOverlay = new TutorialOverlayView(transform, sprites, uiConfig);
+            if (host != null && !request.IsDevPicker && host.Session != null)
+            {
+                tutorialScript = TutorialScriptLoader.Load(host.Session.Schedule, uiConfig);
+            }
 
             var isPickerActive = host != null ? request.IsDevPicker : IsPickerActive();
             if (PerfTools.IsCreated(Debug.isDebugBuild))
@@ -469,7 +498,8 @@ namespace LoopBlast.Runtime
                 var tier = TierOf(levelToLoad);
                 view.SetLevelContext(tier, IsCampaign);
                 dialogs.SetTier(tier);
-                driver = new SimDriver(view, simConfig.MaxStepsPerFrame);
+                eventTee = new TutorialEventTee(view);
+                driver = new SimDriver(eventTee, simConfig.MaxStepsPerFrame);
                 tapInput = new TapInput(
                     viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board,
                     view.PauseButton, devMenu);
@@ -526,8 +556,11 @@ namespace LoopBlast.Runtime
             gameRoot = null;
             view = null;
             driver = null;
+            eventTee = null;
             tapInput = null;
             level = null;
+            isEffectsPaused = false;
+            EndIntro();
         }
 
         private void ReturnToList()
@@ -591,6 +624,7 @@ namespace LoopBlast.Runtime
 
             // Under this object, not the level's, so the level view cannot place them.
             dialogs.ApplyLayout(screenLayout);
+            tutorialOverlay?.ApplyLayout(screenLayout);
             devMenu?.ApplyLayout(screenLayout);
             fpsReadout?.ApplyLayout(screenLayout);
 
@@ -678,6 +712,7 @@ namespace LoopBlast.Runtime
 
                 SyncPause();
                 dialogs.Animate(Time.unscaledDeltaTime);
+                UpdateTutorialOverlay(Time.unscaledDeltaTime);
                 view.RefreshContinuous(driver.Alpha);
                 return;
             }
@@ -694,6 +729,12 @@ namespace LoopBlast.Runtime
             }
 
             var tap = tapInput.Poll(view.Mode);
+            if (!TutorialTapGate.Passes(tap, tutorial))
+            {
+                // Module 35: a forced step accepts a gameplay tap only on its target; anything else does nothing.
+                tap = Tap.None;
+            }
+
             view.Queue.Scroll(tapInput.ScrollDelta);
             SimInput input;
             switch (tap.Kind)
@@ -791,13 +832,17 @@ namespace LoopBlast.Runtime
                     break;
             }
 
+            NotifyTutorialTap(tap);
             if (UpdateAutoplay())
             {
                 return;
             }
 
+            // A tap that ended a forced step lifts the hold this frame, so the tap lands on the next tick.
+            SyncPause();
             driver.Advance(Time.deltaTime);
             ReportWin();
+            AdvanceTutorial(Time.deltaTime);
 
             // Module 33: a campaign level, and a level list run without Auto, open the result flow's dialogs instead of
             // the overlay; Auto and a direct run keep the overlay (Auto restarts from it).
@@ -809,6 +854,7 @@ namespace LoopBlast.Runtime
                 SyncPause();
             }
 
+            UpdateTutorialOverlay(Time.unscaledDeltaTime);
             view.RefreshContinuous(driver.Alpha);
         }
 
@@ -908,18 +954,210 @@ namespace LoopBlast.Runtime
             return true;
         }
 
-        // The simulation and the level's tweens are held exactly while a dialog is open.
+        // The simulation and the level's tweens are held exactly while a dialog is open. Module 35: a forced tutorial step
+        // also holds the simulation (the same pause), but the view keeps animating so a landing Bot or a shot finishes.
         private void SyncPause()
         {
-            var isPaused = dialogs.IsOpen || isLeaving;
-            if (driver == null || view == null || driver.IsPaused == isPaused)
+            if (driver == null || view == null)
             {
                 return;
             }
 
-            driver.SetPaused(isPaused);
-            view.SetEffectsPaused(isPaused);
+            var isDialogPaused = dialogs.IsOpen || isLeaving;
+            var isPaused = isDialogPaused || (tutorial != null && tutorial.IsHoldingSim);
+            if (driver.IsPaused != isPaused)
+            {
+                driver.SetPaused(isPaused);
+            }
+
+            if (isEffectsPaused != isDialogPaused)
+            {
+                isEffectsPaused = isDialogPaused;
+                view.SetEffectsPaused(isDialogPaused);
+            }
         }
+
+        // Module 35: a level (re)start on a campaign run builds the level's intro cards and forced steps from the saved
+        // flags; the cards open first (each holds the level as a dialog), then the steps begin. Other runs teach nothing.
+        private void BeginIntro()
+        {
+            EndIntro();
+            if (!IsCampaign || tutorialScript == null || host.Session == null)
+            {
+                return;
+            }
+
+            tutorial = TutorialPresenter.ForLevel(tutorialScript, host.Session, request.Level);
+            eventTee.Tutorial = tutorial;
+            intro = LevelIntroPresenter.ForLevel(tutorialScript, host.Session, request.Level);
+            if (!OpenNextIntroCard())
+            {
+                tutorial.Begin(driver.Sim.State.Tick);
+            }
+        }
+
+        // Drops the level's tutorial state and hides the overlay (a restart rebuilds it).
+        private void EndIntro()
+        {
+            if (eventTee != null)
+            {
+                eventTee.Tutorial = null;
+            }
+
+            tutorial = null;
+            intro = null;
+            boosterHint = null;
+            shownTutorialRevision = -1;
+            isHintShown = false;
+            tutorialOverlay?.Hide();
+        }
+
+        // The next intro card, if any: true when one opened.
+        private bool OpenNextIntroCard()
+        {
+            if (intro == null || !intro.TryOpenNext())
+            {
+                return false;
+            }
+
+            var card = intro.Current;
+            var icon = card.IsBooster ? view.BoosterBar.IconOf(BoosterKinds.KindOf(card.Booster.Booster)) : null;
+            dialogs.OpenIntroCard(card, icon);
+            return true;
+        }
+
+        // An intro card was tapped closed: saved as seen; a booster card leaves the hand on its button; then the next
+        // card, or the forced steps once the last one closed.
+        private void CloseIntroCard()
+        {
+            if (intro == null)
+            {
+                return;
+            }
+
+            var card = intro.Current;
+            intro.CloseCurrent();
+            if (card != null && card.IsBooster)
+            {
+                boosterHint = new BoosterHintPresenter(card.Booster.Booster, uiConfig.BoosterHintSeconds);
+            }
+
+            if (!OpenNextIntroCard())
+            {
+                tutorial?.Begin(driver.Sim.State.Tick);
+            }
+        }
+
+        // A gameplay tap that passed the gate ends a Tap step on that target; a booster tap ends the booster hint on it.
+        private void NotifyTutorialTap(in Tap tap)
+        {
+            if (tap.Kind == TapKind.Booster)
+            {
+                boosterHint?.NotifyBoosterTap(BoosterKinds.IdOf((BoosterKind)tap.Index));
+            }
+
+            if (tutorial != null && TutorialTapGate.TryTarget(tap, out var kind, out var index))
+            {
+                tutorial.NotifyTapSent(kind, index, driver.Sim.State.Tick);
+            }
+        }
+
+        // After the frame's ticks: Ticks and Event bounds end on the new tick; a win marks the level's steps done; the
+        // booster hint counts unpaused play time.
+        private void AdvanceTutorial(float deltaSeconds)
+        {
+            if (tutorial != null)
+            {
+                if (driver.Sim.State.Phase == SimPhase.Won)
+                {
+                    tutorial.NotifyWon();
+                }
+                else
+                {
+                    tutorial.NotifyTick(driver.Sim.State.Tick);
+                }
+            }
+
+            if (boosterHint != null && driver.IsRunning && !driver.IsPaused)
+            {
+                boosterHint.Advance(deltaSeconds);
+            }
+        }
+
+        // Shows the step (dim, hole, panel, hand) or the booster hint (hand only) over its target, only while the level
+        // runs; redraws the text only when the step changed.
+        private void UpdateTutorialOverlay(float deltaSeconds)
+        {
+            if (tutorialOverlay == null)
+            {
+                return;
+            }
+
+            var isStep = tutorial != null && tutorial.IsShowing && driver.IsRunning;
+            var isHint = !isStep && boosterHint != null && boosterHint.IsShowing && driver.IsRunning;
+            if (isStep)
+            {
+                if (shownTutorialRevision != tutorial.Revision || isHintShown || !tutorialOverlay.IsShown)
+                {
+                    shownTutorialRevision = tutorial.Revision;
+                    isHintShown = false;
+                    tutorialOverlay.ShowStep(tutorial.Current.Text);
+                }
+
+                tutorialOverlay.Place(TargetRect(tutorial.Current.Target), deltaSeconds);
+                return;
+            }
+
+            shownTutorialRevision = -1;
+            if (isHint)
+            {
+                if (!isHintShown || !tutorialOverlay.IsShown)
+                {
+                    isHintShown = true;
+                    tutorialOverlay.ShowHand();
+                }
+
+                tutorialOverlay.Place(TargetRect(new StepTarget(StepTargetKind.Booster, (int)boosterHint.Booster)), deltaSeconds);
+                return;
+            }
+
+            isHintShown = false;
+            tutorialOverlay.Hide();
+        }
+
+        // The world rect a step target covers on this screen, before the hole margin.
+        private Rect TargetRect(StepTarget target)
+        {
+            switch (target.Kind)
+            {
+                case StepTargetKind.QueueFront:
+                    return Square(view.Queue.FrontCellCenter(target.Index), Layout.QueueBotSize);
+                case StepTargetKind.Slot:
+                    return Square(view.Slots.SlotAnchor(target.Index), Layout.SlotSize);
+                case StepTargetKind.Booster:
+                    return Square(view.BoosterBar.ButtonCenter(BoosterKinds.KindOf((BoosterId)target.Index)), Layout.BoosterButtonSize);
+                case StepTargetKind.SlotRow:
+                    var first = Square(view.Slots.SlotAnchor(0), Layout.SlotSize);
+                    var last = Square(view.Slots.SlotAnchor(Mathf.Max(0, view.Slots.SlotCount - 1)), Layout.SlotSize);
+                    return Rect.MinMaxRect(first.xMin, Mathf.Min(first.yMin, last.yMin), last.xMax, Mathf.Max(first.yMax, last.yMax));
+                case StepTargetKind.TrayCounter:
+                    var center = view.Hud.TrayCounterCenter;
+                    var size = Layout.TrayCounterHoleSize;
+                    return new Rect(center - size / 2f, size);
+                default:
+                    if (target.IsWholeBoard)
+                    {
+                        return view.Board.Extent;
+                    }
+
+                    var half = view.Board.CellSize / 2f;
+                    var topLeft = view.Board.CellToWorld(target.RectX, target.RectY);
+                    var bottomRight = view.Board.CellToWorld(target.RectX + target.RectWidth - 1, target.RectY + target.RectHeight - 1);
+                    return Rect.MinMaxRect(topLeft.x - half, bottomRight.y - half, bottomRight.x + half, topLeft.y + half);
+            }
+        }
+
+        private static Rect Square(Vector2 center, float side) => new Rect(center.x - side / 2f, center.y - side / 2f, side, side);
 
         // One frame of the open dialogs: Escape closes the top one; the pause panel's buttons act here.
         private void UpdateDialogs()
@@ -1035,6 +1273,9 @@ namespace LoopBlast.Runtime
                 case LevelDialogEvent.BoosterBought:
                     var id = dialogs.BoughtBooster;
                     view.SetBoosterCount(BoosterKinds.KindOf(id), strip.StartCount(id));
+                    break;
+                case LevelDialogEvent.IntroCardClosed:
+                    CloseIntroCard();
                     break;
             }
         }
@@ -1249,6 +1490,72 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>Test hook (Module 35): the running level's forced steps, or null on a run that teaches nothing.</summary>
+        internal TutorialPresenter Tutorial => tutorial;
+
+        /// <summary>Test hook (Module 35): whether a step's dim shows now.</summary>
+        internal bool IsTutorialDimmed => tutorialOverlay != null && tutorialOverlay.IsDimmed;
+
+        /// <summary>Test hook (Module 35): whether the hand rests on a new booster's button.</summary>
+        internal bool IsBoosterHintShown => boosterHint != null && boosterHint.IsShowing;
+
+        /// <summary>Test hook (Module 35): picture parts the open intro card draws.</summary>
+        internal int IntroPartsShown => dialogs.IntroPartsShown;
+
+        /// <summary>Test hook (Module 35): the pause panel's Restart, exactly as a tap on it; false when the panel is not on top.</summary>
+        internal bool PressPauseRestart()
+        {
+            if (dialogs.Top != ScreenId.Pause)
+            {
+                return false;
+            }
+
+            HandleDialogEvent(LevelDialogEvent.Restart);
+            return true;
+        }
+
+        /// <summary>Test hook (Module 35): the open intro card's tap, exactly as a press on it; false when none is open.</summary>
+        internal bool PressIntroCard()
+        {
+            var dialogEvent = dialogs.CloseIntroCard();
+            if (dialogEvent == LevelDialogEvent.None)
+            {
+                return false;
+            }
+
+            HandleDialogEvent(dialogEvent);
+            return true;
+        }
+
+        /// <summary>
+        /// Test hook (Module 35): a tap on Queue column or Slot <paramref name="index"/> through the same tutorial gate
+        /// as a real tap. False, sending nothing, when the gate refuses it or the level is not running.
+        /// </summary>
+        internal bool PressGameplayTap(TapKind kind, int index)
+        {
+            var tap = new Tap(kind, index);
+            if (driver == null || !driver.IsRunning || dialogs.IsOpen || !TutorialTapGate.Passes(tap, tutorial))
+            {
+                return false;
+            }
+
+            switch (kind)
+            {
+                case TapKind.Column:
+                    driver.Enqueue(SimInput.LaunchFromQueue(index));
+                    break;
+                case TapKind.Slot:
+                    driver.Enqueue(SimInput.LaunchFromSlot(index));
+                    break;
+                default:
+                    return false;
+            }
+
+            NotifyTutorialTap(tap);
+            SyncPause();
+            return true;
+        }
+
         /// <summary>Test hook (Module 33): temporary Slot row cells drawn now.</summary>
         internal int TemporaryCellsShown => view != null ? view.Slots.TemporaryCellsShown : 0;
 
@@ -1284,6 +1591,9 @@ namespace LoopBlast.Runtime
             }
 
             view.RefreshContinuous(0f);
+
+            // Module 35: the intro cards and forced steps of a campaign level, again after every restart and retry.
+            BeginIntro();
         }
     }
 }

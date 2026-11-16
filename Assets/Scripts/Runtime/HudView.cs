@@ -47,6 +47,9 @@ namespace LoopBlast.Runtime
         /// <summary>Colours "Level N" (the tier tint on Hard and Very Hard levels, D65).</summary>
         public void SetLabelColor(Color color) => levelLabel.color = color;
 
+        /// <summary>World centre of the free Tray counter (a tutorial step's TrayCounter target, Module 35).</summary>
+        public Vector2 TrayCounterCenter => trayCounter.transform.position;
+
         /// <summary>Shows "Level N" for <paramref name="level"/>, N from the trailing digits of its Id, else its Name.</summary>
         public void SetLevel(LevelData level) => levelLabel.SetText(LevelLabel(level.Id, level.Name));
 

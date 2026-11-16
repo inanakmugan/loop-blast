@@ -363,6 +363,9 @@ namespace LoopBlast.Runtime
         /// <summary>Offset of the tray counter text from the gate.</summary>
         public static readonly Vector2 TrayCounterOffset = new Vector2(-0.29f, -1.3f);
 
+        /// <summary>The area a tutorial TrayCounter target highlights around the counter's centre (Module 35), before the hole margin.</summary>
+        public static readonly Vector2 TrayCounterHoleSize = new Vector2(2.6f, 1.6f);
+
         /// <summary>
         /// Vertical centre of the Slot row on a 9:16 screen: under the Conveyor, raised with it. Taller screens move
         /// it down by <see cref="ScreenLayout.SlotGap"/>; views place Slots through <see cref="ScreenLayout.SlotCenter"/>.
@@ -1046,6 +1049,24 @@ namespace LoopBlast.Runtime
 
             /// <summary>The pause button's bars.</summary>
             public const int PauseButtonIcon = 63;
+
+            /// <summary>
+            /// The tutorial dim around a step's target (Module 35): over the booster bar, under the pause button, which
+            /// stays usable during a step. Mode banners share the order but never show during a step (levels 1 to 3).
+            /// </summary>
+            public const int TutorialDim = 59;
+
+            /// <summary>The highlight ring around a step's target.</summary>
+            public const int TutorialRing = 60;
+
+            /// <summary>The step's text panel, over the pause button.</summary>
+            public const int TutorialPanel = 64;
+
+            /// <summary>The step's text.</summary>
+            public const int TutorialPanelText = 65;
+
+            /// <summary>The pointing hand (also the booster hint, which has no dim).</summary>
+            public const int TutorialHand = 66;
 
             /// <summary>The dim backdrop under an open dialog of the level (Module 32), over everything else of the level.</summary>
             public const int LevelBackdrop = 109;
