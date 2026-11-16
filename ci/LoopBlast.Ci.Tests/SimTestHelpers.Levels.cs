@@ -79,6 +79,14 @@ namespace LoopBlast.Tests
             return names;
         }
 
+        /// <summary>The raw text of the shipped tutorial data file, Resources/Tutorial/tutorials.json (Module 35).</summary>
+        public static string ShippedTutorialJson()
+        {
+            var path = Path.Combine(RepoRoot.Path, "Assets", "Resources", TutorialScriptJson.ResourcePath + ".json");
+            Assert.IsTrue(File.Exists(path), $"Resources/{TutorialScriptJson.ResourcePath}.json not found.");
+            return File.ReadAllText(path);
+        }
+
         private static string LevelJsonText(string name)
         {
             var path = Path.Combine(RepoRoot.LevelsFolder, name + ".json");
