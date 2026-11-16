@@ -52,7 +52,13 @@ namespace LoopBlast.UI
         LossWarning = 14,
 
         /// <summary>The Defeated card after a loss is accepted (Module 33).</summary>
-        Defeated = 15
+        Defeated = 15,
+
+        /// <summary>A New Feature card at the start of a level (Module 35).</summary>
+        FeatureCard = 16,
+
+        /// <summary>A booster intro card at the booster's unlock level (Module 35).</summary>
+        BoosterCard = 17
     }
 
     /// <summary>
