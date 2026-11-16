@@ -231,6 +231,9 @@ namespace LoopBlast.PlayModeTests
 
             // Module 35: after the jump (which counts only the levels below as seen), so level 6's Hand card does not open.
             appRoot.DevSetTutorialsSeen(true);
+
+            // Module 36: level 6 is past the daily rewards unlock; the calendar would open over the map.
+            appRoot.DismissMapArrivals();
             var coins = appRoot.Session.State.Wallet.Coins;
             appRoot.PressPlay();
             var frames = 0;
@@ -312,6 +315,7 @@ namespace LoopBlast.PlayModeTests
             Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
             appRoot.DevSetCurrentLevel(OverflowLevel);
             appRoot.DevSetTutorialsSeen(true);
+            appRoot.DismissMapArrivals();
             var hearts = appRoot.Session.HeartCount;
             appRoot.PressPlay();
             var frames = 0;
