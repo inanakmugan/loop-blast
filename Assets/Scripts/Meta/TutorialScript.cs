@@ -382,13 +382,70 @@ namespace LoopBlast.Meta
         private readonly LevelTutorial[] tutorials;
         private readonly FeatureCard[] featureCards;
         private readonly BoosterCard[] boosterCards;
+        private readonly FeatureCard[] mapCards;
 
-        /// <summary>Creates a script; nothing is checked here (see <see cref="Validate"/>).</summary>
+        /// <summary>Creates a script without map cards; nothing is checked here (see <see cref="Validate"/>).</summary>
         public TutorialScript(IReadOnlyList<LevelTutorial> tutorials, IReadOnlyList<FeatureCard> featureCards, IReadOnlyList<BoosterCard> boosterCards)
+            : this(tutorials, featureCards, boosterCards, null)
+        {
+        }
+
+        /// <summary>Creates a script with the map's intro cards (Module 36); nothing is checked here (see <see cref="Validate"/>).</summary>
+        public TutorialScript(IReadOnlyList<LevelTutorial> tutorials, IReadOnlyList<FeatureCard> featureCards, IReadOnlyList<BoosterCard> boosterCards,
+            IReadOnlyList<FeatureCard> mapCards)
         {
             this.tutorials = LevelTutorial.Copy(tutorials);
             this.featureCards = LevelTutorial.Copy(featureCards);
             this.boosterCards = LevelTutorial.Copy(boosterCards);
+            this.mapCards = LevelTutorial.Copy(mapCards);
+        }
+
+        /// <summary>
+        /// The intro cards shown on the map, not in a level (Module 36, D70): meta screens and events such as Daily
+        /// rewards, Win Streak and Pixel Pass, in file order.
+        /// </summary>
+        public IReadOnlyList<FeatureCard> MapCards => mapCards;
+
+        /// <summary>Whether a feature may get a map card: a meta screen or event (category MetaScreen).</summary>
+        public static bool HasMapCard(Feature feature) => UnlockSchedule.CategoryOf(feature) == FeatureCategory.MetaScreen;
+
+        /// <summary>
+        /// The map cards whose features are all unlocked at <paramref name="currentLevel"/>, ordered by their level and
+        /// then by <see cref="Feature"/> order; seen flags are the caller's to check.
+        /// </summary>
+        public IReadOnlyList<FeatureCard> MapCardsUnlockedAt(UnlockSchedule schedule, int currentLevel)
+        {
+            if (schedule == null)
+            {
+                throw new ArgumentNullException(nameof(schedule));
+            }
+
+            var result = new List<FeatureCard>();
+            foreach (var card in mapCards)
+            {
+                if (card == null || card.Features.Count == 0)
+                {
+                    continue;
+                }
+
+                var isUnlocked = true;
+                foreach (var feature in card.Features)
+                {
+                    isUnlocked &= schedule.IsUnlocked(feature, currentLevel);
+                }
+
+                if (isUnlocked)
+                {
+                    result.Add(card);
+                }
+            }
+
+            result.Sort((a, b) =>
+            {
+                var byLevel = schedule.LevelOf(a.Features[0]).CompareTo(schedule.LevelOf(b.Features[0]));
+                return byLevel != 0 ? byLevel : ((int)a.Features[0]).CompareTo((int)b.Features[0]);
+            });
+            return result;
         }
 
         /// <summary>The tutorials in file order.</summary>
@@ -492,7 +549,58 @@ namespace LoopBlast.Meta
             ValidateTutorials(errors);
             ValidateFeatureCards(schedule, errors);
             ValidateBoosterCards(errors);
+            ValidateMapCards(schedule, errors);
             return errors;
+        }
+
+        // Module 36: map cards name only meta screens, each feature on at most one card, one level per card, with the
+        // same text and picture rules as a New Feature card.
+        private void ValidateMapCards(UnlockSchedule schedule, List<string> errors)
+        {
+            var cardCount = new int[Enum.GetValues(typeof(Feature)).Length];
+            for (var c = 0; c < mapCards.Length; c++)
+            {
+                var card = mapCards[c];
+                if (card == null)
+                {
+                    errors.Add($"Map card {c + 1} is empty.");
+                    continue;
+                }
+
+                var name = $"Map card '{card.Title}'";
+                if (card.Features.Count == 0)
+                {
+                    errors.Add($"{name} introduces no feature.");
+                }
+
+                var level = -1;
+                foreach (var feature in card.Features)
+                {
+                    cardCount[(int)feature]++;
+                    if (!HasMapCard(feature))
+                    {
+                        errors.Add($"{name}: {feature} is not a meta screen.");
+                    }
+
+                    var featureLevel = schedule.LevelOf(feature);
+                    if (level >= 0 && featureLevel != level)
+                    {
+                        errors.Add($"{name} spans levels {level} and {featureLevel}.");
+                    }
+
+                    level = featureLevel;
+                }
+
+                ValidateCardBody(card, name, errors);
+            }
+
+            foreach (Feature feature in Enum.GetValues(typeof(Feature)))
+            {
+                if (cardCount[(int)feature] > 1)
+                {
+                    errors.Add($"{feature} is on {cardCount[(int)feature]} map cards.");
+                }
+            }
         }
 
         private void ValidateTutorials(List<string> errors)
@@ -631,54 +739,7 @@ namespace LoopBlast.Meta
                     level = featureLevel;
                 }
 
-                if (string.IsNullOrWhiteSpace(card.Title))
-                {
-                    errors.Add($"{name} has no title.");
-                }
-
-                if (string.IsNullOrWhiteSpace(card.Line))
-                {
-                    errors.Add($"{name} has no line.");
-                }
-
-                if (card.Picture.Count == 0 || card.Picture.Count > MaxPictureParts)
-                {
-                    errors.Add($"{name} picture must have 1..{MaxPictureParts} parts (has {card.Picture.Count}).");
-                }
-
-                for (var p = 0; p < card.Picture.Count; p++)
-                {
-                    var part = card.Picture[p];
-                    if (part == null)
-                    {
-                        errors.Add($"{name} picture part {p + 1} is empty.");
-                        continue;
-                    }
-
-                    if (!(part.Size > 0f))
-                    {
-                        errors.Add($"{name} picture part {p + 1} needs a size above 0.");
-                    }
-
-                    if (part.ColorHex.Length > 0 && !TryParseHex(part.ColorHex, out _, out _, out _))
-                    {
-                        errors.Add($"{name} picture part {p + 1} colour '{part.ColorHex}' is not #RRGGBB.");
-                    }
-
-                    if (part.Sprite == PictureSprite.LinkBar && !JoinsTwoBots(card.Picture, p))
-                    {
-                        errors.Add($"{name} picture part {p + 1} is a LinkBar; the next two parts must be Bots.");
-                    }
-
-                    if (part.Sprite == PictureSprite.Snake && part.Cells < MinSnakeCells)
-                    {
-                        errors.Add($"{name} picture part {p + 1} is a Snake of {part.Cells} cells; it needs at least {MinSnakeCells}.");
-                    }
-                    else if (part.Sprite != PictureSprite.Snake && part.Cells != 0)
-                    {
-                        errors.Add($"{name} picture part {p + 1} gives cells, which only a Snake part uses.");
-                    }
-                }
+                ValidateCardBody(card, name, errors);
             }
 
             foreach (Feature feature in Enum.GetValues(typeof(Feature)))
@@ -690,6 +751,59 @@ namespace LoopBlast.Meta
                 else if (cardCount[(int)feature] > 1)
                 {
                     errors.Add($"{feature} is on {cardCount[(int)feature]} New Feature cards.");
+                }
+            }
+        }
+
+        // The title, line and picture rules every card shares.
+        private static void ValidateCardBody(FeatureCard card, string name, List<string> errors)
+        {
+            if (string.IsNullOrWhiteSpace(card.Title))
+            {
+                errors.Add($"{name} has no title.");
+            }
+
+            if (string.IsNullOrWhiteSpace(card.Line))
+            {
+                errors.Add($"{name} has no line.");
+            }
+
+            if (card.Picture.Count == 0 || card.Picture.Count > MaxPictureParts)
+            {
+                errors.Add($"{name} picture must have 1..{MaxPictureParts} parts (has {card.Picture.Count}).");
+            }
+
+            for (var p = 0; p < card.Picture.Count; p++)
+            {
+                var part = card.Picture[p];
+                if (part == null)
+                {
+                    errors.Add($"{name} picture part {p + 1} is empty.");
+                    continue;
+                }
+
+                if (!(part.Size > 0f))
+                {
+                    errors.Add($"{name} picture part {p + 1} needs a size above 0.");
+                }
+
+                if (part.ColorHex.Length > 0 && !TryParseHex(part.ColorHex, out _, out _, out _))
+                {
+                    errors.Add($"{name} picture part {p + 1} colour '{part.ColorHex}' is not #RRGGBB.");
+                }
+
+                if (part.Sprite == PictureSprite.LinkBar && !JoinsTwoBots(card.Picture, p))
+                {
+                    errors.Add($"{name} picture part {p + 1} is a LinkBar; the next two parts must be Bots.");
+                }
+
+                if (part.Sprite == PictureSprite.Snake && part.Cells < MinSnakeCells)
+                {
+                    errors.Add($"{name} picture part {p + 1} is a Snake of {part.Cells} cells; it needs at least {MinSnakeCells}.");
+                }
+                else if (part.Sprite != PictureSprite.Snake && part.Cells != 0)
+                {
+                    errors.Add($"{name} picture part {p + 1} gives cells, which only a Snake part uses.");
                 }
             }
         }

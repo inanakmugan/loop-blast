@@ -11,15 +11,25 @@ namespace LoopBlast.Meta
     /// with <see cref="MetaConfig.IsDayBoundaryLocal"/> off the base is UTC and
     /// the local offset is ignored. The calendar advances one entry
     /// per claim and cycles; the cumulative track counts claims and pays each
-    /// milestone once. Immutable and clock-free.
+    /// milestone once. Module 36 adds <see cref="LastShownDay"/>: the calendar
+    /// opens by itself on the first map open of a day, once. Immutable and clock-free.
     /// </summary>
     public sealed class DailyRewards
     {
         /// <summary>Value of <see cref="LastClaimDay"/> before the first claim.</summary>
         public const long NeverClaimed = long.MinValue;
 
-        /// <summary>Creates a state; throws on negative values.</summary>
+        /// <summary>Value of <see cref="LastShownDay"/> before the calendar ever opened.</summary>
+        public const long NeverShown = long.MinValue;
+
+        /// <summary>Creates a state that was never shown; throws on negative values.</summary>
         public DailyRewards(int claimedDays, int calendarIndex, long lastClaimDay)
+            : this(claimedDays, calendarIndex, lastClaimDay, NeverShown)
+        {
+        }
+
+        /// <summary>Creates a state with the day the calendar last opened (Module 36); throws on negative values.</summary>
+        public DailyRewards(int claimedDays, int calendarIndex, long lastClaimDay, long lastShownDay)
         {
             if (claimedDays < 0 || calendarIndex < 0)
             {
@@ -29,10 +39,29 @@ namespace LoopBlast.Meta
             ClaimedDays = claimedDays;
             CalendarIndex = calendarIndex;
             LastClaimDay = lastClaimDay;
+            LastShownDay = lastShownDay;
         }
 
         /// <summary>A new player's state.</summary>
-        public static DailyRewards New() => new DailyRewards(0, 0, NeverClaimed);
+        public static DailyRewards New() => new DailyRewards(0, 0, NeverClaimed, NeverShown);
+
+        /// <summary>Day number on which the calendar last opened, or <see cref="NeverShown"/> (Module 36).</summary>
+        public long LastShownDay { get; }
+
+        /// <summary>
+        /// Whether the calendar should open by itself now (Module 36, D70): today's reward is unclaimed and the
+        /// calendar has not been shown today. A clock set back to an earlier day never opens it again.
+        /// </summary>
+        public bool ShouldAutoShow(MetaConfig config, DateTime nowUtc, TimeSpan localUtcOffset) =>
+            CanClaim(config, nowUtc, localUtcOffset)
+            && (LastShownDay == NeverShown || DayNumber(config, nowUtc, localUtcOffset) > LastShownDay);
+
+        /// <summary>A copy that records the calendar as shown today; the same object when it already is.</summary>
+        public DailyRewards WithShown(MetaConfig config, DateTime nowUtc, TimeSpan localUtcOffset)
+        {
+            var day = DayNumber(config, nowUtc, localUtcOffset);
+            return day == LastShownDay ? this : new DailyRewards(ClaimedDays, CalendarIndex, LastClaimDay, day);
+        }
 
         /// <summary>Total days claimed; the cumulative track.</summary>
         public int ClaimedDays { get; }
@@ -101,7 +130,7 @@ namespace LoopBlast.Meta
                 }
             }
 
-            result = new DailyRewards(days, (index + 1) % config.DailyCalendar.Count, DayNumber(config, nowUtc, localUtcOffset));
+            result = new DailyRewards(days, (index + 1) % config.DailyCalendar.Count, DayNumber(config, nowUtc, localUtcOffset), LastShownDay);
             grants = list;
             return true;
         }
