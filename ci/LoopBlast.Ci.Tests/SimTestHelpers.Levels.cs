@@ -87,6 +87,14 @@ namespace LoopBlast.Tests
             return File.ReadAllText(path);
         }
 
+        /// <summary>The raw text of the shipped leaderboard data file, Resources/Leaderboard/leaderboard.json (Module 36).</summary>
+        public static string ShippedLeaderboardJson()
+        {
+            var path = Path.Combine(RepoRoot.Path, "Assets", "Resources", LeaderboardJson.ResourcePath + ".json");
+            Assert.IsTrue(File.Exists(path), $"Resources/{LeaderboardJson.ResourcePath}.json not found.");
+            return File.ReadAllText(path);
+        }
+
         private static string LevelJsonText(string name)
         {
             var path = Path.Combine(RepoRoot.LevelsFolder, name + ".json");
