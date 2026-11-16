@@ -189,5 +189,68 @@ namespace LoopBlast.Tests
         {
             Assert.AreEqual(8, DailyRewards.New().NextMilestone(Config).Days);
         }
+
+        // Module 36 (D70): the calendar opens by itself on the first map open of a local day.
+        [Test]
+        public void ShouldAutoShow_New_True()
+        {
+            Assert.IsTrue(DailyRewards.New().ShouldAutoShow(Config, Day1, Utc));
+            Assert.AreEqual(DailyRewards.NeverShown, DailyRewards.New().LastShownDay);
+        }
+
+        [Test]
+        public void ShouldAutoShow_ShownToday_FalseUntilTomorrow()
+        {
+            var shown = DailyRewards.New().WithShown(Config, Day1.AddHours(-12), Utc);
+
+            Assert.IsFalse(shown.ShouldAutoShow(Config, Day1, Utc), "second map open the same day");
+            Assert.IsTrue(shown.ShouldAutoShow(Config, Day1.AddMinutes(1), Utc), "after midnight");
+        }
+
+        [Test]
+        public void ShouldAutoShow_ClaimedToday_False()
+        {
+            DailyRewards.New().TryClaim(Config, Day1, Utc, out var daily, out _);
+
+            Assert.IsFalse(daily.ShouldAutoShow(Config, Day1, Utc));
+            Assert.IsTrue(daily.ShouldAutoShow(Config, Day1.AddDays(1), Utc));
+        }
+
+        [Test]
+        public void ShouldAutoShow_ClockSetBack_False()
+        {
+            var shown = DailyRewards.New().WithShown(Config, Day1, Utc);
+
+            Assert.IsFalse(shown.ShouldAutoShow(Config, Day1.AddDays(-2), Utc));
+        }
+
+        [Test]
+        public void ShouldAutoShow_LocalOffset_DayFollowsLocalMidnight()
+        {
+            // Istanbul midnight is 21:00 UTC: shown at 20:00 UTC, the next local day starts an hour later.
+            var lateUtc = new DateTime(2026, 3, 2, 20, 0, 0, DateTimeKind.Utc);
+            var shown = DailyRewards.New().WithShown(Config, lateUtc, Istanbul);
+
+            Assert.IsFalse(shown.ShouldAutoShow(Config, lateUtc.AddMinutes(59), Istanbul));
+            Assert.IsTrue(shown.ShouldAutoShow(Config, lateUtc.AddHours(1), Istanbul));
+        }
+
+        [Test]
+        public void WithShown_SameDay_SameObject()
+        {
+            var shown = DailyRewards.New().WithShown(Config, Day1, Utc);
+
+            Assert.AreSame(shown, shown.WithShown(Config, Day1.AddMinutes(-5), Utc));
+        }
+
+        [Test]
+        public void TryClaim_KeepsLastShownDay()
+        {
+            var shown = DailyRewards.New().WithShown(Config, Day1, Utc);
+
+            shown.TryClaim(Config, Day1, Utc, out var claimed, out _);
+
+            Assert.AreEqual(shown.LastShownDay, claimed.LastShownDay);
+        }
     }
 }

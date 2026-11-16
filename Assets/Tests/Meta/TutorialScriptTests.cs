@@ -15,6 +15,89 @@ namespace LoopBlast.Tests
             CollectionAssert.IsEmpty(TutorialFixtures.Valid().Validate(UnlockSchedule.Default));
         }
 
+        // Module 36: intro cards shown on the map for meta screens and events.
+        [Test]
+        public void Validate_MapCards_NoErrors()
+        {
+            CollectionAssert.IsEmpty(TutorialFixtures.WithMapCards(TutorialFixtures.MapCards()).Validate(UnlockSchedule.Default));
+        }
+
+        [Test]
+        public void Validate_MapCardOnABoardElement_Named()
+        {
+            var script = TutorialFixtures.WithMapCards(new[] { TutorialFixtures.MapCard(Feature.Door) });
+
+            StringAssert.Contains("Door is not a meta screen", Errors(script));
+        }
+
+        [Test]
+        public void Validate_FeatureOnTwoMapCards_Named()
+        {
+            var script = TutorialFixtures.WithMapCards(new[] { TutorialFixtures.MapCard(Feature.WinStreak), TutorialFixtures.MapCard(Feature.WinStreak) });
+
+            StringAssert.Contains("WinStreak is on 2 map cards", Errors(script));
+        }
+
+        [Test]
+        public void Validate_MapCardSpanningLevels_Named()
+        {
+            var script = TutorialFixtures.WithMapCards(new[] { TutorialFixtures.MapCard(Feature.DailyRewards, Feature.PixelPass) });
+
+            StringAssert.Contains("spans levels", Errors(script));
+        }
+
+        [Test]
+        public void Validate_MapCardWithoutLineOrPicture_Named()
+        {
+            var card = new FeatureCard(new[] { Feature.DailyRewards }, "Daily", " ", new PicturePart[0]);
+
+            var errors = Errors(TutorialFixtures.WithMapCards(new[] { card }));
+
+            StringAssert.Contains("Map card 'Daily' has no line", errors);
+            StringAssert.Contains("Map card 'Daily' picture must have", errors);
+        }
+
+        [Test]
+        public void Validate_NoMapCards_StillValid()
+        {
+            CollectionAssert.IsEmpty(TutorialFixtures.WithMapCards(null).Validate(UnlockSchedule.Default));
+        }
+
+        [Test]
+        public void MapCardsUnlockedAt_LevelOrder_OnlyUnlocked()
+        {
+            // Given in reverse, returned by level: Daily rewards (4), Win Streak (9), Pixel Pass (15).
+            var script = TutorialFixtures.WithMapCards(new[]
+            {
+                TutorialFixtures.MapCard(Feature.PixelPass), TutorialFixtures.MapCard(Feature.WinStreak), TutorialFixtures.MapCard(Feature.DailyRewards)
+            });
+
+            Assert.AreEqual(0, script.MapCardsUnlockedAt(UnlockSchedule.Default, 3).Count);
+            CollectionAssert.AreEqual(new[] { Feature.DailyRewards }, Features(script.MapCardsUnlockedAt(UnlockSchedule.Default, 4)));
+            CollectionAssert.AreEqual(new[] { Feature.DailyRewards, Feature.WinStreak }, Features(script.MapCardsUnlockedAt(UnlockSchedule.Default, 14)));
+            CollectionAssert.AreEqual(new[] { Feature.DailyRewards, Feature.WinStreak, Feature.PixelPass },
+                Features(script.MapCardsUnlockedAt(UnlockSchedule.Default, 15)));
+        }
+
+        [Test]
+        public void MapCards_NotLevelStartCards()
+        {
+            var script = TutorialFixtures.WithMapCards(TutorialFixtures.MapCards());
+
+            CollectionAssert.IsEmpty(script.FeatureCardsAt(UnlockSchedule.Default, 4), "map cards never open in a level");
+        }
+
+        private static List<Feature> Features(IReadOnlyList<FeatureCard> cards)
+        {
+            var list = new List<Feature>();
+            foreach (var card in cards)
+            {
+                list.Add(card.Features[0]);
+            }
+
+            return list;
+        }
+
         [Test]
         public void Validate_TutorialFeatureWithoutSteps_Named()
         {

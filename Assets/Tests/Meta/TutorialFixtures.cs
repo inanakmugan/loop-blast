@@ -80,6 +80,21 @@ namespace LoopBlast.Tests
         /// <summary>A complete valid script.</summary>
         public static TutorialScript Valid() => new TutorialScript(new[] { PickShooter(), FiveTrays(), SlotsFull() }, FeatureCards(), BoosterCards());
 
+        /// <summary>A map card (Module 36) for <paramref name="features"/>.</summary>
+        public static FeatureCard MapCard(params Feature[] features) =>
+            new FeatureCard(features, features.Length > 0 ? features[0].ToString() : "None", "A map line.",
+                new[] { new PicturePart(PictureSprite.Circle, 0f, 0f, 0.5f, "#FFC93C", string.Empty) });
+
+        /// <summary>The three map cards of the shipped file: Daily rewards, Win Streak, Pixel Pass.</summary>
+        public static List<FeatureCard> MapCards() => new List<FeatureCard>
+        {
+            MapCard(Feature.DailyRewards), MapCard(Feature.WinStreak), MapCard(Feature.PixelPass)
+        };
+
+        /// <summary>A valid script with <paramref name="mapCards"/>.</summary>
+        public static TutorialScript WithMapCards(IReadOnlyList<FeatureCard> mapCards) =>
+            new TutorialScript(new[] { PickShooter(), FiveTrays(), SlotsFull() }, FeatureCards(), BoosterCards(), mapCards);
+
         /// <summary>A valid script with <paramref name="tutorial"/> in place of its own tutorial for that feature.</summary>
         public static TutorialScript With(LevelTutorial tutorial)
         {
