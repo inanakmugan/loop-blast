@@ -58,11 +58,27 @@ namespace LoopBlast.Meta
         /// the BoosterIntro entries for their intro card). False and unchanged when
         /// none from that source waits.
         /// </summary>
-        public bool TryTakeLast(RewardSource source, out RewardGrant grant, out RewardQueue rest)
+        public bool TryTakeLast(RewardSource source, out RewardGrant grant, out RewardQueue rest) =>
+            TryTakeLastWhere(source, null, out grant, out rest);
+
+        /// <summary>
+        /// Takes the newest booster grant from <paramref name="source"/> for <paramref name="booster"/> and keeps
+        /// every other grant in order (Module 35: a booster intro card consumes exactly its own BoosterIntro entry).
+        /// False and unchanged when none waits.
+        /// </summary>
+        public bool TryTakeLast(RewardSource source, BoosterId booster, out RewardGrant grant, out RewardQueue rest) =>
+            TryTakeLastWhere(source, booster, out grant, out rest);
+
+        private bool TryTakeLastWhere(RewardSource source, BoosterId? booster, out RewardGrant grant, out RewardQueue rest)
         {
             for (var i = items.Length - 1; i >= 0; i--)
             {
                 if (items[i].Source != source)
+                {
+                    continue;
+                }
+
+                if (booster.HasValue && (items[i].Reward.Kind != RewardKind.Booster || items[i].Reward.Booster != booster.Value))
                 {
                     continue;
                 }

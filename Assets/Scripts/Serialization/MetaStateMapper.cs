@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using LoopBlast.Meta;
 using LoopBlast.Platform;
 using UnityEngine;
@@ -13,6 +14,9 @@ namespace LoopBlast.Serialization
     /// build, more boosters than exist, counts the Meta types reject) throws
     /// <see cref="FormatException"/> or the Meta type's ArgumentException; the
     /// save store turns either into a fresh state.
+    /// Module 35: format 2 adds the tutorial flags. A format 1 save reads with
+    /// every level passed counted as seen, and every read state carries the
+    /// current format, so the next save writes format 2 and migrates once.
     /// </summary>
     public static class MetaStateMapper
     {
@@ -109,8 +113,79 @@ namespace LoopBlast.Serialization
                     lastClaimDay = state.Daily.LastClaimDay
                 },
                 events = events,
-                pendingAttempt = state.PendingAttempt
+                pendingAttempt = state.PendingAttempt,
+                tutorials = TutorialsToDto(state.Tutorials)
             };
+        }
+
+        private static TutorialsDto TutorialsToDto(TutorialFlags flags)
+        {
+            var levels = new int[flags.StepLevels.Count];
+            var done = new int[flags.StepsDoneCounts.Count];
+            for (var i = 0; i < levels.Length; i++)
+            {
+                levels[i] = flags.StepLevels[i];
+                done[i] = flags.StepsDoneCounts[i];
+            }
+
+            var seen = flags.SeenFeatures();
+            var names = new string[seen.Count];
+            for (var i = 0; i < names.Length; i++)
+            {
+                names[i] = seen[i].ToString();
+            }
+
+            var boosters = new bool[BoosterIds.Count];
+            for (var i = 0; i < boosters.Length; i++)
+            {
+                boosters[i] = flags.BoosterCardsSeen[i];
+            }
+
+            return new TutorialsDto
+            {
+                stepLevels = levels,
+                stepsDone = done,
+                featureCardsSeen = names,
+                boosterCardsSeen = boosters,
+                seenThroughLevel = flags.SeenThroughLevel
+            };
+        }
+
+        // Format 1 predates the flags: every level already passed counts as seen, so an existing player is not shown
+        // old cards (Module 35). Format 2 reads its flags; absent keys are a new player's.
+        private static TutorialFlags Tutorials(TutorialsDto dto, int version, Progression progression)
+        {
+            if (version == MetaState.FormatVersionBeforeTutorials)
+            {
+                return TutorialFlags.None.WithSeenThroughLevel(progression.HighestCompleted);
+            }
+
+            var source = dto ?? new TutorialsDto();
+            var features = new List<Feature>();
+            foreach (var name in source.featureCardsSeen ?? new string[0])
+            {
+                if (!Enum.TryParse(name, false, out Feature feature) || !Enum.IsDefined(typeof(Feature), feature) || int.TryParse(name, out _))
+                {
+                    throw new FormatException($"The save names an unknown feature card '{name}'.");
+                }
+
+                features.Add(feature);
+            }
+
+            var savedBoosters = source.boosterCardsSeen ?? new bool[0];
+            if (savedBoosters.Length > BoosterIds.Count)
+            {
+                throw new FormatException($"The save lists more than {BoosterIds.Count} booster cards.");
+            }
+
+            var boosters = new bool[BoosterIds.Count];
+            for (var i = 0; i < savedBoosters.Length; i++)
+            {
+                boosters[i] = savedBoosters[i];
+            }
+
+            return new TutorialFlags(source.stepLevels ?? new int[0], source.stepsDone ?? new int[0], features, boosters,
+                Or(source.seenThroughLevel, 0));
         }
 
         /// <summary>The state of <paramref name="dto"/>; see <see cref="Read"/>.</summary>
@@ -144,8 +219,12 @@ namespace LoopBlast.Serialization
                 Or(dailyDto.calendarIndex, fresh.Daily.CalendarIndex),
                 dailyDto.lastClaimDay == MissingTicks ? fresh.Daily.LastClaimDay : dailyDto.lastClaimDay);
 
-            return new MetaState(version, wallet, hearts, Boosters(dto.boosters, fresh.Boosters), Progression(dto.progression, fresh.Progression),
-                continues, daily, Events(dto.events), Or(dto.pendingAttempt, MetaState.NoPendingAttempt));
+            // Read in any readable format, the state is the current format from here on: the next save writes it, so a
+            // migration runs once (Module 35).
+            var progression = Progression(dto.progression, fresh.Progression);
+            return new MetaState(MetaState.CurrentFormatVersion, wallet, hearts, Boosters(dto.boosters, fresh.Boosters), progression,
+                continues, daily, Events(dto.events), Or(dto.pendingAttempt, MetaState.NoPendingAttempt),
+                Tutorials(dto.tutorials, version, progression));
         }
 
         // Short arrays (a save from before a booster existed) take the new player's values; longer ones cannot be read.

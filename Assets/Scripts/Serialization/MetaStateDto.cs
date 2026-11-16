@@ -40,6 +40,29 @@ namespace LoopBlast.Serialization
 
         /// <summary>Level of the attempt not yet won or lost, 0 for none.</summary>
         public int pendingAttempt = MetaStateMapper.MissingValue;
+
+        /// <summary>Tutorial steps done and intro cards seen (format 2, Module 35).</summary>
+        public TutorialsDto tutorials = new TutorialsDto();
+    }
+
+    /// <summary>JSON shape of <see cref="Meta.TutorialFlags"/>.</summary>
+    [Serializable]
+    public sealed class TutorialsDto
+    {
+        /// <summary>Levels with tutorial steps done, parallel to <see cref="stepsDone"/>.</summary>
+        public int[] stepLevels = new int[0];
+
+        /// <summary>Steps done per entry of <see cref="stepLevels"/>.</summary>
+        public int[] stepsDone = new int[0];
+
+        /// <summary>Feature names (Meta.Feature) whose New Feature card was seen; names survive a reordered enum.</summary>
+        public string[] featureCardsSeen = new string[0];
+
+        /// <summary>Whether each booster's intro card was seen, in BoosterId order.</summary>
+        public bool[] boosterCardsSeen = new bool[0];
+
+        /// <summary>Every step and card of a level at or below this counts as seen.</summary>
+        public int seenThroughLevel = MetaStateMapper.MissingValue;
     }
 
     /// <summary>JSON shape of <see cref="Meta.Hearts"/>.</summary>
