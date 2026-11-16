@@ -1317,3 +1317,27 @@ per new idea keeps the start light and every new element explained.
 
 **Rejected.** A tutorial screen before play; showing cards on replays;
 a forced booster use.
+
+## D70: Daily rewards, map tabs and leaderboard; module split (amends D66)
+
+**Decision.**
+- The last menu work is split: Module 36, map tabs, daily rewards and
+  the leaderboard; Module 37, Win Streak and Pixel Pass with their win
+  screen cards and loss warning lines. Level tuning becomes Module 38,
+  then the device pass.
+- Map tabs (D66): Shop, Map, Leaderboard at the bottom of the map; the
+  Shop tab shows the Module 32 shop; the coin "+" still opens it.
+- Daily rewards (D65): from level 4 the calendar opens by itself on the
+  first map open of a local day; rewards are shown openly; the missed
+  day rule is the Meta core's. The day follows the device's local time.
+- Leaderboard: representative, no server. Generated players from a
+  fixed seed with generic invented names; the player's place follows
+  levels completed; a small "demo" label on the screen.
+- Intro cards for Daily rewards (4), Win Streak (9) and Pixel Pass (15)
+  reuse the Module 35 cards.
+
+**Rationale.** Smaller modules fit one session; a labelled demo
+leaderboard shows the screen honestly without a backend.
+
+**Rejected.** One module for all four screens; a leaderboard that
+pretends to be live.

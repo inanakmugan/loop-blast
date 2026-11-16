@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 to 34 are Done.
+  draw fewer Slots. Modules 28 to 35 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -194,10 +194,10 @@ when its exit check passes in the Unity Editor.
   Queue columns, an early stop for the difficulty measure, and the
   pure LevelEditing core as its own assembly so QueueGenerator runs in
   CI.
-- Menus and meta screens (D65, D66), on the Meta core and MetaSession:
-  Module 31 (Done), UI foundation, map and level loop (spec:
-  docs/Modules/31-ui-foundation-and-map.md). Module 32 (Done), shell
-  and economy (spec: docs/Modules/32-shell-and-economy.md): a
+- Menus and meta screens (D65, D66, D70), on the Meta core and
+  MetaSession: Module 31 (Done), UI foundation, map and level loop
+  (spec: docs/Modules/31-ui-foundation-and-map.md). Module 32 (Done),
+  shell and economy (spec: docs/Modules/32-shell-and-economy.md): a
   full-window portrait WebGL page template, SoundPlayer at the app
   root, pause and settings, the booster strip from BoosterInventory
   with the D34 counts behind a Dev toggle, booster purchase, coin-pack
@@ -214,10 +214,12 @@ when its exit check passes in the Unity Editor.
   Lookahead wins inside the wanted difficulty band, a clear reason
   when an image is unsuitable, and a showcase set of generated levels
   with their metrics. Board Elements are added by hand afterwards,
-  never automatically. Module 35, tutorials and intro cards (D69,
-  spec: docs/Modules/35-tutorials-and-intro-cards.md). Module 36,
-  daily rewards, Win Streak, Pixel Pass, the leaderboard and the map
-  tabs.
+  never automatically. Module 35 (Done), tutorials and intro cards
+  (D69, spec: docs/Modules/35-tutorials-and-intro-cards.md). Module
+  36, map tabs, daily rewards and the leaderboard (D70, spec:
+  docs/Modules/36-daily-tabs-leaderboard.md). Module 37, Win Streak
+  and Pixel Pass with their win screen cards and loss warning lines
+  (D70).
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25;
   its screen also draws the temporary Slot row, which no view draws yet),
   level map with difficulty tiers, tutorials and intro cards, settings,
@@ -234,7 +236,7 @@ when its exit check passes in the Unity Editor.
   (Module 23, Later).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists
   (Module 31).
-- Module 37, level tuning (last module of the phase, after the menus;
+- Module 38, level tuning (last module of the phase, after the menus;
   the edits may be done by the owner, Claude or Claude Code). From the
   Level Editor Readability warnings: Doors with a busy neighbouring
   line in level_016 (0, 16), level_017 (0, 0) and (18, 0), level_018
@@ -248,7 +250,9 @@ when its exit check passes in the Unity Editor.
   045 and 048 measure outside their bands and 047 sits on the upper
   Hard edge; retune or move tier. LookaheadPolicyTests' campaign size
   follows LevelTierTable.Default.LevelCount. Validate and run the
-  Solver Report after each change.
+  Solver Report after each change. level_003 never fills its Slots
+  under normal play, so its Slots-full tutorial step rarely shows;
+  tune it so the Slots fill.
 - Exit: full session loop from main menu through several levels. Then
   one device pass with the menus: a development WebGL build on the
   iPhone 13 Pro (Safari) and the Galaxy A72 (Chrome), normal and Hand
