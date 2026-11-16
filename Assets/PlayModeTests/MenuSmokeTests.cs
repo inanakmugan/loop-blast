@@ -90,6 +90,8 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(1, appRoot.Map.ShownCurrentLevel, "the map shows level 1 as current");
             Assert.AreEqual(StartingCoins, appRoot.Session.State.Wallet.Coins);
 
+            // Module 35: the recorded run is played without the level 1 tutorial holding it (TutorialSmokeTests plays that).
+            appRoot.DevSetTutorialsSeen(true);
             appRoot.PressPlay();
             GameBootstrap bootstrap = null;
             var frames = 0;
@@ -153,6 +155,7 @@ namespace LoopBlast.PlayModeTests
 
             var appRoot = Object.FindAnyObjectByType<AppRoot>();
             Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            appRoot.DevSetTutorialsSeen(true);
             appRoot.PressPlay();
             GameBootstrap bootstrap = null;
             var frames = 0;
@@ -225,6 +228,9 @@ namespace LoopBlast.PlayModeTests
             var appRoot = Object.FindAnyObjectByType<AppRoot>();
             Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
             appRoot.DevSetCurrentLevel(OverflowLevel);
+
+            // Module 35: after the jump (which counts only the levels below as seen), so level 6's Hand card does not open.
+            appRoot.DevSetTutorialsSeen(true);
             var coins = appRoot.Session.State.Wallet.Coins;
             appRoot.PressPlay();
             var frames = 0;
@@ -305,6 +311,7 @@ namespace LoopBlast.PlayModeTests
             var appRoot = Object.FindAnyObjectByType<AppRoot>();
             Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
             appRoot.DevSetCurrentLevel(OverflowLevel);
+            appRoot.DevSetTutorialsSeen(true);
             var hearts = appRoot.Session.HeartCount;
             appRoot.PressPlay();
             var frames = 0;

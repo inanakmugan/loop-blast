@@ -78,6 +78,14 @@ namespace LoopBlast.Tests
             return names;
         }
 
+        /// <summary>The raw text of the shipped tutorial data file, Resources/Tutorial/tutorials.json (Module 35).</summary>
+        public static string ShippedTutorialJson()
+        {
+            var asset = Resources.Load<TextAsset>(TutorialScriptJson.ResourcePath);
+            Assert.IsNotNull(asset, $"Resources/{TutorialScriptJson.ResourcePath}.json not found.");
+            return asset.text;
+        }
+
         private static string LevelJsonText(string name)
         {
             var asset = Resources.Load<TextAsset>("Levels/" + name);
