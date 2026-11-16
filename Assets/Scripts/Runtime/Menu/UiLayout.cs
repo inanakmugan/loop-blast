@@ -282,6 +282,12 @@ namespace LoopBlast.Runtime
             /// <summary>Node numbers and labels.</summary>
             public const int NodeText = 13;
 
+            /// <summary>A leaderboard row's background (Module 36): under the bands, so rows scroll beneath them.</summary>
+            public const int LeaderboardRow = 14;
+
+            /// <summary>A leaderboard row's text.</summary>
+            public const int LeaderboardRowText = 15;
+
             /// <summary>Opaque top and bottom bands over the scrolling path.</summary>
             public const int Band = 20;
 
@@ -293,6 +299,12 @@ namespace LoopBlast.Runtime
 
             /// <summary>Top bar and button text.</summary>
             public const int BarText = 23;
+
+            /// <summary>
+            /// A full-screen tab page drawn like a panel (the Shop tab, Module 36); its parts follow at +1 to +10, all
+            /// under the backdrop so a dialog opened over the tab dims it.
+            /// </summary>
+            public const int Page = 30;
 
             /// <summary>The dim backdrop under the top dialog.</summary>
             public const int Backdrop = 50;
