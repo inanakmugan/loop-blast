@@ -98,3 +98,43 @@ Plain text: files created and modified, the tab layout, the calendar
 flow and the day rule, the time zone check result, the leaderboard
 data, the intro cards, new config fields with defaults, test counts,
 owner steps in order with exact menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Tabs: a bottom bar with Shop, Map and Leaderboard on the bottom safe
+  edge; the current tab is raised, scaled and green. Text labels only
+  until the image pass. The Play band sits on the bar and the map
+  viewport shrinks by its height. A switch slides for tabSlideSeconds
+  (0 is instant) and holds input. Every map open shows the Map tab.
+- Shop: the Module 32 shop became the Shop page and its dialog mode was
+  removed; the coin "+" switches to the Shop tab and Back on a page
+  returns to Map. The top bar works on every tab; the Dev and Daily
+  buttons show only on Map.
+- Arrivals: each map open queues the due map cards in level order, then
+  the calendar, one at a time, only when the Map tab is on top and the
+  marker walk has finished.
+- Calendar: unlocked at level 4; opens by itself when today is
+  unclaimed and not yet shown today. Opening it saves lastShownDay in
+  the daily record (older saves read as never shown; format stays 2).
+  Seven boxes in rows of 4 and 3 with open rewards, today pulsing,
+  Claim or "Come back tomorrow", and the line "Days collected: N. Next
+  bonus on day M". Claiming credits through MetaSession and takes the
+  daily grants out of the reward queue. Boosters not yet unlocked are
+  granted as the Meta core does. A missed day keeps the position. The
+  map Daily button shows a red dot while today is unclaimed.
+- Clock: LoopBlastClock.jslib returns the browser offset, used by
+  SystemClock in WebGL players; .NET's time zone elsewhere.
+  Development builds log both offsets and the one used. The browser
+  reading is deferred to the device pass.
+- Leaderboard: leaderboard.json (seed 3636, 49 players, levels spread
+  evenly from 0 to 50, adjective plus noun names); a SplitMix64
+  generator keeps the roster identical in CI and the player. The
+  player is placed by HighestCompleted above ties; ranks are unique.
+  The player's row is highlighted and centred on open; a "Demo" label
+  in the header. All rows are built when the menu is created.
+- Map cards: tutorials.json mapCards for Daily Rewards (4), Win Streak
+  (9) and Pixel Pass (15) under the heading "Now unlocked", with the
+  Module 35 seen flags; never shown in a level.
+- Dev: Reset daily. Play Mode tests dismiss map arrivals after Dev
+  level jumps past level 4.
+- Edit Mode 3550 and Play Mode 10 tests green; CI green.

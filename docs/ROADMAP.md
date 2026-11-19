@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 to 35 are Done.
+  draw fewer Slots. Modules 28 to 36 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -216,7 +216,7 @@ when its exit check passes in the Unity Editor.
   with their metrics. Board Elements are added by hand afterwards,
   never automatically. Module 35 (Done), tutorials and intro cards
   (D69, spec: docs/Modules/35-tutorials-and-intro-cards.md). Module
-  36, map tabs, daily rewards and the leaderboard (D70, spec:
+  36 (Done), map tabs, daily rewards and the leaderboard (D70, spec:
   docs/Modules/36-daily-tabs-leaderboard.md). Module 37, Win Streak
   and Pixel Pass with their win screen cards and loss warning lines
   (D70).
@@ -257,7 +257,9 @@ when its exit check passes in the Unity Editor.
   one device pass with the menus: a development WebGL build on the
   iPhone 13 Pro (Safari) and the Galaxy A72 (Chrome), normal and Hand
   mode with the browser bar shown and hidden, and the logged screen and
-  safe area values (Module 27 steps 6 and 9).
+  safe area values (Module 27 steps 6 and 9), and the "Clock:" log
+  line: the browser offset must match the device's time zone (Module
+  36).
 
 ## Phase 9 - Content and release
 
