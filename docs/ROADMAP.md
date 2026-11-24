@@ -219,7 +219,7 @@ when its exit check passes in the Unity Editor.
   36 (Done), map tabs, daily rewards and the leaderboard (D70, spec:
   docs/Modules/36-daily-tabs-leaderboard.md). Module 37, Win Streak
   and Pixel Pass with their win screen cards and loss warning lines
-  (D70).
+  (D70, D71, spec: docs/Modules/37-win-streak-and-pixel-pass.md).
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25;
   its screen also draws the temporary Slot row, which no view draws yet),
   level map with difficulty tiers, tutorials and intro cards, settings,

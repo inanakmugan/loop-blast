@@ -1341,3 +1341,38 @@ leaderboard shows the screen honestly without a backend.
 
 **Rejected.** One module for all four screens; a leaderboard that
 pretends to be live.
+
+## D71: Win Streak and Pixel Pass (Module 37)
+
+**Decision.**
+- Event data in one file (Resources/Events/events.json): Win Streak
+  checkpoints and chests, the Pixel Pass tier table, keys per win and
+  the season settings. The code defaults in EventDefs stay for tests
+  only.
+- Pixel Pass seasons run back to back, 14 days each, counted from a
+  fixed start date in the data file; the season id is the data prefix
+  plus the season number. The tier table is the same every season. No
+  end card; rewards are paid when reached, so nothing is left to claim.
+- Keys per win follow the level tier: Normal 1, Hard 2, Very Hard 3,
+  from the data file.
+- Win Streak is always on. A loss falls back to the last checkpoint.
+  When the top checkpoint is paid, a new round starts at 0 and its
+  checkpoints pay again.
+- The paid track is representative: an Unlock button labelled Demo,
+  one tap, paying every paid reward already reached.
+- Map: two medallions under the top bar on the left, Win Streak (the
+  streak) and Pixel Pass (keys and time left), each opening its screen.
+- Win screen: coins first, then the Win Streak card, then the Pixel
+  Pass card; tier rewards follow from the reward queue.
+- Loss warning: event lines under the heart line ("Win Streak 7 -> 6").
+  Pixel Pass keeps its keys, so it does not appear there.
+- Every campaign win and loss counts, replays included.
+- Save format stays 2.
+
+**Rationale.** Rolling seasons keep the demo alive without anyone
+editing dates. Tier-based keys make harder levels worth playing. A
+repeating streak round keeps the event meaningful after the first ten
+wins.
+
+**Rejected.** Fixed season dates that run out; one key per win; a
+season end card; a streak that stops paying after its top checkpoint.
