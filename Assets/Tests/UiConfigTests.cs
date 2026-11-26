@@ -219,6 +219,58 @@ namespace LoopBlast.Tests
             Assert.AreNotEqual(hard, veryHard);
         }
 
+        // Module 37: the event views' capacities hold the shipped event data.
+        [Test]
+        public void ValidateEvents_ShippedFile_Fits()
+        {
+            var settings = LoopBlast.Serialization.EventsJson.Read(SimTestHelpers.ShippedEventsJson());
+
+            CollectionAssert.IsEmpty(config.ValidateEvents(settings));
+        }
+
+        [Test]
+        public void ValidateEvents_MoreThanTheViewsHold_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("passMaxTiers").intValue = 2;
+            serialized.FindProperty("streakMaxCheckpoints").intValue = 1;
+            serialized.FindProperty("passRewardsPerSide").intValue = 0;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.ValidateEvents(EventFixtures.Settings()));
+
+            StringAssert.Contains("passMaxTiers", errors);
+            StringAssert.Contains("streakMaxCheckpoints", errors);
+            StringAssert.Contains("passRewardsPerSide", errors);
+        }
+
+        [Test]
+        public void Validate_BrokenModule37Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("tierRewardCardCapacity").intValue = 3;
+            serialized.FindProperty("eventScreenHeaderHeight").floatValue = 40f;
+            serialized.FindProperty("winScreenEventsHeight").floatValue = 10f;
+            serialized.FindProperty("passLockedDim").floatValue = 2f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("tierRewardCardCapacity", errors);
+            StringAssert.Contains("eventScreenHeaderHeight", errors);
+            StringAssert.Contains("winScreenEventsHeight", errors);
+            StringAssert.Contains("passLockedDim", errors);
+        }
+
+        // Module 37: the tall win screen holds both event cards and the tier reward row with the defaults.
+        [Test]
+        public void Defaults_WinScreenEventsHeight_HoldsTwoCardsAndTheTierRow()
+        {
+            Assert.LessOrEqual(EventCardLayout.NeededHeight(2, config.EventCardSize.y), config.WinScreenEventsHeight);
+            Assert.GreaterOrEqual(config.TierRewardCardCapacity, LoopBlast.UI.EventRewardsPresenter.MaxCards);
+            Assert.LessOrEqual(config.EventCardSize.x, UiLayout.WinScreenSize.x - 2f * UiLayout.PanelInnerInset);
+        }
+
         [Test]
         public void Tinted_Normal_Unchanged()
         {

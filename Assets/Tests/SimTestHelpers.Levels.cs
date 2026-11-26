@@ -94,6 +94,14 @@ namespace LoopBlast.Tests
             return asset.text;
         }
 
+        /// <summary>The raw text of the shipped event data file, Resources/Events/events.json (Module 37).</summary>
+        public static string ShippedEventsJson()
+        {
+            var asset = Resources.Load<TextAsset>(EventsJson.ResourcePath);
+            Assert.IsNotNull(asset, $"Resources/{EventsJson.ResourcePath}.json not found.");
+            return asset.text;
+        }
+
         private static string LevelJsonText(string name)
         {
             var asset = Resources.Load<TextAsset>("Levels/" + name);
