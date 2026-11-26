@@ -15,31 +15,51 @@ namespace LoopBlast.Platform
     {
         private readonly IClock clock;
         private readonly ISaveStore store;
-        private readonly EventDef[] events;
+        private readonly EventCatalog catalog;
+
+        // The Pixel Pass season of the last lookup (Module 37), rebuilt only when the clock leaves its window, so the
+        // map's per-frame medallion refresh allocates nothing.
+        private EventDef cachedSeason;
+        private EventWinResult[] lastWin = new EventWinResult[0];
 
         /// <summary>
-        /// Loads the saved state or creates a new player. A save from a campaign of
-        /// another length is resized (<see cref="Progression.WithLevelCount"/>).
+        /// Loads the saved state or creates a new player, with a fixed list of events whatever the time (tests and
+        /// setups without seasons). See the <see cref="EventCatalog"/> overload.
         /// </summary>
         public MetaSession(IClock clock, ISaveStore store, MetaConfig config, UnlockSchedule schedule,
             LevelTierTable tiers, IReadOnlyList<EventDef> events)
+            : this(clock, store, config, schedule, tiers, EventCatalog.Fixed(events))
+        {
+        }
+
+        /// <summary>
+        /// Loads the saved state or creates a new player. A save from a campaign of
+        /// another length is resized (<see cref="Progression.WithLevelCount"/>). The event
+        /// definitions at any moment come from <paramref name="events"/> (Module 37): the
+        /// Win Streak and the Pixel Pass season running then. Progress of past seasons
+        /// is dropped from the save, and an attempt left unfinished last time is
+        /// settled as a loss (a heart and every active event's loss rule).
+        /// </summary>
+        public MetaSession(IClock clock, ISaveStore store, MetaConfig config, UnlockSchedule schedule,
+            LevelTierTable tiers, EventCatalog events)
         {
             this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
             this.store = store ?? throw new ArgumentNullException(nameof(store));
             Config = config ?? throw new ArgumentNullException(nameof(config));
             Schedule = schedule ?? throw new ArgumentNullException(nameof(schedule));
             Tiers = tiers ?? throw new ArgumentNullException(nameof(tiers));
-            var source = events ?? new EventDef[0];
-            this.events = new EventDef[source.Count];
-            for (var i = 0; i < source.Count; i++)
-            {
-                this.events[i] = source[i] ?? throw new ArgumentException($"Event {i} is null.", nameof(events));
-            }
+            catalog = events ?? EventCatalog.None;
 
             Rewards = RewardQueue.Empty;
             if (store.TryLoad(out var loaded) && loaded != null)
             {
                 State = loaded.WithProgression(loaded.Progression.WithLevelCount(tiers.LevelCount));
+                var pruned = WithoutPastSeasons(State, clock.UtcNow);
+                if (!ReferenceEquals(pruned, State))
+                {
+                    Commit(pruned, null, false);
+                }
+
                 SettleLeftoverAttempt();
             }
             else
@@ -80,21 +100,89 @@ namespace LoopBlast.Platform
         /// <summary>Whether unlimited hearts are running now.</summary>
         public bool IsUnlimitedHearts => State.Hearts.IsUnlimited(clock.UtcNow);
 
-        /// <summary>Events that count now: unlocked at the current level and inside their window.</summary>
+        /// <summary>
+        /// Events that count now: unlocked at the highest level reached (<see cref="CurrentLevel"/>, never the level of
+        /// an attempt, D71) and inside their window.
+        /// </summary>
         public IReadOnlyList<EventDef> ActiveEvents()
         {
             var now = clock.UtcNow;
             var list = new List<EventDef>();
-            foreach (var def in events)
+            foreach (var def in catalog.FixedEvents)
             {
-                if (def.IsActive(now) && Schedule.IsUnlocked(def.UnlockFeature, CurrentLevel))
+                if (IsCounting(def, now))
                 {
                     list.Add(def);
                 }
             }
 
+            var season = SeasonAt(now);
+            if (season != null && IsCounting(season, now))
+            {
+                list.Add(season);
+            }
+
             return list;
         }
+
+        /// <summary>
+        /// The first event of <paramref name="kind"/> that counts now (unlocked and inside its window), or null.
+        /// Allocates nothing once the season is cached (the map medallions ask every frame).
+        /// </summary>
+        public EventDef ActiveEventOf(EventKind kind)
+        {
+            var now = clock.UtcNow;
+            foreach (var def in catalog.FixedEvents)
+            {
+                if (def.Kind == kind && IsCounting(def, now))
+                {
+                    return def;
+                }
+            }
+
+            var season = SeasonAt(now);
+            return season != null && season.Kind == kind && IsCounting(season, now) ? season : null;
+        }
+
+        /// <summary>The saved progress of <paramref name="def"/>, or fresh progress when it was never touched (or its season is new).</summary>
+        public EventProgress ProgressOf(EventDef def)
+        {
+            if (def == null)
+            {
+                throw new ArgumentNullException(nameof(def));
+            }
+
+            return State.EventOf(def.Id) ?? EventProgress.Start(def);
+        }
+
+        /// <summary>Time left in <paramref name="def"/>'s window now (zero outside it).</summary>
+        public TimeSpan RemainingOf(EventDef def) => def == null ? TimeSpan.Zero : def.Remaining(clock.UtcNow);
+
+        /// <summary>
+        /// The first moment of the next Pixel Pass season (the start date before season 1), or null without seasons.
+        /// The Dev panel's Next season moves the Dev clock there.
+        /// </summary>
+        public DateTime? NextSeasonStartUtc
+        {
+            get
+            {
+                var seasons = catalog.Seasons;
+                if (seasons == null)
+                {
+                    return null;
+                }
+
+                var now = clock.UtcNow;
+                var season = seasons.SeasonAt(now);
+                return season == PixelPassSeasons.NoSeason ? seasons.StartUtc : seasons.EndOf(season);
+            }
+        }
+
+        /// <summary>The level of the last <see cref="RecordWin"/> in this session, or 0.</summary>
+        public int LastWinLevel { get; private set; }
+
+        /// <summary>What the last <see cref="RecordWin"/> did to each event that counted, in event order (the win screen's cards).</summary>
+        public IReadOnlyList<EventWinResult> LastWin => lastWin;
 
         /// <summary>
         /// Starts an attempt: needs a playable level and a heart (or unlimited).
@@ -167,20 +255,36 @@ namespace LoopBlast.Platform
         /// <summary>
         /// Records a win: progress, win coins (doubled by the ad), event points and
         /// newly reached tiers. Returns every grant, also queued in <see cref="Rewards"/>.
+        /// Module 37: the event points follow the level's tier (<see cref="LevelTierTable"/>; Pixel Pass stars
+        /// Normal 1, Hard 2, Very Hard 3 from the event data, the Win Streak 1), and <see cref="LastWin"/> keeps
+        /// what the win did to each event for the win screen. The events that count are those unlocked at the
+        /// highest level reached, whatever <paramref name="level"/> is (D71: a replay below an unlock level counts).
         /// </summary>
         public IReadOnlyList<RewardGrant> RecordWin(int level, int ticks, bool isAdDoubled)
         {
             var now = clock.UtcNow;
             var active = ActiveEvents();
-            var state = State.WithProgression(State.Progression.RecordWin(level, ticks)).WithPendingAttempt(MetaState.NoPendingAttempt);
+            var tier = Tiers.TierOf(level);
+            var state = WithoutPastSeasons(State, now).WithProgression(State.Progression.RecordWin(level, ticks))
+                .WithPendingAttempt(MetaState.NoPendingAttempt);
             var grants = new List<RewardGrant>(RewardRules.WinGrants(Config, isAdDoubled));
-            foreach (var def in active)
+            var results = new EventWinResult[active.Count];
+            for (var i = 0; i < active.Count; i++)
             {
-                var progress = (state.EventOf(def.Id) ?? EventProgress.Start(def)).RecordWin(def, now, out var eventGrants);
-                state = state.WithEvent(progress);
+                var def = active[i];
+                var before = state.EventOf(def.Id) ?? EventProgress.Start(def);
+                var added = def.Rule.PointsFor(tier);
+                var after = before.RecordWin(def, now, tier, out var eventGrants);
+                state = state.WithEvent(after);
                 grants.AddRange(eventGrants);
+
+                // The top checkpoint just paid leaves the saved streak at 0; the card shows what the win reached.
+                var reached = after.Points < before.Points + added ? before.Points + added : after.Points;
+                results[i] = new EventWinResult(def, before.Points, reached, added);
             }
 
+            lastWin = results;
+            LastWinLevel = level;
             Commit(state, grants, true);
             return grants;
         }
@@ -200,8 +304,8 @@ namespace LoopBlast.Platform
         public void RecordLoss(int level)
         {
             var now = clock.UtcNow;
-            var state = State.WithProgression(State.Progression.RecordLoss(level)).WithHearts(State.Hearts.Lose(Config, now))
-                .WithPendingAttempt(MetaState.NoPendingAttempt);
+            var state = WithoutPastSeasons(State, now).WithProgression(State.Progression.RecordLoss(level))
+                .WithHearts(State.Hearts.Lose(Config, now)).WithPendingAttempt(MetaState.NoPendingAttempt);
             foreach (var def in ActiveEvents())
             {
                 var progress = state.EventOf(def.Id);
@@ -339,7 +443,11 @@ namespace LoopBlast.Platform
         /// </summary>
         public void DevResetDaily() => Commit(State.WithDaily(DailyRewards.New()), null, false);
 
-        /// <summary>Unlocks the paid track of an event (flag only, D24); false when unknown or owned.</summary>
+        /// <summary>
+        /// Unlocks the paid track of an event (flag only, D24) and pays the paid rewards of every tier reached,
+        /// queued as EventPaidTier grants; false when the event is not one of the definitions now (a past season
+        /// cannot be unlocked) or the track is owned.
+        /// </summary>
         public bool TryUnlockPaidTrack(string eventId)
         {
             var def = Find(eventId);
@@ -348,13 +456,81 @@ namespace LoopBlast.Platform
                 return false;
             }
 
-            var progress = State.EventOf(def.Id) ?? EventProgress.Start(def);
+            var state = WithoutPastSeasons(State, clock.UtcNow);
+            var progress = state.EventOf(def.Id) ?? EventProgress.Start(def);
             if (!progress.TryUnlockPaidTrack(def, out var next, out var grants))
             {
                 return false;
             }
 
-            Commit(State.WithEvent(next), grants, true);
+            Commit(state.WithEvent(next), grants, true);
+            return true;
+        }
+
+        /// <summary>
+        /// Takes every waiting reward from <paramref name="source"/> in the order earned, leaving every other one
+        /// (Module 37: the win screen takes the event tier rewards of its win, the Pixel Pass unlock its paid ones).
+        /// </summary>
+        public IReadOnlyList<RewardGrant> TakeRewards(RewardSource source)
+        {
+            var taken = Rewards.TakeAll(source, out var rest);
+            Rewards = rest;
+            return taken;
+        }
+
+        /// <summary>
+        /// Takes every waiting event tier reward, free and paid, in the order earned (Module 37: the win screen shows
+        /// the ones its win earned after the event cards, never the map).
+        /// </summary>
+        public IReadOnlyList<RewardGrant> TakeEventTierRewards()
+        {
+            var taken = Rewards.TakeAll(RewardSource.EventFreeTier, RewardSource.EventPaidTier, out var rest);
+            Rewards = rest;
+            return taken;
+        }
+
+        /// <summary>
+        /// Development tool only (the map's Dev panel, Module 37): one Win Streak win through the event rule (chests
+        /// and the restart at 0 after the top checkpoint), progression untouched. The chests are applied but not queued, so no win screen
+        /// shows them later; they are returned for the log. False, changing nothing, while the streak does not count.
+        /// </summary>
+        public bool DevAddStreakWin(out IReadOnlyList<RewardGrant> grants) => DevAddPoints(EventKind.WinStreak, 1, out grants);
+
+        /// <summary>
+        /// Development tool only (Module 37): one star in the current Pixel Pass season, paying any tier reached,
+        /// applied but not queued. False, changing nothing, while the pass does not count.
+        /// </summary>
+        public bool DevAddStar(out IReadOnlyList<RewardGrant> grants) => DevAddPoints(EventKind.PixelPass, 1, out grants);
+
+        /// <summary>Development tool only (Module 37): removes every event's progress. Saves.</summary>
+        public void DevResetEvents()
+        {
+            var state = State.WithoutEvents(progress => true);
+            if (!ReferenceEquals(state, State))
+            {
+                Commit(state, null, false);
+            }
+        }
+
+        private bool DevAddPoints(EventKind kind, int points, out IReadOnlyList<RewardGrant> grants)
+        {
+            var def = ActiveEventOf(kind);
+            if (def == null)
+            {
+                grants = new RewardGrant[0];
+                return false;
+            }
+
+            var now = clock.UtcNow;
+            var state = WithoutPastSeasons(State, now);
+            var progress = (state.EventOf(def.Id) ?? EventProgress.Start(def)).AddPoints(def, now, points, out grants);
+            state = state.WithEvent(progress);
+            foreach (var grant in grants)
+            {
+                state = Apply(state, grant.Reward, now);
+            }
+
+            Commit(state, null, false);
             return true;
         }
 
@@ -480,7 +656,7 @@ namespace LoopBlast.Platform
 
         private EventDef Find(string eventId)
         {
-            foreach (var def in events)
+            foreach (var def in catalog.FixedEvents)
             {
                 if (string.Equals(def.Id, eventId, StringComparison.Ordinal))
                 {
@@ -488,7 +664,46 @@ namespace LoopBlast.Platform
                 }
             }
 
-            return null;
+            var season = SeasonAt(clock.UtcNow);
+            return season != null && string.Equals(season.Id, eventId, StringComparison.Ordinal) ? season : null;
+        }
+
+        private bool IsCounting(EventDef def, DateTime nowUtc) => def.IsActive(nowUtc) && IsEventUnlocked(def);
+
+        // D71: an event counts once the player has reached its unlock level, whatever level is played. CurrentLevel is
+        // the highest level reached (one past the highest won), never the level of the attempt.
+        private bool IsEventUnlocked(EventDef def) => Schedule.IsUnlocked(def.UnlockFeature, CurrentLevel);
+
+        // The season running at nowUtc, from the cache while the clock stays in its window.
+        private EventDef SeasonAt(DateTime nowUtc)
+        {
+            var seasons = catalog.Seasons;
+            if (seasons == null)
+            {
+                return null;
+            }
+
+            if (cachedSeason == null || !cachedSeason.IsActive(nowUtc))
+            {
+                cachedSeason = seasons.DefinitionAt(nowUtc);
+            }
+
+            return cachedSeason;
+        }
+
+        // D71: once a season runs, the progress of every other season is dropped (format stays 2). Before the start
+        // date nothing is dropped.
+        private MetaState WithoutPastSeasons(MetaState state, DateTime nowUtc)
+        {
+            var seasons = catalog.Seasons;
+            var current = SeasonAt(nowUtc);
+            if (seasons == null || current == null)
+            {
+                return state;
+            }
+
+            var currentId = current.Id;
+            return state.WithoutEvents(progress => seasons.IsSeasonId(progress.EventId) && !string.Equals(progress.EventId, currentId, StringComparison.Ordinal));
         }
 
         private void Commit(MetaState state, IReadOnlyList<RewardGrant> grants, bool isApplyingGrants)

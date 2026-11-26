@@ -35,7 +35,7 @@ namespace LoopBlast.Meta
     /// <summary>
     /// The single loss dialog of D24: everything the player would lose, listed
     /// once, instead of one dialog per event. Built from the current state; holds
-    /// no state itself. Pixel Pass keeps its keys on a loss, so it only appears
+    /// no state itself. Pixel Pass keeps its stars on a loss, so it only appears
     /// when its rule says otherwise.
     /// </summary>
     public sealed class LossWarning

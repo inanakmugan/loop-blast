@@ -5,9 +5,11 @@ namespace LoopBlast.Meta
 {
     /// <summary>
     /// One player's progress in one event: points and how many tiers of each
-    /// track were paid out. Tiers are paid once each, so a Win Streak that falls
-    /// back and climbs again never pays a checkpoint twice. Immutable; outside the
-    /// event's window wins and losses change nothing.
+    /// track were paid out. Tiers are paid once each while the points climb. A
+    /// loss under <see cref="LossRule.ResetToZero"/> (the Win Streak, D71) returns
+    /// the points to 0 with every tier unpaid, so the next run pays them again; a
+    /// rule that repeats after its top tier starts again the same way once the top
+    /// tier is paid. Immutable; outside the event's window wins and losses change nothing.
     /// </summary>
     public sealed class EventProgress
     {
@@ -40,30 +42,59 @@ namespace LoopBlast.Meta
         /// <summary>Current points.</summary>
         public int Points { get; }
 
-        /// <summary>Free-track tiers already paid, counted from the first.</summary>
+        /// <summary>Free-track tiers already paid since the points last started from 0, counted from the first.</summary>
         public int FreeTiersPaid { get; }
 
-        /// <summary>Paid-track tiers already paid, counted from the first.</summary>
+        /// <summary>Paid-track tiers already paid since the points last started from 0, counted from the first.</summary>
         public int PaidTiersPaid { get; }
 
         /// <summary>Whether the paid track is unlocked (representative purchase, D24).</summary>
         public bool HasPaidTrack { get; }
 
-        /// <summary>Adds the win points while active and pays every newly reached tier.</summary>
-        public EventProgress RecordWin(EventDef def, DateTime nowUtc, out IReadOnlyList<RewardGrant> grants)
+        /// <summary>Adds the win points of a Normal level while active and pays every newly reached tier.</summary>
+        public EventProgress RecordWin(EventDef def, DateTime nowUtc, out IReadOnlyList<RewardGrant> grants) =>
+            RecordWin(def, nowUtc, DifficultyTier.Normal, out grants);
+
+        /// <summary>
+        /// Adds the win points of a level of <paramref name="tier"/> while active and pays every newly reached
+        /// tier; a repeating rule whose top tier was just paid then starts again at 0 with every tier unpaid.
+        /// </summary>
+        public EventProgress RecordWin(EventDef def, DateTime nowUtc, DifficultyTier tier, out IReadOnlyList<RewardGrant> grants) =>
+            AddPoints(def, nowUtc, def?.Rule.PointsFor(tier) ?? 0, out grants);
+
+        /// <summary>
+        /// Adds <paramref name="points"/> while active and pays every newly reached tier, with the restart rule of
+        /// <see cref="RecordWin(EventDef, DateTime, DifficultyTier, out IReadOnlyList{RewardGrant})"/> (the Dev
+        /// panel's Add star). Throws when <paramref name="points"/> is below 1.
+        /// </summary>
+        public EventProgress AddPoints(EventDef def, DateTime nowUtc, int points, out IReadOnlyList<RewardGrant> grants)
         {
             Require(def);
+            if (points < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(points), points, "Points added must be at least 1.");
+            }
+
             if (!def.IsActive(nowUtc))
             {
                 grants = new RewardGrant[0];
                 return this;
             }
 
-            var next = new EventProgress(EventId, checked(Points + def.Rule.PointsPerWin), FreeTiersPaid, PaidTiersPaid, HasPaidTrack);
-            return next.PayReached(def, out grants);
+            var next = With(checked(Points + points), FreeTiersPaid, PaidTiersPaid, HasPaidTrack).PayReached(def, out grants);
+            if (def.Rule.RepeatsAfterTop && def.Tiers.Count > 0 && next.FreeTiersPaid >= def.Tiers.Count)
+            {
+                return With(0, 0, 0, HasPaidTrack);
+            }
+
+            return next;
         }
 
-        /// <summary>Applies the loss rule while active.</summary>
+        /// <summary>
+        /// Applies the loss rule while active. Under <see cref="LossRule.ResetToZero"/> the points return to 0 and
+        /// every tier is unpaid again (D71: each Win Streak run pays its chests again); a progress already at 0 with
+        /// nothing paid is returned as it is.
+        /// </summary>
         public EventProgress RecordLoss(EventDef def, DateTime nowUtc)
         {
             Require(def);
@@ -72,8 +103,13 @@ namespace LoopBlast.Meta
                 return this;
             }
 
+            if (def.Rule.LossRule == LossRule.ResetToZero)
+            {
+                return Points == 0 && FreeTiersPaid == 0 && PaidTiersPaid == 0 ? this : With(0, 0, 0, HasPaidTrack);
+            }
+
             var after = def.Rule.PointsAfterLoss(Points);
-            return after == Points ? this : new EventProgress(EventId, after, FreeTiersPaid, PaidTiersPaid, HasPaidTrack);
+            return after == Points ? this : With(after, FreeTiersPaid, PaidTiersPaid, HasPaidTrack);
         }
 
         /// <summary>Points a loss now would leave (equal to <see cref="Points"/> when nothing is lost or the event is inactive).</summary>
@@ -98,7 +134,7 @@ namespace LoopBlast.Meta
                 return false;
             }
 
-            result = new EventProgress(EventId, Points, FreeTiersPaid, PaidTiersPaid, true).PayReached(def, out grants);
+            result = With(Points, FreeTiersPaid, PaidTiersPaid, true).PayReached(def, out grants);
             return true;
         }
 
@@ -117,6 +153,9 @@ namespace LoopBlast.Meta
 
             return reached;
         }
+
+        private EventProgress With(int points, int freeTiersPaid, int paidTiersPaid, bool hasPaidTrack) =>
+            new EventProgress(EventId, points, freeTiersPaid, paidTiersPaid, hasPaidTrack);
 
         private EventProgress PayReached(EventDef def, out IReadOnlyList<RewardGrant> grants)
         {
@@ -152,7 +191,7 @@ namespace LoopBlast.Meta
             grants = list;
             return freePaid == FreeTiersPaid && paidPaid == PaidTiersPaid
                 ? this
-                : new EventProgress(EventId, Points, freePaid, paidPaid, HasPaidTrack);
+                : With(Points, freePaid, paidPaid, HasPaidTrack);
         }
 
         private void Require(EventDef def)

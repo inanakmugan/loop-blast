@@ -144,7 +144,10 @@ namespace LoopBlast.Meta
         /// A whole straight Snake drawn as on the Board (head, body strip, nest), <see cref="PicturePart.Cells"/>
         /// cells long, centred on the part, the part's size one cell, the head on the right; tinted.
         /// </summary>
-        Snake
+        Snake,
+
+        /// <summary>The Pixel Pass star (Module 37, D71), code-drawn white and coloured by the part; never the Key's sprite.</summary>
+        Star
     }
 
     /// <summary>What a step points at: a kind and its index, and for <see cref="StepTargetKind.Board"/> an optional cell rectangle.</summary>

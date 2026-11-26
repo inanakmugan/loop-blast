@@ -6,10 +6,10 @@ namespace LoopBlast.Meta
     /// <summary>The event types on the framework (D24); decides intro card, map medallion and unlock feature.</summary>
     public enum EventKind
     {
-        /// <summary>Season pass: keys per win fill tiers on a free and a paid track.</summary>
+        /// <summary>Season pass: stars per win fill tiers on a free and a paid track.</summary>
         PixelPass = 0,
 
-        /// <summary>Win streak with checkpoints; a loss falls back to the last checkpoint.</summary>
+        /// <summary>Win streak with checkpoints; a loss resets it to 0 (D71).</summary>
         WinStreak = 1
     }
 
@@ -19,31 +19,58 @@ namespace LoopBlast.Meta
         /// <summary>Points are kept (Pixel Pass).</summary>
         Keep = 0,
 
-        /// <summary>Points fall back to the highest checkpoint at or below them (Win Streak).</summary>
+        /// <summary>Points fall back to the highest checkpoint at or below them (D24; no event uses it since D71).</summary>
         FallBackToCheckpoint = 1,
 
-        /// <summary>Points return to 0.</summary>
+        /// <summary>Points return to 0 and every tier pays again (the Win Streak, D71).</summary>
         ResetToZero = 2
     }
 
     /// <summary>How an event's points move: per win, and on a loss.</summary>
     public sealed class ProgressRule
     {
+        /// <summary>Number of difficulty tiers a per-tier points list covers (Normal, Hard, Very Hard).</summary>
+        public const int TierCount = 3;
+
         private readonly int[] checkpoints;
+        private readonly int[] pointsPerTier;
 
         /// <summary>
-        /// Creates a rule. Checkpoints must be positive and strictly ascending;
-        /// throws otherwise or when points per win is below 1.
+        /// Creates a rule with the same points for a win on every tier. Checkpoints must be positive and strictly
+        /// ascending; throws otherwise or when points per win is below 1.
         /// </summary>
         public ProgressRule(int pointsPerWin, LossRule lossRule, IReadOnlyList<int> checkpoints = null)
+            : this(new[] { pointsPerWin, pointsPerWin, pointsPerWin }, lossRule, checkpoints, false)
         {
-            if (pointsPerWin < 1)
+        }
+
+        /// <summary>
+        /// Creates a rule whose win points follow the level's tier (Module 37, D71: Pixel Pass stars Normal 1, Hard 2,
+        /// Very Hard 3), indexed by <see cref="DifficultyTier"/>. With <paramref name="repeatsAfterTop"/> the progress
+        /// starts again at 0, every tier unpaid, once the top tier is paid (the Win Streak). Throws when the list does not
+        /// hold <see cref="TierCount"/> values of at least 1, or on bad checkpoints.
+        /// </summary>
+        public ProgressRule(IReadOnlyList<int> pointsPerTier, LossRule lossRule, IReadOnlyList<int> checkpoints, bool repeatsAfterTop)
+        {
+            if (pointsPerTier == null || pointsPerTier.Count != TierCount)
             {
-                throw new ArgumentOutOfRangeException(nameof(pointsPerWin), pointsPerWin, "Points per win must be at least 1.");
+                throw new ArgumentException($"Points per tier need {TierCount} values.", nameof(pointsPerTier));
             }
 
-            PointsPerWin = pointsPerWin;
+            this.pointsPerTier = new int[TierCount];
+            for (var i = 0; i < TierCount; i++)
+            {
+                if (pointsPerTier[i] < 1)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(pointsPerTier), pointsPerTier[i], "Points per win must be at least 1.");
+                }
+
+                this.pointsPerTier[i] = pointsPerTier[i];
+            }
+
+            PointsPerWin = this.pointsPerTier[(int)DifficultyTier.Normal];
             LossRule = lossRule;
+            RepeatsAfterTop = repeatsAfterTop;
             var source = checkpoints ?? new int[0];
             this.checkpoints = new int[source.Count];
             for (var i = 0; i < source.Count; i++)
@@ -57,8 +84,23 @@ namespace LoopBlast.Meta
             }
         }
 
-        /// <summary>Points (Pixel Pass keys, Win Streak wins) added per win.</summary>
+        /// <summary>Points (Pixel Pass stars, Win Streak wins) added per win on a Normal level.</summary>
         public int PointsPerWin { get; }
+
+        /// <summary>Whether the progress starts again at 0, every tier unpaid, once the top tier is paid (Win Streak, D71).</summary>
+        public bool RepeatsAfterTop { get; }
+
+        /// <summary>Points a win on a level of <paramref name="tier"/> adds; throws on an unknown tier.</summary>
+        public int PointsFor(DifficultyTier tier)
+        {
+            var index = (int)tier;
+            if (index < 0 || index >= TierCount)
+            {
+                throw new ArgumentOutOfRangeException(nameof(tier), tier, "Unknown difficulty tier.");
+            }
+
+            return pointsPerTier[index];
+        }
 
         /// <summary>What a loss does.</summary>
         public LossRule LossRule { get; }
