@@ -18,7 +18,7 @@ namespace LoopBlast.Runtime
 
         private readonly DialogMotion motion;
         private readonly TextMeshPro title;
-        private readonly Vector2 size;
+        private Vector2 size;
 
         /// <summary>Creates the hidden dialog under <paramref name="parent"/>, sorted from the menu's dialog order.</summary>
         protected DialogView(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, string titleText)
@@ -83,6 +83,26 @@ namespace LoopBlast.Runtime
         /// colour, the inner panel, text and buttons keep their normal colours. Normal restores the normal look.
         /// </summary>
         public void ApplyTier(LoopBlast.Meta.DifficultyTier tier) => DialogTint.Apply(Config, tier, Panel, title);
+
+        /// <summary>
+        /// Resizes the dialog (Module 37: the win screen grows for its event cards): the panel, and the title and the
+        /// close button to the new top edge. Colours stay, so a tier tint already applied keeps to the frame and title.
+        /// </summary>
+        protected void Resize(Vector2 newSize)
+        {
+            if (newSize == size)
+            {
+                return;
+            }
+
+            size = newSize;
+            Panel.SetSize(size);
+            title.transform.localPosition = new Vector2(0f, size.y / 2f - UiLayout.DialogTitleInset);
+            CloseButton.SetLocalPosition(new Vector2(size.x / 2f - UiLayout.PlusButtonSize / 2f, size.y / 2f - UiLayout.PlusButtonSize / 2f));
+        }
+
+        /// <summary>The dialog's size now.</summary>
+        protected Vector2 Size => size;
 
         /// <summary>Whether the close button counts taps (dialogs closed only by their own buttons hide it).</summary>
         protected void SetCloseVisible(bool isVisible) => CloseButton.SetVisible(isVisible);
@@ -318,7 +338,19 @@ namespace LoopBlast.Runtime
         ResetTutorials,
 
         /// <summary>Start the daily rewards record over: today's claim and the calendar's auto-open come back (Module 36).</summary>
-        ResetDaily
+        ResetDaily,
+
+        /// <summary>One Win Streak win through the event rule (Module 37).</summary>
+        AddStreakWin,
+
+        /// <summary>One Pixel Pass star in the current season (Module 37).</summary>
+        AddStar,
+
+        /// <summary>Move the Dev clock to the next Pixel Pass season (Module 37).</summary>
+        NextSeason,
+
+        /// <summary>Remove every event's progress (Module 37).</summary>
+        ResetEvents
     }
 
     /// <summary>
@@ -327,9 +359,29 @@ namespace LoopBlast.Runtime
     /// level N" with -10, -1, +1 and +10 steppers, which makes N the current level (earlier levels won, no rewards).
     /// Module 35: "Reset tutorials" clears the tutorial and intro card flags.
     /// Module 36: "Reset daily" starts the daily rewards record over.
+    /// Module 37: "Add streak win", "Add star", "Next season" and "Reset events"; the two resets and the four event
+    /// items sit two to a row in half-width buttons.
     /// </summary>
     public sealed class DevPanelView : DialogView
     {
+        /// <summary>The Win Streak item (Module 37).</summary>
+        public const string AddStreakWinLabel = "Add streak win";
+
+        /// <summary>The Pixel Pass star item (Module 37).</summary>
+        public const string AddStarLabel = "Add star";
+
+        /// <summary>The next season item (Module 37).</summary>
+        public const string NextSeasonLabel = "Next season";
+
+        /// <summary>The event reset item (Module 37).</summary>
+        public const string ResetEventsLabel = "Reset events";
+
+        private const float StreakRowY = -3.3f;
+        private const float SeasonRowY = -5.9f;
+        private const float HalfButtonWidth = 6.3f;
+        private const float HalfButtonX = 3.3f;
+        private const float HalfButtonFontSize = 5f;
+
         /// <summary>The set-level button; {0} is the chosen level.</summary>
         public const string SetLevelFormat = "Set current level {0}";
 
@@ -342,10 +394,9 @@ namespace LoopBlast.Runtime
         /// <summary>The daily rewards reset item (Module 36).</summary>
         public const string ResetDailyLabel = "Reset daily";
 
-        private const float ResetTutorialsY = -0.7f;
-        private const float ResetDailyY = -3.3f;
-        private const float StepperY = -5.9f;
-        private const float SetLevelY = -8.5f;
+        private const float ResetRowY = -0.7f;
+        private const float StepperY = -8.5f;
+        private const float SetLevelY = -11.1f;
         private const float StepperButtonWidth = 2.2f;
         private const float StepperSpacing = 2.45f;
 
@@ -368,13 +419,17 @@ namespace LoopBlast.Runtime
         private const float BoostersY = 4.5f;
         private const float ClearY = 1.9f;
         private const float WideButtonWidth = 9.5f;
-        private const float PanelHeight = 23.2f;
+        private const float PanelHeight = 28.4f;
 
         private readonly UiButton levelsButton;
         private readonly UiButton boostersButton;
         private readonly UiButton clearButton;
         private readonly UiButton resetTutorialsButton;
         private readonly UiButton resetDailyButton;
+        private readonly UiButton addStreakWinButton;
+        private readonly UiButton addStarButton;
+        private readonly UiButton nextSeasonButton;
+        private readonly UiButton resetEventsButton;
         private readonly UiButton[] steppers = new UiButton[4];
         private readonly UiButton setLevelButton;
         private readonly UiButton[] dialogButtons;
@@ -394,12 +449,12 @@ namespace LoopBlast.Runtime
             clearButton = new UiButton(Root, "Clear", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
             clearButton.SetLabel(ClearLabel);
             clearButton.SetLocalPosition(new Vector2(0f, ClearY));
-            resetTutorialsButton = new UiButton(Root, "ResetTutorials", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
-            resetTutorialsButton.SetLabel(ResetTutorialsLabel);
-            resetTutorialsButton.SetLocalPosition(new Vector2(0f, ResetTutorialsY));
-            resetDailyButton = new UiButton(Root, "ResetDaily", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
-            resetDailyButton.SetLabel(ResetDailyLabel);
-            resetDailyButton.SetLocalPosition(new Vector2(0f, ResetDailyY));
+            resetTutorialsButton = HalfButton(sprites, config, "ResetTutorials", ResetTutorialsLabel, -HalfButtonX, ResetRowY);
+            resetDailyButton = HalfButton(sprites, config, "ResetDaily", ResetDailyLabel, HalfButtonX, ResetRowY);
+            addStreakWinButton = HalfButton(sprites, config, "AddStreakWin", AddStreakWinLabel, -HalfButtonX, StreakRowY);
+            addStarButton = HalfButton(sprites, config, "AddStar", AddStarLabel, HalfButtonX, StreakRowY);
+            nextSeasonButton = HalfButton(sprites, config, "NextSeason", NextSeasonLabel, -HalfButtonX, SeasonRowY);
+            resetEventsButton = HalfButton(sprites, config, "ResetEvents", ResetEventsLabel, HalfButtonX, SeasonRowY);
             var stepperSize = new Vector2(StepperButtonWidth, UiLayout.DialogButtonSize.y);
             for (var i = 0; i < steppers.Length; i++)
             {
@@ -414,9 +469,18 @@ namespace LoopBlast.Runtime
             setLevelButton.SetLocalPosition(new Vector2(0f, SetLevelY));
             dialogButtons = new[]
             {
-                levelsButton, boostersButton, clearButton, resetTutorialsButton, resetDailyButton, steppers[0], steppers[1], steppers[2], steppers[3],
-                setLevelButton, CloseButton
+                levelsButton, boostersButton, clearButton, resetTutorialsButton, resetDailyButton, addStreakWinButton, addStarButton,
+                nextSeasonButton, resetEventsButton, steppers[0], steppers[1], steppers[2], steppers[3], setLevelButton, CloseButton
             };
+        }
+
+        private UiButton HalfButton(SpriteLibrary sprites, UiConfig config, string name, string label, float x, float y)
+        {
+            var button = new UiButton(Root, name, sprites, config, new Vector2(HalfButtonWidth, UiLayout.DialogButtonSize.y), HalfButtonFontSize,
+                UiLayout.Sorting.Dialog, true);
+            button.SetLabel(label);
+            button.SetLocalPosition(new Vector2(x, y));
+            return button;
         }
 
         /// <summary>Shows the toggle's state.</summary>
@@ -485,6 +549,26 @@ namespace LoopBlast.Runtime
             if (tapped == resetDailyButton)
             {
                 return DevPanelAction.ResetDaily;
+            }
+
+            if (tapped == addStreakWinButton)
+            {
+                return DevPanelAction.AddStreakWin;
+            }
+
+            if (tapped == addStarButton)
+            {
+                return DevPanelAction.AddStar;
+            }
+
+            if (tapped == nextSeasonButton)
+            {
+                return DevPanelAction.NextSeason;
+            }
+
+            if (tapped == resetEventsButton)
+            {
+                return DevPanelAction.ResetEvents;
             }
 
             for (var i = 0; i < steppers.Length; i++)

@@ -31,6 +31,11 @@ namespace LoopBlast.Runtime
     /// "+" going to the Shop tab; the daily rewards calendar with its map button
     /// and claim burst; and the map arrivals: the map intro cards of the tutorial
     /// data, then the calendar on the first map open of a local day.
+    /// Module 37: the event data file (Win Streak and the Pixel Pass seasons) loaded
+    /// and checked at startup into MetaSession's catalog; the two map medallions; the
+    /// Win Streak and Pixel Pass screens and the "Pass unlocked" dialog, pushed over the
+    /// Map tab; and the Dev panel's event items, with a Dev clock offset for Next season
+    /// that exists only in the Editor and development builds.
     /// </summary>
     public sealed class AppRoot : MonoBehaviour, ILevelHost
     {
@@ -51,7 +56,15 @@ namespace LoopBlast.Runtime
 
         private readonly ScreenStack stack = new ScreenStack();
         private readonly MapTabsPresenter tabs = new MapTabsPresenter();
-        private SystemClock clock;
+        private SystemClock systemClock;
+        private IClock clock;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private DevClock devClock;
+#endif
+        private EventCatalog eventCatalog;
+        private EventMedallionPresenter medallionPresenter;
+        private WinStreakScreenPresenter streakPresenter;
+        private PixelPassScreenPresenter passPresenter;
         private TextSaveStore store;
         private SettingsStore settingsStore;
         private GameSettings settings;
@@ -88,6 +101,9 @@ namespace LoopBlast.Runtime
         private LeaderboardPageView leaderboardView;
         private DailyRewardsDialogView dailyView;
         private IntroCardView mapCardView;
+        private WinStreakPageView streakView;
+        private PixelPassPageView passView;
+        private EventRewardsDialogView eventRewardsView;
 
         // The tab slide (Module 36): from one page to the next, with the sign of the tab order.
         private MapTab slideFrom;
@@ -171,6 +187,36 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: the leaderboard page.</summary>
         internal LeaderboardPageView Leaderboard => leaderboardView;
 
+        /// <summary>Test hook (Module 37): a tap on the map node of <paramref name="level"/> (a replay of a won level).</summary>
+        internal void PressNode(int level)
+        {
+            if (mapPresenter.TryPick(level, out var picked))
+            {
+                StartCampaign(picked);
+            }
+        }
+
+        /// <summary>Test hook (Module 37): a tap on the Win Streak medallion.</summary>
+        internal void PressWinStreakMedallion() => HandleMap(MapAction.WinStreak);
+
+        /// <summary>Test hook (Module 37): a tap on the Pixel Pass medallion.</summary>
+        internal void PressPixelPassMedallion() => HandleMap(MapAction.PixelPass);
+
+        /// <summary>Test hook (Module 37): the Pixel Pass screen's Unlock (Demo) button.</summary>
+        internal void PressPassUnlock() => HandlePixelPass(PixelPassAction.Unlock);
+
+        /// <summary>Test hook (Module 37): the Back action (Escape, Android back).</summary>
+        internal void PressBack() => Back();
+
+        /// <summary>Test hook (Module 37): the Win Streak screen.</summary>
+        internal WinStreakPageView WinStreakView => streakView;
+
+        /// <summary>Test hook (Module 37): the Pixel Pass screen.</summary>
+        internal PixelPassPageView PixelPassView => passView;
+
+        /// <summary>Test hook (Module 37): the "Pass unlocked" dialog.</summary>
+        internal EventRewardsDialogView EventRewardsView => eventRewardsView;
+
         /// <summary>
         /// Test hook (Module 36): drops what the map would open by itself and closes an open map card or calendar
         /// without saving anything, so a test that jumps levels with the Dev tools plays on an uncovered map.
@@ -239,7 +285,16 @@ namespace LoopBlast.Runtime
                     $"The leaderboard has {roster.Entries.Count + 1} rows; UiConfig leaderboardMaxRows is {uiConfig.LeaderboardMaxRows}.");
             }
 
-            clock = new SystemClock();
+            // Module 37: the event data, checked against itself and the event views' capacities, fails once here.
+            eventCatalog = EventSettingsLoader.Load(uiConfig).BuildCatalog();
+
+            systemClock = new SystemClock();
+            clock = systemClock;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // Development only (Module 37): Next season moves this clock forward; a release build has no such clock.
+            devClock = new DevClock(systemClock);
+            clock = devClock;
+#endif
             var storage = new PlayerPrefsTextStorage();
             store = new TextSaveStore(storage, SaveKeys.MetaState, SaveKeys.MetaStateBackup, MetaConfig.Default, LevelTierTable.Default, clock,
                 Debug.LogWarning);
@@ -249,8 +304,8 @@ namespace LoopBlast.Runtime
             if (Debug.isDebugBuild)
             {
                 // Module 36: the time zone check. In a WebGL player .NET may say UTC while the browser knows better.
-                var browser = clock.IsBrowserOffsetUsed ? clock.BrowserOffset.ToString() : "none (not a WebGL player)";
-                Debug.Log($"Clock: .NET offset {clock.DotNetOffset}, browser offset {browser}, using {clock.Source} ({clock.LocalUtcOffset})");
+                var browser = systemClock.IsBrowserOffsetUsed ? systemClock.BrowserOffset.ToString() : "none (not a WebGL player)";
+                Debug.Log($"Clock: .NET offset {systemClock.DotNetOffset}, browser offset {browser}, using {systemClock.Source} ({systemClock.LocalUtcOffset})");
             }
 
             menuCamera.orthographic = true;
@@ -292,6 +347,9 @@ namespace LoopBlast.Runtime
             leaderboardView = new LeaderboardPageView(menuRoot, sprites, uiConfig, roster.Entries.Count + 1);
             dailyView = new DailyRewardsDialogView(menuRoot, sprites, uiConfig);
             mapCardView = new IntroCardView(menuRoot, sprites, uiConfig, effectsConfig, UiLayout.Sorting.Dialog);
+            streakView = new WinStreakPageView(menuRoot, sprites, uiConfig, UiLayout.Sorting.Dialog);
+            passView = new PixelPassPageView(menuRoot, sprites, uiConfig, UiLayout.Sorting.Dialog);
+            eventRewardsView = new EventRewardsDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.DialogOver);
             if (Debug.isDebugBuild)
             {
                 devPanel = new DevPanelView(menuRoot, sprites, uiConfig);
@@ -327,7 +385,7 @@ namespace LoopBlast.Runtime
 
         private void CreateSession()
         {
-            session = new MetaSession(clock, store, MetaConfig.Default, UnlockSchedule.Default, LevelTierTable.Default, null);
+            session = new MetaSession(clock, store, MetaConfig.Default, UnlockSchedule.Default, LevelTierTable.Default, eventCatalog);
             if (session.RecoveredLossLevel != MetaState.NoPendingAttempt)
             {
                 Debug.Log($"Level {session.RecoveredLossLevel} was left unfinished last time; it counted as a loss.");
@@ -340,6 +398,10 @@ namespace LoopBlast.Runtime
             dailyPresenter = new DailyRewardsPresenter(session);
             leaderboardPresenter = new LeaderboardPresenter(roster, session);
             arrivals = new MapArrivalPresenter(tutorialScript, session);
+            medallionPresenter = new EventMedallionPresenter(session);
+            streakPresenter = new WinStreakScreenPresenter(session);
+            passPresenter = new PixelPassScreenPresenter(session);
+            mapView?.Medallions.Invalidate();
             previousCurrentLevel = session.CurrentLevel;
         }
 
@@ -427,6 +489,12 @@ namespace LoopBlast.Runtime
             AdvanceSlide(deltaSeconds);
             RunArrivals();
             mapView.SetDaily(dailyPresenter.IsAvailable, session.CanClaimDaily);
+            medallionPresenter.Refresh();
+            mapView.Medallions.Refresh(medallionPresenter);
+            if (passView.IsShown)
+            {
+                passView.RefreshTime(passPresenter);
+            }
             mapView.TopBar.Refresh(topBarPresenter.Hearts(), Math.Max(0, topBarPresenter.Coins - heldBackCoins));
             mapView.Animate(deltaSeconds);
             tabBar.Animate(deltaSeconds);
@@ -439,6 +507,9 @@ namespace LoopBlast.Runtime
             noticeView.Animate(deltaSeconds);
             dailyView.Animate(deltaSeconds);
             mapCardView.Animate(deltaSeconds);
+            streakView.Animate(deltaSeconds);
+            passView.Animate(deltaSeconds);
+            eventRewardsView.Animate(deltaSeconds);
             devPanel?.Animate(deltaSeconds);
             UpdateBackdrops();
         }
@@ -699,6 +770,83 @@ namespace LoopBlast.Runtime
             mapCardView.Close();
         }
 
+        // Module 37: the event screens open over the Map tab only (the medallions show there) and read the session now.
+        private void OpenWinStreak()
+        {
+            streakPresenter.Refresh();
+            if (!streakPresenter.IsAvailable || !stack.Push(ScreenId.WinStreak))
+            {
+                return;
+            }
+
+            streakView.Refresh(streakPresenter);
+            streakView.Open();
+        }
+
+        private void CloseWinStreak()
+        {
+            stack.Close(ScreenId.WinStreak);
+            streakView.Close();
+        }
+
+        private void OpenPixelPass()
+        {
+            passPresenter.Refresh();
+            if (!passPresenter.IsAvailable || !stack.Push(ScreenId.PixelPass))
+            {
+                return;
+            }
+
+            passView.Refresh(passPresenter);
+            passView.Open();
+        }
+
+        private void ClosePixelPass()
+        {
+            stack.Close(ScreenId.PixelPass);
+            passView.Close();
+        }
+
+        private void HandlePixelPass(PixelPassAction action)
+        {
+            if (action == PixelPassAction.None || stack.Top != ScreenId.PixelPass)
+            {
+                return;
+            }
+
+            Tap();
+            if (action == PixelPassAction.Close)
+            {
+                ClosePixelPass();
+                return;
+            }
+
+            UnlockPixelPass();
+        }
+
+        // The Demo unlock: the paid rewards already reached are paid (and saved) and shown in the "Pass unlocked" dialog.
+        private void UnlockPixelPass()
+        {
+            var rewards = passPresenter.Unlock();
+            if (rewards == null)
+            {
+                return;
+            }
+
+            passView.Refresh(passPresenter);
+            if (rewards.Count > 0 && stack.Push(ScreenId.EventRewards))
+            {
+                eventRewardsView.Configure(rewards);
+                eventRewardsView.Open();
+            }
+        }
+
+        private void CloseEventRewards()
+        {
+            stack.Close(ScreenId.EventRewards);
+            eventRewardsView.Close();
+        }
+
         private void PollTop(in UiPointer input)
         {
             switch (stack.Top)
@@ -716,6 +864,25 @@ namespace LoopBlast.Runtime
                     {
                         Tap();
                         CloseMapCard();
+                    }
+
+                    break;
+                case ScreenId.WinStreak:
+                    if (streakView.Poll(input))
+                    {
+                        Tap();
+                        CloseWinStreak();
+                    }
+
+                    break;
+                case ScreenId.PixelPass:
+                    HandlePixelPass(passView.Poll(input));
+                    break;
+                case ScreenId.EventRewards:
+                    if (eventRewardsView.Poll(input))
+                    {
+                        Tap();
+                        CloseEventRewards();
                     }
 
                     break;
@@ -788,6 +955,9 @@ namespace LoopBlast.Runtime
             leaderboardView.ApplyLayout(layout);
             dailyView.ApplyLayout(layout);
             mapCardView.ApplyLayout(layout);
+            streakView.ApplyLayout(layout);
+            passView.ApplyLayout(layout);
+            eventRewardsView.ApplyLayout(layout);
             devPanel?.ApplyLayout(layout);
         }
 
@@ -802,13 +972,14 @@ namespace LoopBlast.Runtime
         {
             // The shop is a tab page since Module 36: it never dims the map.
             var alpha = Mathf.Max(Mathf.Max(refillView.Alpha, settingsView.Alpha), Mathf.Max(dailyView.Alpha, Mathf.Max(mapCardView.Alpha, noticeView.Alpha)));
+            alpha = Mathf.Max(alpha, Mathf.Max(streakView.Alpha, passView.Alpha));
             if (devPanel != null)
             {
                 alpha = Mathf.Max(alpha, devPanel.Alpha);
             }
 
             ShowBackdrop(backdrop, alpha);
-            ShowBackdrop(backdropOver, Mathf.Max(cardView.Alpha, creditsView.Alpha));
+            ShowBackdrop(backdropOver, Mathf.Max(Mathf.Max(cardView.Alpha, creditsView.Alpha), eventRewardsView.Alpha));
         }
 
         private void ShowBackdrop(SpriteRenderer dim, float alpha)
@@ -884,6 +1055,15 @@ namespace LoopBlast.Runtime
                 case ScreenId.MapCard:
                     CloseMapCard();
                     break;
+                case ScreenId.WinStreak:
+                    CloseWinStreak();
+                    break;
+                case ScreenId.PixelPass:
+                    ClosePixelPass();
+                    break;
+                case ScreenId.EventRewards:
+                    CloseEventRewards();
+                    break;
                 case ScreenId.CoinPackCard:
                     CloseCard();
                     break;
@@ -932,6 +1112,12 @@ namespace LoopBlast.Runtime
                     break;
                 case MapAction.Daily:
                     OpenDaily();
+                    break;
+                case MapAction.WinStreak:
+                    OpenWinStreak();
+                    break;
+                case MapAction.PixelPass:
+                    OpenPixelPass();
                     break;
                 case MapAction.Dev:
                     if (devPanel != null && stack.Push(ScreenId.DevPanel))
@@ -1035,6 +1221,19 @@ namespace LoopBlast.Runtime
                     CloseDevPanel();
                     Debug.Log("Dev: daily rewards reset; today's reward can be claimed again.");
                     break;
+                case DevPanelAction.AddStreakWin:
+                    DevAddStreakWin();
+                    break;
+                case DevPanelAction.AddStar:
+                    DevAddStar();
+                    break;
+                case DevPanelAction.NextSeason:
+                    DevNextSeason();
+                    break;
+                case DevPanelAction.ResetEvents:
+                    session.DevResetEvents();
+                    Debug.Log("Dev: Win Streak and Pixel Pass progress reset.");
+                    break;
                 case DevPanelAction.Close:
                     CloseDevPanel();
                     break;
@@ -1054,8 +1253,65 @@ namespace LoopBlast.Runtime
             mapView.SetPresenter(mapPresenter);
             mapView.TopBar.Invalidate();
             OpenMap();
-            Debug.Log($"Dev: current level set to {session.CurrentLevel}.");
+            // Module 37: this also moves the highest level reached, which event unlocks follow (D71); say so, since a
+            // lower current level locks events again even for replays.
+            Debug.Log($"Dev: current level set to {session.CurrentLevel}; levels before it count as won. Win Streak "
+                      + (session.ActiveEventOf(EventKind.WinStreak) != null ? "counts" : "locked") + ", Pixel Pass "
+                      + (session.ActiveEventOf(EventKind.PixelPass) != null ? "counts" : "locked") + ".");
         }
+
+        /// <summary>
+        /// Development only (Module 37): one Win Streak win through the event rule; chests are applied, logged and not
+        /// queued. The panel stays open so it can be pressed again.
+        /// </summary>
+        internal void DevAddStreakWin()
+        {
+            if (!session.DevAddStreakWin(out var grants))
+            {
+                Debug.Log("Dev: the Win Streak does not count yet (unlocks at level " + session.Schedule.LevelOf(Feature.WinStreak) + ").");
+                return;
+            }
+
+            var def = session.ActiveEventOf(EventKind.WinStreak);
+            var progress = session.ProgressOf(def);
+            Debug.Log($"Dev: streak {progress.Points}{GrantsText(grants)}.");
+        }
+
+        /// <summary>Development only (Module 37): one star in the current Pixel Pass season; tier rewards applied, logged, not queued.</summary>
+        internal void DevAddStar()
+        {
+            if (!session.DevAddStar(out var grants))
+            {
+                Debug.Log("Dev: the Pixel Pass does not count yet (unlocks at level " + session.Schedule.LevelOf(Feature.PixelPass)
+                          + ", and needs a running season).");
+                return;
+            }
+
+            var def = session.ActiveEventOf(EventKind.PixelPass);
+            Debug.Log($"Dev: {def.Id} stars {session.ProgressOf(def).Points}{GrantsText(grants)}.");
+        }
+
+        /// <summary>
+        /// Development only (Module 37): the Dev clock jumps to the start of the next Pixel Pass season (the start date
+        /// before season 1). Past seasons are dropped at the next event write; the medallion reads the new season at 0 at once.
+        /// </summary>
+        internal void DevNextSeason()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var next = session.NextSeasonStartUtc;
+            if (next == null)
+            {
+                Debug.Log("Dev: there are no Pixel Pass seasons.");
+                return;
+            }
+
+            devClock.JumpTo(next.Value);
+            Debug.Log($"Dev: clock moved {devClock.Offset} ahead; now {clock.UtcNow:u}, season {eventCatalog.Seasons.SeasonAt(clock.UtcNow)}.");
+#endif
+        }
+
+        private static string GrantsText(System.Collections.Generic.IReadOnlyList<RewardGrant> grants) =>
+            grants.Count == 0 ? string.Empty : ", paid " + string.Join(", ", grants);
 
         /// <summary>
         /// Development only (Module 35): with <paramref name="isSeen"/> false, "Reset tutorials" (every step and intro

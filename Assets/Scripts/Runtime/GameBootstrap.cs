@@ -529,7 +529,7 @@ namespace LoopBlast.Runtime
             if (localSession == null)
             {
                 localSession = new MetaSession(new SystemClock(), new VolatileSaveStore(), MetaConfig.Default, UnlockSchedule.Default,
-                    LevelTierTable.Default, null);
+                    LevelTierTable.Default, EventCatalog.None);
             }
 
             return CampaignLevels.TryParse(levelToLoad, out var number) && number <= localSession.Tiers.LevelCount
@@ -1422,6 +1422,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook: the dialog on top of the level, or <see cref="ScreenId.Level"/>.</summary>
         internal ScreenId TopDialog => dialogs.Top;
+
+        /// <summary>Test hook (Module 37): the win screen view.</summary>
+        internal WinScreenView WinView => dialogs.WinView;
 
         /// <summary>Test hook (Module 30 Play Mode smoke test): the driver of the running level, or null.</summary>
         internal SimDriver Driver => driver;

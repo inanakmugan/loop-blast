@@ -310,6 +310,8 @@ namespace LoopBlast.Runtime
                     return sprites.Circle;
                 case PictureSprite.Chevron:
                     return sprites.Chevron;
+                case PictureSprite.Star:
+                    return sprites.StarIcon;
                 default:
                     return sprites.Square;
             }

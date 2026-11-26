@@ -141,6 +141,9 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: the win screen's presenter while it is open.</summary>
         internal WinScreenPresenter Win => win;
 
+        /// <summary>Test hook (Module 37): the win screen view, for its event cards and tier rewards.</summary>
+        internal WinScreenView WinView => winView;
+
         /// <summary>Places the dialogs on the safe rect and the backdrops over the visible rect of <paramref name="layout"/>.</summary>
         public void ApplyLayout(in ScreenLayout layout)
         {

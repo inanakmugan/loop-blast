@@ -144,6 +144,124 @@ namespace LoopBlast.Runtime
         [SerializeField] private Color leaderboardRowColor = new Color32(0xF3, 0xEE, 0xFF, 0xFF);
         [SerializeField] private Color leaderboardPlayerRowColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
 
+        [Header("Events (Module 37)")]
+        [SerializeField] private Color streakColor = new Color32(0xFF, 0x8A, 0x3D, 0xFF);
+        [SerializeField] private Color passColor = new Color32(0x9B, 0x6B, 0xE8, 0xFF);
+        [SerializeField] private Color starColor = new Color32(0xFF, 0xC9, 0x3C, 0xFF);
+        [SerializeField] private Color passNextColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
+        [SerializeField] private Color passReachedColor = new Color32(0x7E, 0xD9, 0x57, 0xFF);
+        [SerializeField] private float passLockedDim = 0.45f;
+        [SerializeField] private float medallionSize = 2f;
+        [SerializeField] private float medallionGap = 0.5f;
+        [SerializeField] private float medallionFontSize = 4f;
+        [SerializeField] private float medallionCaptionFontSize = 3.2f;
+        [SerializeField] private Vector2 eventScreenSize = new Vector2(17f, 26f);
+        [SerializeField] private float eventScreenHeaderHeight = 7.6f;
+        [SerializeField] private float passRowHeight = 2.6f;
+        [SerializeField] private float passRowWidth = 14.6f;
+        [SerializeField] private float passFontSize = 3.6f;
+        [SerializeField] private int passMaxTiers = 30;
+        [SerializeField] private int passRewardsPerSide = 3;
+        [SerializeField] private int streakRewardsPerChest = 4;
+        [SerializeField] private Vector2 streakBarSize = new Vector2(14f, 0.8f);
+        [SerializeField] private float streakChestSize = 2.4f;
+        [SerializeField] private int streakMaxCheckpoints = 6;
+        [SerializeField] private Vector2 eventRewardsDialogSize = new Vector2(16f, 13f);
+        [SerializeField] private float winScreenEventsHeight = 26f;
+        [SerializeField] private Vector2 eventCardSize = new Vector2(13.5f, 3.6f);
+        [SerializeField] private float eventCardBarHeight = 0.5f;
+        [SerializeField] private float eventCardFillSeconds = 0.5f;
+        [SerializeField] private float eventCardDelaySeconds = 0.25f;
+        [SerializeField] private float tierRewardRevealSeconds = 0.3f;
+        [SerializeField] private int tierRewardCardCapacity = 6;
+
+        /// <summary>The Win Streak's colour: its medallion, bar fill and card (Module 37).</summary>
+        public Color StreakColor => streakColor;
+
+        /// <summary>The Pixel Pass's colour: its medallion, bar fill and card.</summary>
+        public Color PassColor => passColor;
+
+        /// <summary>The star colour of the Pixel Pass (medallion and header).</summary>
+        public Color StarColor => starColor;
+
+        /// <summary>The highlight of the next Pixel Pass tier.</summary>
+        public Color PassNextColor => passNextColor;
+
+        /// <summary>The check and frame of a reached tier or a paid chest.</summary>
+        public Color PassReachedColor => passReachedColor;
+
+        /// <summary>Alpha of a locked paid reward, 0 to 1.</summary>
+        public float PassLockedDim => passLockedDim;
+
+        /// <summary>Diameter of a map event medallion.</summary>
+        public float MedallionSize => medallionSize;
+
+        /// <summary>Vertical gap between two medallions (caption included).</summary>
+        public float MedallionGap => medallionGap;
+
+        /// <summary>Font size of the number in a medallion.</summary>
+        public float MedallionFontSize => medallionFontSize;
+
+        /// <summary>Font size of the caption under a medallion (the Pixel Pass time left).</summary>
+        public float MedallionCaptionFontSize => medallionCaptionFontSize;
+
+        /// <summary>Size of the Win Streak and Pixel Pass screens.</summary>
+        public Vector2 EventScreenSize => eventScreenSize;
+
+        /// <summary>Height of an event screen's header, from its top edge down.</summary>
+        public float EventScreenHeaderHeight => eventScreenHeaderHeight;
+
+        /// <summary>Pitch of a Pixel Pass tier row.</summary>
+        public float PassRowHeight => passRowHeight;
+
+        /// <summary>Width of a Pixel Pass tier row.</summary>
+        public float PassRowWidth => passRowWidth;
+
+        /// <summary>Font size of a tier row's reward lines.</summary>
+        public float PassFontSize => passFontSize;
+
+        /// <summary>Tier rows built once with the menu; the event data may not have more tiers.</summary>
+        public int PassMaxTiers => passMaxTiers;
+
+        /// <summary>Reward icons per side (free, paid) of a tier row; no tier may have more.</summary>
+        public int PassRewardsPerSide => passRewardsPerSide;
+
+        /// <summary>Reward icons per Win Streak chest row; no chest may have more.</summary>
+        public int StreakRewardsPerChest => streakRewardsPerChest;
+
+        /// <summary>Size of the Win Streak screen's bar.</summary>
+        public Vector2 StreakBarSize => streakBarSize;
+
+        /// <summary>Size of a checkpoint chest on the Win Streak screen.</summary>
+        public float StreakChestSize => streakChestSize;
+
+        /// <summary>Chests built once with the menu; the event data may not have more checkpoints.</summary>
+        public int StreakMaxCheckpoints => streakMaxCheckpoints;
+
+        /// <summary>Size of the "Pass unlocked" rewards dialog.</summary>
+        public Vector2 EventRewardsDialogSize => eventRewardsDialogSize;
+
+        /// <summary>Height of the win screen when it shows event cards (its width stays).</summary>
+        public float WinScreenEventsHeight => winScreenEventsHeight;
+
+        /// <summary>Size of an event card on the win screen.</summary>
+        public Vector2 EventCardSize => eventCardSize;
+
+        /// <summary>Height of an event card's bar.</summary>
+        public float EventCardBarHeight => eventCardBarHeight;
+
+        /// <summary>Seconds an event card's bar takes to fill from before to after.</summary>
+        public float EventCardFillSeconds => eventCardFillSeconds;
+
+        /// <summary>Seconds between one step of the win screen sequence and the next.</summary>
+        public float EventCardDelaySeconds => eventCardDelaySeconds;
+
+        /// <summary>Seconds between two tier reward cards popping in.</summary>
+        public float TierRewardRevealSeconds => tierRewardRevealSeconds;
+
+        /// <summary>Tier reward cards built once; at least the most merged cards one win can give.</summary>
+        public int TierRewardCardCapacity => tierRewardCardCapacity;
+
         /// <summary>Height of the map's bottom tab bar, from the bottom safe edge up (Module 36).</summary>
         public float TabBarHeight => tabBarHeight;
 
@@ -596,6 +714,107 @@ namespace LoopBlast.Runtime
             AtLeastOne(errors, nameof(leaderboardMaxRows), leaderboardMaxRows);
             Opaque(errors, nameof(leaderboardRowColor), leaderboardRowColor);
             Opaque(errors, nameof(leaderboardPlayerRowColor), leaderboardPlayerRowColor);
+
+            Opaque(errors, nameof(streakColor), streakColor);
+            Opaque(errors, nameof(passColor), passColor);
+            Opaque(errors, nameof(starColor), starColor);
+            Opaque(errors, nameof(passNextColor), passNextColor);
+            Opaque(errors, nameof(passReachedColor), passReachedColor);
+            Unit(errors, nameof(passLockedDim), passLockedDim);
+            Positive(errors, nameof(medallionSize), medallionSize);
+            NotNegative(errors, nameof(medallionGap), medallionGap);
+            Positive(errors, nameof(medallionFontSize), medallionFontSize);
+            Positive(errors, nameof(medallionCaptionFontSize), medallionCaptionFontSize);
+            Positive(errors, nameof(eventScreenSize) + ".x", eventScreenSize.x);
+            Positive(errors, nameof(eventScreenSize) + ".y", eventScreenSize.y);
+            Positive(errors, nameof(eventScreenHeaderHeight), eventScreenHeaderHeight);
+            if (!(eventScreenHeaderHeight < eventScreenSize.y))
+            {
+                errors.Add($"{nameof(eventScreenHeaderHeight)} must be below {nameof(eventScreenSize)}.y (is {eventScreenHeaderHeight}).");
+            }
+
+            Positive(errors, nameof(passRowHeight), passRowHeight);
+            Positive(errors, nameof(passRowWidth), passRowWidth);
+            if (!(passRowWidth < eventScreenSize.x))
+            {
+                errors.Add($"{nameof(passRowWidth)} must be below {nameof(eventScreenSize)}.x (is {passRowWidth}).");
+            }
+
+            Positive(errors, nameof(passFontSize), passFontSize);
+            AtLeastOne(errors, nameof(passMaxTiers), passMaxTiers);
+            AtLeastOne(errors, nameof(passRewardsPerSide), passRewardsPerSide);
+            AtLeastOne(errors, nameof(streakRewardsPerChest), streakRewardsPerChest);
+            Positive(errors, nameof(streakBarSize) + ".x", streakBarSize.x);
+            Positive(errors, nameof(streakBarSize) + ".y", streakBarSize.y);
+            Positive(errors, nameof(streakChestSize), streakChestSize);
+            AtLeastOne(errors, nameof(streakMaxCheckpoints), streakMaxCheckpoints);
+            Positive(errors, nameof(eventRewardsDialogSize) + ".x", eventRewardsDialogSize.x);
+            Positive(errors, nameof(eventRewardsDialogSize) + ".y", eventRewardsDialogSize.y);
+            if (!(winScreenEventsHeight >= UiLayout.WinScreenSize.y))
+            {
+                errors.Add($"{nameof(winScreenEventsHeight)} must be at least the win screen's {UiLayout.WinScreenSize.y} (is {winScreenEventsHeight}).");
+            }
+
+            Positive(errors, nameof(eventCardSize) + ".x", eventCardSize.x);
+            Positive(errors, nameof(eventCardSize) + ".y", eventCardSize.y);
+            Positive(errors, nameof(eventCardBarHeight), eventCardBarHeight);
+            Positive(errors, nameof(eventCardFillSeconds), eventCardFillSeconds);
+            NotNegative(errors, nameof(eventCardDelaySeconds), eventCardDelaySeconds);
+            NotNegative(errors, nameof(tierRewardRevealSeconds), tierRewardRevealSeconds);
+            if (tierRewardCardCapacity < LoopBlast.UI.EventRewardsPresenter.MaxCards || tierRewardCardCapacity > MaxTierRewardCardCapacity)
+            {
+                errors.Add($"{nameof(tierRewardCardCapacity)} must be within {LoopBlast.UI.EventRewardsPresenter.MaxCards}..{MaxTierRewardCardCapacity}"
+                           + $" (is {tierRewardCardCapacity}); one win can give {LoopBlast.UI.EventRewardsPresenter.MaxCards} merged cards.");
+            }
+
+            return errors;
+        }
+
+        /// <summary>Upper bound of <see cref="TierRewardCardCapacity"/>: the cards share one row of the win screen.</summary>
+        public const int MaxTierRewardCardCapacity = 8;
+
+        /// <summary>
+        /// Whether the event views can draw <paramref name="settings"/> (Module 37): no more Pixel Pass tiers than
+        /// <see cref="PassMaxTiers"/> rows and no more Win Streak checkpoints than <see cref="StreakMaxCheckpoints"/>
+        /// chests. Every problem, named; empty when it fits.
+        /// </summary>
+        public IReadOnlyList<string> ValidateEvents(EventSettings settings)
+        {
+            var errors = new List<string>();
+            if (settings == null)
+            {
+                errors.Add("There are no event settings.");
+                return errors;
+            }
+
+            if (settings.PassTiers.Count > passMaxTiers)
+            {
+                errors.Add($"The Pixel Pass has {settings.PassTiers.Count} tiers; the screen holds {passMaxTiers} ({nameof(passMaxTiers)}).");
+            }
+
+            if (settings.Checkpoints.Count > streakMaxCheckpoints)
+            {
+                errors.Add($"The Win Streak has {settings.Checkpoints.Count} checkpoints; the screen holds {streakMaxCheckpoints} ({nameof(streakMaxCheckpoints)}).");
+            }
+
+            for (var i = 0; i < settings.PassTiers.Count; i++)
+            {
+                var tier = settings.PassTiers[i];
+                if (tier != null && (tier.Free.Count > passRewardsPerSide || tier.Paid.Count > passRewardsPerSide))
+                {
+                    errors.Add($"Pixel Pass tier {i + 1} has more than {passRewardsPerSide} rewards on one side ({nameof(passRewardsPerSide)}).");
+                }
+            }
+
+            for (var i = 0; i < settings.Checkpoints.Count; i++)
+            {
+                var checkpoint = settings.Checkpoints[i];
+                if (checkpoint != null && checkpoint.Free.Count > streakRewardsPerChest)
+                {
+                    errors.Add($"Win Streak checkpoint {i + 1} has {checkpoint.Free.Count} rewards; a chest row holds {streakRewardsPerChest} ({nameof(streakRewardsPerChest)}).");
+                }
+            }
+
             return errors;
         }
 
