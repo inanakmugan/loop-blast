@@ -9,12 +9,12 @@ namespace LoopBlast.Tests
         private static readonly DateTime Start = MetaTime.Start;
 
         [Test]
-        public void PixelPass_Default_KeepsKeysAndHasFreeAndPaidTracks()
+        public void PixelPass_Default_KeepsStarsAndHasFreeAndPaidTracks()
         {
             var def = EventDefs.PixelPass("pass", Start, Start.AddDays(28));
 
             Assert.AreEqual(EventKind.PixelPass, def.Kind);
-            Assert.AreEqual(EventDefs.DefaultKeysPerWin, def.Rule.PointsPerWin);
+            Assert.AreEqual(EventDefs.DefaultStarsPerWin, def.Rule.PointsPerWin);
             Assert.AreEqual(LossRule.Keep, def.Rule.LossRule);
             Assert.AreEqual(10, def.Tiers.Count);
             foreach (var tier in def.Tiers)
@@ -30,7 +30,8 @@ namespace LoopBlast.Tests
             var def = EventDefs.WinStreak("streak", Start, Start.AddDays(7));
 
             Assert.AreEqual(EventKind.WinStreak, def.Kind);
-            Assert.AreEqual(LossRule.FallBackToCheckpoint, def.Rule.LossRule);
+            Assert.AreEqual(LossRule.ResetToZero, def.Rule.LossRule, "D71: a loss resets the streak to 0");
+            Assert.IsTrue(def.Rule.RepeatsAfterTop, "D71: the top checkpoint starts the streak again at 0");
             CollectionAssert.AreEqual(new[] { 3, 6, 10 }, def.Rule.Checkpoints);
             Assert.AreEqual(3, def.Tiers.Count);
             for (var i = 0; i < def.Tiers.Count; i++)
@@ -71,7 +72,7 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void PixelPass_Default_TwoKeysPerTier()
+        public void PixelPass_Default_TwoStarsPerTier()
         {
             var def = EventDefs.PixelPass("pass", Start, Start.AddDays(28));
 

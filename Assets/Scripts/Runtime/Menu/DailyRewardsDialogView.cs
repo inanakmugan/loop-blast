@@ -150,8 +150,11 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>The icon of <paramref name="reward"/>: the coin and heart shapes of the top bar, a booster's own icon.</summary>
-        private static Sprite IconOf(SpriteLibrary sprites, Reward reward)
+        /// <summary>
+        /// The icon of <paramref name="reward"/>: the coin and heart shapes of the top bar, a booster's own icon (Module 37
+        /// shares it with the event views; <see cref="SpriteLibrary.Circle"/> is scaled to its side, the others fitted inside).
+        /// </summary>
+        internal static Sprite IconOf(SpriteLibrary sprites, Reward reward)
         {
             switch (reward.Kind)
             {
@@ -175,7 +178,8 @@ namespace LoopBlast.Runtime
             }
         }
 
-        private static Color ColorOf(UiConfig config, Reward reward)
+        /// <summary>The tint of <paramref name="reward"/>'s icon (Module 37 shares it with the event views).</summary>
+        internal static Color ColorOf(UiConfig config, Reward reward)
         {
             switch (reward.Kind)
             {

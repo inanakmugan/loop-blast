@@ -31,7 +31,13 @@ namespace LoopBlast.Runtime
         Settings,
 
         /// <summary>The daily rewards button (Module 36).</summary>
-        Daily
+        Daily,
+
+        /// <summary>The Win Streak medallion (Module 37).</summary>
+        WinStreak,
+
+        /// <summary>The Pixel Pass medallion (Module 37).</summary>
+        PixelPass
     }
 
     /// <summary>
@@ -47,6 +53,9 @@ namespace LoopBlast.Runtime
     /// Module 36: everything but the top bar sits under one page transform that
     /// the tab switch slides and hides (the top bar stays on every tab), and a
     /// round daily rewards button with a dot while today's reward waits.
+    /// Module 37: the event medallions in a column under the top bar on the left
+    /// (<see cref="EventMedallionsView"/>, Map tab only); the Dev button moved to the
+    /// right, under the daily rewards button.
     /// </summary>
     public sealed class MapView
     {
@@ -127,14 +136,18 @@ namespace LoopBlast.Runtime
             dailyBadge.transform.localScale = new Vector3(config.DailyBadgeSize, config.DailyBadgeSize, 1f);
             dailyBadge.transform.localPosition = new Vector2(dailySize * DailyBadgeOffsetFraction, dailySize * DailyBadgeOffsetFraction);
             dailyButton.SetVisible(false);
+            Medallions = new EventMedallionsView(page, sprites, config, barButtonOrder);
 
-            buttons = new[] { playButton, TopBar.Plus, TopBar.CoinPlus, TopBar.Settings, devButton, dailyButton };
+            buttons = new[] { playButton, TopBar.Plus, TopBar.CoinPlus, TopBar.Settings, devButton, dailyButton, Medallions.Streak, Medallions.Pass };
             topBarButtons = new[] { TopBar.Plus, TopBar.CoinPlus, TopBar.Settings };
             SetPresenter(mapPresenter);
         }
 
         /// <summary>Whether the current marker's move after a win is still running (map arrivals wait for it, Module 36).</summary>
         public bool IsMarkerMoving => opening.IsMarkerMoving && markerElapsed < config.MarkerMoveSeconds;
+
+        /// <summary>The event medallions (Module 37).</summary>
+        public EventMedallionsView Medallions { get; }
 
         /// <summary>Test hook: whether the daily button shows.</summary>
         internal bool IsDailyButtonShown => dailyButton.IsVisible;
@@ -246,8 +259,9 @@ namespace LoopBlast.Runtime
             bottomBand.transform.localPosition = bandRect.center;
             bottomBand.transform.localScale = new Vector3(bandRect.width, bandRect.height, 1f);
             playButton.SetLocalPosition(layout.PlayButton);
-            devButton?.SetLocalPosition(layout.DevButton);
+            devButton?.SetLocalPosition(layout.DevButton(config.DailyButtonSize));
             dailyButton.SetLocalPosition(layout.DailyButton(config.DailyButtonSize));
+            Medallions.ApplyLayout(layout);
             scroll.SetBounds(0f, Math.Max(0, nodes.Length - 1) * config.MapNodeSpacing);
             PlaceContent();
         }
@@ -303,6 +317,16 @@ namespace LoopBlast.Runtime
                 if (tapped == dailyButton)
                 {
                     return MapAction.Daily;
+                }
+
+                if (tapped == Medallions.Streak)
+                {
+                    return MapAction.WinStreak;
+                }
+
+                if (tapped == Medallions.Pass)
+                {
+                    return MapAction.PixelPass;
                 }
 
                 return tapped == playButton ? MapAction.Play : tapped == devButton ? MapAction.Dev : MapAction.AddHearts;
@@ -378,6 +402,7 @@ namespace LoopBlast.Runtime
             TopBar.Animate(deltaSeconds);
             devButton?.Animate(deltaSeconds);
             dailyButton.Animate(deltaSeconds);
+            Medallions.Animate(deltaSeconds);
             pulseTime += deltaSeconds;
 
             if (markerElapsed < config.MarkerMoveSeconds)

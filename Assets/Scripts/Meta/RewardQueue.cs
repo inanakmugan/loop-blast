@@ -69,6 +69,31 @@ namespace LoopBlast.Meta
         public bool TryTakeLast(RewardSource source, BoosterId booster, out RewardGrant grant, out RewardQueue rest) =>
             TryTakeLastWhere(source, booster, out grant, out rest);
 
+        /// <summary>
+        /// Takes every grant from <paramref name="source"/> in queue order and keeps every other grant in order
+        /// (Module 37: the win screen and the Pixel Pass unlock take the event tier rewards they show). Returns the
+        /// taken grants, empty and unchanged when none waits.
+        /// </summary>
+        public IReadOnlyList<RewardGrant> TakeAll(RewardSource source, out RewardQueue rest) =>
+            TakeAll(source, source, out rest);
+
+        /// <summary>
+        /// Takes every grant from <paramref name="first"/> or <paramref name="second"/> in queue order and keeps every
+        /// other grant in order (the win screen takes the free and the paid event tier rewards, interleaved as earned).
+        /// </summary>
+        public IReadOnlyList<RewardGrant> TakeAll(RewardSource first, RewardSource second, out RewardQueue rest)
+        {
+            var taken = new List<RewardGrant>();
+            var kept = new List<RewardGrant>(items.Length);
+            foreach (var item in items)
+            {
+                (item.Source == first || item.Source == second ? taken : kept).Add(item);
+            }
+
+            rest = taken.Count == 0 ? this : new RewardQueue(kept);
+            return taken;
+        }
+
         private bool TryTakeLastWhere(RewardSource source, BoosterId? booster, out RewardGrant grant, out RewardQueue rest)
         {
             for (var i = items.Length - 1; i >= 0; i--)

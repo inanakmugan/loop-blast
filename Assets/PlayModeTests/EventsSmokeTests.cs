@@ -1,0 +1,316 @@
+using System.Collections;
+using System.Collections.Generic;
+using LoopBlast.Core;
+using LoopBlast.Meta;
+using LoopBlast.Runtime;
+using LoopBlast.Simulation;
+using LoopBlast.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace LoopBlast.PlayModeTests
+{
+    /// <summary>
+    /// The Module 37 smoke tests: from a fresh save, Dev Set current level 15 shows both event medallions on the Map
+    /// tab; each opens its screen and Back returns to the map; two Dev stars reach the first Pixel Pass tier and the
+    /// Demo unlock pays its paid rewards in the "Pass unlocked" dialog; then a replay of level_001 (recorded inputs,
+    /// as in MenuSmokeTests), a level below both unlock levels (D71: unlocks follow the highest level reached), shows
+    /// the coin card, then the Win Streak and Pixel Pass cards together, "+1 star", on a screen as tall as its rows.
+    /// A second test replays level_001 with only the Win Streak unlocked: one card, and a shorter screen. The saved
+    /// data keys are set aside and put back as in MenuSmokeTests. Unity only; not in the CI list.
+    /// </summary>
+    public sealed class EventsSmokeTests
+    {
+        private const string MenuSceneName = "Menu";
+        private const string EmptySceneName = "LoopBlastEventsSmokeTestEmpty";
+        private const int MaxFrames = 3000;
+        private const int RecordSeconds = 600;
+        private const int PassLevel = 15;
+        private const int StreakLevel = 9;
+        private const int ReplayLevel = 1;
+        private const int HardReplayLevel = 14;
+        private const float HeightTolerance = 1e-3f;
+
+        private readonly PlayerPrefsTextStorage storage = new PlayerPrefsTextStorage();
+        private Dictionary<string, string> savedKeys;
+        private float savedCaptureDeltaTime;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            savedCaptureDeltaTime = Time.captureDeltaTime;
+            SetSaveAside();
+            var load = SceneManager.LoadSceneAsync(MenuSceneName, LoadSceneMode.Single);
+            Assert.IsNotNull(load, "the Menu scene is in the build list (Loop Blast > Setup Menu Scene)");
+            while (!load.isDone)
+            {
+                yield return null;
+            }
+
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            Time.captureDeltaTime = savedCaptureDeltaTime;
+            var empty = SceneManager.CreateScene(EmptySceneName);
+            SceneManager.SetActiveScene(empty);
+            foreach (var name in new[] { AppRoot.GameSceneName, MenuSceneName })
+            {
+                var scene = SceneManager.GetSceneByName(name);
+                if (scene.IsValid() && scene.isLoaded)
+                {
+                    var unload = SceneManager.UnloadSceneAsync(scene);
+                    while (unload != null && !unload.isDone)
+                    {
+                        yield return null;
+                    }
+                }
+            }
+
+            RestoreSaved();
+        }
+
+        [OneTimeTearDown]
+        public void OneTimeTearDown() => RestoreSaved();
+
+        [UnityTest]
+        public IEnumerator Level15_MedallionsScreensUnlock_ThenAWinShowsBothEventCards()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            appRoot.DevSetCurrentLevel(PassLevel);
+            appRoot.DismissMapArrivals();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ScreenId.Map, appRoot.TopScreen);
+
+            // Exit check 2: both medallions on the Map tab; each opens its screen.
+            Assert.IsTrue(appRoot.Map.Medallions.Streak.IsVisible, "the Win Streak medallion from level 9");
+            Assert.IsTrue(appRoot.Map.Medallions.Pass.IsVisible, "the Pixel Pass medallion from level 15");
+            Assert.IsFalse(string.IsNullOrEmpty(appRoot.Map.Medallions.TimeLeftShown), "the time left shows");
+
+            appRoot.PressWinStreakMedallion();
+            Assert.AreEqual(ScreenId.WinStreak, appRoot.TopScreen);
+            Assert.AreEqual(3, appRoot.WinStreakView.ChestsShown, "checkpoints 3, 6 and 10");
+            Assert.AreEqual("Streak 0", appRoot.WinStreakView.StreakShown);
+            yield return WaitFor(() => !appRoot.WinStreakView.IsBusy);
+            appRoot.PressBack();
+            Assert.AreEqual(ScreenId.Map, appRoot.TopScreen, "Back returns to the Map tab");
+
+            appRoot.DevAddStar();
+            appRoot.DevAddStar();
+            appRoot.PressPixelPassMedallion();
+            Assert.AreEqual(ScreenId.PixelPass, appRoot.TopScreen);
+            Assert.AreEqual(10, appRoot.PixelPassView.RowsShown);
+            Assert.IsTrue(appRoot.PixelPassView.IsUnlockShown);
+            yield return WaitFor(() => !appRoot.PixelPassView.IsBusy);
+
+            // Exit check 6: Unlock pays the reached paid rewards (tier 1: 100 coins and an Add Tray).
+            var coins = appRoot.Session.State.Wallet.Coins;
+            var addTrays = appRoot.Session.State.Boosters.Count(BoosterId.AddTray);
+            appRoot.PressPassUnlock();
+            Assert.AreEqual(ScreenId.EventRewards, appRoot.TopScreen, "the Pass unlocked dialog");
+            Assert.AreEqual(2, appRoot.EventRewardsView.RewardsShown);
+            Assert.AreEqual(coins + 100, appRoot.Session.State.Wallet.Coins);
+            Assert.AreEqual(addTrays + 1, appRoot.Session.State.Boosters.Count(BoosterId.AddTray));
+            Assert.IsFalse(appRoot.PixelPassView.IsUnlockShown, "unlocked once");
+            yield return WaitFor(() => !appRoot.EventRewardsView.IsBusy);
+            appRoot.PressBack();
+            Assert.AreEqual(ScreenId.PixelPass, appRoot.TopScreen);
+            appRoot.PressBack();
+            Assert.AreEqual(ScreenId.Map, appRoot.TopScreen);
+            yield return WaitFor(() => !appRoot.PixelPassView.IsShown);
+
+            // A replay below both unlock levels counts (D71): win level_001 and see the coin card, then both event cards.
+            var stars = appRoot.Session.ProgressOf(appRoot.Session.ActiveEventOf(EventKind.PixelPass)).Points;
+            var won = new GameBootstrap[1];
+            yield return WinReplay(appRoot, won);
+            var bootstrap = won[0];
+            var view = bootstrap.WinView;
+            yield return WaitFor(() => view.EventCardsShown > 0);
+            Assert.AreEqual(2, view.EventCardsShown, "D71: both event cards come in together, no empty slot while one waits");
+            Assert.AreEqual(EventTexts.WinStreakName, view.EventCardTitle(0), "the Win Streak card first");
+            Assert.AreEqual(EventTexts.PixelPassName, view.EventCardTitle(1));
+            Assert.AreEqual(WinScreenPresenter.StarAddedText, view.EventCardAdded(1), "level 1 is Normal: +1 star");
+            Assert.AreEqual(stars + 1, appRoot.Session.ProgressOf(appRoot.Session.ActiveEventOf(EventKind.PixelPass)).Points);
+            Assert.AreEqual(EventCardLayout.ScreenHeight(2, view.TierRewardCount > 0, view.EventCardHeight, view.MaxHeight), view.Height,
+                HeightTolerance, "the screen is as tall as its rows");
+
+            bootstrap.PressResultButton();
+            yield return WaitFor(() => !appRoot.IsInLevel);
+            Assert.IsFalse(appRoot.IsInLevel, "Continue returned to the map");
+        }
+
+        // D71 (item 4 of the owner's first Editor test): one event card, a screen fitted to it.
+        [UnityTest]
+        public IEnumerator Level9_ReplayOfLevel1_OneCardOnAShorterScreen()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            appRoot.DevSetCurrentLevel(StreakLevel);
+            appRoot.DismissMapArrivals();
+            yield return null;
+
+            var won = new GameBootstrap[1];
+            yield return WinReplay(appRoot, won);
+            var view = won[0].WinView;
+            yield return WaitFor(() => view.EventCardsShown > 0);
+
+            Assert.AreEqual(1, view.EventCardsShown, "only the Win Streak counts below level 15");
+            Assert.AreEqual(EventTexts.WinStreakName, view.EventCardTitle(0));
+            Assert.AreEqual(EventCardLayout.ScreenHeight(1, view.TierRewardCount > 0, view.EventCardHeight, view.MaxHeight), view.Height,
+                HeightTolerance, "no empty space under the single card");
+            Assert.Less(view.Height, view.MaxHeight);
+
+            won[0].PressResultButton();
+            yield return WaitFor(() => !appRoot.IsInLevel);
+        }
+
+        // D71 on the real Game-scene path: after reaching 15, a replay of a Hard level below 15 (level 14; the autoplay
+        // rule cannot win level 10, so level 14 stands in for it) shows both cards, "+2 stars", and the map's medallion
+        // shows the 2 stars afterwards.
+        [UnityTest]
+        public IEnumerator Level15_ReplayOfHardLevel14_BothCardsTwoStarsAndTheMedallion()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            appRoot.Session.DevResetEvents();
+            appRoot.DevSetCurrentLevel(PassLevel);
+            appRoot.DismissMapArrivals();
+            yield return null;
+            Assert.AreEqual(DifficultyTier.Hard, appRoot.Session.Tiers.TierOf(HardReplayLevel));
+
+            var won = new GameBootstrap[1];
+            yield return WinReplay(appRoot, won, HardReplayLevel);
+            var view = won[0].WinView;
+            yield return WaitFor(() => view.EventCardsShown > 0);
+
+            Assert.AreEqual(2, view.EventCardsShown, "both events count on a replay below their unlock levels");
+            Assert.AreEqual(EventTexts.PixelPassName, view.EventCardTitle(1));
+            Assert.AreEqual("+2 stars", view.EventCardAdded(1), "a Hard level: +2 stars");
+            Assert.AreEqual(2, appRoot.Session.ProgressOf(appRoot.Session.ActiveEventOf(EventKind.PixelPass)).Points);
+
+            won[0].PressResultButton();
+            yield return WaitFor(() => !appRoot.IsInLevel);
+            appRoot.DismissMapArrivals();
+            yield return WaitFor(() => appRoot.Map.Medallions.StarsShown == "2");
+            Assert.AreEqual("2", appRoot.Map.Medallions.StarsShown, "the Pixel Pass medallion shows the 2 stars");
+        }
+
+        // Plays level_001 from its map node with a recorded winning run and waits for the win screen; the Game scene's
+        // bootstrap is put in won[0].
+        private static IEnumerator WinReplay(AppRoot appRoot, GameBootstrap[] won) => WinReplay(appRoot, won, ReplayLevel);
+
+        // Plays <paramref name="level"/> from its map node with a recorded winning run (the autoplay rule on a headless
+        // Sim) and waits for the win screen; the Game scene's bootstrap is put in won[0].
+        private static IEnumerator WinReplay(AppRoot appRoot, GameBootstrap[] won, int level)
+        {
+            appRoot.DevSetTutorialsSeen(true);
+            appRoot.PressNode(level);
+            GameBootstrap bootstrap = null;
+            var frames = 0;
+            while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+                bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
+            }
+
+            Assert.IsNotNull(bootstrap?.Driver, "the node loaded the Game scene");
+            Assert.AreEqual(CampaignLevels.IdOf(level), bootstrap.Level.Id);
+            var script = Record(bootstrap.Level, bootstrap.Config);
+            bootstrap.Restart();
+            var driver = bootstrap.Driver;
+            driver.SetScript(script);
+            Time.captureDeltaTime = (float)SimConfig.DefaultMaxStepsPerFrame / bootstrap.Config.TicksPerSecond;
+            while (driver.IsRunning && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.AreEqual(SimPhase.Won, driver.Sim.State.Phase);
+            yield return WaitFor(() => bootstrap.TopDialog == ScreenId.WinResult);
+            Assert.AreEqual(ScreenId.WinResult, bootstrap.TopDialog);
+            won[0] = bootstrap;
+        }
+
+        private static IEnumerator WaitFor(System.Func<bool> condition)
+        {
+            var frames = 0;
+            while (!condition() && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+        }
+
+        // The recorded run of MenuSmokeTests: the autoplay rule on a headless Sim until Won.
+        private static List<(int Tick, SimInput Input)> Record(LevelData level, SimConfigData config)
+        {
+            var sim = new Sim(level, config);
+            var rule = new AutoplayRule();
+            var script = new List<(int Tick, SimInput Input)>();
+            var inputs = new List<SimInput>();
+            var maxTicks = config.TicksPerSecond * RecordSeconds;
+            while (sim.State.Phase != SimPhase.Won && sim.State.Phase != SimPhase.Lost && sim.State.Tick < maxTicks)
+            {
+                inputs.Clear();
+                if (rule.TryChoose(sim.State, out var input))
+                {
+                    script.Add((sim.State.Tick, input));
+                    inputs.Add(input);
+                }
+
+                sim.Step(inputs);
+            }
+
+            Assert.AreEqual(SimPhase.Won, sim.State.Phase, $"the recording wins {level.Id}");
+            return script;
+        }
+
+        private void SetSaveAside()
+        {
+            if (savedKeys != null)
+            {
+                return;
+            }
+
+            savedKeys = new Dictionary<string, string>();
+            foreach (var key in SaveKeys.All())
+            {
+                savedKeys[key] = storage.HasKey(key) ? storage.GetString(key) : null;
+                storage.DeleteKey(key);
+            }
+
+            storage.Flush();
+        }
+
+        private void RestoreSaved()
+        {
+            if (savedKeys == null)
+            {
+                return;
+            }
+
+            foreach (var pair in savedKeys)
+            {
+                if (pair.Value == null)
+                {
+                    storage.DeleteKey(pair.Key);
+                }
+                else
+                {
+                    storage.SetString(pair.Key, pair.Value);
+                }
+            }
+
+            storage.Flush();
+            savedKeys = null;
+        }
+    }
+}

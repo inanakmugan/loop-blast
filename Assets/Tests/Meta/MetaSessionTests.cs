@@ -210,7 +210,7 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void RecordLoss_ActiveStreak_FallsBackAndWarningListedFirst()
+        public void RecordLoss_ActiveStreak_ResetsAndWarningListedAfterTheHeart()
         {
             var streak = EventDefs.WinStreak("s", MetaTime.Start, MetaTime.Start.AddDays(7));
             var session = NewSession(streak);
@@ -223,8 +223,8 @@ namespace LoopBlast.Tests
             session.RecordLoss(session.CurrentLevel);
 
             Assert.AreEqual(2, warning.Items.Count);
-            Assert.AreEqual(3, warning.Items[1].After);
-            Assert.AreEqual(3, session.State.EventOf("s").Points);
+            Assert.AreEqual(0, warning.Items[1].After, "D71: a loss resets the streak to 0");
+            Assert.AreEqual(0, session.State.EventOf("s").Points);
             Assert.AreEqual(4, session.HeartCount);
         }
 
@@ -333,7 +333,7 @@ namespace LoopBlast.Tests
         public void Constructor_SaveFromShorterCampaign_ResizesProgression()
         {
             var shortTable = LevelTierTable.Build(5, new int[0], new int[0]);
-            new MetaSession(clock, store, MetaConfig.Default, UnlockSchedule.Default, shortTable, null);
+            new MetaSession(clock, store, MetaConfig.Default, UnlockSchedule.Default, shortTable, EventCatalog.None);
 
             var session = NewSession();
 
@@ -519,7 +519,7 @@ namespace LoopBlast.Tests
         public void CreditCoins_StopsAtMaxCoins()
         {
             var session = new MetaSession(new FakeClock(MetaTime.Start), new InMemorySaveStore(), new MetaConfig(maxCoins: 2000),
-                UnlockSchedule.Default, LevelTierTable.Default, null);
+                UnlockSchedule.Default, LevelTierTable.Default, EventCatalog.None);
 
             Assert.AreEqual(1000, session.CreditCoins(1000));
             Assert.AreEqual(500, session.CreditCoins(1000), "only up to the cap");
@@ -532,7 +532,7 @@ namespace LoopBlast.Tests
         public void CreditCoins_NearIntMax_NeverThrows()
         {
             var session = new MetaSession(new FakeClock(MetaTime.Start), new InMemorySaveStore(), new MetaConfig(maxCoins: int.MaxValue),
-                UnlockSchedule.Default, LevelTierTable.Default, null);
+                UnlockSchedule.Default, LevelTierTable.Default, EventCatalog.None);
             session.CreditCoins(int.MaxValue - 1000);
 
             Assert.DoesNotThrow(() => session.CreditCoins(100000));

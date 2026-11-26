@@ -71,8 +71,8 @@ namespace LoopBlast.UI
         /// <summary>The heart line; {0} hearts now, {1} after.</summary>
         public const string HeartLineFormat = "You lose 1 heart: {0} -> {1}";
 
-        /// <summary>An event line until Module 36 words it; {0} event, {1} now, {2} after.</summary>
-        public const string EventLineFormat = "{0}: {1} -> {2}";
+        /// <summary>An event line (Module 37, D71: "Win Streak 7 -> 0"); {0} the event's name, {1} now, {2} after.</summary>
+        public const string EventLineFormat = "{0} {1} -> {2}";
 
         private readonly LossLine[] lines;
 
@@ -119,6 +119,6 @@ namespace LoopBlast.UI
         private static string TextOf(LossItem item) =>
             item.IsHeart
                 ? string.Format(CultureInfo.InvariantCulture, HeartLineFormat, item.Before, item.After)
-                : string.Format(CultureInfo.InvariantCulture, EventLineFormat, item.EventId, item.Before, item.After);
+                : string.Format(CultureInfo.InvariantCulture, EventLineFormat, EventTexts.NameOf(item.EventKind), item.Before, item.After);
     }
 }

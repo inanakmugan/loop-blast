@@ -140,14 +140,39 @@ namespace LoopBlast.Tests
             Assert.AreEqual(layout.HeartsIcon.x + UiLayout.TopBarIconSize / 2f + UiLayout.TopBarTextGap, layout.HeartTextLeft, Tolerance);
         }
 
+        // Module 37: the Dev button moved to the right, under the daily rewards button, so the medallions own the left.
         [Test]
-        public void DevButton_UnderTheTopBarInsideTheViewport()
+        public void DevButton_UnderTheDailyButtonOnTheRight()
         {
-            var layout = For(1080f, 1920f);
-            var dev = new Rect(layout.DevButton - UiLayout.DevButtonSize / 2f, UiLayout.DevButtonSize);
+            var layout = WithTabs(1080f, 1920f);
+            const float daily = 2f;
+            var dev = new Rect(layout.DevButton(daily) - UiLayout.DevButtonSize / 2f, UiLayout.DevButtonSize);
+            var dailyCenter = layout.DailyButton(daily);
 
-            Assert.LessOrEqual(dev.yMax, layout.TopBar.yMin);
-            Assert.GreaterOrEqual(dev.xMin, layout.Safe.xMin);
+            Assert.LessOrEqual(dev.yMax, dailyCenter.y - daily / 2f, "under the daily button");
+            Assert.LessOrEqual(dev.xMax, layout.Column.xMax);
+            Assert.Greater(dev.xMin, layout.Column.center.x, "on the right half");
+            Assert.GreaterOrEqual(dev.yMin, layout.Viewport.yMin);
+        }
+
+        // Module 37: the medallion column under the top bar on the left, one slot under the other, clear of the Dev button.
+        [Test]
+        public void Medallion_ColumnUnderTheTopBarOnTheLeft()
+        {
+            var layout = WithTabs(1080f, 1920f);
+            const float size = 2f;
+            const float gap = 0.5f;
+
+            var first = layout.Medallion(0, size, gap);
+            var second = layout.Medallion(1, size, gap);
+            var dev = layout.DevButton(size);
+
+            Assert.LessOrEqual(first.y + size / 2f, layout.TopBar.yMin, "under the top bar");
+            Assert.GreaterOrEqual(first.x - size / 2f, layout.Column.xMin, "inside the column");
+            Assert.Less(first.x, layout.Column.center.x, "on the left half");
+            Assert.AreEqual(first.x, second.x, Tolerance);
+            Assert.AreEqual(size + gap, first.y - second.y, Tolerance);
+            Assert.Less(first.x + size / 2f, dev.x - UiLayout.DevButtonSize.x / 2f, "clear of the Dev button");
         }
 
         // Module 32 (D66): the gear right of the coins, inside the column, on the bar's line.

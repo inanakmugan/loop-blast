@@ -1342,37 +1342,46 @@ leaderboard shows the screen honestly without a backend.
 **Rejected.** One module for all four screens; a leaderboard that
 pretends to be live.
 
-## D71: Win Streak and Pixel Pass (Module 37)
+## D71: Win Streak and Pixel Pass (Module 37, amends D24)
 
 **Decision.**
 - Event data in one file (Resources/Events/events.json): Win Streak
-  checkpoints and chests, the Pixel Pass tier table, keys per win and
+  checkpoints and chests, the Pixel Pass tier table, stars per win and
   the season settings. The code defaults in EventDefs stay for tests
   only.
+- Pixel Pass progress is counted in stars, not keys, so it never reads
+  as the Key Board Element.
 - Pixel Pass seasons run back to back, 14 days each, counted from a
   fixed start date in the data file; the season id is the data prefix
   plus the season number. The tier table is the same every season. No
   end card; rewards are paid when reached, so nothing is left to claim.
-- Keys per win follow the level tier: Normal 1, Hard 2, Very Hard 3,
-  from the data file.
-- Win Streak is always on. A loss falls back to the last checkpoint.
-  When the top checkpoint is paid, a new round starts at 0 and its
-  checkpoints pay again.
+- Stars per win follow the level tier: Normal 1, Hard 2, Very Hard 3,
+  from the data file. Pixel Pass keeps its stars on a loss.
+- Win Streak is always on. A loss or leaving a level (give up, restart,
+  a declined continue, a pending attempt left over) resets the streak
+  to 0 (amends D24, which fell back to the last checkpoint). Each run
+  pays its chests again. When the top checkpoint is paid, the streak
+  starts again at 0. No round count is shown.
+- An event counts once the player has reached its unlock level,
+  whatever level is played; every campaign win and loss counts,
+  replays included.
 - The paid track is representative: an Unlock button labelled Demo,
   one tap, paying every paid reward already reached.
 - Map: two medallions under the top bar on the left, Win Streak (the
-  streak) and Pixel Pass (keys and time left), each opening its screen.
+  streak) and Pixel Pass (stars and time left), each opening its
+  screen.
 - Win screen: coins first, then the Win Streak card, then the Pixel
-  Pass card; tier rewards follow from the reward queue.
-- Loss warning: event lines under the heart line ("Win Streak 7 -> 6").
-  Pixel Pass keeps its keys, so it does not appear there.
-- Every campaign win and loss counts, replays included.
+  Pass card; tier rewards follow from the reward queue. The screen's
+  height follows the cards shown.
+- Loss warning: event lines under the heart line ("Win Streak 7 -> 0").
+  Pixel Pass keeps its stars, so it does not appear there.
 - Save format stays 2.
 
 **Rationale.** Rolling seasons keep the demo alive without anyone
-editing dates. Tier-based keys make harder levels worth playing. A
-repeating streak round keeps the event meaningful after the first ten
-wins.
+editing dates. Tier-based stars make harder levels worth playing. A
+streak that resets on any loss gives each run real risk; chests that
+pay again on every run keep it worth chasing.
 
-**Rejected.** Fixed season dates that run out; one key per win; a
-season end card; a streak that stops paying after its top checkpoint.
+**Rejected.** Fixed season dates that run out; one star per win; a
+season end card; falling back to the last checkpoint (a loss cost
+little); keys as the pass currency (confused with the Key element).

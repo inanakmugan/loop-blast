@@ -9,21 +9,22 @@ namespace LoopBlast.Meta
     /// </summary>
     public static class EventDefs
     {
-        /// <summary>Default Pixel Pass keys per win.</summary>
-        public const int DefaultKeysPerWin = 1;
+        /// <summary>Default Pixel Pass stars per win.</summary>
+        public const int DefaultStarsPerWin = 1;
 
         /// <summary>
-        /// A Pixel Pass: keys per win, points kept on a loss, ten tiers every two
-        /// keys unless <paramref name="tiers"/> is given.
+        /// A Pixel Pass: stars per win, points kept on a loss, ten tiers every two
+        /// stars unless <paramref name="tiers"/> is given.
         /// </summary>
         public static EventDef PixelPass(string id, DateTime startUtc, DateTime endUtc,
-            int keysPerWin = DefaultKeysPerWin, IReadOnlyList<RewardTier> tiers = null) =>
+            int starsPerWin = DefaultStarsPerWin, IReadOnlyList<RewardTier> tiers = null) =>
             new EventDef(id, EventKind.PixelPass, startUtc, endUtc,
-                new ProgressRule(keysPerWin, LossRule.Keep), tiers ?? DefaultPassTiers());
+                new ProgressRule(starsPerWin, LossRule.Keep), tiers ?? DefaultPassTiers());
 
         /// <summary>
-        /// A Win Streak: one point per win, a loss falls back to the last checkpoint
-        /// reached. By default checkpoints at 3, 6 and 10 wins with the owner's
+        /// A Win Streak: one point per win; a loss resets it to 0 with every chest
+        /// unpaid, and paying the top checkpoint starts it again at 0 the same way
+        /// (D71). By default checkpoints at 3, 6 and 10 wins with the owner's
         /// chests (3: 100 coins; 6: one of each booster; 10: 500 coins and 60
         /// minutes of unlimited hearts). Custom checkpoints need their own tiers;
         /// throws when they are missing.
@@ -38,10 +39,13 @@ namespace LoopBlast.Meta
 
             var points = checkpoints ?? DefaultStreakCheckpoints;
             return new EventDef(id, EventKind.WinStreak, startUtc, endUtc,
-                new ProgressRule(1, LossRule.FallBackToCheckpoint, points), tiers ?? DefaultStreakTiers());
+                new ProgressRule(StreakPointsPerTier, LossRule.ResetToZero, points, true), tiers ?? DefaultStreakTiers());
         }
 
         private static readonly IReadOnlyList<int> DefaultStreakCheckpoints = Array.AsReadOnly(new[] { 3, 6, 10 });
+
+        // One streak point per win on every tier (also the data file's Win Streak, EventSettings).
+        internal static readonly IReadOnlyList<int> StreakPointsPerTier = Array.AsReadOnly(new[] { 1, 1, 1 });
 
         private static IReadOnlyList<RewardTier> DefaultPassTiers()
         {

@@ -23,7 +23,7 @@ namespace LoopBlast.Tests
         }
 
         private MetaSession NewSession(MetaConfig config = null) =>
-            new MetaSession(clock, store, config ?? MetaConfig.Default, UnlockSchedule.Default, LevelTierTable.Default, null);
+            new MetaSession(clock, store, config ?? MetaConfig.Default, UnlockSchedule.Default, LevelTierTable.Default, EventCatalog.None);
 
         private static MetaSession AtLevel(MetaSession session, int level)
         {

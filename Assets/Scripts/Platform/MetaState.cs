@@ -198,5 +198,30 @@ namespace LoopBlast.Platform
 
             return new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, Daily, list, PendingAttempt, Tutorials);
         }
+
+        /// <summary>
+        /// Copy without the progress entries <paramref name="isDropped"/> selects (Module 37: past Pixel Pass seasons,
+        /// or every event for the Dev panel's Reset events). The same instance when nothing is dropped.
+        /// </summary>
+        public MetaState WithoutEvents(Predicate<EventProgress> isDropped)
+        {
+            if (isDropped == null)
+            {
+                throw new ArgumentNullException(nameof(isDropped));
+            }
+
+            var list = new List<EventProgress>(events.Length);
+            foreach (var item in events)
+            {
+                if (!isDropped(item))
+                {
+                    list.Add(item);
+                }
+            }
+
+            return list.Count == events.Length
+                ? this
+                : new MetaState(FormatVersion, Wallet, Hearts, Boosters, Progression, Continues, Daily, list, PendingAttempt, Tutorials);
+        }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using LoopBlast.Platform;
 using LoopBlast.UI;
 using NUnit.Framework;
@@ -85,6 +86,91 @@ namespace LoopBlast.Tests
         public void Constructor_NullSession_Throws()
         {
             Assert.Throws<ArgumentNullException>(() => new LossWarningPresenter(null, 4, LossAction.GiveUp));
+        }
+
+        // Module 37, D71: event lines under the heart line, "Win Streak 4 -> 0" (exit check 4).
+        [Test]
+        public void Streak4_EveryOpener_HeartThenTheStreakLine()
+        {
+            var t = new UiTestSession(events: EventFixtures.Catalog());
+            var session = InLevel(t, 13);
+            foreach (var action in Openers)
+            {
+                var warning = new LossWarningPresenter(session, 13, action);
+
+                Assert.AreEqual(2, warning.Lines.Count, action.ToString());
+                Assert.IsTrue(warning.Lines[0].Item.IsHeart);
+                Assert.AreEqual("Win Streak 4 -> 0", warning.Lines[1].Text);
+            }
+        }
+
+        // D71: the unlock follows the highest level reached; leaving a replay of level 10 after reaching 15 warns about the streak.
+        [Test]
+        public void ReplayBelowTheUnlockLevel_StreakLineShown()
+        {
+            var t = new UiTestSession(events: EventFixtures.Catalog());
+            t.Session.DevSetCurrentLevel(15);
+            Assert.IsTrue(t.Session.TryStartLevel(10));
+            t.Session.RecordWin(10, 100, false);
+            Assert.IsTrue(t.Session.TryStartLevel(10));
+
+            var warning = new LossWarningPresenter(t.Session, 10, LossAction.Leave);
+
+            Assert.AreEqual("Win Streak 1 -> 0", warning.Lines.Last().Text);
+        }
+
+        // D71: the Pixel Pass keeps its stars on a loss, so it never has a line.
+        [Test]
+        public void PixelPassStars_NoLine()
+        {
+            var t = new UiTestSession(events: EventFixtures.Catalog());
+            var session = InLevel(t, 18);
+
+            var warning = new LossWarningPresenter(session, 18, LossAction.Restart);
+
+            Assert.IsFalse(warning.Lines.Any(l => !l.Item.IsHeart && l.Item.EventKind == LoopBlast.Meta.EventKind.PixelPass));
+        }
+
+        // Module 37: the warning shows when it has any line; with unlimited hearts the streak line alone shows it.
+        [Test]
+        public void UnlimitedHeartsStreakAtRisk_ShownWithOnlyTheStreakLine()
+        {
+            var t = new UiTestSession(events: EventFixtures.Catalog());
+            t.WinLevels(13);
+            var session = WithUnlimited(t);
+            Assert.IsTrue(session.TryStartLevel(14));
+
+            var warning = new LossWarningPresenter(session, 14, LossAction.GiveUp);
+
+            Assert.IsFalse(warning.IsSkipped);
+            Assert.AreEqual(1, warning.Lines.Count);
+            Assert.AreEqual("Win Streak 5 -> 0", warning.Lines[0].Text);
+        }
+
+        // D71: a streak on a checkpoint is lost too (no fallback).
+        [Test]
+        public void StreakOnACheckpoint_LineToZero()
+        {
+            var t = new UiTestSession(events: EventFixtures.Catalog());
+            t.WinLevels(11);
+            var session = WithUnlimited(t);
+            Assert.IsTrue(session.TryStartLevel(12));
+
+            var warning = new LossWarningPresenter(session, 12, LossAction.Leave);
+
+            Assert.AreEqual("Win Streak 3 -> 0", warning.Lines.Single().Text);
+        }
+
+        // A streak at 0 loses nothing: no line, and with unlimited hearts no warning.
+        [Test]
+        public void StreakAtZero_NoLine()
+        {
+            var t = new UiTestSession(events: EventFixtures.Catalog());
+            t.WinLevels(8);
+            var session = WithUnlimited(t);
+            Assert.IsTrue(session.TryStartLevel(9));
+
+            Assert.IsTrue(new LossWarningPresenter(session, 9, LossAction.Leave).IsSkipped, "streak 0 stays 0");
         }
     }
 }

@@ -154,7 +154,7 @@ namespace LoopBlast.Tests
             var config = new MetaConfig(dailyMilestones: new[] { new DailyMilestone(1, new[] { Reward.CoinReward(5) }) });
             var test = new UiTestSession();
             var session = new LoopBlast.Platform.MetaSession(test.Clock, new InMemorySaveStore(), config, UnlockSchedule.Default,
-                LevelTierTable.Default, null);
+                LevelTierTable.Default, EventCatalog.None);
             session.DevSetCurrentLevel(4);
             var daily = new DailyRewardsPresenter(session);
 

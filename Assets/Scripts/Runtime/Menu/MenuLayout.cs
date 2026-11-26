@@ -95,10 +95,22 @@ namespace LoopBlast.Runtime
         /// <summary>Centre of the Play button.</summary>
         public Vector2 PlayButton => new Vector2(Column.center.x, BottomBar.center.y);
 
-        /// <summary>Centre of the development button, under the top bar on the left.</summary>
-        public Vector2 DevButton =>
-            new Vector2(Column.xMin + UiLayout.DevButtonSize.x / 2f + UiLayout.BarPadding,
-                TopBar.yMin - UiLayout.DevButtonGap - UiLayout.DevButtonSize.y / 2f);
+        /// <summary>
+        /// Centre of the development button: on the right, under the daily rewards button of
+        /// <paramref name="dailySize"/> (Module 37 moved it there, so the event medallions start at the same place in
+        /// every build).
+        /// </summary>
+        public Vector2 DevButton(float dailySize) =>
+            new Vector2(Column.xMax - UiLayout.BarPadding - UiLayout.DevButtonSize.x / 2f,
+                DailyButton(dailySize).y - dailySize / 2f - UiLayout.DevButtonGap - UiLayout.DevButtonSize.y / 2f);
+
+        /// <summary>
+        /// Centre of event medallion <paramref name="slot"/> (0 at the top) of <paramref name="size"/> (Module 37):
+        /// a column under the top bar on the left, one medallion and <paramref name="gap"/> per slot.
+        /// </summary>
+        public Vector2 Medallion(int slot, float size, float gap) =>
+            new Vector2(Column.xMin + UiLayout.BarPadding + size / 2f,
+                TopBar.yMin - UiLayout.DevButtonGap - size / 2f - slot * (size + gap));
 
         /// <summary>Centre of every dialog.</summary>
         public Vector2 DialogCenter => Safe.center;

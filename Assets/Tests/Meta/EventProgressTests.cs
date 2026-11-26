@@ -59,7 +59,7 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void RecordWin_KeysPerWin_UsesRule()
+        public void RecordWin_StarsPerWin_UsesRule()
         {
             var def = EventDefs.PixelPass("pass-3", Start, End, 3);
 
@@ -113,7 +113,7 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void RecordLoss_PixelPass_KeepsKeys()
+        public void RecordLoss_PixelPass_KeepsStars()
         {
             var def = Pass();
             var progress = EventProgress.Start(def).RecordWin(def, Start, out _);
@@ -121,10 +121,10 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, progress.RecordLoss(def, Start).Points);
         }
 
+        // D71 (amends D24): a loss resets the Win Streak to 0 and unpays its chests.
         [Test]
-        public void RecordLoss_WinStreak_FallsBackToLastCheckpoint()
+        public void RecordLoss_WinStreak_ResetsToZeroAndClearsThePaidChests()
         {
-            // D24: a loss falls back to the last checkpoint.
             var def = Streak();
             var progress = EventProgress.Start(def);
             for (var i = 0; i < 3; i++)
@@ -132,39 +132,46 @@ namespace LoopBlast.Tests
                 progress = progress.RecordWin(def, Start, out _);
             }
 
-            Assert.AreEqual(2, progress.RecordLoss(def, Start).Points);
+            Assert.AreEqual(1, progress.FreeTiersPaid, "the 2-win chest was paid");
+            var after = progress.RecordLoss(def, Start);
+
+            Assert.AreEqual(0, after.Points);
+            Assert.AreEqual(0, after.FreeTiersPaid);
+            Assert.AreEqual(0, after.PaidTiersPaid);
+            Assert.AreEqual(0, progress.PointsAfterLoss(def, Start), "the loss warning reads 3 -> 0");
         }
 
         [Test]
-        public void RecordLoss_WinStreakBeforeFirstCheckpoint_FallsToZero()
-        {
-            var def = Streak();
-            var progress = EventProgress.Start(def).RecordWin(def, Start, out _);
-
-            Assert.AreEqual(0, progress.RecordLoss(def, Start).Points);
-        }
-
-        [Test]
-        public void RecordLoss_WinStreakOnCheckpoint_KeepsIt()
+        public void RecordLoss_WinStreakOnCheckpoint_StillResets()
         {
             var def = Streak();
             var progress = EventProgress.Start(def).RecordWin(def, Start, out _).RecordWin(def, Start, out _);
 
-            Assert.AreEqual(2, progress.RecordLoss(def, Start).Points);
+            Assert.AreEqual(0, progress.RecordLoss(def, Start).Points, "D71: no fallback to the checkpoint");
         }
 
         [Test]
-        public void RecordWin_StreakReclimbAfterFallback_DoesNotPayCheckpointTwice()
+        public void RecordLoss_WinStreakAtZero_Unchanged()
+        {
+            var def = Streak();
+            var start = EventProgress.Start(def);
+
+            Assert.AreSame(start, start.RecordLoss(def, Start));
+        }
+
+        // D71: each run pays its chests again.
+        [Test]
+        public void RecordWin_StreakAfterAReset_PaysTheChestAgain()
         {
             var def = Streak();
             var progress = EventProgress.Start(def);
-            var paid = 0;
+            var paid = new System.Collections.Generic.List<int>();
             foreach (var isWin in new[] { true, true, true, false, true, true })
             {
                 if (isWin)
                 {
                     progress = progress.RecordWin(def, Start, out var grants);
-                    paid += grants.Sum(g => g.Reward.Amount);
+                    paid.AddRange(grants.Select(g => g.Reward.Amount));
                 }
                 else
                 {
@@ -172,8 +179,38 @@ namespace LoopBlast.Tests
                 }
             }
 
-            Assert.AreEqual(4, progress.Points);
-            Assert.AreEqual(600, paid);
+            Assert.AreEqual(2, progress.Points);
+            CollectionAssert.AreEqual(new[] { 200, 200 }, paid);
+        }
+
+        [Test]
+        public void RecordLoss_ResetToZero_KeepsThePaidTrackOwned()
+        {
+            var def = Streak();
+            var progress = new EventProgress(def.Id, 3, 1, 1, true);
+
+            var after = progress.RecordLoss(def, Start);
+
+            Assert.IsTrue(after.HasPaidTrack);
+            Assert.AreEqual(0, after.PaidTiersPaid);
+        }
+
+        // The D24 rule stays available for data (no event uses it since D71).
+        [Test]
+        public void RecordLoss_FallBackRule_FallsBackAndKeepsThePaidTiers()
+        {
+            var def = new EventDef("fall", EventKind.WinStreak, Start, End, new ProgressRule(1, LossRule.FallBackToCheckpoint, new[] { 2, 4 }),
+                new[] { new RewardTier(2, new[] { Reward.CoinReward(200) }), new RewardTier(4, new[] { Reward.CoinReward(400) }) });
+            var progress = EventProgress.Start(def);
+            for (var i = 0; i < 3; i++)
+            {
+                progress = progress.RecordWin(def, Start, out _);
+            }
+
+            var after = progress.RecordLoss(def, Start);
+
+            Assert.AreEqual(2, after.Points);
+            Assert.AreEqual(1, after.FreeTiersPaid);
         }
 
         [Test]
@@ -184,6 +221,72 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(3, progress.RecordLoss(def, End).Points);
             Assert.AreEqual(3, progress.PointsAfterLoss(def, End));
+        }
+
+        // D71: paying the top checkpoint starts the streak again at 0, and its checkpoints pay again.
+        [Test]
+        public void RecordWin_StreakTopPaid_StartsAgainAtZeroAndPaysAgain()
+        {
+            var def = Streak();
+            var progress = EventProgress.Start(def);
+            var paid = new System.Collections.Generic.List<int>();
+            for (var i = 0; i < 4; i++)
+            {
+                progress = progress.RecordWin(def, Start, out var grants);
+                paid.AddRange(grants.Select(g => g.Reward.Amount));
+            }
+
+            Assert.AreEqual(0, progress.Points, "the 4th win paid the top checkpoint");
+            Assert.AreEqual(0, progress.FreeTiersPaid);
+            for (var i = 0; i < 2; i++)
+            {
+                progress = progress.RecordWin(def, Start, out var grants);
+                paid.AddRange(grants.Select(g => g.Reward.Amount));
+            }
+
+            CollectionAssert.AreEqual(new[] { 200, 400, 200 }, paid);
+            Assert.AreEqual(2, progress.Points);
+            Assert.AreEqual(1, progress.FreeTiersPaid);
+        }
+
+        [Test]
+        public void RecordWin_NonRepeatingRuleTopPaid_KeepsCounting()
+        {
+            var def = new EventDef("plain", EventKind.WinStreak, Start, End, new ProgressRule(1, LossRule.Keep, new[] { 2, 4 }),
+                new[] { new RewardTier(2, new[] { Reward.CoinReward(200) }), new RewardTier(4, new[] { Reward.CoinReward(400) }) });
+            var progress = EventProgress.Start(def);
+            for (var i = 0; i < 5; i++)
+            {
+                progress = progress.RecordWin(def, Start, out _);
+            }
+
+            Assert.AreEqual(5, progress.Points);
+            Assert.AreEqual(2, progress.FreeTiersPaid);
+        }
+
+        [Test]
+        public void RecordWin_Tier_PointsFollowTheRule()
+        {
+            var def = new EventDef("pass-t", EventKind.PixelPass, Start, End, new ProgressRule(new[] { 1, 2, 3 }, LossRule.Keep, null, false),
+                new RewardTier[0]);
+
+            Assert.AreEqual(2, EventProgress.Start(def).RecordWin(def, Start, DifficultyTier.Hard, out _).Points);
+            Assert.AreEqual(3, EventProgress.Start(def).RecordWin(def, Start, DifficultyTier.VeryHard, out _).Points);
+            Assert.AreEqual(1, EventProgress.Start(def).RecordWin(def, Start, out _).Points, "no tier: Normal");
+        }
+
+        [Test]
+        public void AddPoints_BelowOne_Throws()
+        {
+            var def = Pass();
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => EventProgress.Start(def).AddPoints(def, Start, 0, out _));
+        }
+
+        [Test]
+        public void Constructor_NegativePoints_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => new EventProgress("e", -1, 0, 0, false));
         }
 
         [Test]

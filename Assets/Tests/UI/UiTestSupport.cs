@@ -9,14 +9,18 @@ namespace LoopBlast.Tests
     /// <summary>A session over a fake clock and an in-memory store, for the Module 31 presenter tests.</summary>
     public sealed class UiTestSession
     {
-        /// <summary>A new player at <see cref="MetaTime.Start"/>.</summary>
-        public UiTestSession(LevelTierTable tiers = null)
+        /// <summary>A new player at <paramref name="startUtc"/> (default <see cref="MetaTime.Start"/>), with <paramref name="events"/> (default none).</summary>
+        public UiTestSession(LevelTierTable tiers = null, EventCatalog events = null, DateTime? startUtc = null)
         {
-            Clock = new FakeClock(MetaTime.Start);
+            Clock = new FakeClock(startUtc ?? MetaTime.Start);
             Store = new InMemorySaveStore();
             Tiers = tiers ?? LevelTierTable.Default;
+            Events = events ?? EventCatalog.None;
             Session = NewSession();
         }
+
+        /// <summary>The event catalog (Module 37).</summary>
+        public EventCatalog Events { get; }
 
         /// <summary>The clock.</summary>
         public FakeClock Clock { get; }
@@ -32,7 +36,7 @@ namespace LoopBlast.Tests
 
         /// <summary>Another session over the same clock and store (the next launch).</summary>
         public MetaSession NewSession() =>
-            new MetaSession(Clock, Store, MetaConfig.Default, UnlockSchedule.Default, Tiers, null);
+            new MetaSession(Clock, Store, MetaConfig.Default, UnlockSchedule.Default, Tiers, Events);
 
         /// <summary>Wins the next <paramref name="count"/> levels in order.</summary>
         public void WinLevels(int count)

@@ -169,5 +169,31 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(DailyRewards.NeverShown, read.Daily.LastShownDay);
         }
+
+        // Module 37: the Win Streak progress round-trips with no extra key; the format stays 2.
+        [Test]
+        public void WriteRead_StreakProgress_RoundTripsWithoutARoundKey()
+        {
+            var fresh = MetaState.New(MetaConfig.Default, LevelTierTable.Default, Now);
+            var state = fresh.WithEvent(new EventProgress("win-streak", 4, 1, 0, false));
+
+            var json = MetaStateMapper.Write(state);
+            var read = Read(json);
+
+            Assert.AreEqual(4, read.EventOf("win-streak").Points);
+            Assert.AreEqual(1, read.EventOf("win-streak").FreeTiersPaid);
+            StringAssert.DoesNotContain("\"round\"", json, "D71: no round count is kept");
+            Assert.AreEqual(2, MetaState.CurrentFormatVersion);
+        }
+
+        // D71: a save from a build that still wrote the round key loads; the key is ignored.
+        [Test]
+        public void Read_EventWithAStrayRoundKey_Loads()
+        {
+            var read = Read("{\"formatVersion\":2,\"events\":[{\"eventId\":\"win-streak\",\"points\":5,\"freeTiersPaid\":1,\"paidTiersPaid\":0,\"hasPaidTrack\":false,\"round\":2}]}");
+
+            Assert.AreEqual(5, read.EventOf("win-streak").Points);
+            Assert.AreEqual(1, read.EventOf("win-streak").FreeTiersPaid);
+        }
     }
 }

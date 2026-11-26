@@ -78,6 +78,16 @@ namespace LoopBlast.Runtime
         private const float PlayTipX = 0.85f;
         private const float PlayHalfHeight = 0.36f;
 
+        // The five-pointed star of the Pixel Pass (Module 37, D71): its centre (a little low, so the points sit
+        // evenly in the square), the tips' radius and the inner corners' radius as a fraction of it, in texture units.
+        private const float StarCenterY = 0.47f;
+        private const float StarOuterRadius = 0.47f;
+        private const float StarInnerFraction = 0.45f;
+
+        // cos and sin of 36 degrees: the star's fold directions.
+        private const float Cos36 = 0.809016994f;
+        private const float Sin36 = 0.587785252f;
+
         // The background gradient texture's height in pixels (one column).
         private const int GradientTextureHeight = 128;
 
@@ -102,6 +112,7 @@ namespace LoopBlast.Runtime
         private Texture2D heartTexture;
         private Texture2D checkTexture;
         private Texture2D playTexture;
+        private Texture2D starTexture;
         private Material uiOutlineMaterial;
         private Sprite[] iceShards = new Sprite[0];
         private Sprite[] plankShards = new Sprite[0];
@@ -136,6 +147,12 @@ namespace LoopBlast.Runtime
 
         /// <summary>A white play triangle pointing right, 1 world unit across (the ad icon of x2, Module 33).</summary>
         public Sprite PlayIcon { get; private set; }
+
+        /// <summary>
+        /// A white five-pointed star, 1 world unit across: the Pixel Pass's stars (Module 37, D71; never the Key
+        /// Board Element's sprite).
+        /// </summary>
+        public Sprite StarIcon { get; private set; }
 
         /// <summary>The sprite material (Sprite-Unlit-Default) assigned on GameBootstrap.</summary>
         public Material SpriteMaterial { get; private set; }
@@ -309,6 +326,10 @@ namespace LoopBlast.Runtime
             PlayIcon = Sprite.Create(playTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
             PlayIcon.name = "LoopBlastPlay";
 
+            starTexture = MakeShapeTexture("LoopBlastStar", IconTextureSize, StarDistance);
+            StarIcon = Sprite.Create(starTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
+            StarIcon.name = "LoopBlastStar";
+
             fadeTexture = MakeFadeTexture();
             FadeRamp = Sprite.Create(fadeTexture, new Rect(0f, 0f, FadeTextureWidth, 1f), new Vector2(0.5f, 0.5f), FadeTextureWidth);
             FadeRamp.name = "LoopBlastFadeRamp";
@@ -357,6 +378,8 @@ namespace LoopBlast.Runtime
             DestroyIfAny(checkTexture);
             DestroyIfAny(PlayIcon);
             DestroyIfAny(playTexture);
+            DestroyIfAny(StarIcon);
+            DestroyIfAny(starTexture);
             DestroyIfAny(uiOutlineMaterial);
             DestroyIfAny(FadeRamp);
             DestroyIfAny(fadeTexture);
@@ -386,6 +409,8 @@ namespace LoopBlast.Runtime
             heartTexture = null;
             CheckIcon = null;
             checkTexture = null;
+            StarIcon = null;
+            starTexture = null;
             uiOutlineMaterial = null;
             FadeRamp = null;
             fadeTexture = null;
@@ -869,6 +894,23 @@ namespace LoopBlast.Runtime
             var upper = EdgeDistance(point, top, tip);
             var lower = EdgeDistance(point, tip, bottom);
             return Mathf.Max(left, Mathf.Max(upper, lower)) * size;
+        }
+
+        // A five-pointed star, one point up: the plane is folded into one tenth of the star by the mirror lines of its
+        // symmetry, where the edge is the segment from the upper tip to the inner corner beside it.
+        private static float StarDistance(float u, float v, int size)
+        {
+            var point = new Vector2(Mathf.Abs(u - 0.5f), v - StarCenterY);
+            var fold1 = new Vector2(Cos36, -Sin36);
+            var fold2 = new Vector2(-Cos36, -Sin36);
+            point -= 2f * Mathf.Max(Vector2.Dot(fold1, point), 0f) * fold1;
+            point -= 2f * Mathf.Max(Vector2.Dot(fold2, point), 0f) * fold2;
+            point.x = Mathf.Abs(point.x);
+            point.y -= StarOuterRadius;
+            var edge = StarInnerFraction * new Vector2(Sin36, Cos36) - Vector2.up;
+            var along = Mathf.Clamp(Vector2.Dot(point, edge) / Vector2.Dot(edge, edge), 0f, StarOuterRadius);
+            var distance = (point - edge * along).magnitude * Mathf.Sign(point.y * edge.x - point.x * edge.y);
+            return distance * size;
         }
 
         // Signed distance from the line a->b, positive on its left: outside for the triangle top -> tip -> bottom,

@@ -58,6 +58,31 @@ namespace LoopBlast.Tests
             Assert.IsTrue(rest.IsEmpty);
         }
 
+        // Module 37: the win screen takes the event tier rewards, free and paid, in queue order; others stay in order.
+        [Test]
+        public void TakeAll_TwoSources_QueueOrderAndOthersKept()
+        {
+            var win = new RewardGrant(RewardSource.LevelWin, Reward.CoinReward(40));
+            var free = new RewardGrant(RewardSource.EventFreeTier, Reward.CoinReward(50), "p");
+            var intro = new RewardGrant(RewardSource.BoosterIntro, Reward.BoosterReward(BoosterId.Hand, 1));
+            var paid = new RewardGrant(RewardSource.EventPaidTier, Reward.CoinReward(100), "p");
+            var queue = RewardQueue.Empty.Enqueue(new[] { win, free, intro, paid });
+
+            var taken = queue.TakeAll(RewardSource.EventFreeTier, RewardSource.EventPaidTier, out var rest);
+
+            CollectionAssert.AreEqual(new[] { free, paid }, taken);
+            CollectionAssert.AreEqual(new[] { win, intro }, rest.Items);
+        }
+
+        [Test]
+        public void TakeAll_NoneWaiting_SameQueue()
+        {
+            var queue = RewardQueue.Empty.Enqueue(new[] { new RewardGrant(RewardSource.LevelWin, Reward.CoinReward(40)) });
+
+            CollectionAssert.IsEmpty(queue.TakeAll(RewardSource.EventPaidTier, out var rest));
+            Assert.AreSame(queue, rest);
+        }
+
         [Test]
         public void Enqueue_NullOrEmpty_ReturnsSameQueue()
         {

@@ -95,6 +95,14 @@ namespace LoopBlast.Tests
             return File.ReadAllText(path);
         }
 
+        /// <summary>The raw text of the shipped event data file, Resources/Events/events.json (Module 37).</summary>
+        public static string ShippedEventsJson()
+        {
+            var path = Path.Combine(RepoRoot.Path, "Assets", "Resources", EventsJson.ResourcePath + ".json");
+            Assert.IsTrue(File.Exists(path), $"Resources/{EventsJson.ResourcePath}.json not found.");
+            return File.ReadAllText(path);
+        }
+
         private static string LevelJsonText(string name)
         {
             var path = Path.Combine(RepoRoot.LevelsFolder, name + ".json");

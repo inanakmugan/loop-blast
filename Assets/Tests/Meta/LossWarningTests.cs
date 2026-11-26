@@ -50,14 +50,27 @@ namespace LoopBlast.Tests
             Assert.AreEqual("streak", warning.Items[1].EventId);
             Assert.AreEqual(EventKind.WinStreak, warning.Items[1].EventKind);
             Assert.AreEqual(5, warning.Items[1].Before);
-            Assert.AreEqual(3, warning.Items[1].After);
+            Assert.AreEqual(0, warning.Items[1].After, "D71: a loss resets the streak to 0");
         }
 
+        // D71: no fallback to the checkpoint, so a streak on one is listed too.
         [Test]
-        public void Build_StreakOnCheckpoint_NotListed()
+        public void Build_StreakOnCheckpoint_ListedToZero()
         {
             var def = Streak();
             var progress = new EventProgress("streak", 3, 1, 0, false);
+
+            var warning = LossWarning.Build(Config, Hearts.Full(Config, Now), Now, new[] { def }, new[] { progress });
+
+            Assert.AreEqual(2, warning.Items.Count);
+            Assert.AreEqual(0, warning.Items[1].After);
+        }
+
+        [Test]
+        public void Build_StreakAtZero_NotListed()
+        {
+            var def = Streak();
+            var progress = new EventProgress("streak", 0, 0, 0, false);
 
             var warning = LossWarning.Build(Config, Hearts.Full(Config, Now), Now, new[] { def }, new[] { progress });
 
@@ -65,7 +78,7 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void Build_PixelPassKeys_NotListedBecauseKept()
+        public void Build_PixelPassStars_NotListedBecauseKept()
         {
             var def = Pass();
             var progress = new EventProgress("pass", 7, 3, 0, false);

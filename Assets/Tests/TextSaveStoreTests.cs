@@ -29,7 +29,7 @@ namespace LoopBlast.Tests
             new TextSaveStore(storage, Key, BackupKey, MetaConfig.Default, LevelTierTable.Default, clock, warnings.Add);
 
         private MetaSession Session() =>
-            new MetaSession(clock, Store(), MetaConfig.Default, UnlockSchedule.Default, LevelTierTable.Default, null);
+            new MetaSession(clock, Store(), MetaConfig.Default, UnlockSchedule.Default, LevelTierTable.Default, EventCatalog.None);
 
         [Test]
         public void TryLoad_NothingSaved_False()

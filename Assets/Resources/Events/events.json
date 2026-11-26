@@ -1,0 +1,55 @@
+{
+    "formatVersion": 1,
+    "winStreak": {
+        "id": "win-streak",
+        "checkpoints": [
+            { "wins": 3, "rewards": [ { "kind": "Coins", "amount": 100 } ] },
+            { "wins": 6, "rewards": [
+                { "kind": "Booster", "amount": 1, "booster": "AddTray" },
+                { "kind": "Booster", "amount": 1, "booster": "Hand" },
+                { "kind": "Booster", "amount": 1, "booster": "Shuffle" },
+                { "kind": "Booster", "amount": 1, "booster": "SuperShooter" } ] },
+            { "wins": 10, "rewards": [
+                { "kind": "Coins", "amount": 500 },
+                { "kind": "UnlimitedHeartsMinutes", "amount": 60 } ] }
+        ]
+    },
+    "pixelPass": {
+        "idPrefix": "pixel-pass-",
+        "seasonStartUtc": "2026-11-02T00:00:00Z",
+        "seasonDays": 14,
+        "starsPerWin": { "normal": 1, "hard": 2, "veryHard": 3 },
+        "tiers": [
+            { "stars": 2,
+              "free": [ { "kind": "Coins", "amount": 50 } ],
+              "paid": [ { "kind": "Coins", "amount": 100 }, { "kind": "Booster", "amount": 1, "booster": "AddTray" } ] },
+            { "stars": 4,
+              "free": [ { "kind": "Booster", "amount": 1, "booster": "Hand" } ],
+              "paid": [ { "kind": "Coins", "amount": 150 }, { "kind": "Booster", "amount": 1, "booster": "Hand" } ] },
+            { "stars": 6,
+              "free": [ { "kind": "Coins", "amount": 100 } ],
+              "paid": [ { "kind": "Coins", "amount": 200 }, { "kind": "Booster", "amount": 1, "booster": "Shuffle" } ] },
+            { "stars": 8,
+              "free": [ { "kind": "Booster", "amount": 1, "booster": "SuperShooter" } ],
+              "paid": [ { "kind": "Coins", "amount": 250 }, { "kind": "Booster", "amount": 1, "booster": "SuperShooter" } ] },
+            { "stars": 10,
+              "free": [ { "kind": "Coins", "amount": 150 } ],
+              "paid": [ { "kind": "Coins", "amount": 300 }, { "kind": "Booster", "amount": 1, "booster": "AddTray" } ] },
+            { "stars": 12,
+              "free": [ { "kind": "Booster", "amount": 1, "booster": "Hand" } ],
+              "paid": [ { "kind": "Coins", "amount": 350 }, { "kind": "Booster", "amount": 1, "booster": "Hand" } ] },
+            { "stars": 14,
+              "free": [ { "kind": "Coins", "amount": 200 } ],
+              "paid": [ { "kind": "Coins", "amount": 400 }, { "kind": "Booster", "amount": 1, "booster": "Shuffle" } ] },
+            { "stars": 16,
+              "free": [ { "kind": "Booster", "amount": 1, "booster": "SuperShooter" } ],
+              "paid": [ { "kind": "Coins", "amount": 450 }, { "kind": "Booster", "amount": 1, "booster": "SuperShooter" } ] },
+            { "stars": 18,
+              "free": [ { "kind": "Coins", "amount": 250 } ],
+              "paid": [ { "kind": "Coins", "amount": 500 }, { "kind": "Booster", "amount": 1, "booster": "AddTray" } ] },
+            { "stars": 20,
+              "free": [ { "kind": "Booster", "amount": 1, "booster": "Hand" } ],
+              "paid": [ { "kind": "Coins", "amount": 1000 }, { "kind": "UnlimitedHeartsMinutes", "amount": 60 } ] }
+        ]
+    }
+}
