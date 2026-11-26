@@ -67,7 +67,16 @@ namespace LoopBlast.UI
         DailyRewards = 19,
 
         /// <summary>An intro card on the map for a meta screen or event (Module 36).</summary>
-        MapCard = 20
+        MapCard = 20,
+
+        /// <summary>The Win Streak screen over the Map tab (Module 37).</summary>
+        WinStreak = 21,
+
+        /// <summary>The Pixel Pass screen over the Map tab (Module 37).</summary>
+        PixelPass = 22,
+
+        /// <summary>The "Pass unlocked" rewards dialog over the Pixel Pass screen (Module 37).</summary>
+        EventRewards = 23
     }
 
     /// <summary>
