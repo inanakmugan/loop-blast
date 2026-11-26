@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 to 36 are Done.
+  draw fewer Slots. Modules 28 to 37 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -217,8 +217,8 @@ when its exit check passes in the Unity Editor.
   never automatically. Module 35 (Done), tutorials and intro cards
   (D69, spec: docs/Modules/35-tutorials-and-intro-cards.md). Module
   36 (Done), map tabs, daily rewards and the leaderboard (D70, spec:
-  docs/Modules/36-daily-tabs-leaderboard.md). Module 37, Win Streak
-  and Pixel Pass with their win screen cards and loss warning lines
+  docs/Modules/36-daily-tabs-leaderboard.md). Module 37 (Done), Win
+  Streak and Pixel Pass with their win screen cards and loss warning lines
   (D70, D71, spec: docs/Modules/37-win-streak-and-pixel-pass.md).
 - Scope per D24: hearts, coins, booster inventory, continue flow (D25;
   its screen also draws the temporary Slot row, which no view draws yet),
@@ -232,7 +232,10 @@ when its exit check passes in the Unity Editor.
   once the screens settle; placeholders until then. A visual pass over
   the menus comes with those images: a larger, bolder reward amount
   and a larger "Completed" line on the win screen, the coin icon, and
-  the node states on the map. Menu music separate from gameplay music
+  the node states on the map, and on the event screens and cards:
+  the check mark over the Pixel Pass card's count, a card background
+  for the tier reward row, and the gap left on the Win Streak screen
+  where the round line was. Menu music separate from gameplay music
   (Module 23, Later).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists
   (Module 31).
@@ -250,7 +253,9 @@ when its exit check passes in the Unity Editor.
   045 and 048 measure outside their bands and 047 sits on the upper
   Hard edge; retune or move tier. LookaheadPolicyTests' campaign size
   follows LevelTierTable.Default.LevelCount. Validate and run the
-  Solver Report after each change. level_003 never fills its Slots
+  Solver Report after each change. Win Streak can be built by
+  replaying easy levels (every replay counts, D71); decide whether to
+  limit it. level_003 never fills its Slots
   under normal play, so its Slots-full tutorial step rarely shows;
   tune it so the Slots fill.
 - Exit: full session loop from main menu through several levels. Then

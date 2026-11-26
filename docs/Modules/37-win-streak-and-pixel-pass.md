@@ -154,3 +154,49 @@ the season rule, stars per tier, the streak reset, the medallions, the
 two screens, the win screen cards, the loss warning lines, the Dev
 commands, new config fields with defaults, test counts, owner steps in
 order with exact menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Meta: EventSettings (the data model with named errors),
+  PixelPassSeasons (season number from the start date in integer
+  ticks, id prefix plus number, no season before the start),
+  EventCatalog (Win Streak from DateTime.MinValue to MaxValue plus the
+  running season) and EventWinResult (what one win did to one event).
+  MetaSession caches the current season and checks every event through
+  IsEventUnlocked against CurrentLevel, the highest level reached plus
+  one. The list constructor stays and wraps EventCatalog.Fixed; null
+  callers pass EventCatalog.None.
+- Data: events.json at format 1, start 2026-11-02T00:00:00Z, 14 days,
+  ids pixel-pass-N, win-streak; starsPerWin and tier stars. The old
+  key names fail at read time with the field named. The tables equal
+  the EventDefs code defaults, checked by a test.
+- Win Streak uses ResetToZero: a loss, every leave path (declined
+  continue, give up, the loss result's Map and Retry, restart above
+  level 3, return to map, a leftover attempt at load) and the top
+  checkpoint reset the streak and clear its paid chests. Levels 1 to 3
+  stay free and do not reset it (D65). No round is kept; a save with a
+  stray round key loads.
+- Pixel Pass counts stars: PictureSprite.Star (added at the end of the
+  enum) and a code-drawn SpriteLibrary.StarIcon; starColor in
+  UiConfig. Key and Lock are untouched. An owned paid track stays
+  owned; Unlock with no tier reached shows no dialog.
+- Medallions in a column under the top bar on the left; the Dev button
+  moved under the Daily button (MenuLayout.DevButton takes the Daily
+  size). Both event screens are dialogs over the Map tab, built once.
+  Pass unlock rewards show in a "Pass unlocked" dialog, so they never
+  reach a win screen.
+- Win screen: the event cards show together after the coin count-up
+  and fill in turn; tier rewards are merged into one row (coins and
+  each booster summed). EventCardLayout.ScreenHeight sizes the screen
+  from 15 (no cards) up to winScreenEventsHeight (26); DialogView
+  gained Resize. The tier tint stays on the frame and title.
+- The first missing Pixel Pass card had two causes: the second card
+  appeared 1.6 s late, and a test run used Dev Set current level 10,
+  which lowers the level reached to 9. The Dev log now states which
+  events count.
+- Dev: Add streak win, Add star, Next season and Reset events, applied
+  without queuing and written to the log. DevClock exists only in the
+  Editor and development builds; its offset lasts one run and moves
+  hearts and daily rewards too.
+- Play Mode replays the Hard level 14 (autoplay cannot win level_010).
+- Edit Mode 3699 and Play Mode 13 tests green; CI green.
