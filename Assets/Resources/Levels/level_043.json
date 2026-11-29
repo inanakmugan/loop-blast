@@ -48,7 +48,7 @@
     ],
     "board": {
         "width": 20,
-        "height": 22,
+        "height": 23,
         "rows": [
             "SSSSSSSSSSSSSSSSSSSS",
             "SYYSSSSSSSSSSSSSSSSS",
@@ -71,6 +71,7 @@
             "NSSSSSSLL.LLLSSSSSSN",
             "NNNNNNNNN.NNNNNNNNNN",
             "NNNNNNNNN.NNNNNNNNNN",
+            "....................",
             "...................."
         ]
     },
@@ -290,7 +291,7 @@
             "type": "door",
             "color": 5,
             "x": 0,
-            "y": 21,
+            "y": 22,
             "width": 20,
             "height": 1,
             "hitCount": 20,
