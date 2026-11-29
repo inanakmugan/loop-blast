@@ -26,6 +26,12 @@ namespace LoopBlast.Serialization
 
         /// <summary>Intro cards shown on the map for meta screens and events (Module 36); absent means none.</summary>
         public FeatureCardDto[] mapCards = new FeatureCardDto[0];
+
+        /// <summary>
+        /// The once-only Slots-full step of any campaign level (Module 38 follow-up). JsonUtility fills an absent
+        /// object with defaults, so a step without a start reads as none.
+        /// </summary>
+        public TutorialStepDto slotsFullStep;
     }
 
     /// <summary>JSON shape of <see cref="Meta.LevelTutorial"/>.</summary>

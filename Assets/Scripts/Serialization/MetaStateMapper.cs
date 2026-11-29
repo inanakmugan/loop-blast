@@ -148,7 +148,8 @@ namespace LoopBlast.Serialization
                 stepsDone = done,
                 featureCardsSeen = names,
                 boosterCardsSeen = boosters,
-                seenThroughLevel = flags.SeenThroughLevel
+                seenThroughLevel = flags.SeenThroughLevel,
+                slotsFullStepSeen = flags.IsSlotsFullStepFlagSet
             };
         }
 
@@ -186,7 +187,7 @@ namespace LoopBlast.Serialization
             }
 
             return new TutorialFlags(source.stepLevels ?? new int[0], source.stepsDone ?? new int[0], features, boosters,
-                Or(source.seenThroughLevel, 0));
+                Or(source.seenThroughLevel, 0), source.slotsFullStepSeen);
         }
 
         /// <summary>The state of <paramref name="dto"/>; see <see cref="Read"/>.</summary>

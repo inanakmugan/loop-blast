@@ -17,19 +17,30 @@ namespace LoopBlast.UI
     /// unfinished step. A win marks every step done; a done tutorial never shows
     /// again. Engine-free: Runtime maps taps and simulation events onto
     /// <see cref="StepTargetKind"/> and <see cref="TutorialEvent"/>.
+    /// Module 38 follow-up: the script's once-only Slots-full step shows the first
+    /// time the Slots-full warning comes on in any campaign level, until it was
+    /// seen (saved when it ends). It never interrupts a step of the level that
+    /// shows: then it is skipped for the rest of that level attempt and stays
+    /// unseen for the next one. While it shows, the level's own steps wait.
     /// </summary>
     public sealed class TutorialPresenter
     {
         private readonly MetaSession session;
         private readonly LevelTutorial tutorial;
+        private readonly TutorialStep slotsFullStep;
+        private readonly int slotsFullLevel;
         private int index;
         private bool isShowing;
         private int stepStartTick;
+        private bool isSlotsFullShowing;
+        private bool isSlotsFullSkipped;
 
-        private TutorialPresenter(MetaSession session, LevelTutorial tutorial, int level)
+        private TutorialPresenter(MetaSession session, LevelTutorial tutorial, int level, TutorialStep slotsFullStep, int slotsFullLevel)
         {
             this.session = session;
             this.tutorial = tutorial;
+            this.slotsFullStep = slotsFullStep;
+            this.slotsFullLevel = slotsFullLevel;
             Level = level;
             index = tutorial == null ? 0 : tutorial.Steps.Count;
         }
@@ -50,11 +61,13 @@ namespace LoopBlast.UI
                 throw new ArgumentNullException(nameof(session));
             }
 
-            return new TutorialPresenter(session, script.TutorialAt(session.Schedule, level), level);
+            // The Slots-full lesson belongs to the Slots tutorial's level: a level jump past it counts it as taught.
+            return new TutorialPresenter(session, script.TutorialAt(session.Schedule, level), level, script.SlotsFullStep,
+                session.Schedule.LevelOf(Feature.TutorialSlotsFull));
         }
 
         /// <summary>A presenter that never shows anything (level list and direct runs, D69 campaign only).</summary>
-        public static TutorialPresenter None() => new TutorialPresenter(null, null, 0);
+        public static TutorialPresenter None() => new TutorialPresenter(null, null, 0, null, 0);
 
         /// <summary>The campaign level.</summary>
         public int Level { get; }
@@ -66,20 +79,30 @@ namespace LoopBlast.UI
         public bool IsComplete =>
             tutorial == null || session.Tutorials.IsLevelCovered(Level) || session.Tutorials.StepsDone(Level) >= tutorial.Steps.Count;
 
-        /// <summary>Whether a step shows now.</summary>
-        public bool IsShowing => isShowing;
+        /// <summary>Whether a step shows now: one of the level's or the once-only Slots-full step.</summary>
+        public bool IsShowing => isShowing || isSlotsFullShowing;
+
+        /// <summary>Whether the once-only Slots-full step shows now.</summary>
+        public bool IsSlotsFullStepShowing => isSlotsFullShowing;
+
+        /// <summary>Whether the once-only Slots-full step can still show: the script has one and it was not seen.</summary>
+        public bool IsSlotsFullStepPending =>
+            slotsFullStep != null && session != null && !session.Tutorials.IsSlotsFullStepSeen(slotsFullLevel);
 
         /// <summary>The step showing now, or null.</summary>
-        public TutorialStep Current => isShowing ? tutorial.Steps[index] : null;
+        public TutorialStep Current => isSlotsFullShowing ? slotsFullStep : isShowing ? tutorial.Steps[index] : null;
 
-        /// <summary>The index of the step showing or awaited (an OnEvent step not yet begun); the step count once finished.</summary>
+        /// <summary>
+        /// The index of the level's step showing or awaited (an OnEvent step not yet begun); the step count once
+        /// finished. The once-only Slots-full step has no index here.
+        /// </summary>
         public int StepIndex => index;
 
         /// <summary>Whether the simulation must wait: a Tap step shows.</summary>
-        public bool IsHoldingSim => isShowing && tutorial.Steps[index].End == StepEnd.Tap;
+        public bool IsHoldingSim => IsShowing && Current.End == StepEnd.Tap;
 
         /// <summary>Whether gameplay taps are filtered: any step shows.</summary>
-        public bool IsGating => isShowing;
+        public bool IsGating => IsShowing;
 
         /// <summary>Counts every change of the shown step, so a view redraws only when it moved.</summary>
         public int Revision { get; private set; }
@@ -91,6 +114,8 @@ namespace LoopBlast.UI
         public void Begin(int tick)
         {
             Hide();
+            HideSlotsFull();
+            isSlotsFullSkipped = false;
             if (IsComplete)
             {
                 index = tutorial == null ? 0 : tutorial.Steps.Count;
@@ -110,12 +135,12 @@ namespace LoopBlast.UI
         /// </summary>
         public bool Accepts(StepTargetKind kind, int targetIndex)
         {
-            if (!isShowing)
+            if (!IsShowing)
             {
                 return true;
             }
 
-            var step = tutorial.Steps[index];
+            var step = Current;
             return step.End == StepEnd.Tap && step.Target.Kind == kind && step.Target.Index == targetIndex;
         }
 
@@ -125,17 +150,101 @@ namespace LoopBlast.UI
         /// </summary>
         public bool NotifyTapSent(StepTargetKind kind, int targetIndex, int tick)
         {
-            if (!isShowing || tutorial.Steps[index].End != StepEnd.Tap || !Accepts(kind, targetIndex))
+            if (!IsShowing || Current.End != StepEnd.Tap || !Accepts(kind, targetIndex))
             {
                 return false;
             }
 
-            Finish(tick);
+            if (isSlotsFullShowing)
+            {
+                FinishSlotsFull();
+            }
+            else
+            {
+                Finish(tick);
+            }
+
             return true;
         }
 
-        /// <summary><paramref name="tutorialEvent"/> happened at <paramref name="tick"/>: it may end an Event step or begin an OnEvent one.</summary>
+        /// <summary>
+        /// <paramref name="tutorialEvent"/> happened at <paramref name="tick"/>: it may end an Event step or begin an
+        /// OnEvent one. While the once-only Slots-full step shows, the level's steps ignore events (an OnEvent step of
+        /// the level begins on a later one). The Slots-full step begins on its event only while no step of the level
+        /// shows; if one shows, it is skipped for the rest of this attempt.
+        /// </summary>
         public void NotifyEvent(TutorialEvent tutorialEvent, int tick)
+        {
+            if (isSlotsFullShowing)
+            {
+                if (slotsFullStep.End == StepEnd.Event && slotsFullStep.EndEvent == tutorialEvent)
+                {
+                    FinishSlotsFull();
+                }
+
+                return;
+            }
+
+            NotifyLevelEvent(tutorialEvent, tick);
+            if (isSlotsFullSkipped || !IsSlotsFullStepPending || slotsFullStep.StartEvent != tutorialEvent)
+            {
+                return;
+            }
+
+            if (isShowing)
+            {
+                isSlotsFullSkipped = true;
+                return;
+            }
+
+            isSlotsFullShowing = true;
+            stepStartTick = tick;
+            Revision++;
+        }
+
+        /// <summary>The simulation is at <paramref name="tick"/>: a Ticks step (or an Event step's bound) may end.</summary>
+        public void NotifyTick(int tick)
+        {
+            if (isSlotsFullShowing)
+            {
+                if (slotsFullStep.End != StepEnd.Tap && tick - stepStartTick >= slotsFullStep.Ticks)
+                {
+                    FinishSlotsFull();
+                }
+
+                return;
+            }
+
+            if (!isShowing)
+            {
+                return;
+            }
+
+            var step = tutorial.Steps[index];
+            if (step.End != StepEnd.Tap && tick - stepStartTick >= step.Ticks)
+            {
+                Finish(tick);
+            }
+        }
+
+        /// <summary>
+        /// The level was won: every step of the level counts as done (D69, Module 35: a step whose event never came
+        /// too). The once-only Slots-full step stays as it was: only showing it to the end marks it seen.
+        /// </summary>
+        public void NotifyWon()
+        {
+            HideSlotsFull();
+            if (tutorial == null)
+            {
+                return;
+            }
+
+            Hide();
+            index = tutorial.Steps.Count;
+            session.MarkTutorialStepsDone(Level, tutorial.Steps.Count);
+        }
+
+        private void NotifyLevelEvent(TutorialEvent tutorialEvent, int tick)
         {
             if (tutorial == null || index >= tutorial.Steps.Count)
             {
@@ -159,32 +268,21 @@ namespace LoopBlast.UI
             }
         }
 
-        /// <summary>The simulation is at <paramref name="tick"/>: a Ticks step (or an Event step's bound) may end.</summary>
-        public void NotifyTick(int tick)
+        private void FinishSlotsFull()
         {
-            if (!isShowing)
-            {
-                return;
-            }
-
-            var step = tutorial.Steps[index];
-            if (step.End != StepEnd.Tap && tick - stepStartTick >= step.Ticks)
-            {
-                Finish(tick);
-            }
+            session.MarkSlotsFullStepSeen();
+            HideSlotsFull();
         }
 
-        /// <summary>The level was won: every step counts as done (D69, Module 35: a step whose event never came too).</summary>
-        public void NotifyWon()
+        private void HideSlotsFull()
         {
-            if (tutorial == null)
+            if (!isSlotsFullShowing)
             {
                 return;
             }
 
-            Hide();
-            index = tutorial.Steps.Count;
-            session.MarkTutorialStepsDone(Level, tutorial.Steps.Count);
+            isSlotsFullShowing = false;
+            Revision++;
         }
 
         private void Finish(int tick)
