@@ -1439,8 +1439,12 @@ streak.
 - Tab bar: icon with a small label under it; the current tab's icon is
   larger and raised.
 - Win screen: a larger reward amount and "Completed" line; event card
-  check marks clear of the counts; tier rewards on the same card
-  background as the coin card.
+  check marks clear of the counts. The coin and the tier rewards sit
+  without a card, each on a soft code-drawn glow, so the gold reads as
+  a reward.
+- Reward amounts under icons (calendar, event screens, reward dialogs)
+  grow with the icons; the Win Streak number shows a flame wherever
+  the streak is named.
 - Map nodes: won nodes green with a check, the current node larger
   with a yellow ring and a pulse, locked nodes grey.
 
@@ -1448,4 +1452,5 @@ streak.
 cost, and one style across them keeps the screens consistent.
 
 **Rejected.** Image panels and buttons; full-size source images in the
-build; icon-only tabs (labels help first-time players).
+build; icon-only tabs (labels help first-time players); reward icons
+on light cards (they dulled the gold).
