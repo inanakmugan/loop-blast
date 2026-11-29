@@ -12,11 +12,10 @@ namespace LoopBlast.Tests
 {
     public sealed class LookaheadPolicyTests
     {
-        private const int CampaignLevels = 40;
-
+        // Module 38: the campaign size comes from the tier table, so every shipped campaign level is covered.
         private static IEnumerable<string> CampaignIds()
         {
-            for (var i = 1; i <= CampaignLevels; i++)
+            for (var i = 1; i <= LoopBlast.Meta.LevelTierTable.Default.LevelCount; i++)
             {
                 yield return "level_" + i.ToString("000", CultureInfo.InvariantCulture);
             }

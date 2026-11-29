@@ -107,6 +107,32 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, state.Tutorials.SeenThroughLevel, "only format 1 counts passed levels as seen");
         }
 
+        // Module 38 follow-up: a format 2 save written before the Slots-full flag existed reads as not seen.
+        [Test]
+        public void Read_Version2WithoutSlotsFullKey_NotSeen()
+        {
+            var state = Read("{\"formatVersion\":2,\"tutorials\":{\"stepLevels\":[1,2,3],\"stepsDone\":[3,4,2],\"seenThroughLevel\":0}}");
+
+            Assert.IsFalse(state.Tutorials.IsSlotsFullStepFlagSet);
+            Assert.IsFalse(state.Tutorials.IsSlotsFullStepSeen(3));
+            Assert.AreEqual(2, state.Tutorials.StepsDone(3), "the rest reads as before");
+            Assert.AreEqual(MetaState.CurrentFormatVersion, state.FormatVersion);
+        }
+
+        [Test]
+        public void Write_SlotsFullStepSeen_RoundTripsInFormat2()
+        {
+            var state = MetaState.New(MetaConfig.Default, LevelTierTable.Default, Now);
+            var seen = state.WithTutorials(state.Tutorials.WithSlotsFullStepSeen());
+
+            var written = MetaStateMapper.Write(seen);
+
+            StringAssert.Contains("\"formatVersion\":2", written);
+            StringAssert.Contains("\"slotsFullStepSeen\":true", written);
+            Assert.IsTrue(Read(written).Tutorials.IsSlotsFullStepFlagSet);
+            Assert.IsFalse(Read(MetaStateMapper.Write(state)).Tutorials.IsSlotsFullStepFlagSet);
+        }
+
         [Test]
         public void Read_ShortBoosterCardArray_Padded()
         {

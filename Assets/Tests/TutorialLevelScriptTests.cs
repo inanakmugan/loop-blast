@@ -174,14 +174,15 @@ namespace LoopBlast.Tests
             CollectionAssert.IsEmpty(run.Rejected);
         }
 
+        // Module 38 follow-up: level 3 keeps only its Slot row info step; the Slots-full step shows in any level.
         [Test]
-        public void Level3_InfoStepEnds_TheSlotsFullStepWaits()
+        public void Level3_InfoStepEnds_TutorialComplete()
         {
             var run = PlayTutorial(3);
 
-            Assert.IsFalse(run.Tutorial.IsComplete);
+            Assert.IsTrue(run.Tutorial.IsComplete);
             Assert.AreEqual(1, run.Tutorial.StepIndex);
-            Assert.IsFalse(run.Tutorial.IsShowing, "the Slots-full step waits for its event");
+            Assert.IsFalse(run.Tutorial.IsShowing);
             CollectionAssert.IsEmpty(run.Rejected);
         }
     }

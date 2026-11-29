@@ -379,5 +379,93 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, metrics.FreeCubes);
             Assert.AreEqual(10, metrics.TrappedRemainder);
         }
+
+        // Module 38 (D72): a free Door counts by its hit count, not by its Cells. Three free A Cubes on top, a 3-Cell A
+        // Door of 7 hits along the bottom edge and one A20: 3 + 7 free hits leave 10 (one per Cell would leave 14).
+        [Test]
+        public void Compute_FreeDoor_TrappedRemainderCountsItsHitCount()
+        {
+            var cubes = Level(new[] { "AAA", "...", "..." }, new[] { "A20" });
+            var a = ColorOf(cubes, 'A');
+            var level = WithElements(cubes, Door(0, a, 0, 2, 3, 1, 7, true));
+
+            var metrics = StaticMetrics.Compute(level).Colors[a.Value];
+
+            Assert.AreEqual(6, metrics.FreeCubes, "FreeCubes still counts Cells");
+            Assert.AreEqual(10, metrics.TrappedRemainder);
+        }
+
+        // Module 38 (D72), exact replacement: a Door with fewer hits than free Cells counts its hits. The same Board with
+        // a 2-hit Door and one A10: 3 + 2 free hits leave 5 (its 3 Cells would leave 4).
+        [Test]
+        public void Compute_DoorShorterCountThanLength_CountsHitCountNotCells()
+        {
+            var cubes = Level(new[] { "AAA", "...", "..." }, new[] { "A10" });
+            var a = ColorOf(cubes, 'A');
+            var level = WithElements(cubes, Door(0, a, 0, 2, 3, 1, 2, true));
+
+            var metrics = StaticMetrics.Compute(level).Colors[a.Value];
+
+            Assert.AreEqual(5, metrics.TrappedRemainder);
+        }
+
+        // Module 38 (D72), exact replacement applies to Hard Pixels too: a free 3x1 A Hard Pixel of 2 hits and one A10
+        // leave 8, not 7.
+        [Test]
+        public void Compute_HardPixelFewerHitsThanCells_CountsHitCountNotCells()
+        {
+            var cubes = Level(new[] { "..." }, new[] { "A10" });
+            var a = ColorOf(cubes, 'A');
+            var level = WithElements(cubes, HardPixel(0, a, 0, 0, 3, 1, 2));
+
+            var metrics = StaticMetrics.Compute(level).Colors[a.Value];
+
+            Assert.AreEqual(3, metrics.FreeCubes);
+            Assert.AreEqual(8, metrics.TrappedRemainder);
+        }
+
+        // Module 38 (D72): a Door with no free Cell adds nothing.
+        [Test]
+        public void Compute_BuriedDoor_AddsNoHits()
+        {
+            var cubes = Level(new[] { "BBB", "B.B", "BBB" }, new[] { "A10", "B10" });
+            var a = ColorOf(cubes, 'A');
+            var level = WithElements(cubes, Door(0, a, 1, 1, 1, 1, 5, true));
+
+            var metrics = StaticMetrics.Compute(level).Colors[a.Value];
+
+            Assert.AreEqual(0, metrics.FreeCubes);
+            Assert.AreEqual(10, metrics.TrappedRemainder);
+        }
+
+        // Module 38 (D72): a Snake with one free Cell counts its whole length (its Hit Demand, D44). The A Snake runs
+        // (2, 0) -> (2, 1) -> (1, 1); (1, 1) sits behind B on every ray, so two Cells are free, and one A10 leaves 7
+        // (one per free Cell would leave 8).
+        [Test]
+        public void Compute_FreeSnake_TrappedRemainderCountsItsLength()
+        {
+            var cubes = Level(new[] { "BB.B", "B..B", "BBBB" }, new[] { "A10", "B10" });
+            var a = ColorOf(cubes, 'A');
+            var level = WithElements(cubes, Snake(0, a, (2, 0), (2, 1), (1, 1)));
+
+            var metrics = StaticMetrics.Compute(level).Colors[a.Value];
+
+            Assert.AreEqual(2, metrics.FreeCubes);
+            Assert.AreEqual(7, metrics.TrappedRemainder);
+        }
+
+        // Module 38 (D72): a Snake with no free Cell adds nothing.
+        [Test]
+        public void Compute_BuriedSnake_AddsNoHits()
+        {
+            var cubes = Level(new[] { "BBBB", "B..B", "BBBB" }, new[] { "A10", "B10" });
+            var a = ColorOf(cubes, 'A');
+            var level = WithElements(cubes, Snake(0, a, (1, 1), (2, 1)));
+
+            var metrics = StaticMetrics.Compute(level).Colors[a.Value];
+
+            Assert.AreEqual(0, metrics.FreeCubes);
+            Assert.AreEqual(10, metrics.TrappedRemainder);
+        }
     }
 }

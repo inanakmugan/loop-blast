@@ -48,16 +48,17 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void Nodes_LevelsFortyOneToFifty_TiersOfD60()
+        public void Nodes_LevelsFortyOneToFifty_TiersOfD60WithModule38Moves()
         {
             var presenter = new MapPresenter(new UiTestSession().Session);
 
-            foreach (var level in new[] { 42, 45, 47, 49 })
+            // D72: 045 Hard to Very Hard, 048 Very Hard to Hard; 043 stays Normal.
+            foreach (var level in new[] { 42, 47, 48, 49 })
             {
                 Assert.AreEqual(MapPresenter.HardLabel, presenter.NodeOf(level).TierLabel, $"level {level}");
             }
 
-            foreach (var level in new[] { 44, 48, 50 })
+            foreach (var level in new[] { 44, 45, 50 })
             {
                 Assert.AreEqual(MapPresenter.VeryHardLabel, presenter.NodeOf(level).TierLabel, $"level {level}");
             }

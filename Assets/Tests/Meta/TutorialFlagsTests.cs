@@ -56,6 +56,44 @@ namespace LoopBlast.Tests
             Assert.IsTrue(flags.IsBoosterCardSeen(BoosterId.SuperShooter, 11));
         }
 
+        // Module 38 follow-up: the once-only Slots-full step's flag.
+        [Test]
+        public void SlotsFullStep_NewPlayer_NotSeen()
+        {
+            Assert.IsFalse(TutorialFlags.None.IsSlotsFullStepFlagSet);
+            Assert.IsFalse(TutorialFlags.None.IsSlotsFullStepSeen(3));
+        }
+
+        [Test]
+        public void WithSlotsFullStepSeen_SetsItAndKeepsTheRest()
+        {
+            var flags = TutorialFlags.None.WithStepsDone(1, 3).WithFeatureCardSeen(Feature.Door).WithSlotsFullStepSeen();
+
+            Assert.IsTrue(flags.IsSlotsFullStepSeen(3));
+            Assert.AreSame(flags, flags.WithSlotsFullStepSeen(), "already seen changes nothing");
+            Assert.AreEqual(3, flags.StepsDone(1));
+            Assert.IsTrue(flags.IsFeatureCardSeen(Feature.Door, 16));
+        }
+
+        [Test]
+        public void SlotsFullStepFlag_KeptByEveryOtherChange()
+        {
+            var flags = TutorialFlags.None.WithSlotsFullStepSeen()
+                .WithStepsDone(2, 1).WithFeatureCardSeen(Feature.Wall).WithBoosterCardSeen(BoosterId.Hand).WithSeenThroughLevel(5);
+
+            Assert.IsTrue(flags.IsSlotsFullStepFlagSet);
+        }
+
+        [Test]
+        public void SlotsFullStep_CoveredBySeenThroughLevel_LikeEveryOtherFlag()
+        {
+            var flags = TutorialFlags.None.WithSeenThroughLevel(3);
+
+            Assert.IsTrue(flags.IsSlotsFullStepSeen(3));
+            Assert.IsFalse(flags.IsSlotsFullStepSeen(4));
+            Assert.IsFalse(flags.IsSlotsFullStepFlagSet, "the flag itself stays unset");
+        }
+
         [Test]
         public void Constructor_BadData_Throws()
         {

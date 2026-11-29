@@ -14,16 +14,17 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void Default_LevelsFortyOneToFifty_D60Tiers()
+        public void Default_LevelsFortyOneToFifty_D60TiersWithModule38Moves()
         {
             var table = LevelTierTable.Default;
 
-            foreach (var level in new[] { 42, 45, 47, 49 })
+            // D72: 045 Hard to Very Hard, 048 Very Hard to Hard (Module 38 measure); 043 stays Normal after its Door edit.
+            foreach (var level in new[] { 42, 47, 48, 49 })
             {
                 Assert.AreEqual(DifficultyTier.Hard, table.TierOf(level), $"level {level}");
             }
 
-            foreach (var level in new[] { 44, 48, 50 })
+            foreach (var level in new[] { 44, 45, 50 })
             {
                 Assert.AreEqual(DifficultyTier.VeryHard, table.TierOf(level), $"level {level}");
             }
