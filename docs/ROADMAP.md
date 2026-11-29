@@ -229,13 +229,10 @@ when its exit check passes in the Unity Editor.
 - Art: panels, buttons and layout are built in Unity from code-drawn
   shapes in the D51 look; image prompts (D26) only for illustrations and
   icons (coins, chests, gift boxes, feature pedestals, avatars), written
-  once the screens settle; placeholders until then. A visual pass over
-  the menus comes with those images: a larger, bolder reward amount
-  and a larger "Completed" line on the win screen, the coin icon, and
-  the node states on the map, and on the event screens and cards:
-  the check mark over the Pixel Pass card's count, a card background
-  for the tier reward row, and the gap left on the Win Streak screen
-  where the round line was. Menu music separate from gameplay music
+  once the screens settle; placeholders until then. Module 39, visual
+  pass (D73, spec: docs/Modules/39-visual-pass.md): the nine UI icons,
+  tab icons, win screen polish, map node states and the event screen
+  fixes. Menu music separate from gameplay music
   (Module 23, Later).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists
   (Module 31).

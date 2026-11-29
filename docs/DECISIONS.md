@@ -1420,3 +1420,32 @@ well. The owner's play stays the final check on feel.
 (it would change the tutorial); splitting level_003's Shooters (the
 Slots still never filled in play); counting only first wins for the
 streak.
+
+## D73: Visual pass and UI icons (Module 39)
+
+**Decision.**
+- Nine UI icons made as images (D26) in one style: coin, heart, chest,
+  star, streak flame, gift, and the Shop, Map and Leaderboard tab
+  icons. The coin carries a diamond, not a star, so it never reads as
+  a Pixel Pass star.
+- Sources stay outside the repository. An Editor menu command imports
+  them into Assets/Art/UI/Icons at 256 px, clears near-transparent edge
+  pixels and sets the sprite import settings; it compares before it
+  saves.
+- The icons replace the code-drawn placeholders: coin, heart, chest,
+  star and flame wherever those values show; the gift on the map Daily
+  button; the tab icons on the tab bar. Code-drawn panels, buttons and
+  layout stay (D51).
+- Tab bar: icon with a small label under it; the current tab's icon is
+  larger and raised.
+- Win screen: a larger reward amount and "Completed" line; event card
+  check marks clear of the counts; tier rewards on the same card
+  background as the coin card.
+- Map nodes: won nodes green with a check, the current node larger
+  with a yellow ring and a pulse, locked nodes grey.
+
+**Rationale.** A few shared icons carry most of the polish at little
+cost, and one style across them keeps the screens consistent.
+
+**Rejected.** Image panels and buttons; full-size source images in the
+build; icon-only tabs (labels help first-time players).
