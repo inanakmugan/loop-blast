@@ -96,3 +96,43 @@ Plain text: the metric change; the before and after measure of every
 level (tier, rate, band); tier moves; each level edit with its reason;
 level_003; test counts; owner steps in order with exact menu paths,
 listing the levels to play; deviations with reasons.
+
+## Resolved during implementation
+
+- Metric: StaticMetrics.FreeHits counts free Cells outside such
+  elements plus the full hit count of each Hard Pixel, Door or Snake
+  with a free Cell (exact replacement). Trapped remainder changed on
+  017, 024, 026 and 038; no Hard Pixel changed.
+- Loop Blast > Dev > Difficulty Report All Levels (read-only,
+  CampaignDifficulty in the Editor assembly, which now references
+  LoopBlast.UI): tier, 50-seed rate, band or the 20% intro cap, IN or
+  OUT, summary. Levels 10 and 28 are judged by their band. The Solver
+  Report is unchanged. Measured outside Unity first; the Unity run
+  matched line for line.
+- LookaheadPolicyTests had a hardcoded 40 levels; they now cover all
+  50.
+- Tier moves: 045 Hard to Very Hard, 048 Very Hard to Hard. 043 was
+  moved and moved back: its Door edit brought it to 18%, inside Normal.
+- level_036: one swap of two back-row Shooters, 70% to 54%. Removing a
+  link made Lookahead lose; 5 Slots dropped it to 20%.
+- Readability: empty line between Door and picture on 016, 017, 018,
+  043 and 048; 040's Door moved to a new bottom edge; 039's Hard Pixel
+  grown to 2x2 with two sky Cubes moved into background Cells.
+  Accepted: 024 (every fix made it Very Hard before level 28), 046
+  (fixes left a notch and a hole in the picture) and 047 (the fix left
+  the Hard band).
+- level_003: no reorder of its 13 Shooters filled the Slots; a split
+  queue filled them only for GreedyExposed, never in the owner's play.
+  It stays as shipped. The Slots-full step is a top-level slotsFullStep
+  in tutorials.json, shown the first time the warning comes on in any
+  campaign level, skipped for that attempt while a level step shows;
+  seen flag slotsFullStepSeen. Set current level 4 or later counts it
+  as seen, so testing needs Reset tutorials after the level jump.
+- Measurement noise: about 7 points either way at 50 seeds; levels on a
+  band edge (012, 017, 030, 032, 047) can read either side. 012 and 017
+  at 4% are accepted. Seeds stay at 50 (D60).
+- Feel: the owner played the changed levels; Hard and Very Hard stay
+  accessible on purpose.
+- The full test suite in Claude Code's scratch harness did not finish
+  in this module; the Unity and CI runs did.
+- Edit Mode 3750 and Play Mode 13 tests green; CI green.

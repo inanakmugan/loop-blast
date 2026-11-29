@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 to 37 are Done.
+  draw fewer Slots. Modules 28 to 38 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -239,25 +239,12 @@ when its exit check passes in the Unity Editor.
   (Module 23, Later).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists
   (Module 31).
-- Module 38, level tuning (D72, spec:
-  docs/Modules/38-level-tuning.md; last module of the phase). From the
-  Level Editor Readability warnings: Doors with a busy neighbouring
-  line in level_016 (0, 16), level_017 (0, 0) and (18, 0), level_018
-  (0, 18), level_024 (1, 18), level_040 (5, 20), level_043 (0, 21),
-  level_048 (0, 20); Hard Pixels too small for their count in
-  level_039 (10, 15), level_046 (22, 12) and (18, 11), level_047 (9,
-  5). Also review the Module 29 changes: GreedyExposed and Patient now
-  lose on level_024, 030 and 043 and win on level_036. Solver metrics:
-  count Doors and Snakes by their hit count in the trapped remainder,
-  as Hard Pixels already are. Tier drift after Modules 29 and 30: 043,
-  045 and 048 measure outside their bands and 047 sits on the upper
-  Hard edge; retune or move tier. LookaheadPolicyTests' campaign size
-  follows LevelTierTable.Default.LevelCount. Validate and run the
-  Solver Report after each change. Win Streak can be built by
-  replaying easy levels (every replay counts, D71); decide whether to
-  limit it. level_003 never fills its Slots
-  under normal play, so its Slots-full tutorial step rarely shows;
-  tune it so the Slots fill.
+- Module 38 (Done), level tuning (D72, spec:
+  docs/Modules/38-level-tuning.md): Door and Snake hit counts in the
+  trapped remainder, a Difficulty Report command, tier moves for 045
+  and 048, the level_036 retune, Readability fixes, and the Slots-full
+  step shown once in any level. Accepted: 012 and 017 at 4% (noise);
+  Readability warnings on 024, 046 and 047.
 - Exit: full session loop from main menu through several levels. Then
   one device pass with the menus: a development WebGL build on the
   iPhone 13 Pro (Safari) and the Galaxy A72 (Chrome), normal and Hand
