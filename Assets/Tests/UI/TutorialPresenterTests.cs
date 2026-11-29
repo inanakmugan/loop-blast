@@ -137,58 +137,235 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, presenter.StepIndex);
         }
 
-        // Plan review answer 2: the Slot row info step at the start, then the Slots-full step only if it happens.
+        // Module 38 follow-up: level 3 keeps only the Slot row info step; the Slots-full step left it.
         [Test]
-        public void Level3_EventStep_WaitsForSlotsFullThenHolds()
+        public void Level3_InfoStepEnds_TutorialComplete()
         {
             var test = new UiTestSession();
             test.WinLevels(2);
             var presenter = Level(test, 3);
             Assert.AreEqual(StepTargetKind.SlotRow, presenter.Current.Target.Kind);
+
             presenter.NotifyTick(180);
-
-            Assert.IsFalse(presenter.IsShowing, "the Slots-full step waits for its event");
-            Assert.IsTrue(presenter.Accepts(StepTargetKind.QueueFront, 2), "free play meanwhile");
-            Assert.IsFalse(presenter.IsComplete);
-
-            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
-
-            Assert.IsTrue(presenter.IsHoldingSim);
-            Assert.IsTrue(presenter.Accepts(StepTargetKind.Slot, 0));
-            Assert.IsFalse(presenter.Accepts(StepTargetKind.Slot, 1));
-        }
-
-        [Test]
-        public void Level3_RestartAfterTheInfoStep_OnlyTheEventStepWaits()
-        {
-            var test = new UiTestSession();
-            test.WinLevels(2);
-            var presenter = Level(test, 3);
-            presenter.NotifyTick(180);
-
-            presenter.Begin(0);
 
             Assert.IsFalse(presenter.IsShowing);
-            Assert.AreEqual(1, presenter.StepIndex);
+            Assert.IsTrue(presenter.IsComplete);
+            Assert.AreEqual(1, test.Session.Tutorials.StepsDone(3));
         }
 
-        // Plan review answer 8: a win marks every step done, also one whose event never came.
+        // Plan review answer 8: a win marks every step done; a done tutorial never shows again.
         [Test]
         public void NotifyWon_MarksEveryStepDone_ReplayShowsNothing()
         {
             var test = new UiTestSession();
             test.WinLevels(2);
             var presenter = Level(test, 3);
-            presenter.NotifyTick(180);
 
             presenter.NotifyWon();
 
-            Assert.AreEqual(2, test.Session.Tutorials.StepsDone(3));
+            Assert.AreEqual(1, test.Session.Tutorials.StepsDone(3));
             var replay = Level(test, 3);
             Assert.IsFalse(replay.IsShowing);
             Assert.IsTrue(replay.IsComplete);
-            replay.NotifyEvent(TutorialEvent.SlotsFull, 50);
-            Assert.IsFalse(replay.IsShowing, "a done tutorial never shows again");
+        }
+
+        // Module 38 follow-up: the once-only Slots-full step on the first Slots-full warning of any campaign level.
+        [TestCase(4)]
+        [TestCase(9)]
+        [TestCase(37)]
+        public void SlotsFullStep_FirstSlotsFullInAnyLevel_ShowsAndHolds(int level)
+        {
+            var test = new UiTestSession();
+            test.WinLevels(level - 1);
+            var presenter = Level(test, level);
+            Assert.IsFalse(presenter.IsShowing, "nothing before the warning");
+
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+
+            Assert.IsTrue(presenter.IsSlotsFullStepShowing);
+            Assert.AreEqual(TutorialFixtures.SlotsFullStep().Text, presenter.Current.Text);
+            Assert.IsTrue(presenter.IsHoldingSim);
+            Assert.IsTrue(presenter.IsGating);
+            Assert.IsTrue(presenter.Accepts(StepTargetKind.Slot, 0));
+            Assert.IsFalse(presenter.Accepts(StepTargetKind.Slot, 1));
+            Assert.IsFalse(presenter.Accepts(StepTargetKind.QueueFront, 0));
+        }
+
+        [Test]
+        public void SlotsFullStep_OtherEvents_DoNotStartIt()
+        {
+            var test = new UiTestSession();
+            test.WinLevels(4);
+            var presenter = Level(test, 5);
+
+            presenter.NotifyEvent(TutorialEvent.ShooterParked, 10);
+            presenter.NotifyEvent(TutorialEvent.FinaleEntered, 20);
+
+            Assert.IsFalse(presenter.IsShowing);
+        }
+
+        [Test]
+        public void SlotsFullStep_TapOnSlot0_EndsAndSavesTheFlag()
+        {
+            var test = new UiTestSession();
+            test.WinLevels(4);
+            var presenter = Level(test, 5);
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            var shown = presenter.Revision;
+
+            Assert.IsFalse(presenter.NotifyTapSent(StepTargetKind.Slot, 1, 900), "a refused tap ends nothing");
+            Assert.IsTrue(presenter.NotifyTapSent(StepTargetKind.Slot, 0, 900));
+
+            Assert.IsFalse(presenter.IsShowing);
+            Assert.AreNotEqual(shown, presenter.Revision);
+            Assert.IsTrue(test.Session.Tutorials.IsSlotsFullStepFlagSet);
+            Assert.IsTrue(presenter.Accepts(StepTargetKind.QueueFront, 0), "free play again");
+        }
+
+        [Test]
+        public void SlotsFullStep_Seen_NeverShowsAgain()
+        {
+            var test = new UiTestSession();
+            test.WinLevels(4);
+            var presenter = Level(test, 5);
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            presenter.NotifyTapSent(StepTargetKind.Slot, 0, 900);
+
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 1500);
+            Assert.IsFalse(presenter.IsShowing, "not again in the same level");
+
+            presenter.Begin(0);
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            Assert.IsFalse(presenter.IsShowing, "not after a restart");
+
+            var later = TutorialPresenter.ForLevel(TutorialFixtures.Valid(), test.NewSession(), 6);
+            later.Begin(0);
+            later.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            Assert.IsFalse(later.IsShowing, "not in a later level of a later session");
+        }
+
+        [Test]
+        public void SlotsFullStep_SeenThenResetTutorials_ShowsOnlyAfterTheReset()
+        {
+            var test = new UiTestSession();
+            test.WinLevels(4);
+            var presenter = Level(test, 5);
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            presenter.NotifyTapSent(StepTargetKind.Slot, 0, 900);
+
+            var beforeReset = Level(test, 5);
+            beforeReset.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            Assert.IsFalse(beforeReset.IsShowing, "seen: not before the flag is cleared");
+
+            test.Session.DevSetTutorialsSeen(false);
+
+            Assert.IsFalse(test.Session.Tutorials.IsSlotsFullStepFlagSet, "Reset tutorials clears the flag");
+            var afterReset = Level(test, 5);
+            afterReset.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            Assert.IsTrue(afterReset.IsSlotsFullStepShowing);
+        }
+
+        // Module 38 follow-up waiting rule: it never interrupts a step of the level; it is skipped for that attempt.
+        [Test]
+        public void SlotsFullStep_LevelStepShowing_SkippedForThisAttemptKeptForTheNext()
+        {
+            var test = new UiTestSession();
+            var presenter = Level(test, 1);
+            var levelStep = presenter.Current;
+
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 5);
+
+            Assert.IsFalse(presenter.IsSlotsFullStepShowing, "the level's step is not interrupted");
+            Assert.AreSame(levelStep, presenter.Current);
+            Assert.AreEqual(0, presenter.StepIndex);
+
+            presenter.NotifyTapSent(StepTargetKind.QueueFront, 0, 6);
+            presenter.NotifyEvent(TutorialEvent.ShooterParked, 300);
+            presenter.NotifyTapSent(StepTargetKind.Slot, 0, 301);
+            Assert.IsTrue(presenter.IsComplete);
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            Assert.IsFalse(presenter.IsShowing, "skipped for the rest of this attempt");
+            Assert.IsFalse(test.Session.Tutorials.IsSlotsFullStepFlagSet, "and still unseen");
+
+            presenter.Begin(0);
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            Assert.IsTrue(presenter.IsSlotsFullStepShowing, "the next attempt shows it");
+        }
+
+        [Test]
+        public void SlotsFullStep_NoLevelStepShowing_ShowsInALevelWithATutorial()
+        {
+            var test = new UiTestSession();
+            test.WinLevels(2);
+            var presenter = Level(test, 3);
+            presenter.NotifyTick(180);
+
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+
+            Assert.IsTrue(presenter.IsSlotsFullStepShowing);
+            Assert.AreEqual(StepTargetKind.Slot, presenter.Current.Target.Kind);
+        }
+
+        [Test]
+        public void SlotsFullStep_Showing_LevelEventsWaitAndTicksDoNotEndIt()
+        {
+            var test = new UiTestSession();
+            test.Session.MarkTutorialStepsDone(1, 3);
+            var presenter = Level(test, 1);
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 400);
+            Assert.IsTrue(presenter.IsSlotsFullStepShowing);
+
+            presenter.NotifyTick(400 + TutorialScript.MaxStepTicks);
+            Assert.IsTrue(presenter.IsSlotsFullStepShowing, "a Tap step waits for its tap");
+            presenter.NotifyEvent(TutorialEvent.ShooterParked, 500);
+            Assert.IsTrue(presenter.IsSlotsFullStepShowing);
+        }
+
+        [Test]
+        public void SlotsFullStep_Won_HiddenAndStillUnseen()
+        {
+            var test = new UiTestSession();
+            test.WinLevels(4);
+            var presenter = Level(test, 5);
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+
+            presenter.NotifyWon();
+
+            Assert.IsFalse(presenter.IsShowing);
+            Assert.IsFalse(test.Session.Tutorials.IsSlotsFullStepFlagSet, "only finishing the step marks it seen");
+        }
+
+        // Dev "Set current level N" counts levels below N as taught; the step belongs to the Slots tutorial's level.
+        [Test]
+        public void SlotsFullStep_DevSetCurrentLevel_FollowsTheSeenThroughRule()
+        {
+            var slotsLevel = UnlockSchedule.Default.LevelOf(Feature.TutorialSlotsFull);
+            var past = new UiTestSession();
+            past.Session.DevSetCurrentLevel(slotsLevel + 1);
+            var at = new UiTestSession();
+            at.Session.DevSetCurrentLevel(slotsLevel);
+
+            var pastPresenter = Level(past, slotsLevel + 1);
+            pastPresenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            Assert.IsFalse(pastPresenter.IsShowing, "a jump past the Slots tutorial counts it as taught");
+            Assert.IsFalse(pastPresenter.IsSlotsFullStepPending);
+
+            var atPresenter = Level(at, slotsLevel);
+            atPresenter.NotifyTick(180);
+            atPresenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            Assert.IsTrue(atPresenter.IsSlotsFullStepShowing, "a jump to it does not");
+        }
+
+        [Test]
+        public void SlotsFullStep_ScriptWithoutOne_NeverShows()
+        {
+            var presenter = TutorialPresenter.ForLevel(TutorialFixtures.WithSlotsFullStep(null), new UiTestSession().Session, 4);
+            presenter.Begin(0);
+
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+
+            Assert.IsFalse(presenter.IsShowing);
+            Assert.IsFalse(presenter.IsSlotsFullStepPending);
         }
 
         [Test]

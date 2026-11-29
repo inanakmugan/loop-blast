@@ -583,6 +583,9 @@ namespace LoopBlast.Platform
         /// <summary>Saves that <paramref name="count"/> steps of <paramref name="level"/>'s tutorial are finished; a lower count changes nothing.</summary>
         public void MarkTutorialStepsDone(int level, int count) => CommitTutorials(State.Tutorials.WithStepsDone(level, count));
 
+        /// <summary>Saves that the once-only Slots-full step was seen (Module 38 follow-up).</summary>
+        public void MarkSlotsFullStepSeen() => CommitTutorials(State.Tutorials.WithSlotsFullStepSeen());
+
         /// <summary>Saves that the New Feature card of <paramref name="feature"/> was seen.</summary>
         public void MarkFeatureCardSeen(Feature feature) => CommitTutorials(State.Tutorials.WithFeatureCardSeen(feature));
 

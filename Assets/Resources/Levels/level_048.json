@@ -48,7 +48,7 @@
     ],
     "board": {
         "width": 22,
-        "height": 22,
+        "height": 23,
         "rows": [
             "TTTTSTTTTTTTTTTTTTTSTT",
             "TTSTTTTTTTOOTTTTTTTTTT",
@@ -70,6 +70,7 @@
             "GGTTOOT..TTTT..TOOTTGG",
             "GGTTTOOTTTTTTTTOOTTTGG",
             "GTTTTTTTTTTTTTTTTTTTTG",
+            "......................",
             "......................",
             "......................"
         ]
@@ -350,7 +351,7 @@
             "type": "door",
             "color": 6,
             "x": 0,
-            "y": 20,
+            "y": 21,
             "width": 22,
             "height": 1,
             "hitCount": 10,
@@ -361,7 +362,7 @@
             "type": "door",
             "color": 5,
             "x": 0,
-            "y": 21,
+            "y": 22,
             "width": 22,
             "height": 1,
             "hitCount": 20,

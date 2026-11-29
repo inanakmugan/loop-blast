@@ -174,7 +174,7 @@ namespace LoopBlast.Tests
         {
             var cards = TutorialFixtures.FeatureCards();
             cards.RemoveAll(card => card.Features[0] == Feature.Wall);
-            var script = new TutorialScript(TutorialFixtures.Valid().Tutorials, cards, TutorialFixtures.BoosterCards());
+            var script = new TutorialScript(TutorialFixtures.Valid().Tutorials, cards, TutorialFixtures.BoosterCards(), null, TutorialFixtures.SlotsFullStep());
 
             StringAssert.Contains("Wall has no New Feature card", Errors(script));
         }
@@ -186,7 +186,7 @@ namespace LoopBlast.Tests
             cards.RemoveAll(card => card.Features[0] == Feature.Wall || card.Features[0] == Feature.Snake);
             cards.Add(new FeatureCard(new[] { Feature.Wall, Feature.Snake }, "Both", "Line.",
                 new[] { new PicturePart(PictureSprite.Wall, 0f, 0f, 0.5f, string.Empty, string.Empty) }));
-            var script = new TutorialScript(TutorialFixtures.Valid().Tutorials, cards, TutorialFixtures.BoosterCards());
+            var script = new TutorialScript(TutorialFixtures.Valid().Tutorials, cards, TutorialFixtures.BoosterCards(), null, TutorialFixtures.SlotsFullStep());
 
             StringAssert.Contains("spans levels", Errors(script));
         }
@@ -199,7 +199,7 @@ namespace LoopBlast.Tests
         {
             var cards = TutorialFixtures.FeatureCards();
             cards.Add(new FeatureCard(new[] { feature }, "Odd", "Line.", new[] { new PicturePart(PictureSprite.Cube, 0f, 0f, 0.5f, "", "") }));
-            var script = new TutorialScript(TutorialFixtures.Valid().Tutorials, cards, TutorialFixtures.BoosterCards());
+            var script = new TutorialScript(TutorialFixtures.Valid().Tutorials, cards, TutorialFixtures.BoosterCards(), null, TutorialFixtures.SlotsFullStep());
 
             StringAssert.Contains($"{feature} is not a Queue feature or Board Element", Errors(script));
         }
@@ -216,7 +216,7 @@ namespace LoopBlast.Tests
             var cards = TutorialFixtures.FeatureCards();
             cards.RemoveAll(card => card.Features[0] == Feature.Wall);
             cards.Add(new FeatureCard(new[] { Feature.Wall }, "Wall", "Line.", parts));
-            var errors = Errors(new TutorialScript(TutorialFixtures.Valid().Tutorials, cards, TutorialFixtures.BoosterCards()));
+            var errors = Errors(new TutorialScript(TutorialFixtures.Valid().Tutorials, cards, TutorialFixtures.BoosterCards(), null, TutorialFixtures.SlotsFullStep()));
 
             StringAssert.Contains("picture must have", errors);
             StringAssert.Contains("needs a size above 0", errors);
@@ -228,7 +228,7 @@ namespace LoopBlast.Tests
             var cards = TutorialFixtures.FeatureCards();
             cards.RemoveAll(card => card.Features[0] == Feature.Wall);
             cards.Add(new FeatureCard(new[] { Feature.Wall }, "Wall", "Line.", picture));
-            return Errors(new TutorialScript(TutorialFixtures.Valid().Tutorials, cards, TutorialFixtures.BoosterCards()));
+            return Errors(new TutorialScript(TutorialFixtures.Valid().Tutorials, cards, TutorialFixtures.BoosterCards(), null, TutorialFixtures.SlotsFullStep()));
         }
 
         private static PicturePart Part(PictureSprite sprite, int cells = 0) => new PicturePart(sprite, 0f, 0f, 0.4f, string.Empty, string.Empty, cells);
@@ -261,7 +261,7 @@ namespace LoopBlast.Tests
             var boosters = TutorialFixtures.BoosterCards();
             boosters.RemoveAt((int)BoosterId.Shuffle);
             boosters.Add(new BoosterCard(BoosterId.Hand, "Hand again", "Line."));
-            var errors = Errors(new TutorialScript(TutorialFixtures.Valid().Tutorials, TutorialFixtures.FeatureCards(), boosters));
+            var errors = Errors(new TutorialScript(TutorialFixtures.Valid().Tutorials, TutorialFixtures.FeatureCards(), boosters, null, TutorialFixtures.SlotsFullStep()));
 
             StringAssert.Contains("Booster Shuffle has no intro card", errors);
             StringAssert.Contains("Booster Hand has 2 intro cards", errors);
@@ -306,7 +306,53 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0, tutorial.ChainStartOf(0));
             Assert.AreEqual(0, tutorial.ChainStartOf(1));
             Assert.AreEqual(0, tutorial.ChainStartOf(2));
-            Assert.AreEqual(1, TutorialFixtures.SlotsFull().ChainStartOf(1), "an OnEvent step starts its own chain");
+            var withEventStep = new LevelTutorial(Feature.TutorialSlotsFull, new[]
+            {
+                TutorialFixtures.Wait(StepStart.LevelStart, StepTargetKind.SlotRow, 180),
+                TutorialFixtures.TapOnEvent(TutorialEvent.ShooterParked, StepTargetKind.Slot, 0)
+            });
+            Assert.AreEqual(1, withEventStep.ChainStartOf(1), "an OnEvent step starts its own chain");
+        }
+
+        // Module 38 follow-up: the once-only Slots-full step is required and begins on the Slots-full warning.
+        [Test]
+        public void Validate_NoSlotsFullStep_Named()
+        {
+            StringAssert.Contains("The Slots-full step is missing", Errors(TutorialFixtures.WithSlotsFullStep(null)));
+        }
+
+        [Test]
+        public void Validate_SlotsFullStepOnAnotherEvent_Named()
+        {
+            var step = TutorialFixtures.TapOnEvent(TutorialEvent.ShooterParked, StepTargetKind.Slot, 0);
+
+            StringAssert.Contains("The Slots-full step must start OnEvent SlotsFull", Errors(TutorialFixtures.WithSlotsFullStep(step)));
+        }
+
+        [Test]
+        public void Validate_SlotsFullStepAtLevelStart_Named()
+        {
+            var step = TutorialFixtures.Tap(StepStart.LevelStart, StepTargetKind.Slot, 0);
+
+            StringAssert.Contains("The Slots-full step must start OnEvent SlotsFull", Errors(TutorialFixtures.WithSlotsFullStep(step)));
+        }
+
+        [Test]
+        public void Validate_SlotsFullStepTapOnAHighlight_Named()
+        {
+            var step = TutorialFixtures.TapOnEvent(TutorialEvent.SlotsFull, StepTargetKind.SlotRow, 0);
+
+            StringAssert.Contains("The Slots-full step ends on a tap but its target SlotRow takes no taps",
+                Errors(TutorialFixtures.WithSlotsFullStep(step)));
+        }
+
+        [Test]
+        public void TutorialAt_Level3_OnlyTheSlotRowStep()
+        {
+            var steps = TutorialFixtures.Valid().TutorialAt(UnlockSchedule.Default, 3).Steps;
+
+            Assert.AreEqual(1, steps.Count, "the Slots-full tap left level 3");
+            Assert.AreEqual(StepTargetKind.SlotRow, steps[0].Target.Kind);
         }
 
         [TestCase("#FF8000", true)]

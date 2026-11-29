@@ -89,8 +89,54 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(3, script.TutorialAt(UnlockSchedule.Default, 1).Steps.Count);
             Assert.AreEqual(4, script.TutorialAt(UnlockSchedule.Default, 2).Steps.Count);
-            Assert.AreEqual(2, script.TutorialAt(UnlockSchedule.Default, 3).Steps.Count);
-            Assert.AreEqual(StepStart.OnEvent, script.TutorialAt(UnlockSchedule.Default, 3).Steps[1].Start);
+            Assert.AreEqual(1, script.TutorialAt(UnlockSchedule.Default, 3).Steps.Count, "Module 38 follow-up: only the Slot row step");
+            Assert.AreEqual(StepTargetKind.SlotRow, script.TutorialAt(UnlockSchedule.Default, 3).Steps[0].Target.Kind);
+        }
+
+        // Module 38 follow-up: the Slots-full step left level 3 and shows once in any campaign level.
+        [Test]
+        public void ShippedFile_SlotsFullStep_TapOnSlot0WhenTheSlotsFill()
+        {
+            var step = TutorialScriptJson.Read(SimTestHelpers.ShippedTutorialJson()).SlotsFullStep;
+
+            Assert.IsNotNull(step);
+            Assert.AreEqual(StepStart.OnEvent, step.Start);
+            Assert.AreEqual(TutorialEvent.SlotsFull, step.StartEvent);
+            Assert.AreEqual(StepTargetKind.Slot, step.Target.Kind);
+            Assert.AreEqual(0, step.Target.Index);
+            Assert.AreEqual(StepEnd.Tap, step.End);
+            Assert.AreEqual("The slots are full! Send one back out before the next shooter lands.", step.Text);
+        }
+
+        [Test]
+        public void Read_NoSlotsFullStep_Null()
+        {
+            Assert.IsNull(TutorialScriptJson.Read(OneStep).SlotsFullStep);
+        }
+
+        [Test]
+        public void Read_SlotsFullStep_Mapped()
+        {
+            var json = OneStep.Replace("\"boosterCards\":",
+                "\"slotsFullStep\":{\"start\":\"OnEvent\",\"startEvent\":\"SlotsFull\",\"target\":\"Slot\",\"index\":2,\"end\":\"Tap\",\"text\":\"Full.\"}," +
+                "\"boosterCards\":");
+
+            var step = TutorialScriptJson.Read(json).SlotsFullStep;
+
+            Assert.AreEqual(StepStart.OnEvent, step.Start);
+            Assert.AreEqual(TutorialEvent.SlotsFull, step.StartEvent);
+            Assert.AreEqual(2, step.Target.Index);
+            Assert.AreEqual("Full.", step.Text);
+        }
+
+        [Test]
+        public void Read_SlotsFullStepUnknownEvent_Throws()
+        {
+            var json = OneStep.Replace("\"boosterCards\":",
+                "\"slotsFullStep\":{\"start\":\"OnEvent\",\"startEvent\":\"Overflow\",\"target\":\"Slot\",\"end\":\"Tap\",\"text\":\"Full.\"}," +
+                "\"boosterCards\":");
+
+            Assert.Throws<FormatException>(() => TutorialScriptJson.Read(json));
         }
 
         [Test]

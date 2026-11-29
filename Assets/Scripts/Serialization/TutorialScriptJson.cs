@@ -62,18 +62,15 @@ namespace LoopBlast.Serialization
                 for (var s = 0; s < stepDtos.Length; s++)
                 {
                     var name = $"tutorial {feature} step {s + 1}";
-                    var step = stepDtos[s] ?? throw new FormatException($"The {name} is empty.");
-                    var start = Parse<StepStart>(step.start, name + " start");
-                    var end = Parse<StepEnd>(step.end, name + " end");
-                    var startEvent = start == StepStart.OnEvent ? Parse<TutorialEvent>(step.startEvent, name + " startEvent") : default;
-                    var endEvent = end == StepEnd.Event ? Parse<TutorialEvent>(step.endEvent, name + " endEvent") : default;
-                    var target = new StepTarget(Parse<StepTargetKind>(step.target, name + " target"), step.index, step.rectX, step.rectY,
-                        step.rectWidth, step.rectHeight);
-                    steps.Add(new TutorialStep(start, startEvent, target, end, endEvent, step.ticks, step.text));
+                    steps.Add(Step(stepDtos[s] ?? throw new FormatException($"The {name} is empty."), name));
                 }
 
                 tutorials.Add(new LevelTutorial(feature, steps));
             }
+
+            var slotsFullStep = dto.slotsFullStep == null || string.IsNullOrEmpty(dto.slotsFullStep.start)
+                ? null
+                : Step(dto.slotsFullStep, "Slots-full step");
 
             var cards = Cards(dto.featureCards, "feature card");
             var mapCards = Cards(dto.mapCards, "map card");
@@ -86,7 +83,19 @@ namespace LoopBlast.Serialization
                 boosterCards.Add(new BoosterCard(Parse<BoosterId>(item.booster, $"booster card {b + 1}"), item.title, item.line));
             }
 
-            return new TutorialScript(tutorials, cards, boosterCards, mapCards);
+            return new TutorialScript(tutorials, cards, boosterCards, mapCards, slotsFullStep);
+        }
+
+        // One step; enum names are checked, the combination is TutorialScript.Validate's.
+        private static TutorialStep Step(TutorialStepDto step, string name)
+        {
+            var start = Parse<StepStart>(step.start, name + " start");
+            var end = Parse<StepEnd>(step.end, name + " end");
+            var startEvent = start == StepStart.OnEvent ? Parse<TutorialEvent>(step.startEvent, name + " startEvent") : default;
+            var endEvent = end == StepEnd.Event ? Parse<TutorialEvent>(step.endEvent, name + " endEvent") : default;
+            var target = new StepTarget(Parse<StepTargetKind>(step.target, name + " target"), step.index, step.rectX, step.rectY,
+                step.rectWidth, step.rectHeight);
+            return new TutorialStep(start, startEvent, target, end, endEvent, step.ticks, step.text);
         }
 
         // New Feature cards and map cards share one shape (Module 36).

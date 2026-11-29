@@ -55,12 +55,14 @@ New levels; new mechanics; rule changes; the Win Streak replay rule
 - Each is fixed by the smallest edit that clears the warning (moving
   or resizing the element, or the count) and keeps the level's tier.
 
-## 4. level_003
+## 4. level_003 and the Slots-full step
 
-- Change the queue order so the Slots fill under normal play and the
-  Slots-full tutorial step shows. The level keeps its Slot count and
-  stays at most 20%. Shooter Ammo per Colour still equals Hit Demand
-  (D21).
+- level_003 stays as shipped (D72): no queue change filled its Slots in
+  a person's play.
+- The Slots-full tutorial step leaves level 3. It shows once, the
+  first time the Slots fill in any campaign level, using the existing
+  Slots-full step content, with a seen flag in the save (missing key
+  reads as not seen; save format stays 2).
 
 ## 5. Tests and reports
 
@@ -83,8 +85,8 @@ not named by a finding.
    green, counts reported; CI green on the PR.
 2. The Solver Report shows every level inside its tier's band.
 3. The Level Editor shows no Readability warning on the named levels.
-4. level_003 fills its Slots in a normal play and the tutorial step
-   shows.
+4. The Slots-full step shows the first time the Slots fill in any
+   level, and never again.
 5. The owner plays every changed or moved level once and approves its
    feel.
 

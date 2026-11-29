@@ -396,12 +396,29 @@ namespace LoopBlast.Meta
         /// <summary>Creates a script with the map's intro cards (Module 36); nothing is checked here (see <see cref="Validate"/>).</summary>
         public TutorialScript(IReadOnlyList<LevelTutorial> tutorials, IReadOnlyList<FeatureCard> featureCards, IReadOnlyList<BoosterCard> boosterCards,
             IReadOnlyList<FeatureCard> mapCards)
+            : this(tutorials, featureCards, boosterCards, mapCards, null)
+        {
+        }
+
+        /// <summary>
+        /// Creates a script with the map's intro cards and the once-only Slots-full step (Module 38 follow-up); nothing
+        /// is checked here (see <see cref="Validate"/>).
+        /// </summary>
+        public TutorialScript(IReadOnlyList<LevelTutorial> tutorials, IReadOnlyList<FeatureCard> featureCards, IReadOnlyList<BoosterCard> boosterCards,
+            IReadOnlyList<FeatureCard> mapCards, TutorialStep slotsFullStep)
         {
             this.tutorials = LevelTutorial.Copy(tutorials);
             this.featureCards = LevelTutorial.Copy(featureCards);
             this.boosterCards = LevelTutorial.Copy(boosterCards);
             this.mapCards = LevelTutorial.Copy(mapCards);
+            SlotsFullStep = slotsFullStep;
         }
+
+        /// <summary>
+        /// The once-only Slots-full step (Module 38 follow-up): it belongs to no level and shows the first time the
+        /// Slots-full warning comes on in any campaign level, until it was seen; null when the file has none.
+        /// </summary>
+        public TutorialStep SlotsFullStep { get; }
 
         /// <summary>
         /// The intro cards shown on the map, not in a level (Module 36, D70): meta screens and events such as Daily
@@ -539,7 +556,8 @@ namespace LoopBlast.Meta
         /// tutorial, a first step that waits for a previous one, a tap on a highlight-only target, a bad index or tick
         /// count, empty text; a card feature missing, doubled or outside the card categories, a card spanning two
         /// levels, an empty title or line, a picture of 0 or more than <see cref="MaxPictureParts"/> parts, a part
-        /// with no size or a bad colour; a booster without a card or with two. Empty when the script is usable.
+        /// with no size or a bad colour; a booster without a card or with two; a missing Slots-full step or one that
+        /// does not start on the Slots-full event. Empty when the script is usable.
         /// </summary>
         public IReadOnlyList<string> Validate(UnlockSchedule schedule)
         {
@@ -550,6 +568,7 @@ namespace LoopBlast.Meta
 
             var errors = new List<string>();
             ValidateTutorials(errors);
+            ValidateSlotsFullStep(errors);
             ValidateFeatureCards(schedule, errors);
             ValidateBoosterCards(errors);
             ValidateMapCards(schedule, errors);
@@ -657,22 +676,46 @@ namespace LoopBlast.Meta
                         errors.Add($"{name} waits for a previous step but is the first.");
                     }
 
-                    if (string.IsNullOrWhiteSpace(step.Text))
-                    {
-                        errors.Add($"{name} has no text.");
-                    }
-
-                    ValidateTarget(step.Target, name, errors);
-                    if (step.End == StepEnd.Tap && !step.Target.IsTappable)
-                    {
-                        errors.Add($"{name} ends on a tap but its target {step.Target.Kind} takes no taps.");
-                    }
-
-                    if (step.End != StepEnd.Tap && (step.Ticks < 1 || step.Ticks > MaxStepTicks))
-                    {
-                        errors.Add($"{name} ticks must be within 1..{MaxStepTicks} (is {step.Ticks}).");
-                    }
+                    ValidateStep(step, name, errors);
                 }
+            }
+        }
+
+        // Module 38 follow-up: the once-only step must exist and begin on the Slots-full warning; otherwise a step's rules.
+        private void ValidateSlotsFullStep(List<string> errors)
+        {
+            const string name = "The Slots-full step";
+            if (SlotsFullStep == null)
+            {
+                errors.Add($"{name} is missing.");
+                return;
+            }
+
+            if (SlotsFullStep.Start != StepStart.OnEvent || SlotsFullStep.StartEvent != TutorialEvent.SlotsFull)
+            {
+                errors.Add($"{name} must start OnEvent {TutorialEvent.SlotsFull}.");
+            }
+
+            ValidateStep(SlotsFullStep, name, errors);
+        }
+
+        // The text, target, tap and tick rules every step shares.
+        private static void ValidateStep(TutorialStep step, string name, List<string> errors)
+        {
+            if (string.IsNullOrWhiteSpace(step.Text))
+            {
+                errors.Add($"{name} has no text.");
+            }
+
+            ValidateTarget(step.Target, name, errors);
+            if (step.End == StepEnd.Tap && !step.Target.IsTappable)
+            {
+                errors.Add($"{name} ends on a tap but its target {step.Target.Kind} takes no taps.");
+            }
+
+            if (step.End != StepEnd.Tap && (step.Ticks < 1 || step.Ticks > MaxStepTicks))
+            {
+                errors.Add($"{name} ticks must be within 1..{MaxStepTicks} (is {step.Ticks}).");
             }
         }
 

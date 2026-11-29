@@ -40,12 +40,14 @@ namespace LoopBlast.Tests
             Wait(StepStart.AfterPrevious, StepTargetKind.TrayCounter, 150)
         });
 
-        /// <summary>Level 3: a wait on the Slot row, then a tap on Slot 0 when the Slots fill.</summary>
+        /// <summary>Level 3 as shipped: a wait on the Slot row (the Slots-full tap is <see cref="SlotsFullStep"/>).</summary>
         public static LevelTutorial SlotsFull() => new LevelTutorial(Feature.TutorialSlotsFull, new[]
         {
-            Wait(StepStart.LevelStart, StepTargetKind.SlotRow, 180),
-            TapOnEvent(TutorialEvent.SlotsFull, StepTargetKind.Slot, 0)
+            Wait(StepStart.LevelStart, StepTargetKind.SlotRow, 180)
         });
+
+        /// <summary>The once-only Slots-full step as shipped (Module 38 follow-up): a tap on Slot 0 when the Slots fill.</summary>
+        public static TutorialStep SlotsFullStep() => TapOnEvent(TutorialEvent.SlotsFull, StepTargetKind.Slot, 0);
 
         /// <summary>One card per Queue feature and Board Element, Key and Lock sharing one.</summary>
         public static List<FeatureCard> FeatureCards()
@@ -78,7 +80,11 @@ namespace LoopBlast.Tests
         }
 
         /// <summary>A complete valid script.</summary>
-        public static TutorialScript Valid() => new TutorialScript(new[] { PickShooter(), FiveTrays(), SlotsFull() }, FeatureCards(), BoosterCards());
+        public static TutorialScript Valid() => WithSlotsFullStep(SlotsFullStep());
+
+        /// <summary>A valid script but for its once-only Slots-full step, <paramref name="step"/> (null for none).</summary>
+        public static TutorialScript WithSlotsFullStep(TutorialStep step) =>
+            new TutorialScript(new[] { PickShooter(), FiveTrays(), SlotsFull() }, FeatureCards(), BoosterCards(), null, step);
 
         /// <summary>A map card (Module 36) for <paramref name="features"/>.</summary>
         public static FeatureCard MapCard(params Feature[] features) =>
@@ -93,7 +99,7 @@ namespace LoopBlast.Tests
 
         /// <summary>A valid script with <paramref name="mapCards"/>.</summary>
         public static TutorialScript WithMapCards(IReadOnlyList<FeatureCard> mapCards) =>
-            new TutorialScript(new[] { PickShooter(), FiveTrays(), SlotsFull() }, FeatureCards(), BoosterCards(), mapCards);
+            new TutorialScript(new[] { PickShooter(), FiveTrays(), SlotsFull() }, FeatureCards(), BoosterCards(), mapCards, SlotsFullStep());
 
         /// <summary>A valid script with <paramref name="tutorial"/> in place of its own tutorial for that feature.</summary>
         public static TutorialScript With(LevelTutorial tutorial)
@@ -104,7 +110,7 @@ namespace LoopBlast.Tests
                 list.Add(item.Feature == tutorial.Feature ? tutorial : item);
             }
 
-            return new TutorialScript(list, FeatureCards(), BoosterCards());
+            return new TutorialScript(list, FeatureCards(), BoosterCards(), null, SlotsFullStep());
         }
     }
 }

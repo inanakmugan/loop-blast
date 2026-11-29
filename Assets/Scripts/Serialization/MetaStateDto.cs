@@ -63,6 +63,9 @@ namespace LoopBlast.Serialization
 
         /// <summary>Every step and card of a level at or below this counts as seen.</summary>
         public int seenThroughLevel = MetaStateMapper.MissingValue;
+
+        /// <summary>Whether the once-only Slots-full step was seen (Module 38 follow-up); absent reads false, format stays 2.</summary>
+        public bool slotsFullStepSeen;
     }
 
     /// <summary>JSON shape of <see cref="Meta.Hearts"/>.</summary>

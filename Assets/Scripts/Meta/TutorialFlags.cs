@@ -6,7 +6,8 @@ namespace LoopBlast.Meta
     /// <summary>
     /// What the player has already been taught (Module 35, D69): forced tutorial
     /// steps finished per level, New Feature cards seen, booster intro cards seen,
-    /// and <see cref="SeenThroughLevel"/>, below which every step and card counts as
+    /// the once-only Slots-full step (Module 38 follow-up), and
+    /// <see cref="SeenThroughLevel"/>, below which every step and card counts as
     /// seen. The last one carries the save migration from format 1 (levels already
     /// passed show nothing again) and the development level jump without the save
     /// having to know the tutorial data. Immutable; changes return new flags.
@@ -22,10 +23,12 @@ namespace LoopBlast.Meta
         /// Creates flags. <paramref name="stepLevels"/> and <paramref name="stepsDone"/> are parallel (level, finished
         /// steps); throws on different lengths, a level below 1, a level listed twice, a negative count, a booster array
         /// that is not <see cref="BoosterIds.Count"/> long or a negative <paramref name="seenThroughLevel"/>.
+        /// <paramref name="isSlotsFullStepSeen"/> is the once-only Slots-full step's flag (false when absent).
         /// </summary>
         public TutorialFlags(IReadOnlyList<int> stepLevels, IReadOnlyList<int> stepsDone, IEnumerable<Feature> featureCardsSeen,
-            IReadOnlyList<bool> boosterCardsSeen, int seenThroughLevel)
+            IReadOnlyList<bool> boosterCardsSeen, int seenThroughLevel, bool isSlotsFullStepSeen = false)
         {
+            IsSlotsFullStepFlagSet = isSlotsFullStepSeen;
             var levels = stepLevels ?? new int[0];
             var counts = stepsDone ?? new int[0];
             if (levels.Count != counts.Count)
@@ -150,6 +153,20 @@ namespace LoopBlast.Meta
         /// <summary>Whether the intro card of <paramref name="booster"/>, introduced at <paramref name="level"/>, was seen.</summary>
         public bool IsBoosterCardSeen(BoosterId booster, int level) => IsLevelCovered(level) || boosterCardsSeen[(int)booster];
 
+        /// <summary>The saved flag of the once-only Slots-full step alone (see <see cref="IsSlotsFullStepSeen"/>).</summary>
+        public bool IsSlotsFullStepFlagSet { get; }
+
+        /// <summary>
+        /// Whether the once-only Slots-full step was seen (Module 38 follow-up): its flag is set, or
+        /// <paramref name="level"/>, the level its lesson belongs to (the Slots tutorial's), is covered by
+        /// <see cref="SeenThroughLevel"/>, the rule every other step and card follows.
+        /// </summary>
+        public bool IsSlotsFullStepSeen(int level) => IsLevelCovered(level) || IsSlotsFullStepFlagSet;
+
+        /// <summary>Copy with the once-only Slots-full step seen.</summary>
+        public TutorialFlags WithSlotsFullStepSeen() =>
+            IsSlotsFullStepFlagSet ? this : new TutorialFlags(stepLevels, stepsDone, SeenFeatures(), boosterCardsSeen, SeenThroughLevel, true);
+
         /// <summary>Copy with <paramref name="count"/> steps of <paramref name="level"/> finished (a count never goes down).</summary>
         public TutorialFlags WithStepsDone(int level, int count)
         {
@@ -176,7 +193,7 @@ namespace LoopBlast.Meta
                 counts[index] = count;
             }
 
-            return new TutorialFlags(levels, counts, SeenFeatures(), boosterCardsSeen, SeenThroughLevel);
+            return new TutorialFlags(levels, counts, SeenFeatures(), boosterCardsSeen, SeenThroughLevel, IsSlotsFullStepFlagSet);
         }
 
         /// <summary>Copy with the card of <paramref name="feature"/> seen.</summary>
@@ -188,7 +205,7 @@ namespace LoopBlast.Meta
             }
 
             var seen = new List<Feature>(SeenFeatures()) { feature };
-            return new TutorialFlags(stepLevels, stepsDone, seen, boosterCardsSeen, SeenThroughLevel);
+            return new TutorialFlags(stepLevels, stepsDone, seen, boosterCardsSeen, SeenThroughLevel, IsSlotsFullStepFlagSet);
         }
 
         /// <summary>Copy with the intro card of <paramref name="booster"/> seen.</summary>
@@ -201,11 +218,13 @@ namespace LoopBlast.Meta
 
             var seen = (bool[])boosterCardsSeen.Clone();
             seen[(int)booster] = true;
-            return new TutorialFlags(stepLevels, stepsDone, SeenFeatures(), seen, SeenThroughLevel);
+            return new TutorialFlags(stepLevels, stepsDone, SeenFeatures(), seen, SeenThroughLevel, IsSlotsFullStepFlagSet);
         }
 
         /// <summary>Copy with another <see cref="SeenThroughLevel"/>; the individual flags stay.</summary>
         public TutorialFlags WithSeenThroughLevel(int level) =>
-            level == SeenThroughLevel ? this : new TutorialFlags(stepLevels, stepsDone, SeenFeatures(), boosterCardsSeen, level);
+            level == SeenThroughLevel
+                ? this
+                : new TutorialFlags(stepLevels, stepsDone, SeenFeatures(), boosterCardsSeen, level, IsSlotsFullStepFlagSet);
     }
 }

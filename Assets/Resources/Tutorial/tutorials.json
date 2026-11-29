@@ -70,18 +70,18 @@
                     "end": "Ticks",
                     "ticks": 180,
                     "text": "Shooters with ammo left wait in these slots. When all of them are full, the next one has nowhere to land."
-                },
-                {
-                    "start": "OnEvent",
-                    "startEvent": "SlotsFull",
-                    "target": "Slot",
-                    "index": 0,
-                    "end": "Tap",
-                    "text": "The slots are full! Send one back out before the next shooter lands."
                 }
             ]
         }
     ],
+    "slotsFullStep": {
+        "start": "OnEvent",
+        "startEvent": "SlotsFull",
+        "target": "Slot",
+        "index": 0,
+        "end": "Tap",
+        "text": "The slots are full! Send one back out before the next shooter lands."
+    },
     "featureCards": [
         {
             "features": [ "SurpriseShooter" ],
