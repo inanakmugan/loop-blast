@@ -266,9 +266,135 @@ namespace LoopBlast.Tests
         [Test]
         public void Defaults_WinScreenEventsHeight_HoldsTwoCardsAndTheTierRow()
         {
-            Assert.LessOrEqual(EventCardLayout.NeededHeight(2, config.EventCardSize.y), config.WinScreenEventsHeight);
+            Assert.LessOrEqual(EventCardLayout.NeededHeight(2, 1, config.EventCardSize.y, config.TierRewardCardScale), config.WinScreenEventsHeight);
             Assert.GreaterOrEqual(config.TierRewardCardCapacity, LoopBlast.UI.EventRewardsPresenter.MaxCards);
             Assert.LessOrEqual(config.EventCardSize.x, UiLayout.WinScreenSize.x - 2f * UiLayout.PanelInnerInset);
+        }
+
+        // Module 39: icon sizes, the tab icon and label, the win screen, node states and the gentler pulse.
+        [Test]
+        public void Defaults_Module39Values()
+        {
+            Assert.AreEqual(1.05f, config.CurrentPulseScale);
+            Assert.AreEqual(1.8f, config.TabIconSize);
+            Assert.AreEqual(1.2f, config.TabCurrentIconScale);
+            Assert.AreEqual(4.2f, config.TabFontSize);
+            Assert.AreEqual(8f, config.WinCompletedFontSize);
+            Assert.AreEqual(0.6f, config.TierRewardCardScale);
+            Assert.AreEqual(0.9f, config.EventCardCheckSize);
+            Assert.AreEqual(0.22f, config.NodeRingWidth);
+            Assert.AreEqual(1f, config.NodeWonColor.a);
+            Assert.Greater(config.NodeWonColor.g, config.NodeWonColor.r, "won nodes are green");
+            Assert.Greater(config.NodeRingColor.r, config.NodeRingColor.b, "the ring is yellow");
+            Assert.IsTrue(TabBarLayout.LabelClearsIcon(config.TabIconSize, config.TabIconLift, config.TabLabelDrop, config.TabFontSize));
+        }
+
+        [Test]
+        public void Validate_BrokenModule39Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("nodeWonColor").colorValue = new Color(0f, 1f, 0f, 0.5f);
+            serialized.FindProperty("nodeRingWidth").floatValue = 0f;
+            serialized.FindProperty("tabCurrentIconScale").floatValue = 0.5f;
+            serialized.FindProperty("tabLabelDrop").floatValue = 0f;
+            serialized.FindProperty("medallionIconFraction").floatValue = 2f;
+            serialized.FindProperty("winCoinFontSize").floatValue = 0f;
+            serialized.FindProperty("tierRewardCardScale").floatValue = 0f;
+            serialized.FindProperty("eventCardCheckSize").floatValue = 20f;
+            serialized.FindProperty("streakWinsPillHeight").floatValue = 0f;
+            serialized.FindProperty("lineIconGap").floatValue = -1f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("nodeWonColor", errors);
+            StringAssert.Contains("nodeRingWidth", errors);
+            StringAssert.Contains("tabCurrentIconScale", errors);
+            StringAssert.Contains("tabLabelDrop", errors);
+            StringAssert.Contains("medallionIconFraction", errors);
+            StringAssert.Contains("winCoinFontSize", errors);
+            StringAssert.Contains("tierRewardCardScale", errors);
+            StringAssert.Contains("eventCardCheckSize", errors);
+            StringAssert.Contains("streakWinsPillHeight", errors);
+            StringAssert.Contains("lineIconGap", errors);
+        }
+
+        // Module 39 follow-up: the win screen glow, the shared amount size and the calendar rows.
+        [Test]
+        public void Defaults_Module39FollowUpValues()
+        {
+            Assert.AreEqual(2.8f, config.WinRewardIconSize);
+            Assert.AreEqual(8.5f, config.WinCoinFontSize);
+            Assert.AreEqual(0.9f, config.RewardGlowAlpha);
+            Assert.AreEqual(2.1f, config.RewardGlowSizeFraction);
+            Assert.Greater(config.RewardGlowColor.r, config.RewardGlowColor.b, "a warm glow");
+            Assert.AreEqual(3.6f, config.RewardAmountFontPerSide);
+            Assert.AreEqual(2, config.DailyRewardsPerRow);
+            Assert.IsTrue(RewardCardLayout.Fits(config.WinRewardIconSize, config.WinCoinFontSize));
+        }
+
+        // Module 39 follow-up 2: medallion numbers about half the medallion, the larger caption and pill numbers.
+        [Test]
+        public void Defaults_Module39FollowUp2Values()
+        {
+            Assert.AreEqual(7.5f, config.MedallionFontSize);
+            Assert.LessOrEqual(config.MedallionMinFontSize, config.MedallionFontSize, "two digits shrink down to the minimum");
+            Assert.AreEqual(4.2f, config.MedallionCaptionFontSize);
+            Assert.AreEqual(5.2f, config.StreakWinsFontSize);
+            Assert.AreEqual(1f, config.StreakWinsPillHeight);
+            Assert.LessOrEqual(UiLayout.LineHeight(config.StreakWinsFontSize), config.StreakWinsPillHeight, "the wins fit the pill");
+            Assert.LessOrEqual(config.MedallionIconXFraction + config.MedallionIconFraction / 2f,
+                config.MedallionNumberXFraction - config.MedallionNumberWidthFraction / 2f, "the number right of the icon");
+            Assert.LessOrEqual(config.MedallionNumberXFraction + config.MedallionNumberWidthFraction / 2f, 0.5f, "inside the circle");
+
+            // Follow-up 4: the number starts a quarter of the icon's width after the icon, the pair centred.
+            var iconRight = config.MedallionIconXFraction + config.MedallionIconFraction / 2f;
+            var numberLeft = config.MedallionNumberXFraction - config.MedallionNumberWidthFraction / 2f;
+            Assert.AreEqual(config.MedallionIconFraction / 4f, numberLeft - iconRight, 1e-4f, "a quarter-icon gap");
+            Assert.AreEqual(-0.2f, config.MedallionIconXFraction);
+            Assert.AreEqual(0.28f, config.MedallionNumberXFraction);
+            Assert.AreEqual(0.36f, config.MedallionNumberWidthFraction);
+            Assert.LessOrEqual(RewardIconLayout.GlowCoreFraction * config.RewardGlowSizeFraction, 1f, "the glow's core stays under the coin");
+        }
+
+        [Test]
+        public void Validate_BrokenModule39FollowUp2Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("medallionMinFontSize").floatValue = 9f;
+            serialized.FindProperty("medallionNumberWidthFraction").floatValue = 0.9f;
+            serialized.FindProperty("streakWinsFontSize").floatValue = 12f;
+            serialized.FindProperty("rewardGlowSizeFraction").floatValue = 5f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("medallionMinFontSize", errors);
+            StringAssert.Contains("medallionNumberWidthFraction", errors);
+            StringAssert.Contains("streakWinsFontSize", errors);
+            StringAssert.Contains("rewardGlowSizeFraction", errors);
+        }
+
+        [Test]
+        public void Validate_BrokenModule39FollowUpValues_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("winRewardIconSize").floatValue = 10f;
+            serialized.FindProperty("rewardGlowAlpha").floatValue = 2f;
+            serialized.FindProperty("rewardGlowSizeFraction").floatValue = 0f;
+            serialized.FindProperty("rewardAmountFontPerSide").floatValue = 0f;
+            serialized.FindProperty("dailyRewardsPerRow").intValue = 0;
+            serialized.FindProperty("dailyRewardGap").floatValue = -1f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("winRewardIconSize", errors);
+            StringAssert.Contains("rewardGlowAlpha", errors);
+            StringAssert.Contains("rewardGlowSizeFraction", errors);
+            StringAssert.Contains("rewardAmountFontPerSide", errors);
+            StringAssert.Contains("dailyRewardsPerRow", errors);
+            StringAssert.Contains("dailyRewardGap", errors);
         }
 
         [Test]
