@@ -34,8 +34,12 @@ MonoBehaviour:
   connectorColor: {r: 1, g: 1, b: 1, a: 0.6}
   lockedNodeDim: 0.45
   currentNodeScale: 1.25
-  currentPulseScale: 1.08
+  currentPulseScale: 1.05
   currentPulseSeconds: 0.9
+  nodeWonColor: {r: 0.35686275, g: 0.78431374, b: 0.41568628, a: 1}
+  nodeLockedColor: {r: 0.7254902, g: 0.7058824, b: 0.78431374, a: 1}
+  nodeRingColor: {r: 1, g: 0.8235294, b: 0.23529412, a: 1}
+  nodeRingWidth: 0.22
   dialogInSeconds: 0.25
   dialogInStartScale: 0.85
   dialogOvershoot: 1.4
@@ -49,3 +53,121 @@ MonoBehaviour:
   mapDragThreshold: 0.25
   markerMoveSeconds: 0.6
   adWaitSeconds: 1.5
+  sliderStep: 0.05
+  sliderTrackColor: {r: 0.7254902, g: 0.7058824, b: 0.7882353, a: 1}
+  sliderFillColor: {r: 0.49411765, g: 0.8509804, b: 0.34117648, a: 1}
+  sliderKnobColor: {r: 1, g: 1, b: 1, a: 1}
+  ribbonPopularColor: {r: 1, g: 0.5411765, b: 0.23921569, a: 1}
+  ribbonBestColor: {r: 0.8862745, g: 0.3254902, b: 0.41568628, a: 1}
+  coinBurstCount: 8
+  coinBurstSeconds: 0.6
+  coinBurstStagger: 0.05
+  winCountUpSeconds: 0.6
+  rewardCardCapacity: 4
+  heartLeaveSeconds: 0.6
+  heartLeaveRise: 1.2
+  temporaryRowScale: 0.8
+  temporaryRowYOffset: 2.3
+  temporaryRowFrameColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
+  tutorialDimColor: {r: 0, g: 0, b: 0, a: 0.6}
+  tutorialHoleMargin: 0.25
+  tutorialRingColor: {r: 1, g: 1, b: 1, a: 0.9}
+  tutorialRingWidth: 0.12
+  tutorialFadeSeconds: 0.2
+  handSize: 1.4
+  handColor: {r: 1, g: 1, b: 1, a: 1}
+  handOffset: {x: 0.9, y: -1.1}
+  handBobDistance: 0.35
+  handBobSeconds: 0.8
+  tutorialPanelWidth: 12
+  tutorialPanelPadding: 0.5
+  tutorialPanelGap: 0.6
+  tutorialFontSize: 4.5
+  featureCardSize: {x: 13, y: 15}
+  featurePictureBox: 5
+  featurePictureCapacity: 6
+  boosterHintSeconds: 6
+  tabBarHeight: 3.2
+  tabButtonSize: {x: 5.2, y: 2.2}
+  tabFontSize: 4.2
+  tabRaise: 0.45
+  tabRaisedScale: 1.1
+  tabSlideSeconds: 0.2
+  tabIconSize: 1.8
+  tabCurrentIconScale: 1.2
+  tabIconLift: 0.55
+  tabLabelDrop: 0.73
+  dailyDialogSize: {x: 16, y: 20}
+  dailyColumns: 4
+  dailyRows: 2
+  dailyDayBoxSize: {x: 3.5, y: 4.6}
+  dailyDaySpacing: {x: 3.75, y: 5}
+  dailyMaxRewardsPerDay: 3
+  dailyRewardIconSize: 1.3
+  dailyRewardsPerRow: 2
+  dailyRewardGap: 0.12
+  dailyTodayColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
+  dailyClaimedDim: 0.45
+  dailyTodayPulseScale: 1.06
+  dailyTodayPulseSeconds: 0.9
+  dailyButtonSize: 2
+  dailyBadgeSize: 0.6
+  leaderboardHeaderHeight: 3.4
+  leaderboardRowHeight: 1.7
+  leaderboardRowWidth: 16
+  leaderboardFontSize: 5
+  leaderboardMaxRows: 100
+  leaderboardRowColor: {r: 0.9529412, g: 0.93333334, b: 1, a: 1}
+  leaderboardPlayerRowColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
+  streakColor: {r: 1, g: 0.5411765, b: 0.23921569, a: 1}
+  passColor: {r: 0.60784316, g: 0.41960785, b: 0.9098039, a: 1}
+  starColor: {r: 1, g: 0.7882353, b: 0.23529412, a: 1}
+  passNextColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
+  passReachedColor: {r: 0.49411765, g: 0.8509804, b: 0.34117648, a: 1}
+  passLockedDim: 0.45
+  medallionSize: 2
+  medallionGap: 0.5
+  medallionFontSize: 7.5
+  medallionCaptionFontSize: 4.2
+  eventScreenSize: {x: 17, y: 26}
+  eventScreenHeaderHeight: 7.6
+  passRowHeight: 2.6
+  passRowWidth: 14.6
+  passFontSize: 3.6
+  passMaxTiers: 30
+  passRewardsPerSide: 3
+  streakRewardsPerChest: 4
+  streakBarSize: {x: 14, y: 0.8}
+  streakChestSize: 2.4
+  streakMaxCheckpoints: 6
+  eventRewardsDialogSize: {x: 16, y: 13}
+  winScreenEventsHeight: 26
+  eventCardSize: {x: 13.5, y: 3.6}
+  eventCardBarHeight: 0.5
+  eventCardFillSeconds: 0.5
+  eventCardDelaySeconds: 0.25
+  tierRewardRevealSeconds: 0.3
+  tierRewardCardCapacity: 6
+  medallionIconFraction: 0.4
+  medallionIconXFraction: -0.2
+  medallionNumberXFraction: 0.28
+  medallionNumberWidthFraction: 0.36
+  medallionMinFontSize: 3.5
+  winCompletedFontSize: 8
+  winCoinFontSize: 8.5
+  tierRewardCardScale: 0.6
+  winRewardIconSize: 2.8
+  rewardGlowColor: {r: 1, g: 0.84705883, b: 0.18039216, a: 1}
+  rewardGlowAlpha: 0.9
+  rewardGlowSizeFraction: 2.1
+  rewardAmountFontPerSide: 3.6
+  rewardAmountGapFraction: 0.08
+  eventCardIconSize: 1.2
+  eventCardCheckSize: 0.9
+  eventCardCheckGap: 0.2
+  eventCardNoteIconSize: 1
+  streakChestIconFraction: 0.9
+  streakWinsPillHeight: 1
+  streakWinsFontSize: 5.2
+  lineIconSize: 1.3
+  lineIconGap: 0.3

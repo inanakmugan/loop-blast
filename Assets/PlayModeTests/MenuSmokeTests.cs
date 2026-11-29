@@ -90,6 +90,19 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(1, appRoot.Map.ShownCurrentLevel, "the map shows level 1 as current");
             Assert.AreEqual(StartingCoins, appRoot.Session.State.Wallet.Coins);
 
+            // Module 39 (D73): the image icons on the top bar and the tab bar.
+            var icons = appRoot.Icons;
+            Assert.IsNotNull(icons, "AppRoot has the UI icon set");
+            Assert.AreSame(icons.Coin, appRoot.Map.TopBar.CoinIcon.sprite, "the top bar coin");
+            Assert.AreSame(icons.Heart, appRoot.Map.TopBar.HeartIcon.sprite, "the top bar heart");
+            Assert.AreSame(icons.TabShop, appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Shop).sprite, "the Shop tab icon");
+            Assert.AreSame(icons.TabMap, appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Map).sprite, "the Map tab icon");
+            Assert.AreSame(icons.TabLeaderboard, appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Leaderboard).sprite, "the Leaderboard tab icon");
+            Assert.Greater(appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Map).transform.localScale.x,
+                appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Shop).transform.localScale.x, "the current tab's icon is larger");
+            Assert.IsTrue(appRoot.Map.IsNodeRingShown(1), "the current node has its ring");
+            Assert.IsFalse(appRoot.Map.IsNodeRingShown(2), "a locked node has none");
+
             // Module 35: the recorded run is played without the level 1 tutorial holding it (TutorialSmokeTests plays that).
             appRoot.DevSetTutorialsSeen(true);
             appRoot.PressPlay();
@@ -131,6 +144,8 @@ namespace LoopBlast.PlayModeTests
 
             Assert.IsTrue(bootstrap.IsResultShown, "the win result showed");
             Assert.AreEqual(LoopBlast.UI.ScreenId.WinResult, bootstrap.TopDialog, "Module 33: the win screen");
+            Assert.AreSame(icons.Coin, bootstrap.WinView.CoinCardIcon.sprite, "Module 39: the coin image on the win screen's coin card");
+            Assert.IsTrue(bootstrap.WinView.CoinCardGlow.gameObject.activeInHierarchy, "Module 39 follow-up: the coin sits on its glow");
             bootstrap.PressResultButton();
             while (appRoot.IsInLevel && frames < MaxFrames)
             {
@@ -143,6 +158,9 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(2, appRoot.Session.CurrentLevel);
             Assert.AreEqual(StartingCoins + WinCoins, appRoot.Session.State.Wallet.Coins, "Continue credits nothing more");
             Assert.AreEqual(2, appRoot.Map.ShownCurrentLevel, "level 2 is current on the map");
+            yield return null;
+            Assert.IsFalse(appRoot.Map.IsNodeRingShown(1), "Module 39: the won node lost its ring");
+            Assert.AreEqual(appRoot.UiConfig.NodeWonColor, appRoot.Map.NodePadColor(1), "Module 39: won nodes are green");
         }
 
         // Module 32: the pause panel holds the level (no tick while it shows) and Resume lets it finish on the

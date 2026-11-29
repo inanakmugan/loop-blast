@@ -43,14 +43,17 @@ namespace LoopBlast.Tests
             var material = AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath);
             var art = AssetDatabase.LoadAssetAtPath<GameplaySprites>(GameplaySpritesPath);
             var config = AssetDatabase.LoadAssetAtPath<EffectsConfig>(EffectsConfigPath);
+            var icons = AssetDatabase.LoadAssetAtPath<UiIconSet>(UiIconsPath);
             Assert.IsNotNull(material, SpriteMaterialPath);
             Assert.IsNotNull(art, GameplaySpritesPath);
             Assert.IsNotNull(config, EffectsConfigPath);
+            Assert.IsNotNull(icons, UiIconsPath + " (run Loop Blast > Art > Import UI Icons)");
 
-            var sprites = new SpriteLibrary(material, art, config);
+            var sprites = new SpriteLibrary(material, art, icons, config);
             var square = sprites.Square;
             Assert.IsTrue(square != null);
             Assert.IsNotNull(sprites.Counts);
+            Assert.AreSame(icons, sprites.Icons);
 
             sprites.Dispose();
             Assert.DoesNotThrow(sprites.Dispose);
@@ -58,10 +61,34 @@ namespace LoopBlast.Tests
             Assert.IsTrue(square == null, "the generated square was destroyed");
             Assert.IsNull(sprites.Square);
             Assert.IsNull(sprites.Counts);
+            Assert.IsTrue(icons != null, "the icon set is an asset and stays");
+        }
+
+        // Module 39: the views cannot draw without the icons, so a missing or incomplete set is refused by name.
+        [Test]
+        public void Constructor_NoOrIncompleteIconSet_ThrowsNamingTheCommand()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath);
+            var art = AssetDatabase.LoadAssetAtPath<GameplaySprites>(GameplaySpritesPath);
+            var config = AssetDatabase.LoadAssetAtPath<EffectsConfig>(EffectsConfigPath);
+            var empty = ScriptableObject.CreateInstance<UiIconSet>();
+            try
+            {
+                var none = Assert.Throws<System.InvalidOperationException>(() => new SpriteLibrary(material, art, null, config));
+                StringAssert.Contains("Import UI Icons", none.Message);
+                var incomplete = Assert.Throws<System.InvalidOperationException>(() => new SpriteLibrary(material, art, empty, config));
+                StringAssert.Contains("coin", incomplete.Message);
+                StringAssert.Contains("Import UI Icons", incomplete.Message);
+            }
+            finally
+            {
+                Object.DestroyImmediate(empty);
+            }
         }
 
         private const string SpriteMaterialPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
         private const string GameplaySpritesPath = "Assets/Art/GameplaySprites.asset";
         private const string EffectsConfigPath = "Assets/Resources/EffectsConfig.asset";
+        private const string UiIconsPath = "Assets/Art/UI/UiIcons.asset";
     }
 }

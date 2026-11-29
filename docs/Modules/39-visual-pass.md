@@ -67,8 +67,22 @@ screens; layout changes beyond what this spec names.
 
 - The coin amount and the "Completed" line are larger and bolder.
 - On the event cards, a check mark never overlaps a count or label.
-- The tier reward row sits on the same card background as the coin
-  card.
+- The coin and the tier rewards have no card panel. Each sits on a
+  soft code-drawn glow (a radial gradient in a warm colour, built
+  once), the coin larger than now and its amount under it; tier
+  rewards smaller, same treatment.
+
+## 4a. Follow-up after the owner's check
+
+- Tab labels larger.
+- Reward amounts under icons larger: calendar boxes, Win Streak chest
+  rewards, Pixel Pass rows, the "Pass unlocked" dialog.
+- Calendar day 7: its three rewards never overlap.
+- Win Streak medallion number as large as the Pixel Pass one.
+- The Win Streak map card text follows D71: "A loss, or leaving a
+  level, resets the streak to 0."
+- A flame icon on the Win Streak screen's "Streak N" line and on the
+  loss warning's Win Streak line.
 
 ## 5. Map nodes
 
@@ -105,8 +119,8 @@ magic numbers.
 3. The icons show on the top bar, tab bar, map Daily button,
    medallions, calendar, shop, event screens, win screen and loss
    warning.
-4. The win screen reads well: large amount, no overlapping check
-   marks, tier rewards on card backgrounds.
+4. The win screen reads well: large amount on a glow, no overlapping
+   check marks, tier rewards on glows.
 5. Map nodes show won, current and locked states clearly.
 
 ## Report format

@@ -311,7 +311,13 @@ namespace LoopBlast.Runtime
                 case PictureSprite.Chevron:
                     return sprites.Chevron;
                 case PictureSprite.Star:
-                    return sprites.StarIcon;
+                    return sprites.Icons.Star;
+                case PictureSprite.Coin:
+                    return sprites.Icons.Coin;
+                case PictureSprite.Streak:
+                    return sprites.Icons.Streak;
+                case PictureSprite.Chest:
+                    return sprites.Icons.Chest;
                 default:
                     return sprites.Square;
             }

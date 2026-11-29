@@ -58,6 +58,7 @@ namespace LoopBlast.EditorTools
         private const string EffectsConfigField = "effectsConfig";
         private const string SoundConfigField = "soundConfig";
         private const string UiConfigField = "uiConfig";
+        private const string UiIconsField = "uiIcons";
         private const string LevelNameField = "levelName";
 
         // Serialized field names of SoundConfig the clips are written to.
@@ -111,8 +112,9 @@ namespace LoopBlast.EditorTools
             var effectsConfig = AssetDatabase.LoadAssetAtPath<EffectsConfig>(EffectsConfigPath);
             var soundConfig = AssetDatabase.LoadAssetAtPath<SoundConfig>(SoundConfigPath);
             var uiConfig = AssetDatabase.LoadAssetAtPath<UiConfig>(UiConfigPath);
+            var uiIcons = AssetDatabase.LoadAssetAtPath<UiIconSet>(Art.ImportUiIcons.IconSetPath);
             if (simConfig == null || spriteMaterial == null || gameplaySprites == null || effectsConfig == null || soundConfig == null
-                || uiConfig == null)
+                || uiConfig == null || uiIcons == null)
             {
                 FailLoudly("An asset found before opening the scene could not be loaded after it. Nothing was saved.");
                 return;
@@ -128,8 +130,9 @@ namespace LoopBlast.EditorTools
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(effectsConfig, out var effectsGuid, out long _);
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(soundConfig, out var soundGuid, out long _);
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(uiConfig, out var uiGuid, out long _);
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(uiIcons, out var iconsGuid, out long _);
             EnsureCamera(scene, sceneChanges);
-            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, effectsConfig, soundConfig, uiConfig, sceneChanges);
+            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, effectsConfig, soundConfig, uiConfig, uiIcons, sceneChanges);
 
             if (sceneChanges.Count > 0)
             {
@@ -147,7 +150,8 @@ namespace LoopBlast.EditorTools
             if (!EnsureSceneFileReferences(scene, GameplaySpritesField, spritesGuid, Art.BuildGameplaySprites.AssetPath, sceneChanges) ||
                 !EnsureSceneFileReferences(scene, EffectsConfigField, effectsGuid, EffectsConfigPath, sceneChanges) ||
                 !EnsureSceneFileReferences(scene, SoundConfigField, soundGuid, SoundConfigPath, sceneChanges) ||
-                !EnsureSceneFileReferences(scene, UiConfigField, uiGuid, UiConfigPath, sceneChanges))
+                !EnsureSceneFileReferences(scene, UiConfigField, uiGuid, UiConfigPath, sceneChanges) ||
+                !EnsureSceneFileReferences(scene, UiIconsField, iconsGuid, Art.ImportUiIcons.IconSetPath, sceneChanges))
             {
                 return;
             }
@@ -293,7 +297,7 @@ namespace LoopBlast.EditorTools
 
         private static void EnsureBootstrap(
             Scene scene, SimConfig simConfig, Material spriteMaterial, GameplaySprites gameplaySprites, EffectsConfig effectsConfig,
-            SoundConfig soundConfig, UiConfig uiConfig, List<string> changes)
+            SoundConfig soundConfig, UiConfig uiConfig, UiIconSet uiIcons, List<string> changes)
         {
             var bootstrapObject = FindBootstrapObject(scene);
             if (bootstrapObject == null)
@@ -368,6 +372,13 @@ namespace LoopBlast.EditorTools
                 changes.Add($"GameBootstrap.{UiConfigField} set to {UiConfigPath}");
             }
 
+            var iconsProperty = RequireProperty(serialized, UiIconsField);
+            if (iconsProperty.objectReferenceValue != uiIcons)
+            {
+                iconsProperty.objectReferenceValue = uiIcons;
+                changes.Add($"GameBootstrap.{UiIconsField} set to {Art.ImportUiIcons.IconSetPath}");
+            }
+
             var levelNameProperty = RequireProperty(serialized, LevelNameField);
             if (string.IsNullOrWhiteSpace(levelNameProperty.stringValue))
             {
@@ -397,13 +408,19 @@ namespace LoopBlast.EditorTools
             {
                 missing = Art.BuildGameplaySprites.AssetPath;
             }
+            else if (AssetDatabase.LoadAssetAtPath<UiIconSet>(Art.ImportUiIcons.IconSetPath) == null)
+            {
+                missing = Art.ImportUiIcons.IconSetPath;
+            }
 
             if (missing == null)
             {
                 return true;
             }
 
-            var hint = missing == Art.BuildGameplaySprites.AssetPath ? " Run Loop Blast > Art > Build Gameplay Sprites first." : string.Empty;
+            var hint = missing == Art.BuildGameplaySprites.AssetPath
+                ? " Run Loop Blast > Art > Build Gameplay Sprites first."
+                : missing == Art.ImportUiIcons.IconSetPath ? " Run Loop Blast > Art > Import UI Icons first." : string.Empty;
             EditorUtility.DisplayDialog(CommandName, $"Asset not found: {missing}. Nothing was changed.{hint}", "OK");
             return false;
         }

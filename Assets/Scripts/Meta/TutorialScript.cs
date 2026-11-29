@@ -146,8 +146,17 @@ namespace LoopBlast.Meta
         /// </summary>
         Snake,
 
-        /// <summary>The Pixel Pass star (Module 37, D71), code-drawn white and coloured by the part; never the Key's sprite.</summary>
-        Star
+        /// <summary>The Pixel Pass star (Module 37, D71), a full-colour image since Module 39; never the Key's sprite.</summary>
+        Star,
+
+        /// <summary>The coin image (Module 39, D73); full colour, so the part's colour should be white.</summary>
+        Coin,
+
+        /// <summary>The Win Streak flame image (Module 39, D73); full colour.</summary>
+        Streak,
+
+        /// <summary>The Win Streak chest image (Module 39, D73); full colour.</summary>
+        Chest
     }
 
     /// <summary>What a step points at: a kind and its index, and for <see cref="StepTargetKind.Board"/> an optional cell rectangle.</summary>

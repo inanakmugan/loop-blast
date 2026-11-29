@@ -229,17 +229,16 @@
             "line": "Come back every day for a new reward. Day 7 is the big one.",
             "picture": [
                 { "sprite": "Cube", "x": -0.08, "y": 0.04, "size": 0.55, "color": "#5B9BE8", "text": "7" },
-                { "sprite": "Circle", "x": 0.26, "y": -0.22, "size": 0.26, "color": "#FFC93C" }
+                { "sprite": "Coin", "x": 0.26, "y": -0.22, "size": 0.3, "color": "#FFFFFF" }
             ]
         },
         {
             "features": [ "WinStreak" ],
             "title": "Win Streak",
-            "line": "Win levels in a row to climb the track. A loss sends you back to the last checkpoint.",
+            "line": "Win levels in a row to climb the track. A loss, or leaving a level, resets the streak to 0.",
             "picture": [
-                { "sprite": "Chevron", "x": -0.26, "y": 0, "size": 0.24, "color": "#FF8A3D" },
-                { "sprite": "Chevron", "x": 0, "y": 0, "size": 0.24, "color": "#FF8A3D" },
-                { "sprite": "Chevron", "x": 0.26, "y": 0, "size": 0.24, "color": "#FF8A3D" }
+                { "sprite": "Streak", "x": -0.14, "y": 0.04, "size": 0.5, "color": "#FFFFFF" },
+                { "sprite": "Chest", "x": 0.24, "y": -0.14, "size": 0.34, "color": "#FFFFFF" }
             ]
         },
         {
@@ -247,7 +246,7 @@
             "title": "Pixel Pass",
             "line": "Every win earns stars. Stars unlock the pass rewards.",
             "picture": [
-                { "sprite": "Star", "x": 0, "y": 0, "size": 0.55, "color": "#FFC93C" }
+                { "sprite": "Star", "x": 0, "y": 0, "size": 0.55, "color": "#FFFFFF" }
             ]
         }
     ]

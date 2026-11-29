@@ -58,13 +58,9 @@ namespace LoopBlast.Runtime
         private const float SpeakerCrossCenterX = 0.76f;
         private const float SpeakerCrossHalfSize = 0.11f;
 
-        // The menu icons (Module 31): side in pixels; the heart's lobe centres, radius and point, and the check
-        // mark's three points and half stroke, as fractions of the side (row 0 at the bottom).
+        // The code-drawn menu marks (Module 31): side in pixels; the check mark's three points and half stroke, as
+        // fractions of the side (row 0 at the bottom). Module 39 replaced the drawn heart and star with images (UiIconSet).
         private const int IconTextureSize = 96;
-        private const float HeartLobeOffsetX = 0.17f;
-        private const float HeartLobeY = 0.63f;
-        private const float HeartLobeRadius = 0.2f;
-        private const float HeartPointY = 0.13f;
         private const float CheckHalfStroke = 0.085f;
         private const float CheckStartX = 0.2f;
         private const float CheckStartY = 0.52f;
@@ -78,16 +74,6 @@ namespace LoopBlast.Runtime
         private const float PlayTipX = 0.85f;
         private const float PlayHalfHeight = 0.36f;
 
-        // The five-pointed star of the Pixel Pass (Module 37, D71): its centre (a little low, so the points sit
-        // evenly in the square), the tips' radius and the inner corners' radius as a fraction of it, in texture units.
-        private const float StarCenterY = 0.47f;
-        private const float StarOuterRadius = 0.47f;
-        private const float StarInnerFraction = 0.45f;
-
-        // cos and sin of 36 degrees: the star's fold directions.
-        private const float Cos36 = 0.809016994f;
-        private const float Sin36 = 0.587785252f;
-
         // The background gradient texture's height in pixels (one column).
         private const int GradientTextureHeight = 128;
 
@@ -96,6 +82,9 @@ namespace LoopBlast.Runtime
         private const int GlowTextureSize = 64;
         private const float GlowCoreFraction = 0.2f;
         private const float GlowFalloffPower = 2f;
+
+        // The reward glow texture's side in pixels (Module 39 follow-up 2); its shape is RewardIconLayout's.
+        private const int RewardGlowTextureSize = 128;
 
         // The fade ramp's width in pixels: opaque at its left end, clear at its right.
         private const int FadeTextureWidth = 32;
@@ -107,12 +96,11 @@ namespace LoopBlast.Runtime
         private Texture2D fadeTexture;
         private Texture2D gradientTexture;
         private Texture2D glowTexture;
+        private Texture2D rewardGlowTexture;
         private Texture2D speakerTexture;
         private Texture2D speakerMutedTexture;
-        private Texture2D heartTexture;
         private Texture2D checkTexture;
         private Texture2D playTexture;
-        private Texture2D starTexture;
         private Material uiOutlineMaterial;
         private Sprite[] iceShards = new Sprite[0];
         private Sprite[] plankShards = new Sprite[0];
@@ -139,9 +127,6 @@ namespace LoopBlast.Runtime
         /// <summary>The white speaker with a cross instead of the arcs: the mute button with sound off.</summary>
         public Sprite SpeakerMuted { get; private set; }
 
-        /// <summary>A white heart, 1 world unit across (menus, Module 31).</summary>
-        public Sprite HeartIcon { get; private set; }
-
         /// <summary>A white check mark, 1 world unit across (won map nodes, Module 31).</summary>
         public Sprite CheckIcon { get; private set; }
 
@@ -149,10 +134,10 @@ namespace LoopBlast.Runtime
         public Sprite PlayIcon { get; private set; }
 
         /// <summary>
-        /// A white five-pointed star, 1 world unit across: the Pixel Pass's stars (Module 37, D71; never the Key
-        /// Board Element's sprite).
+        /// The nine UI icons (Module 39, D73): coin, heart, chest, Pixel Pass star, Win Streak flame, gift and the tab
+        /// icons, full colour, 1 world unit across; drawn with a white tint. Assigned on construction; never loaded later.
         /// </summary>
-        public Sprite StarIcon { get; private set; }
+        public UiIconSet Icons { get; private set; }
 
         /// <summary>The sprite material (Sprite-Unlit-Default) assigned on GameBootstrap.</summary>
         public Material SpriteMaterial { get; private set; }
@@ -183,6 +168,13 @@ namespace LoopBlast.Runtime
         /// white at partial alpha, the faked additive look of D52, drawn with the plain sprite material.
         /// </summary>
         public Sprite Glow { get; private set; }
+
+        /// <summary>
+        /// A softer white disc 1 world unit across for the win screen rewards (Module 39 follow-up 2): opaque only in a
+        /// small core (hidden under the reward icon), then a broad bell (<see cref="RewardIconLayout.GlowFalloff"/>) to clear, so a
+        /// warm tint reads as light around the icon rather than a disc.
+        /// </summary>
+        public Sprite RewardGlow { get; private set; }
 
         /// <summary>The Lock image above <see cref="Layout.LockShackleCut"/>: its shackle, pivot on its right leg's foot. Null when the Lock could not be cut.</summary>
         public Sprite LockShackle { get; private set; }
@@ -218,17 +210,31 @@ namespace LoopBlast.Runtime
         /// Creates the shared resources: the generated shapes, the materials, the
         /// Lock, Ice and Plank pieces cut into <paramref name="config"/>'s shard
         /// grid, and the count style. Throws when the sprite material, the
-        /// gameplay sprites or the config are missing or incomplete, or TMP
-        /// Essential Resources have not been imported, because the view cannot
-        /// render correctly without them.
+        /// gameplay sprites, the UI icons (Module 39) or the config are missing or
+        /// incomplete, or TMP Essential Resources have not been imported, because
+        /// the view cannot render correctly without them.
         /// </summary>
-        public SpriteLibrary(Material spriteMaterial, GameplaySprites art, EffectsConfig config)
+        public SpriteLibrary(Material spriteMaterial, GameplaySprites art, UiIconSet icons, EffectsConfig config)
         {
             if (config == null)
             {
                 throw new ArgumentNullException(nameof(config));
             }
 
+            if (icons == null)
+            {
+                throw new InvalidOperationException(
+                    "There is no UI icon set; run Loop Blast > Art > Import UI Icons, then Loop Blast > Setup Menu Scene and Setup Game Scene.");
+            }
+
+            var missingIcons = icons.MissingEntries();
+            if (missingIcons.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"The UI icon set is missing {string.Join(", ", missingIcons)}; run Loop Blast > Art > Import UI Icons again.");
+            }
+
+            Icons = icons;
             try
             {
                 Initialize(spriteMaterial, art);
@@ -314,10 +320,6 @@ namespace LoopBlast.Runtime
                 speakerMutedTexture, new Rect(0f, 0f, SpeakerTextureSize, SpeakerTextureSize), new Vector2(0.5f, 0.5f), SpeakerTextureSize);
             SpeakerMuted.name = "LoopBlastSpeakerMuted";
 
-            heartTexture = MakeShapeTexture("LoopBlastHeart", IconTextureSize, HeartDistance);
-            HeartIcon = Sprite.Create(heartTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
-            HeartIcon.name = "LoopBlastHeart";
-
             checkTexture = MakeShapeTexture("LoopBlastCheck", IconTextureSize, CheckDistance);
             CheckIcon = Sprite.Create(checkTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
             CheckIcon.name = "LoopBlastCheck";
@@ -325,10 +327,6 @@ namespace LoopBlast.Runtime
             playTexture = MakeShapeTexture("LoopBlastPlay", IconTextureSize, PlayDistance);
             PlayIcon = Sprite.Create(playTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
             PlayIcon.name = "LoopBlastPlay";
-
-            starTexture = MakeShapeTexture("LoopBlastStar", IconTextureSize, StarDistance);
-            StarIcon = Sprite.Create(starTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
-            StarIcon.name = "LoopBlastStar";
 
             fadeTexture = MakeFadeTexture();
             FadeRamp = Sprite.Create(fadeTexture, new Rect(0f, 0f, FadeTextureWidth, 1f), new Vector2(0.5f, 0.5f), FadeTextureWidth);
@@ -342,6 +340,11 @@ namespace LoopBlast.Runtime
             glowTexture = MakeGlowTexture();
             Glow = Sprite.Create(glowTexture, new Rect(0f, 0f, GlowTextureSize, GlowTextureSize), new Vector2(0.5f, 0.5f), GlowTextureSize);
             Glow.name = "LoopBlastGlow";
+
+            rewardGlowTexture = MakeRewardGlowTexture();
+            RewardGlow = Sprite.Create(
+                rewardGlowTexture, new Rect(0f, 0f, RewardGlowTextureSize, RewardGlowTextureSize), new Vector2(0.5f, 0.5f), RewardGlowTextureSize);
+            RewardGlow.name = "LoopBlastRewardGlow";
 
             outlineMaterial = MakeOutlineMaterial(font, "LoopBlastTextOutline");
             numberOutlineMaterial = MakeOutlineMaterial(art.NumberFont, "LoopBlastNumberOutline");
@@ -372,14 +375,10 @@ namespace LoopBlast.Runtime
             DestroyIfAny(speakerTexture);
             DestroyIfAny(SpeakerMuted);
             DestroyIfAny(speakerMutedTexture);
-            DestroyIfAny(HeartIcon);
-            DestroyIfAny(heartTexture);
             DestroyIfAny(CheckIcon);
             DestroyIfAny(checkTexture);
             DestroyIfAny(PlayIcon);
             DestroyIfAny(playTexture);
-            DestroyIfAny(StarIcon);
-            DestroyIfAny(starTexture);
             DestroyIfAny(uiOutlineMaterial);
             DestroyIfAny(FadeRamp);
             DestroyIfAny(fadeTexture);
@@ -387,6 +386,8 @@ namespace LoopBlast.Runtime
             DestroyIfAny(gradientTexture);
             DestroyIfAny(Glow);
             DestroyIfAny(glowTexture);
+            DestroyIfAny(RewardGlow);
+            DestroyIfAny(rewardGlowTexture);
             ReleaseEffectSprites();
             DestroyIfAny(SnakeShadowMaterial);
             DestroyIfAny(outlineMaterial);
@@ -405,12 +406,9 @@ namespace LoopBlast.Runtime
             speakerTexture = null;
             SpeakerMuted = null;
             speakerMutedTexture = null;
-            HeartIcon = null;
-            heartTexture = null;
             CheckIcon = null;
             checkTexture = null;
-            StarIcon = null;
-            starTexture = null;
+            Icons = null;
             uiOutlineMaterial = null;
             FadeRamp = null;
             fadeTexture = null;
@@ -418,6 +416,8 @@ namespace LoopBlast.Runtime
             gradientTexture = null;
             Glow = null;
             glowTexture = null;
+            RewardGlow = null;
+            rewardGlowTexture = null;
             SnakeShadowMaterial = null;
             outlineMaterial = null;
             numberOutlineMaterial = null;
@@ -761,24 +761,31 @@ namespace LoopBlast.Runtime
         }
 
         // A white disc: opaque inside the core, then alpha falling to 0 at the texture's inscribed circle.
-        private static Texture2D MakeGlowTexture()
+        private static Texture2D MakeGlowTexture() =>
+            MakeRadialTexture("LoopBlastGlow", GlowTextureSize, GlowCoreFraction, outer => Mathf.Pow(1f - outer, GlowFalloffPower));
+
+        private static Texture2D MakeRewardGlowTexture() =>
+            MakeRadialTexture("LoopBlastRewardGlow", RewardGlowTextureSize, RewardIconLayout.GlowCoreFraction, RewardIconLayout.GlowFalloff);
+
+        // A white disc whose alpha is 1 inside coreFraction of the radius and falloff(t) beyond, t running 0..1 to the rim.
+        private static Texture2D MakeRadialTexture(string name, int size, float coreFraction, Func<float, float> falloff)
         {
-            var glow = new Texture2D(GlowTextureSize, GlowTextureSize, TextureFormat.RGBA32, false)
+            var glow = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                name = "LoopBlastGlow",
+                name = name,
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
             };
 
-            for (var y = 0; y < GlowTextureSize; y++)
+            for (var y = 0; y < size; y++)
             {
-                for (var x = 0; x < GlowTextureSize; x++)
+                for (var x = 0; x < size; x++)
                 {
-                    var dx = (x + 0.5f) / GlowTextureSize - 0.5f;
-                    var dy = (y + 0.5f) / GlowTextureSize - 0.5f;
+                    var dx = (x + 0.5f) / size - 0.5f;
+                    var dy = (y + 0.5f) / size - 0.5f;
                     var radius = Mathf.Sqrt(dx * dx + dy * dy) * 2f;
-                    var outer = Mathf.Clamp01((radius - GlowCoreFraction) / (1f - GlowCoreFraction));
-                    glow.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Pow(1f - outer, GlowFalloffPower)));
+                    var outer = Mathf.Clamp01((radius - coreFraction) / (1f - coreFraction));
+                    glow.SetPixel(x, y, new Color(1f, 1f, 1f, falloff(outer)));
                 }
             }
 
@@ -803,24 +810,6 @@ namespace LoopBlast.Runtime
             var point = new Vector2(u, v);
             var nearest = Mathf.Min(SegmentDistance(point, upper, tip), SegmentDistance(point, lower, tip));
             return (nearest - ChevronHalfStroke) * size;
-        }
-
-        // A heart: two round lobes over a point, the lobes' lower halves joined to the point by straight sides.
-        private static float HeartDistance(float u, float v, int size)
-        {
-            var point = new Vector2(Mathf.Abs(u - 0.5f), v);
-            var lobe = new Vector2(HeartLobeOffsetX, HeartLobeY);
-            var lobes = Vector2.Distance(point, lobe) - HeartLobeRadius;
-
-            // The side runs from the lobe's outer edge (tangent point approximated by its leftmost point) to the
-            // point; inside means left of it and above the point, mirrored at the centre line.
-            var sideTop = new Vector2(HeartLobeOffsetX + HeartLobeRadius, HeartLobeY);
-            var tip = new Vector2(0f, HeartPointY);
-            var edge = (sideTop - tip).normalized;
-            var normal = new Vector2(edge.y, -edge.x);
-            var side = Vector2.Dot(point - tip, normal);
-            var body = Mathf.Max(side, point.y - HeartLobeY);
-            return Mathf.Min(lobes, body) * size;
         }
 
         // A check mark: a short stroke down to the corner and a long one up to the right.
@@ -894,23 +883,6 @@ namespace LoopBlast.Runtime
             var upper = EdgeDistance(point, top, tip);
             var lower = EdgeDistance(point, tip, bottom);
             return Mathf.Max(left, Mathf.Max(upper, lower)) * size;
-        }
-
-        // A five-pointed star, one point up: the plane is folded into one tenth of the star by the mirror lines of its
-        // symmetry, where the edge is the segment from the upper tip to the inner corner beside it.
-        private static float StarDistance(float u, float v, int size)
-        {
-            var point = new Vector2(Mathf.Abs(u - 0.5f), v - StarCenterY);
-            var fold1 = new Vector2(Cos36, -Sin36);
-            var fold2 = new Vector2(-Cos36, -Sin36);
-            point -= 2f * Mathf.Max(Vector2.Dot(fold1, point), 0f) * fold1;
-            point -= 2f * Mathf.Max(Vector2.Dot(fold2, point), 0f) * fold2;
-            point.x = Mathf.Abs(point.x);
-            point.y -= StarOuterRadius;
-            var edge = StarInnerFraction * new Vector2(Sin36, Cos36) - Vector2.up;
-            var along = Mathf.Clamp(Vector2.Dot(point, edge) / Vector2.Dot(edge, edge), 0f, StarOuterRadius);
-            var distance = (point - edge * along).magnitude * Mathf.Sign(point.y * edge.x - point.x * edge.y);
-            return distance * size;
         }
 
         // Signed distance from the line a->b, positive on its left: outside for the triangle top -> tip -> bottom,

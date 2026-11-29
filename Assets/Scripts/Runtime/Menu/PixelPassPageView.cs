@@ -21,7 +21,7 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// The Pixel Pass screen over the Map tab (Module 37, D71). A header with the title, the time left, a star and the
     /// stars, the Unlock button with its Demo label and the Free and Pass column labels; under it one row per tier
-    /// (built once for UiConfig passMaxTiers): the stars in a badge in the middle, the free rewards on the left, the paid
+    /// (built once for UiConfig passMaxTiers): the stars on a star image in the middle (Module 39), the free rewards on the left, the paid
     /// rewards on the right, reached rows checked, the next row in the highlight colour, paid rewards dimmed with a
     /// lock until the pass is unlocked. The list scrolls like the leaderboard (drag with inertia, wheel); a row shows
     /// while its centre is inside the list, and panel-coloured covers over the header and the bottom edge hide the
@@ -109,7 +109,7 @@ namespace LoopBlast.Runtime
             titleText.SetText(PixelPassScreenPresenter.Title);
             endsText = Text(sprites, "Ends", UiLayout.DialogNoteFontSize, headerOrder, new Vector2(size.x * EndsXFraction, top - InfoDrop));
             starsText = Text(sprites, "Stars", UiLayout.DialogNoteFontSize, headerOrder, new Vector2(size.x * StarsXFraction, top - InfoDrop));
-            var star = sprites.MakeSprite(Root, "StarIcon", sprites.StarIcon, config.StarColor, headerOrder + UiLayout.DialogLayer.Icon);
+            var star = sprites.MakeSprite(Root, "StarIcon", sprites.Icons.Star, Color.white, headerOrder + UiLayout.DialogLayer.Icon);
             star.transform.localScale = SpriteLibrary.FitInside(star.sprite, StarIconSize);
             star.transform.localPosition = new Vector2(size.x * StarIconXFraction, top - InfoDrop);
             unlockButton = new UiButton(Root, "Unlock", sprites, config, UnlockSize, UiLayout.ButtonFontSize, headerOrder, false);
@@ -318,8 +318,9 @@ namespace LoopBlast.Runtime
                 var pitch = config.PassRowHeight;
                 panel = sprites.MakeRounded(root, "Panel", config.PanelColor, baseOrder + UiLayout.DialogLayer.Inner);
                 SpriteLibrary.SetRoundedRect(panel, new Vector2(width, pitch * RowPanelFraction), UiLayout.PanelInnerCornerRadius);
-                var badge = sprites.MakeSprite(root, "Badge", sprites.Circle, config.PassColor, baseOrder + UiLayout.DialogLayer.ButtonFace);
-                badge.transform.localScale = new Vector3(pitch * BadgeFraction, pitch * BadgeFraction, 1f);
+                // Module 39 (D73): the tier's badge is the star image with the stars on it.
+                var badge = sprites.MakeSprite(root, "Badge", sprites.Icons.Star, Color.white, baseOrder + UiLayout.DialogLayer.ButtonFace);
+                badge.transform.localScale = SpriteLibrary.FitInside(badge.sprite, pitch * BadgeFraction);
                 stars = sprites.MakeUiText(root, "Stars", config.PassFontSize, baseOrder + UiLayout.DialogLayer.Text);
                 stars.color = config.ButtonTextColor;
                 free = new RewardStrip(root, "Free", sprites, config, config.PassRewardsPerSide, baseOrder);

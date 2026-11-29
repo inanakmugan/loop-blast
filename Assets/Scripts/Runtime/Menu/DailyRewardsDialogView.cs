@@ -34,17 +34,10 @@ namespace LoopBlast.Runtime
         private const float ClaimYFraction = -0.3f;
         private const float TotalYFraction = -0.41f;
 
-        // Inside a box, as fractions of its height from its centre: the day label, the icon row, the amount row.
+        // Inside a box: the day label's centre as a fraction of its height from its centre, and its font size. The
+        // rewards fill the area under it (DailyBoxLayout, Module 39 follow-up).
         private const float DayLabelYFraction = 0.36f;
-        private const float IconYFraction = 0.02f;
-        private const float AmountYFraction = -0.3f;
-
-        // Side margin inside a box that icons keep clear of, as a fraction of the box width.
-        private const float IconMarginFraction = 0.1f;
-
-        // Font sizes against the box: the day label and the amount line.
         private const float DayFontSize = 4f;
-        private const float AmountFontSize = 3.4f;
 
         // The check over a claimed box, as a fraction of the box width.
         private const float CheckFraction = 0.5f;
@@ -151,8 +144,8 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// The icon of <paramref name="reward"/>: the coin and heart shapes of the top bar, a booster's own icon (Module 37
-        /// shares it with the event views; <see cref="SpriteLibrary.Circle"/> is scaled to its side, the others fitted inside).
+        /// The icon of <paramref name="reward"/>: the coin and heart images of the top bar (Module 39), a booster's own
+        /// icon (Module 37 shares it with the event views; every icon is fitted inside its side).
         /// </summary>
         internal static Sprite IconOf(SpriteLibrary sprites, Reward reward)
         {
@@ -172,25 +165,17 @@ namespace LoopBlast.Runtime
                     }
 
                 case RewardKind.UnlimitedHeartsMinutes:
-                    return sprites.HeartIcon;
+                    return sprites.Icons.Heart;
                 default:
-                    return sprites.Circle;
+                    return sprites.Icons.Coin;
             }
         }
 
-        /// <summary>The tint of <paramref name="reward"/>'s icon (Module 37 shares it with the event views).</summary>
-        internal static Color ColorOf(UiConfig config, Reward reward)
-        {
-            switch (reward.Kind)
-            {
-                case RewardKind.Booster:
-                    return Color.white;
-                case RewardKind.UnlimitedHeartsMinutes:
-                    return config.HeartColor;
-                default:
-                    return config.CoinColor;
-            }
-        }
+        /// <summary>
+        /// The tint of <paramref name="reward"/>'s icon (Module 37 shares it with the event views): white, since every
+        /// reward icon is a full-colour image since Module 39.
+        /// </summary>
+        internal static Color ColorOf(UiConfig config, Reward reward) => Color.white;
 
         // One day box: a rounded panel, "Day N", up to DailyMaxRewardsPerDay icons with their amounts, and a check.
         private sealed class Box
@@ -222,7 +207,7 @@ namespace LoopBlast.Runtime
                 for (var i = 0; i < icons.Length; i++)
                 {
                     icons[i] = sprites.MakeSprite(root, "Icon" + i, sprites.Circle, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
-                    amounts[i] = sprites.MakeUiText(root, "Amount" + i, AmountFontSize, baseOrder + UiLayout.DialogLayer.Text);
+                    amounts[i] = sprites.MakeUiText(root, "Amount" + i, DayFontSize, baseOrder + UiLayout.DialogLayer.Text);
                     amounts[i].color = config.TextColor;
                 }
 
@@ -252,11 +237,17 @@ namespace LoopBlast.Runtime
                     : isClaimed ? Color.Lerp(config.PanelColor, config.PanelInnerColor, config.DailyClaimedDim) : config.PanelColor;
                 check.gameObject.SetActive(isClaimed);
 
+                // Module 39 follow-up: rows of at most DailyRewardsPerRow, each reward owning its share of the row, so
+                // day 7's three rewards never overlap.
                 var size = config.DailyDayBoxSize;
                 var count = Mathf.Min(model.Rewards.Count, icons.Length);
-                var width = size.x * (1f - 2f * IconMarginFraction);
-                var slot = count > 0 ? width / count : width;
-                var side = Mathf.Min(config.DailyRewardIconSize, slot);
+                var perRow = config.DailyRewardsPerRow;
+                var gap = config.DailyRewardGap;
+                var fontPerSide = config.RewardAmountFontPerSide;
+                var gapFraction = config.RewardAmountGapFraction;
+                var content = DailyBoxLayout.ContentRect(size, size.y * DayLabelYFraction, DayFontSize, gap);
+                var side = DailyBoxLayout.IconSide(count, perRow, content, config.DailyRewardIconSize, gap, fontPerSide, gapFraction);
+                var amountDrop = RewardIconLayout.AmountDrop(side, fontPerSide, gapFraction);
                 for (var i = 0; i < icons.Length; i++)
                 {
                     var isShown = i < count;
@@ -268,14 +259,15 @@ namespace LoopBlast.Runtime
                     }
 
                     var reward = model.Rewards[i];
-                    var x = (i - (count - 1) / 2f) * slot;
+                    var center = DailyBoxLayout.IconCenter(i, count, perRow, content, side, gap, fontPerSide, gapFraction);
                     var icon = icons[i];
                     icon.sprite = IconOf(sprites, reward);
                     icon.color = ColorOf(config, reward);
-                    icon.transform.localPosition = new Vector2(x, size.y * IconYFraction);
-                    icon.transform.localScale = icon.sprite == sprites.Circle ? new Vector3(side, side, 1f) : SpriteLibrary.FitInside(icon.sprite, side);
+                    icon.transform.localPosition = center;
+                    icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, side);
+                    amounts[i].fontSize = RewardIconLayout.AmountFontSize(side, fontPerSide);
                     amounts[i].SetText(DailyRewardsPresenter.AmountText(reward));
-                    amounts[i].transform.localPosition = new Vector2(x, size.y * AmountYFraction);
+                    amounts[i].transform.localPosition = new Vector2(center.x, center.y - amountDrop);
                 }
             }
 

@@ -34,6 +34,7 @@ namespace LoopBlast.EditorTools
         private const string SoundConfigField = "soundConfig";
         private const string SpriteMaterialField = "spriteMaterial";
         private const string GameplaySpritesField = "gameplaySprites";
+        private const string UiIconsField = "uiIcons";
         private const string MenuCameraField = "menuCamera";
 
         private static readonly Vector3 CameraPosition = new Vector3(0f, 0f, CameraZ);
@@ -72,14 +73,15 @@ namespace LoopBlast.EditorTools
             var soundConfig = AssetDatabase.LoadAssetAtPath<SoundConfig>(SceneSetup.SoundConfigPath);
             var spriteMaterial = AssetDatabase.LoadAssetAtPath<Material>(SceneSetup.SpriteMaterialPath);
             var gameplaySprites = AssetDatabase.LoadAssetAtPath<GameplaySprites>(Art.BuildGameplaySprites.AssetPath);
-            if (uiConfig == null || effectsConfig == null || soundConfig == null || spriteMaterial == null || gameplaySprites == null)
+            var uiIcons = AssetDatabase.LoadAssetAtPath<UiIconSet>(Art.ImportUiIcons.IconSetPath);
+            if (uiConfig == null || effectsConfig == null || soundConfig == null || spriteMaterial == null || gameplaySprites == null || uiIcons == null)
             {
                 FailLoudly("An asset found before opening the scene could not be loaded after it. Nothing was saved.");
                 return;
             }
 
             var camera = EnsureCamera(scene, sceneChanges);
-            EnsureAppRoot(scene, uiConfig, effectsConfig, soundConfig, spriteMaterial, gameplaySprites, camera, sceneChanges);
+            EnsureAppRoot(scene, uiConfig, effectsConfig, soundConfig, spriteMaterial, gameplaySprites, uiIcons, camera, sceneChanges);
 
             if (sceneChanges.Count > 0)
             {
@@ -95,7 +97,8 @@ namespace LoopBlast.EditorTools
             if (!EnsureFileReferences(scene, UiConfigField, uiConfig, sceneChanges)
                 || !EnsureFileReferences(scene, EffectsConfigField, effectsConfig, sceneChanges)
                 || !EnsureFileReferences(scene, SoundConfigField, soundConfig, sceneChanges)
-                || !EnsureFileReferences(scene, GameplaySpritesField, gameplaySprites, sceneChanges))
+                || !EnsureFileReferences(scene, GameplaySpritesField, gameplaySprites, sceneChanges)
+                || !EnsureFileReferences(scene, UiIconsField, uiIcons, sceneChanges))
             {
                 return;
             }
@@ -151,6 +154,10 @@ namespace LoopBlast.EditorTools
             else if (AssetDatabase.LoadAssetAtPath<GameplaySprites>(Art.BuildGameplaySprites.AssetPath) == null)
             {
                 missing = Art.BuildGameplaySprites.AssetPath + " (run Loop Blast > Art > Build Gameplay Sprites first)";
+            }
+            else if (AssetDatabase.LoadAssetAtPath<UiIconSet>(Art.ImportUiIcons.IconSetPath) == null)
+            {
+                missing = Art.ImportUiIcons.IconSetPath + " (run Loop Blast > Art > Import UI Icons first)";
             }
 
             if (missing == null)
@@ -244,7 +251,7 @@ namespace LoopBlast.EditorTools
         }
 
         private static void EnsureAppRoot(Scene scene, UiConfig uiConfig, EffectsConfig effectsConfig, SoundConfig soundConfig,
-            Material spriteMaterial, GameplaySprites gameplaySprites, Camera camera, List<string> changes)
+            Material spriteMaterial, GameplaySprites gameplaySprites, UiIconSet uiIcons, Camera camera, List<string> changes)
         {
             GameObject rootObject = null;
             foreach (var root in scene.GetRootGameObjects())
@@ -284,6 +291,7 @@ namespace LoopBlast.EditorTools
             Assign(serialized, SoundConfigField, soundConfig, SceneSetup.SoundConfigPath, changes);
             Assign(serialized, SpriteMaterialField, spriteMaterial, SceneSetup.SpriteMaterialPath, changes);
             Assign(serialized, GameplaySpritesField, gameplaySprites, Art.BuildGameplaySprites.AssetPath, changes);
+            Assign(serialized, UiIconsField, uiIcons, Art.ImportUiIcons.IconSetPath, changes);
             Assign(serialized, MenuCameraField, camera, CameraObjectName, changes);
             if (serialized.hasModifiedProperties)
             {

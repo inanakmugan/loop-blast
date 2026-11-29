@@ -234,7 +234,7 @@ namespace LoopBlast.Runtime
         public HeartRefillDialogView(Transform parent, SpriteLibrary sprites, UiConfig config)
             : base(parent, "HeartRefill", sprites, config, UiLayout.HeartRefillSize, HeartRefillPresenter.Title)
         {
-            var heart = sprites.MakeSprite(Root, "Heart", sprites.HeartIcon, config.HeartColor, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Icon);
+            var heart = sprites.MakeSprite(Root, "Heart", sprites.Icons.Heart, Color.white, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Icon);
             heart.transform.localPosition = new Vector2(HeartIconX, HeartRowY);
             heart.transform.localScale = SpriteLibrary.FitInside(heart.sprite, HeartIconSize);
             count = sprites.MakeUiText(Root, "Count", UiLayout.DialogTitleFontSize, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Text);

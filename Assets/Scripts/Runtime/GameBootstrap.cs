@@ -84,6 +84,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private EffectsConfig effectsConfig;
         [SerializeField] private SoundConfig soundConfig;
         [SerializeField] private UiConfig uiConfig;
+        [SerializeField] private UiIconSet uiIcons;
 
         private SimConfigData config;
         private SpriteLibrary sprites;
@@ -267,7 +268,7 @@ namespace LoopBlast.Runtime
             transform.localScale = Vector3.one;
 
             // R1: the one drawing-resource owner of the session; every view gets it, OnDestroy disposes it.
-            sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, effectsConfig);
+            sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, uiIcons, effectsConfig);
         }
 
         // Start: the host (if any) has attached by now. Takes the host's sound or makes one, applies the saved sound

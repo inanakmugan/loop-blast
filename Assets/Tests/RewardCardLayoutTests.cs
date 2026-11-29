@@ -15,26 +15,37 @@ namespace LoopBlast.Tests
 
         private static float HalfHeight => UiLayout.RewardCardSize.y / 2f;
 
-        [Test]
-        public void Icon_InsideTheCardWithPadding()
-        {
-            var center = RewardCardLayout.IconCenter;
-            var half = UiLayout.RewardCardIconSize / 2f;
+        // UiConfig's defaults (Module 39 follow-up): the larger coin and its larger bold amount.
+        private const float IconSize = 2.8f;
+        private const float FontSize = 8.5f;
 
-            Assert.LessOrEqual(center.y + half, HalfHeight - UiLayout.RewardCardPadding + Epsilon, "top margin");
-            Assert.LessOrEqual(half, HalfWidth - UiLayout.RewardCardPadding + Epsilon, "side margins");
+        [Test]
+        public void Icon_InsideTheSlot()
+        {
+            var center = RewardCardLayout.IconCenter(IconSize);
+            var half = IconSize / 2f;
+
+            Assert.LessOrEqual(center.y + half, HalfHeight + Epsilon, "top edge");
+            Assert.LessOrEqual(half, HalfWidth + Epsilon, "side edges");
             Assert.AreEqual(0f, center.x, Epsilon);
         }
 
         [Test]
-        public void Amount_UnderTheIconAndInsideTheCard()
+        public void Amount_UnderTheIconAndInsideTheSlot()
         {
-            var icon = RewardCardLayout.IconCenter;
-            var amount = RewardCardLayout.AmountCenter;
-            var textHalf = UiLayout.RewardCardTextHeight / 2f;
+            var icon = RewardCardLayout.IconCenter(IconSize);
+            var amount = RewardCardLayout.AmountCenter(IconSize, FontSize);
+            var textHalf = UiLayout.LineHeight(FontSize) / 2f;
 
-            Assert.Less(amount.y + textHalf, icon.y - UiLayout.RewardCardIconSize / 2f + Epsilon, "under the icon");
-            Assert.GreaterOrEqual(amount.y - textHalf, -HalfHeight + UiLayout.RewardCardPadding - Epsilon, "above the bottom margin");
+            Assert.Less(amount.y + textHalf, icon.y - IconSize / 2f + Epsilon, "under the icon");
+            Assert.GreaterOrEqual(amount.y - textHalf, -HalfHeight - Epsilon, "inside the slot");
+            Assert.IsTrue(RewardCardLayout.Fits(IconSize, FontSize));
+        }
+
+        [Test]
+        public void Fits_IconTooLarge_False()
+        {
+            Assert.IsFalse(RewardCardLayout.Fits(UiLayout.RewardCardSize.y, FontSize));
         }
 
         [Test]

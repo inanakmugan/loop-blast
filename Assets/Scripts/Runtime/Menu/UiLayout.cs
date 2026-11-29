@@ -180,6 +180,12 @@ namespace LoopBlast.Runtime
         /// <summary>Height reserved for a reward card's amount line (DialogBodyFontSize text).</summary>
         public const float RewardCardTextHeight = 1f;
 
+        /// <summary>
+        /// The height a line of <paramref name="fontSize"/> text is given in a layout (Module 39): the reward card's
+        /// reserved line, <see cref="RewardCardTextHeight"/> for <see cref="DialogBodyFontSize"/>, scaled by the font size.
+        /// </summary>
+        public static float LineHeight(float fontSize) => fontSize * RewardCardTextHeight / DialogBodyFontSize;
+
         /// <summary>Margin on each side between the win screen's edge and its row of reward cards.</summary>
         public const float RewardRowSideMargin = 1f;
 

@@ -92,11 +92,15 @@ namespace LoopBlast.PlayModeTests
             Assert.IsTrue(appRoot.Map.Medallions.Streak.IsVisible, "the Win Streak medallion from level 9");
             Assert.IsTrue(appRoot.Map.Medallions.Pass.IsVisible, "the Pixel Pass medallion from level 15");
             Assert.IsFalse(string.IsNullOrEmpty(appRoot.Map.Medallions.TimeLeftShown), "the time left shows");
+            var medallions = appRoot.Map.Medallions;
+            Assert.AreEqual(medallions.StarsFontSize, medallions.StreakFontSize, "Module 39 follow-up: the streak number as large as the stars");
+            Assert.AreEqual(medallions.StarsScale, medallions.StreakScale, 1e-4f, "and drawn at the same scale");
 
             appRoot.PressWinStreakMedallion();
             Assert.AreEqual(ScreenId.WinStreak, appRoot.TopScreen);
             Assert.AreEqual(3, appRoot.WinStreakView.ChestsShown, "checkpoints 3, 6 and 10");
             Assert.AreEqual("Streak 0", appRoot.WinStreakView.StreakShown);
+            Assert.AreSame(appRoot.Icons.Streak, appRoot.WinStreakView.StreakIcon.sprite, "Module 39 follow-up: the flame on the streak line");
             yield return WaitFor(() => !appRoot.WinStreakView.IsBusy);
             appRoot.PressBack();
             Assert.AreEqual(ScreenId.Map, appRoot.TopScreen, "Back returns to the Map tab");
@@ -137,8 +141,12 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(EventTexts.PixelPassName, view.EventCardTitle(1));
             Assert.AreEqual(WinScreenPresenter.StarAddedText, view.EventCardAdded(1), "level 1 is Normal: +1 star");
             Assert.AreEqual(stars + 1, appRoot.Session.ProgressOf(appRoot.Session.ActiveEventOf(EventKind.PixelPass)).Points);
-            Assert.AreEqual(EventCardLayout.ScreenHeight(2, view.TierRewardCount > 0, view.EventCardHeight, view.MaxHeight), view.Height,
+            Assert.AreEqual(EventCardLayout.ScreenHeight(2, view.TierRewardCount, view.EventCardHeight, view.TierCardScale, view.MaxHeight), view.Height,
                 HeightTolerance, "the screen is as tall as its rows");
+
+            // Module 39 (D73): the flame and the star left of the event cards' titles.
+            Assert.AreSame(appRoot.Icons.Streak, view.EventCard(0).TitleIcon.sprite, "the Win Streak card shows the flame");
+            Assert.AreSame(appRoot.Icons.Star, view.EventCard(1).TitleIcon.sprite, "the Pixel Pass card shows the star");
 
             bootstrap.PressResultButton();
             yield return WaitFor(() => !appRoot.IsInLevel);
@@ -162,7 +170,7 @@ namespace LoopBlast.PlayModeTests
 
             Assert.AreEqual(1, view.EventCardsShown, "only the Win Streak counts below level 15");
             Assert.AreEqual(EventTexts.WinStreakName, view.EventCardTitle(0));
-            Assert.AreEqual(EventCardLayout.ScreenHeight(1, view.TierRewardCount > 0, view.EventCardHeight, view.MaxHeight), view.Height,
+            Assert.AreEqual(EventCardLayout.ScreenHeight(1, view.TierRewardCount, view.EventCardHeight, view.TierCardScale, view.MaxHeight), view.Height,
                 HeightTolerance, "no empty space under the single card");
             Assert.Less(view.Height, view.MaxHeight);
 
