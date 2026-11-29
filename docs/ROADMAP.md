@@ -239,8 +239,8 @@ when its exit check passes in the Unity Editor.
   (Module 23, Later).
 - `Loop Blast > Dev > Clear Saved Data`, once the save system exists
   (Module 31).
-- Module 38, level tuning (last module of the phase, after the menus;
-  the edits may be done by the owner, Claude or Claude Code). From the
+- Module 38, level tuning (D72, spec:
+  docs/Modules/38-level-tuning.md; last module of the phase). From the
   Level Editor Readability warnings: Doors with a busy neighbouring
   line in level_016 (0, 16), level_017 (0, 0) and (18, 0), level_018
   (0, 18), level_024 (1, 18), level_040 (5, 20), level_043 (0, 21),

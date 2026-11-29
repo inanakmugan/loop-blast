@@ -1385,3 +1385,38 @@ pay again on every run keep it worth chasing.
 **Rejected.** Fixed season dates that run out; one star per win; a
 season end card; falling back to the last checkpoint (a loss cost
 little); keys as the pass currency (confused with the Key element).
+
+## D72: Level tuning (Module 38, amends D69)
+
+**Decision.**
+- Claude Code may edit the level files in Assets/Resources/Levels/ in
+  this module only, each edit followed by validation and the Solver
+  Report. The owner plays every changed level and approves its feel.
+- The solver counts Doors and Snakes by their hit count in the trapped
+  remainder, as Hard Pixels already are. This lands first, then every
+  level is measured again.
+- Tier drift: a level that plays well and measures inside another
+  tier's band moves tier in the tier table. Only a level outside every
+  band, or one that plays badly, is retuned.
+- level_003 stays as shipped: no queue change made its Slots fill in
+  a person's play. The Slots-full tutorial step leaves level 3 and
+  shows once, the first time the Slots fill in any campaign level,
+  with a seen flag in the save (amends D69).
+- Readability warnings are fixed only by edits that leave the picture
+  intact; where every fix marks the picture or moves the tier, the
+  warning is accepted.
+- Hard and Very Hard levels stay accessible: the owner clears them
+  without many retries, which is the intended feel for the portfolio.
+- The GreedyExposed and Patient results after Module 29 are recorded,
+  not tuned for; Lookahead still decides playability (D60).
+- Win Streak replays stay as they are (D71): limiting them would end
+  the streak at the end of the campaign.
+
+**Rationale.** Measuring after the metric fix avoids tuning twice.
+Moving a tier is one data line and keeps a level that already plays
+well. The owner's play stays the final check on feel.
+
+**Rejected.** Retuning every drifted level; fewer Slots on level_003
+(it would change the tutorial); splitting level_003's Shooters (the
+Slots still never filled in play); counting only first wins for the
+streak.
