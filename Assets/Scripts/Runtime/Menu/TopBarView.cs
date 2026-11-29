@@ -44,7 +44,7 @@ namespace LoopBlast.Runtime
             root.SetParent(parent, false);
             band = sprites.MakeSquare(root, "Band", config.TopBarColor, Vector2.one, UiLayout.Sorting.Band);
 
-            heart = sprites.MakeSprite(root, "Heart", sprites.HeartIcon, config.HeartColor, UiLayout.Sorting.BarContent);
+            heart = sprites.MakeSprite(root, "Heart", sprites.Icons.Heart, Color.white, UiLayout.Sorting.BarContent);
             heart.transform.localScale = SpriteLibrary.FitInside(heart.sprite, UiLayout.TopBarIconSize);
             heartCount = sprites.MakeUiText(root, "HeartCount", UiLayout.HeartCountFontSize, UiLayout.Sorting.BarText);
             heartCount.color = config.ButtonTextColor;
@@ -54,8 +54,8 @@ namespace LoopBlast.Runtime
 
             Plus = Badge(root, "Plus", sprites, config);
 
-            coin = sprites.MakeSprite(root, "Coin", sprites.Circle, config.CoinColor, UiLayout.Sorting.BarContent);
-            coin.transform.localScale = new Vector3(UiLayout.TopBarIconSize, UiLayout.TopBarIconSize, 1f);
+            coin = sprites.MakeSprite(root, "Coin", sprites.Icons.Coin, Color.white, UiLayout.Sorting.BarContent);
+            coin.transform.localScale = SpriteLibrary.FitInside(coin.sprite, UiLayout.TopBarIconSize);
             coins = sprites.MakeUiText(root, "Coins", UiLayout.TopBarFontSize, UiLayout.Sorting.BarText);
             coins.color = config.ButtonTextColor;
             coins.alignment = TextAlignmentOptions.Left;
@@ -75,6 +75,12 @@ namespace LoopBlast.Runtime
 
         /// <summary>The settings gear at the right of the bar (Module 32, D66).</summary>
         public UiButton Settings { get; }
+
+        /// <summary>Test hook (Module 39): the heart icon's renderer.</summary>
+        internal SpriteRenderer HeartIcon => heart;
+
+        /// <summary>Test hook (Module 39): the coin icon's renderer.</summary>
+        internal SpriteRenderer CoinIcon => coin;
 
         /// <summary>Where the coin icon sits, local to the bar's parent (the coin burst's target).</summary>
         public Vector2 CoinIconPosition => coin.transform.localPosition;

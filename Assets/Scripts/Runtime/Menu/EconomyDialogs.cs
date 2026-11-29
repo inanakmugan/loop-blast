@@ -27,9 +27,9 @@ namespace LoopBlast.Runtime
             this.config = config;
             this.size = size;
             Button = new UiButton(parent, name, sprites, config, size, UiLayout.ButtonFontSize, baseOrder, false);
-            var coin = sprites.MakeSprite(Button.Root, "Coin", sprites.Circle, config.CoinColor, baseOrder + UiLayout.DialogLayer.Icon);
+            var coin = sprites.MakeSprite(Button.Root, "Coin", sprites.Icons.Coin, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
             var coinSize = size.y * CoinSizeFraction;
-            coin.transform.localScale = new Vector3(coinSize, coinSize, 1f);
+            coin.transform.localScale = SpriteLibrary.FitInside(coin.sprite, coinSize);
             coin.transform.localPosition = new Vector2(-size.x / 2f + size.x * CoinInsetFraction / 2f + coinSize / 2f, 0f);
             ribbon = sprites.MakeRounded(Button.Root, "Ribbon", config.RibbonPopularColor, baseOrder + UiLayout.DialogTopOffset);
             SpriteLibrary.SetRoundedRect(ribbon, UiLayout.RibbonSize, UiLayout.RibbonSize.y / 2f);

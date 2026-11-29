@@ -42,8 +42,12 @@ namespace LoopBlast.Runtime
         [SerializeField] private Color connectorColor = new Color(1f, 1f, 1f, 0.6f);
         [SerializeField] private float lockedNodeDim = 0.45f;
         [SerializeField] private float currentNodeScale = 1.25f;
-        [SerializeField] private float currentPulseScale = 1.08f;
+        [SerializeField] private float currentPulseScale = 1.05f;
         [SerializeField] private float currentPulseSeconds = 0.9f;
+        [SerializeField] private Color nodeWonColor = new Color32(0x5B, 0xC8, 0x6A, 0xFF);
+        [SerializeField] private Color nodeLockedColor = new Color32(0xB9, 0xB4, 0xC8, 0xFF);
+        [SerializeField] private Color nodeRingColor = new Color32(0xFF, 0xD2, 0x3C, 0xFF);
+        [SerializeField] private float nodeRingWidth = 0.22f;
 
         [Header("Dialog motion")]
         [SerializeField] private float dialogInSeconds = 0.25f;
@@ -115,10 +119,14 @@ namespace LoopBlast.Runtime
         [Header("Map tabs (Module 36)")]
         [SerializeField] private float tabBarHeight = 3.2f;
         [SerializeField] private Vector2 tabButtonSize = new Vector2(5.2f, 2.2f);
-        [SerializeField] private float tabFontSize = 4.5f;
+        [SerializeField] private float tabFontSize = 4.2f;
         [SerializeField] private float tabRaise = 0.45f;
         [SerializeField] private float tabRaisedScale = 1.1f;
         [SerializeField] private float tabSlideSeconds = 0.2f;
+        [SerializeField] private float tabIconSize = 1.8f;
+        [SerializeField] private float tabCurrentIconScale = 1.2f;
+        [SerializeField] private float tabIconLift = 0.55f;
+        [SerializeField] private float tabLabelDrop = 0.73f;
 
         [Header("Daily rewards (Module 36)")]
         [SerializeField] private Vector2 dailyDialogSize = new Vector2(16f, 20f);
@@ -127,7 +135,9 @@ namespace LoopBlast.Runtime
         [SerializeField] private Vector2 dailyDayBoxSize = new Vector2(3.5f, 4.6f);
         [SerializeField] private Vector2 dailyDaySpacing = new Vector2(3.75f, 5f);
         [SerializeField] private int dailyMaxRewardsPerDay = 3;
-        [SerializeField] private float dailyRewardIconSize = 1.1f;
+        [SerializeField] private float dailyRewardIconSize = 1.3f;
+        [SerializeField] private int dailyRewardsPerRow = 2;
+        [SerializeField] private float dailyRewardGap = 0.12f;
         [SerializeField] private Color dailyTodayColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
         [SerializeField] private float dailyClaimedDim = 0.45f;
         [SerializeField] private float dailyTodayPulseScale = 1.06f;
@@ -153,8 +163,8 @@ namespace LoopBlast.Runtime
         [SerializeField] private float passLockedDim = 0.45f;
         [SerializeField] private float medallionSize = 2f;
         [SerializeField] private float medallionGap = 0.5f;
-        [SerializeField] private float medallionFontSize = 4f;
-        [SerializeField] private float medallionCaptionFontSize = 3.2f;
+        [SerializeField] private float medallionFontSize = 7.5f;
+        [SerializeField] private float medallionCaptionFontSize = 4.2f;
         [SerializeField] private Vector2 eventScreenSize = new Vector2(17f, 26f);
         [SerializeField] private float eventScreenHeaderHeight = 7.6f;
         [SerializeField] private float passRowHeight = 2.6f;
@@ -174,6 +184,141 @@ namespace LoopBlast.Runtime
         [SerializeField] private float eventCardDelaySeconds = 0.25f;
         [SerializeField] private float tierRewardRevealSeconds = 0.3f;
         [SerializeField] private int tierRewardCardCapacity = 6;
+
+        [Header("Visual pass (Module 39)")]
+        [SerializeField] private float medallionIconFraction = 0.4f;
+        [SerializeField] private float medallionIconXFraction = -0.2f;
+        [SerializeField] private float medallionNumberXFraction = 0.28f;
+        [SerializeField] private float medallionNumberWidthFraction = 0.36f;
+        [SerializeField] private float medallionMinFontSize = 3.5f;
+        [SerializeField] private float winCompletedFontSize = 8f;
+        [SerializeField] private float winCoinFontSize = 8.5f;
+        [SerializeField] private float tierRewardCardScale = 0.6f;
+        [SerializeField] private float winRewardIconSize = 2.8f;
+        [SerializeField] private Color rewardGlowColor = new Color32(0xFF, 0xD8, 0x2E, 0xFF);
+        [SerializeField] private float rewardGlowAlpha = 0.9f;
+        [SerializeField] private float rewardGlowSizeFraction = 2.1f;
+        [SerializeField] private float rewardAmountFontPerSide = 3.6f;
+        [SerializeField] private float rewardAmountGapFraction = 0.08f;
+        [SerializeField] private float eventCardIconSize = 1.2f;
+        [SerializeField] private float eventCardCheckSize = 0.9f;
+        [SerializeField] private float eventCardCheckGap = 0.2f;
+        [SerializeField] private float eventCardNoteIconSize = 1f;
+        [SerializeField] private float streakChestIconFraction = 0.9f;
+        [SerializeField] private float streakWinsPillHeight = 1f;
+        [SerializeField] private float streakWinsFontSize = 5.2f;
+        [UnityEngine.Serialization.FormerlySerializedAs("lossHeartIconSize")]
+        [SerializeField] private float lineIconSize = 1.3f;
+        [UnityEngine.Serialization.FormerlySerializedAs("lossHeartIconGap")]
+        [SerializeField] private float lineIconGap = 0.3f;
+
+        /// <summary>A medallion's icon (the Win Streak flame, the Pixel Pass star) as a fraction of the medallion (Module 39).</summary>
+        public float MedallionIconFraction => medallionIconFraction;
+
+        /// <summary>The medallion icon's centre left of the medallion's centre, as a fraction of the medallion; the number sits right of it.</summary>
+        public float MedallionIconXFraction => medallionIconXFraction;
+
+        /// <summary>Font size of the win screen's "Completed" line, drawn bold.</summary>
+        public float WinCompletedFontSize => winCompletedFontSize;
+
+        /// <summary>Font size of the coin amount on the win screen's coin card, drawn bold.</summary>
+        public float WinCoinFontSize => winCoinFontSize;
+
+        /// <summary>Largest scale of a win screen tier reward card against the coin card (the row shrinks further to fit).</summary>
+        public float TierRewardCardScale => tierRewardCardScale;
+
+        /// <summary>Side of the event icon (flame or star) left of an event card's title.</summary>
+        public float EventCardIconSize => eventCardIconSize;
+
+        /// <summary>Side of an event card's check, in its own column at the card's right edge.</summary>
+        public float EventCardCheckSize => eventCardCheckSize;
+
+        /// <summary>Gap between an event card's check column and the goal text, and between an icon and its text.</summary>
+        public float EventCardCheckGap => eventCardCheckGap;
+
+        /// <summary>Side of the chest left of the "Chest earned!" note.</summary>
+        public float EventCardNoteIconSize => eventCardNoteIconSize;
+
+        /// <summary>A Win Streak checkpoint chest as a fraction of the row height.</summary>
+        public float StreakChestIconFraction => streakChestIconFraction;
+
+        /// <summary>Height of the pill holding a checkpoint's wins across the chest's lower edge.</summary>
+        public float StreakWinsPillHeight => streakWinsPillHeight;
+
+        /// <summary>Font size of a checkpoint's wins on its pill (Module 39 follow-up 2); its line fits the pill.</summary>
+        public float StreakWinsFontSize => streakWinsFontSize;
+
+        /// <summary>
+        /// Centre of a medallion's number box right of its centre, as a fraction of the medallion; the number is
+        /// left-aligned in it, so the box's left edge sets the gap to the icon.
+        /// </summary>
+        public float MedallionNumberXFraction => medallionNumberXFraction;
+
+        /// <summary>Width of the box a medallion's number fits in, as a fraction of the medallion.</summary>
+        public float MedallionNumberWidthFraction => medallionNumberWidthFraction;
+
+        /// <summary>The smallest a medallion's number shrinks to when it is too wide for its box.</summary>
+        public float MedallionMinFontSize => medallionMinFontSize;
+
+        /// <summary>
+        /// Side of an icon left of a centred text line: the heart and flame of the loss warning's lines, the flame of the
+        /// Win Streak screen's streak line (Module 39 follow-up).
+        /// </summary>
+        public float LineIconSize => lineIconSize;
+
+        /// <summary>Gap between that icon and the line's text.</summary>
+        public float LineIconGap => lineIconGap;
+
+        /// <summary>Side of the coin (and each tier reward, before the row's scale) on the win screen.</summary>
+        public float WinRewardIconSize => winRewardIconSize;
+
+        /// <summary>The warm colour of the glow under a win screen reward (its alpha is <see cref="RewardGlowAlpha"/>).</summary>
+        public Color RewardGlowColor => rewardGlowColor;
+
+        /// <summary>Alpha of the glow under a win screen reward.</summary>
+        public float RewardGlowAlpha => rewardGlowAlpha;
+
+        /// <summary>The glow's diameter against the reward icon's side.</summary>
+        public float RewardGlowSizeFraction => rewardGlowSizeFraction;
+
+        /// <summary>
+        /// The one size rule of an amount under a reward icon: its font size per unit of icon side (calendar, Win Streak
+        /// chests, Pixel Pass rows, "Pass unlocked").
+        /// </summary>
+        public float RewardAmountFontPerSide => rewardAmountFontPerSide;
+
+        /// <summary>The gap between a reward icon and its amount, as a fraction of the icon side.</summary>
+        public float RewardAmountGapFraction => rewardAmountGapFraction;
+
+        /// <summary>Rewards per row in a calendar box; more rewards wrap to a second row.</summary>
+        public int DailyRewardsPerRow => dailyRewardsPerRow;
+
+        /// <summary>Gap between calendar rewards and rows, and their margin inside the box.</summary>
+        public float DailyRewardGap => dailyRewardGap;
+
+        /// <summary>Side of a tab's icon on a flat tab (Module 39).</summary>
+        public float TabIconSize => tabIconSize;
+
+        /// <summary>Extra scale of the current tab's icon; it grows upward from the same bottom edge.</summary>
+        public float TabCurrentIconScale => tabCurrentIconScale;
+
+        /// <summary>The flat icon's centre above the tab button's centre.</summary>
+        public float TabIconLift => tabIconLift;
+
+        /// <summary>The label's centre below the tab button's centre.</summary>
+        public float TabLabelDrop => tabLabelDrop;
+
+        /// <summary>The pad of a won map node, whatever its tier (Module 39).</summary>
+        public Color NodeWonColor => nodeWonColor;
+
+        /// <summary>The pad of a locked map node, whatever its tier.</summary>
+        public Color NodeLockedColor => nodeLockedColor;
+
+        /// <summary>The ring around the current map node.</summary>
+        public Color NodeRingColor => nodeRingColor;
+
+        /// <summary>How far the ring reaches past the current node's pad on each side.</summary>
+        public float NodeRingWidth => nodeRingWidth;
 
         /// <summary>The Win Streak's colour: its medallion, bar fill and card (Module 37).</summary>
         public Color StreakColor => streakColor;
@@ -268,7 +413,7 @@ namespace LoopBlast.Runtime
         /// <summary>Size of a tab button.</summary>
         public Vector2 TabButtonSize => tabButtonSize;
 
-        /// <summary>Font size of a tab's label.</summary>
+        /// <summary>Font size of a tab's label under its icon.</summary>
         public float TabFontSize => tabFontSize;
 
         /// <summary>How far the current tab stands above the others, in world units.</summary>
@@ -767,11 +912,96 @@ namespace LoopBlast.Runtime
                            + $" (is {tierRewardCardCapacity}); one win can give {LoopBlast.UI.EventRewardsPresenter.MaxCards} merged cards.");
             }
 
+            ValidateVisualPass(errors);
             return errors;
         }
 
         /// <summary>Upper bound of <see cref="TierRewardCardCapacity"/>: the cards share one row of the win screen.</summary>
         public const int MaxTierRewardCardCapacity = 8;
+
+        // Module 39: icon sizes, the tab icon and label, the win screen text and cards, node states.
+        private void ValidateVisualPass(List<string> errors)
+        {
+            Opaque(errors, nameof(nodeWonColor), nodeWonColor);
+            Opaque(errors, nameof(nodeLockedColor), nodeLockedColor);
+            Opaque(errors, nameof(nodeRingColor), nodeRingColor);
+            Positive(errors, nameof(nodeRingWidth), nodeRingWidth);
+            Positive(errors, nameof(tabIconSize), tabIconSize);
+            Within(errors, nameof(tabCurrentIconScale), tabCurrentIconScale, 1f, TabBarLayout.MaxCurrentIconScale);
+            NotNegative(errors, nameof(tabLabelDrop), tabLabelDrop);
+            if (!TabBarLayout.LabelClearsIcon(tabIconSize, tabIconLift, tabLabelDrop, tabFontSize))
+            {
+                errors.Add($"{nameof(tabIconLift)} and {nameof(tabLabelDrop)} leave the tab label under the icon (icon {tabIconSize}, label font {tabFontSize}).");
+            }
+
+            Within(errors, nameof(medallionIconFraction), medallionIconFraction, 0f, 1f);
+            Within(errors, nameof(medallionIconXFraction), medallionIconXFraction, -0.5f, 0.5f);
+            Positive(errors, nameof(winCompletedFontSize), winCompletedFontSize);
+            Positive(errors, nameof(winCoinFontSize), winCoinFontSize);
+            if (!(tierRewardCardScale > 0f && tierRewardCardScale <= 1f))
+            {
+                errors.Add($"{nameof(tierRewardCardScale)} must be within (0, 1] (is {tierRewardCardScale}).");
+            }
+
+            Positive(errors, nameof(eventCardIconSize), eventCardIconSize);
+            Positive(errors, nameof(eventCardCheckSize), eventCardCheckSize);
+            NotNegative(errors, nameof(eventCardCheckGap), eventCardCheckGap);
+            Positive(errors, nameof(eventCardNoteIconSize), eventCardNoteIconSize);
+            if (!(EventCardLayout.BarWidth(eventCardSize, eventCardCheckSize, eventCardCheckGap) > 0f))
+            {
+                errors.Add($"{nameof(eventCardCheckSize)} and {nameof(eventCardCheckGap)} leave no room for an event card's bar (card {eventCardSize.x} wide).");
+            }
+
+            Within(errors, nameof(streakChestIconFraction), streakChestIconFraction, 0f, 1f);
+            Positive(errors, nameof(streakChestIconFraction), streakChestIconFraction);
+            Positive(errors, nameof(streakWinsPillHeight), streakWinsPillHeight);
+            Positive(errors, nameof(lineIconSize), lineIconSize);
+            NotNegative(errors, nameof(lineIconGap), lineIconGap);
+
+            // Module 39 follow-up: the win screen rewards on a glow, the shared amount size, the calendar rows.
+            Positive(errors, nameof(winRewardIconSize), winRewardIconSize);
+            if (!RewardCardLayout.Fits(winRewardIconSize, winCoinFontSize))
+            {
+                errors.Add($"{nameof(winRewardIconSize)} {winRewardIconSize} with {nameof(winCoinFontSize)} {winCoinFontSize} does not fit a reward slot.");
+            }
+
+            Opaque(errors, nameof(rewardGlowColor), rewardGlowColor);
+            Unit(errors, nameof(rewardGlowAlpha), rewardGlowAlpha);
+            Positive(errors, nameof(rewardGlowSizeFraction), rewardGlowSizeFraction);
+            if (!(RewardIconLayout.GlowCoreFraction * rewardGlowSizeFraction <= 1f))
+            {
+                errors.Add($"{nameof(rewardGlowSizeFraction)} {rewardGlowSizeFraction} makes the glow's solid core wider than the reward icon.");
+            }
+            Positive(errors, nameof(rewardAmountFontPerSide), rewardAmountFontPerSide);
+            NotNegative(errors, nameof(rewardAmountGapFraction), rewardAmountGapFraction);
+            AtLeastOne(errors, nameof(dailyRewardsPerRow), dailyRewardsPerRow);
+            NotNegative(errors, nameof(dailyRewardGap), dailyRewardGap);
+
+            // Module 39 follow-up 2: the medallion number beside its icon and inside the circle, the wins on the pill.
+            Positive(errors, nameof(medallionMinFontSize), medallionMinFontSize);
+            if (!(medallionMinFontSize <= medallionFontSize))
+            {
+                errors.Add($"{nameof(medallionMinFontSize)} must not exceed {nameof(medallionFontSize)} (is {medallionMinFontSize}).");
+            }
+
+            Positive(errors, nameof(medallionNumberWidthFraction), medallionNumberWidthFraction);
+            var iconRight = medallionIconXFraction + medallionIconFraction / 2f;
+            var numberLeft = medallionNumberXFraction - medallionNumberWidthFraction / 2f;
+            var numberRight = medallionNumberXFraction + medallionNumberWidthFraction / 2f;
+            if (!(iconRight <= numberLeft) || !(numberRight <= MedallionRadiusFraction))
+            {
+                errors.Add($"{nameof(medallionNumberXFraction)} and {nameof(medallionNumberWidthFraction)} must keep the number right of the icon and inside the medallion.");
+            }
+
+            Positive(errors, nameof(streakWinsFontSize), streakWinsFontSize);
+            if (!(UiLayout.LineHeight(streakWinsFontSize) <= streakWinsPillHeight))
+            {
+                errors.Add($"{nameof(streakWinsFontSize)} {streakWinsFontSize} is too large for the {streakWinsPillHeight} pill ({nameof(streakWinsPillHeight)}).");
+            }
+        }
+
+        // A medallion is a circle: its edge is half its size from the centre.
+        private const float MedallionRadiusFraction = 0.5f;
 
         /// <summary>
         /// Whether the event views can draw <paramref name="settings"/> (Module 37): no more Pixel Pass tiers than

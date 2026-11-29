@@ -52,6 +52,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private SoundConfig soundConfig;
         [SerializeField] private Material spriteMaterial;
         [SerializeField] private GameplaySprites gameplaySprites;
+        [SerializeField] private UiIconSet uiIcons;
         [SerializeField] private Camera menuCamera;
 
         private readonly ScreenStack stack = new ScreenStack();
@@ -144,6 +145,15 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook: the map screen.</summary>
         internal MapView Map => mapView;
+
+        /// <summary>Test hook (Module 39): the bottom tab bar.</summary>
+        internal TabBarView TabBar => tabBar;
+
+        /// <summary>Test hook (Module 39): the UI icon set the menus draw with.</summary>
+        internal UiIconSet Icons => uiIcons;
+
+        /// <summary>Test hook (Module 39): the menus' UiConfig.</summary>
+        internal UiConfig UiConfig => uiConfig;
 
         /// <summary>Test hook: true while a Game scene is loading, loaded or unloading.</summary>
         internal bool IsInLevel => isLoading || unloading != null || gameScene.IsValid();
@@ -253,7 +263,7 @@ namespace LoopBlast.Runtime
         private void Initialize()
         {
             if (uiConfig == null || effectsConfig == null || soundConfig == null || gameplaySprites == null || spriteMaterial == null
-                || menuCamera == null)
+                || uiIcons == null || menuCamera == null)
             {
                 throw new InvalidOperationException("AppRoot is missing an asset or its camera; run Loop Blast > Setup Menu Scene.");
             }
@@ -322,7 +332,7 @@ namespace LoopBlast.Runtime
 
             menuRoot = new GameObject(MenuRootName).transform;
             menuRoot.SetParent(transform, false);
-            sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, effectsConfig);
+            sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, uiIcons, effectsConfig);
             background = sprites.MakeSprite(menuRoot, "Background", sprites.BackgroundGradient, Color.white, UiLayout.Sorting.Background);
             mapView = new MapView(menuRoot, sprites, uiConfig, mapPresenter, Debug.isDebugBuild);
             backdrop = sprites.MakeSquare(menuRoot, "Backdrop", uiConfig.BackdropColor, Vector2.one, UiLayout.Sorting.Backdrop);

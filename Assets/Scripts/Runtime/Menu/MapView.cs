@@ -46,9 +46,10 @@ namespace LoopBlast.Runtime
     /// button. Every node is built once when the map is created and only
     /// recoloured or rescaled afterwards; scrolling moves one content transform,
     /// so a 50-level path creates nothing while it runs. Nodes are the Slot pad
-    /// sprite: won ones show a check, the current one is larger and pulses,
-    /// locked ones are dimmed with their number; Hard and Very Hard nodes take
-    /// the tier colour and show their label. A vertical drag or the mouse wheel
+    /// sprite. Module 39 (<see cref="MapNodeStyle"/>): won ones are green with a
+    /// check, the current one keeps its tier colour, is larger, pulses and has a
+    /// yellow ring, locked ones are grey with their number dimmed; Hard and Very
+    /// Hard nodes show their label in the tier colour. A vertical drag or the mouse wheel
     /// scrolls (with inertia); a press that did not drag is a tap.
     /// Module 36: everything but the top bar sits under one page transform that
     /// the tab switch slides and hides (the top bar stays on every tab), and a
@@ -62,8 +63,8 @@ namespace LoopBlast.Runtime
         /// <summary>Label of the development button.</summary>
         public const string DevLabel = "Dev";
 
-        // The coin on the daily button and the dot over its top-right edge, as fractions of the button.
-        private const float DailyIconFraction = 0.5f;
+        // The gift on the daily button (Module 39) and the dot over its top-right edge, as fractions of the button.
+        private const float DailyIconFraction = 0.7f;
         private const float DailyBadgeOffsetFraction = 0.36f;
 
         private readonly SpriteLibrary sprites;
@@ -130,8 +131,8 @@ namespace LoopBlast.Runtime
             dailyButton = new UiButton(page, "Daily", sprites, config, new Vector2(dailySize, dailySize), UiLayout.ButtonFontSize, barButtonOrder,
                 true, dailySize / 2f);
             dailyButton.SetLabel(string.Empty);
-            var icon = sprites.MakeSprite(dailyButton.Root, "Coin", sprites.Circle, config.CoinColor, barButtonOrder + UiLayout.DialogLayer.Icon);
-            icon.transform.localScale = new Vector3(dailySize * DailyIconFraction, dailySize * DailyIconFraction, 1f);
+            var icon = sprites.MakeSprite(dailyButton.Root, "Gift", sprites.Icons.Gift, Color.white, barButtonOrder + UiLayout.DialogLayer.Icon);
+            icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, dailySize * DailyIconFraction);
             dailyBadge = sprites.MakeSprite(dailyButton.Root, "Badge", sprites.Circle, config.HeartColor, barButtonOrder + UiLayout.DialogLayer.Text);
             dailyBadge.transform.localScale = new Vector3(config.DailyBadgeSize, config.DailyBadgeSize, 1f);
             dailyBadge.transform.localPosition = new Vector2(dailySize * DailyBadgeOffsetFraction, dailySize * DailyBadgeOffsetFraction);
@@ -210,6 +211,12 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook: the scroll position (world units from level 1 at the viewport centre).</summary>
         internal float ScrollPosition => scroll.Position;
+
+        /// <summary>Test hook (Module 39): the pad colour of <paramref name="level"/>'s node.</summary>
+        internal Color NodePadColor(int level) => nodes[level - 1].PadColor;
+
+        /// <summary>Test hook (Module 39): whether <paramref name="level"/>'s node shows the current ring.</summary>
+        internal bool IsNodeRingShown(int level) => nodes[level - 1].IsRingShown;
 
         /// <summary>Test hook: the level drawn as current, or 0.</summary>
         internal int ShownCurrentLevel
@@ -516,7 +523,7 @@ namespace LoopBlast.Runtime
         // count at their largest pulsing size, the others at their normal size; a gap too short holds none.
         private void PlaceDots()
         {
-            var largeHalf = UiLayout.NodeSize * config.CurrentNodeScale * config.CurrentPulseScale / 2f;
+            var largeHalf = MapNodeStyle.RingSide(UiLayout.NodeSize, config.NodeRingWidth) * config.CurrentNodeScale * config.CurrentPulseScale / 2f;
             var normalHalf = UiLayout.NodeSize / 2f;
             for (var gap = 0; gap + 1 < nodes.Length; gap++)
             {
@@ -552,6 +559,7 @@ namespace LoopBlast.Runtime
             private readonly UiConfig config;
             private readonly Transform root;
             private readonly SpriteRenderer pad;
+            private readonly SpriteRenderer ring;
             private readonly SpriteRenderer check;
             private readonly TextMeshPro number;
 
@@ -562,6 +570,12 @@ namespace LoopBlast.Runtime
                 root = new GameObject("Node" + level).transform;
                 root.SetParent(parent, false);
                 root.localPosition = center;
+
+                // Module 39: the current node's ring, a rounded square just larger than the pad, behind it.
+                ring = sprites.MakeRounded(root, "Ring", config.NodeRingColor, UiLayout.Sorting.Connector);
+                var ringSide = MapNodeStyle.RingSide(UiLayout.NodeSize, config.NodeRingWidth);
+                SpriteLibrary.SetRoundedRect(ring, new Vector2(ringSide, ringSide), UiLayout.ButtonCornerRadius + config.NodeRingWidth);
+                ring.gameObject.SetActive(false);
 
                 pad = sprites.MakeSprite(root, "Pad", sprites.Art.Slot, config.TintOf(tier), UiLayout.Sorting.Node);
                 pad.transform.localScale = SpriteLibrary.FitScale(pad.sprite, UiLayout.NodeSize, UiLayout.NodeSize);
@@ -575,7 +589,7 @@ namespace LoopBlast.Runtime
                 {
                     var label = sprites.MakeUiText(root, "TierLabel", UiLayout.NodeLabelFontSize, UiLayout.Sorting.NodeText);
                     label.transform.localPosition = new Vector2(0f, -UiLayout.NodeLabelDrop);
-                    label.color = config.TintOf(tier);
+                    label.color = MapNodeStyle.LabelColor(config.TintOf(tier));
                     label.SetText(text);
                 }
             }
@@ -594,13 +608,18 @@ namespace LoopBlast.Runtime
                 }
 
                 State = state;
-                var color = config.TintOf(tier);
-                var isLocked = state == MapNodeState.Locked;
-                pad.color = isLocked ? Color.Lerp(color, Layout.BackgroundColor, config.LockedNodeDim) : color;
-                SetActive(check.gameObject, state == MapNodeState.Won);
-                SetActive(number.gameObject, state != MapNodeState.Won);
-                number.alpha = isLocked ? 1f - config.LockedNodeDim : 1f;
+                pad.color = MapNodeStyle.PadColor(state, config.TintOf(tier), config.NodeWonColor, config.NodeLockedColor);
+                SetActive(ring.gameObject, MapNodeStyle.HasRing(state));
+                SetActive(check.gameObject, MapNodeStyle.HasCheck(state));
+                SetActive(number.gameObject, MapNodeStyle.IsNumberShown(state));
+                number.alpha = MapNodeStyle.NumberAlpha(state, config.LockedNodeDim);
             }
+
+            /// <summary>Test hook (Module 39): the pad's colour now.</summary>
+            public Color PadColor => pad.color;
+
+            /// <summary>Test hook (Module 39): whether the ring shows.</summary>
+            public bool IsRingShown => ring.gameObject.activeSelf;
 
             public void SetScale(float scale)
             {

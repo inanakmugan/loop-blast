@@ -35,8 +35,8 @@ namespace LoopBlast.Runtime
             coins = new SpriteRenderer[config.CoinBurstCount];
             for (var i = 0; i < coins.Length; i++)
             {
-                coins[i] = sprites.MakeSprite(root, "Coin" + i, sprites.Circle, config.CoinColor, UiLayout.Sorting.CoinBurst);
-                coins[i].transform.localScale = new Vector3(UiLayout.BurstCoinSize, UiLayout.BurstCoinSize, 1f);
+                coins[i] = sprites.MakeSprite(root, "Coin" + i, sprites.Icons.Coin, Color.white, UiLayout.Sorting.CoinBurst);
+                coins[i].transform.localScale = SpriteLibrary.FitInside(coins[i].sprite, UiLayout.BurstCoinSize);
                 coins[i].gameObject.SetActive(false);
             }
         }

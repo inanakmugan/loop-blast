@@ -68,13 +68,17 @@ namespace LoopBlast.Runtime
     /// after the other, then the merged tier rewards popping in one by one
     /// (<see cref="EventCardLayout"/>); the screen is as tall as the cards and the tier row it
     /// shows, at most UiConfig winScreenEventsHeight, and the tier tint stays on its frame
-    /// and title.
+    /// and title. Module 39 (D73): "Completed" and the coin amount larger and bold, the coin
+    /// coin and the tier rewards without a card, each on a soft warm glow, the tier rewards smaller (<see cref="RewardCardRow"/>).
     /// </summary>
     public sealed class WinScreenView : DialogView
     {
         private readonly TextMeshPro subtitle;
         private readonly EventCardView[] eventCards = new EventCardView[EventCardCount];
-        private readonly RewardStrip tierRewards;
+
+        // Module 39: the coin cards and the tier reward cards share one look (RewardCardRow, D73).
+        private readonly RewardCardRow coinCards;
+        private readonly RewardCardRow tierCards;
         private IReadOnlyList<Reward> shownTierRewards;
         private int shownEventCards;
         private int revealedTierRewards = -1;
@@ -83,12 +87,6 @@ namespace LoopBlast.Runtime
         // The win screen shows at most one card per event kind.
         private const int EventCardCount = 2;
 
-        // Each card: an unscaled root (the row scale goes on it) holding the panel, the icon and the amount as
-        // siblings, because SetRoundedRect scales the panel's own transform.
-        private readonly Transform[] cardRoots;
-        private readonly SpriteRenderer[] cardPanels;
-        private readonly SpriteRenderer[] cardIcons;
-        private readonly TextMeshPro[] cardTexts;
         private readonly UiButton continueButton;
         private readonly UiButton doubleButton;
         private readonly UiButton[] dialogButtons;
@@ -105,27 +103,12 @@ namespace LoopBlast.Runtime
             : base(parent, "WinScreen", sprites, config, UiLayout.WinScreenSize, string.Empty, baseOrder)
         {
             SetCloseVisible(false);
-            subtitle = Line("Subtitle", EventCardLayout.SubtitleY(UiLayout.WinScreenSize.y), UiLayout.DialogBodyFontSize);
+
+            // Module 39: "Completed" and the coin amount larger and bold.
+            subtitle = Line("Subtitle", EventCardLayout.SubtitleY(UiLayout.WinScreenSize.y), config.WinCompletedFontSize);
+            subtitle.fontStyle = FontStyles.Bold;
             subtitle.SetText(WinScreenPresenter.SubtitleText);
-            var capacity = config.RewardCardCapacity;
-            cardRoots = new Transform[capacity];
-            cardPanels = new SpriteRenderer[capacity];
-            cardIcons = new SpriteRenderer[capacity];
-            cardTexts = new TextMeshPro[capacity];
-            for (var i = 0; i < capacity; i++)
-            {
-                cardRoots[i] = new GameObject("Card" + i).transform;
-                cardRoots[i].SetParent(Root, false);
-                cardPanels[i] = sprites.MakeRounded(cardRoots[i], "Panel", config.PanelColor, baseOrder + UiLayout.DialogLayer.ButtonFace);
-                SpriteLibrary.SetRoundedRect(cardPanels[i], UiLayout.RewardCardSize, UiLayout.PanelInnerCornerRadius);
-                cardIcons[i] = sprites.MakeSprite(cardRoots[i], "Icon", sprites.Circle, config.CoinColor, baseOrder + UiLayout.DialogLayer.Icon);
-                cardIcons[i].transform.localScale = SpriteLibrary.FitInside(sprites.Circle, UiLayout.RewardCardIconSize);
-                cardIcons[i].transform.localPosition = RewardCardLayout.IconCenter;
-                cardTexts[i] = sprites.MakeUiText(cardRoots[i], "Amount", UiLayout.DialogBodyFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                cardTexts[i].color = config.TextColor;
-                cardTexts[i].transform.localPosition = RewardCardLayout.AmountCenter;
-                cardRoots[i].gameObject.SetActive(false);
-            }
+            coinCards = new RewardCardRow(Root, "Cards", sprites, config, config.RewardCardCapacity, baseOrder);
 
             continueButton = Button("Continue", UiLayout.DialogButtonSize, WinScreenPresenter.ContinueLabel, false);
 
@@ -138,11 +121,23 @@ namespace LoopBlast.Runtime
                 eventCards[i] = new EventCardView(Root, i, sprites, config, baseOrder);
             }
 
-            tierRewards = new RewardStrip(Root, "TierRewards", sprites, config, config.TierRewardCardCapacity, baseOrder);
+            tierCards = new RewardCardRow(Root, "TierRewards", sprites, config, config.TierRewardCardCapacity, baseOrder);
         }
 
         /// <summary>Test hook: the coin number shown now.</summary>
         internal int ShownCount => shownCount;
+
+        /// <summary>Test hook (Module 39): the icon of the first coin card.</summary>
+        internal SpriteRenderer CoinCardIcon => coinCards.IconAt(0);
+
+        /// <summary>Test hook (Module 39 follow-up): the glow under the first coin.</summary>
+        internal SpriteRenderer CoinCardGlow => coinCards.GlowAt(0);
+
+        /// <summary>Test hook (Module 39): the largest tier reward card scale of this screen's UiConfig.</summary>
+        internal float TierCardScale => Config.TierRewardCardScale;
+
+        /// <summary>Test hook (Module 39): the event card at <paramref name="index"/>.</summary>
+        internal EventCardView EventCard(int index) => eventCards[index];
 
         /// <summary>Test hook (Module 37): event cards drawn now.</summary>
         internal int EventCardsShown
@@ -165,8 +160,8 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 37): the added line of event card <paramref name="index"/> as drawn ("+2 stars").</summary>
         internal string EventCardAdded(int index) => eventCards[index].AddedShown;
 
-        /// <summary>Test hook (Module 37): the merged tier rewards this win shows.</summary>
-        internal int TierRewardCount => shownTierRewards?.Count ?? 0;
+        /// <summary>Test hook (Module 37): the merged tier rewards this win shows (at most the cards built).</summary>
+        internal int TierRewardCount => tierCards.Count;
 
         /// <summary>Test hook (Module 37): the event card height of this screen's UiConfig.</summary>
         internal float EventCardHeight => Config.EventCardSize.y;
@@ -175,7 +170,7 @@ namespace LoopBlast.Runtime
         internal float MaxHeight => Config.WinScreenEventsHeight;
 
         /// <summary>Test hook (Module 37): tier reward cards popped in so far.</summary>
-        internal int TierRewardsShown => tierRewards.Shown;
+        internal int TierRewardsShown => tierCards.Shown;
 
         /// <summary>Test hook (Module 37): the screen's height now.</summary>
         internal float Height => Size.y;
@@ -190,8 +185,9 @@ namespace LoopBlast.Runtime
             // Module 37: the screen is as tall as the event cards and the tier reward row it shows (D71); every row is
             // measured from the top edge.
             shownEventCards = Mathf.Min(presenter.EventCards.Count, eventCards.Length);
-            var hasTierRow = presenter.TierRewards.Count > 0;
-            Resize(EventCardLayout.ScreenSize(shownEventCards, hasTierRow, Config.EventCardSize.y, Config.WinScreenEventsHeight));
+            var tierCount = Mathf.Min(presenter.TierRewards.Count, tierCards.Capacity);
+            var tierScale = Config.TierRewardCardScale;
+            Resize(EventCardLayout.ScreenSize(shownEventCards, tierCount, Config.EventCardSize.y, tierScale, Config.WinScreenEventsHeight));
             var height = Size.y;
             var cardsY = EventCardLayout.CoinCardsY(height);
             var buttonsY = EventCardLayout.ButtonsY(height);
@@ -208,37 +204,39 @@ namespace LoopBlast.Runtime
                 }
             }
 
+            // Module 39: the merged tier rewards on cards like the coin card, popping in one by one.
             shownTierRewards = presenter.TierRewards;
-            tierRewards.Root.localPosition = new Vector2(0f, EventCardLayout.TierRowY(height, shownEventCards, Config.EventCardSize.y));
+            tierCards.Root.localPosition = new Vector2(0f, EventCardLayout.TierRowY(height, shownEventCards, Config.EventCardSize.y, tierCount, tierScale));
+            tierCards.Layout(tierCount, tierScale);
+            for (var i = 0; i < tierCount; i++)
+            {
+                var reward = shownTierRewards[i];
+                tierCards.SetCard(i, DailyRewardsDialogView.IconOf(Sprites, reward), EventRewardsPresenter.AmountText(reward));
+            }
+
             revealedTierRewards = -1;
             sequenceElapsed = 0f;
             ShowTierRewards(0);
 
             var cards = presenter.Cards;
-            var count = Mathf.Min(cards.Count, cardRoots.Length);
-            var scale = RewardCardLayout.RowScale(count);
-            for (var i = 0; i < cardRoots.Length; i++)
+            coinCards.Root.localPosition = new Vector2(0f, cardsY);
+            coinCards.Layout(cards.Count, 1f);
+            for (var i = 0; i < coinCards.Count; i++)
             {
-                var isShown = i < count;
-                cardRoots[i].gameObject.SetActive(isShown);
-                if (!isShown)
-                {
-                    continue;
-                }
-
-                cardRoots[i].localPosition = new Vector2(RewardCardLayout.CardX(i, count), cardsY);
-                cardRoots[i].localScale = new Vector3(scale, scale, 1f);
                 var card = cards[i];
-                cardIcons[i].gameObject.SetActive(card.IsCoins);
+                var icon = card.IsCoins ? Sprites.Icons.Coin : null;
                 if (card.IsCoins && coinCard < 0)
                 {
                     coinCard = i;
+                    coinCards.SetCard(i, icon, string.Empty);
                 }
                 else
                 {
-                    cardTexts[i].SetText(card.Reward.ToString());
+                    coinCards.SetCard(i, icon, card.Reward.ToString());
                 }
             }
+
+            coinCards.Reveal(coinCards.Count);
 
             wasDoubleOffered = presenter.HasDouble;
             doubleButton.SetVisible(presenter.HasDouble);
@@ -301,7 +299,7 @@ namespace LoopBlast.Runtime
                     Config.EventCardDelaySeconds));
             }
 
-            ShowTierRewards(EventCardLayout.RewardsShown(sequenceElapsed, shownTierRewards?.Count ?? 0, shownEventCards, Config.WinCountUpSeconds,
+            ShowTierRewards(EventCardLayout.RewardsShown(sequenceElapsed, tierCards.Count, shownEventCards, Config.WinCountUpSeconds,
                 Config.EventCardFillSeconds, Config.EventCardDelaySeconds, Config.TierRewardRevealSeconds));
         }
 
@@ -313,7 +311,7 @@ namespace LoopBlast.Runtime
             }
 
             revealedTierRewards = count;
-            tierRewards.Show(shownTierRewards, EventCardLayout.TierIconSize, EventCardLayout.TierIconSpacing, 1f, count);
+            tierCards.Reveal(count);
         }
 
         private void Refresh()
@@ -334,7 +332,7 @@ namespace LoopBlast.Runtime
             }
 
             shownCount = value;
-            cardTexts[coinCard].SetText("+{0}", value);
+            coinCards.SetAmount(coinCard, "+{0}", value);
         }
     }
 
@@ -457,6 +455,7 @@ namespace LoopBlast.Runtime
         private const float ButtonsY = -3.6f;
 
         private readonly TextMeshPro[] lines = new TextMeshPro[UiLayout.MaxLossLines];
+        private readonly SpriteRenderer[] lineIcons = new SpriteRenderer[UiLayout.MaxLossLines];
         private readonly UiButton actionButton;
         private readonly UiButton keepButton;
         private readonly UiButton[] dialogButtons;
@@ -469,6 +468,14 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < lines.Length; i++)
             {
                 lines[i] = Line("Line" + i, FirstLineY - i * UiLayout.LossLineSpacing, UiLayout.DialogNoteFontSize);
+            }
+
+            // Module 39 (D73): the heart left of the heart line and the flame left of the Win Streak line, placed from
+            // the line's drawn width; one icon per line, built once.
+            for (var i = 0; i < lineIcons.Length; i++)
+            {
+                lineIcons[i] = sprites.MakeSprite(Root, "LineIcon" + i, sprites.Icons.Heart, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
+                lineIcons[i].gameObject.SetActive(false);
             }
 
             actionButton = Button("Action", UiLayout.DialogButtonSize, string.Empty, true);
@@ -484,11 +491,34 @@ namespace LoopBlast.Runtime
             SetTitle(presenter.Title);
             for (var i = 0; i < lines.Length; i++)
             {
-                lines[i].SetText(i < presenter.Lines.Count ? presenter.Lines[i].Text : string.Empty);
+                var hasLine = i < presenter.Lines.Count;
+                lines[i].SetText(hasLine ? presenter.Lines[i].Text : string.Empty);
+                var sprite = hasLine ? IconOf(presenter.Lines[i].Item) : null;
+                var icon = lineIcons[i];
+                icon.gameObject.SetActive(sprite != null);
+                if (sprite == null)
+                {
+                    continue;
+                }
+
+                // The line is centred; its icon sits left of its drawn text with a gap.
+                icon.sprite = sprite;
+                icon.transform.localScale = SpriteLibrary.FitInside(sprite, Config.LineIconSize);
+                var line = lines[i];
+                var width = line.GetPreferredValues(line.text).x;
+                icon.transform.localPosition = new Vector2(
+                    RewardIconLayout.LineIconX(width, Config.LineIconSize, Config.LineIconGap), line.transform.localPosition.y);
             }
 
             actionButton.SetLabel(presenter.ActionLabel);
         }
+
+        /// <summary>Test hook (Module 39): the icon left of line <paramref name="index"/>, or null when it has none.</summary>
+        internal Sprite LineIconOf(int index) => lineIcons[index].gameObject.activeSelf ? lineIcons[index].sprite : null;
+
+        // The heart for the heart line, the flame for the Win Streak line, nothing for other lines.
+        private Sprite IconOf(LossItem item) =>
+            item.IsHeart ? Sprites.Icons.Heart : item.EventKind == EventKind.WinStreak ? Sprites.Icons.Streak : null;
 
         /// <summary>Handles one frame of <paramref name="input"/>; nothing while coming in or going out.</summary>
         public WarningAction Poll(in UiPointer input)
@@ -539,10 +569,10 @@ namespace LoopBlast.Runtime
             SetCloseVisible(false);
             subtitle = Line("Subtitle", SubtitleY, UiLayout.DialogBodyFontSize);
             subtitle.SetText(DefeatedCardPresenter.SubtitleText);
-            heart = sprites.MakeSprite(Root, "Heart", sprites.HeartIcon, config.HeartColor, baseOrder + UiLayout.DialogLayer.Icon);
+            heart = sprites.MakeSprite(Root, "Heart", sprites.Icons.Heart, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
             heart.transform.localPosition = new Vector2(0f, HeartY);
             heart.transform.localScale = SpriteLibrary.FitInside(heart.sprite, UiLayout.DefeatedHeartSize);
-            leavingHeart = sprites.MakeSprite(Root, "LeavingHeart", sprites.HeartIcon, config.HeartColor, baseOrder + UiLayout.DialogLayer.Icon);
+            leavingHeart = sprites.MakeSprite(Root, "LeavingHeart", sprites.Icons.Heart, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
             leavingHeart.transform.localScale = heart.transform.localScale;
             leavingHeart.gameObject.SetActive(false);
             count = sprites.MakeUiText(Root, "Count", UiLayout.DialogTitleFontSize, baseOrder + UiLayout.DialogLayer.Text);
@@ -600,9 +630,7 @@ namespace LoopBlast.Runtime
             leaveElapsed += deltaSeconds;
             var t = Mathf.Clamp01(leaveElapsed / Config.HeartLeaveSeconds);
             leavingHeart.transform.localPosition = new Vector2(0f, HeartY + Config.HeartLeaveRise * t);
-            var color = Config.HeartColor;
-            color.a = 1f - t;
-            leavingHeart.color = color;
+            leavingHeart.color = new Color(1f, 1f, 1f, 1f - t);
             if (t >= 1f)
             {
                 isLeaving = false;
@@ -621,26 +649,15 @@ namespace LoopBlast.Runtime
     /// </summary>
     internal sealed class EventCardView
     {
-        // Rows inside the card as fractions of its height from its centre: the top line, the bar, the note.
-        private const float TopLineYFraction = 0.28f;
-        private const float BarYFraction = -0.04f;
-        private const float NoteYFraction = -0.32f;
-
-        // Across the card: the side margin, the goal's width at the bar's right end, each text box's share of the
-        // width, the goal's check and the font sizes.
-        private const float SideMargin = 0.7f;
-        private const float GoalWidth = 2.6f;
-        private const float TextWidthFraction = 0.45f;
-        private const float CheckSize = 0.9f;
-        private const float CardFontSize = 4.4f;
-        private const float NoteFontSize = 3.8f;
-
+        private readonly SpriteLibrary sprites;
         private readonly UiConfig config;
         private readonly Transform root;
+        private readonly SpriteRenderer icon;
         private readonly TextMeshPro title;
         private readonly TextMeshPro value;
         private readonly TextMeshPro added;
         private readonly TextMeshPro goal;
+        private readonly SpriteRenderer noteIcon;
         private readonly TextMeshPro note;
         private readonly SpriteRenderer fill;
         private readonly SpriteRenderer check;
@@ -650,56 +667,47 @@ namespace LoopBlast.Runtime
         private float fromFraction;
         private float toFraction;
         private bool isGoalReached;
+        private bool hasNoteIcon;
         private float shownProgress = -1f;
 
         public EventCardView(Transform parent, int index, SpriteLibrary sprites, UiConfig config, int baseOrder)
         {
+            this.sprites = sprites;
             this.config = config;
             var size = config.EventCardSize;
+            var iconSize = config.EventCardIconSize;
+            var checkSize = config.EventCardCheckSize;
+            var gap = config.EventCardCheckGap;
+            var noteIconSize = config.EventCardNoteIconSize;
             root = new GameObject("EventCard" + index).transform;
             root.SetParent(parent, false);
             var panel = sprites.MakeRounded(root, "Panel", config.PanelColor, baseOrder + UiLayout.DialogLayer.Inner);
             SpriteLibrary.SetRoundedRect(panel, size, UiLayout.PanelInnerCornerRadius);
-            var left = -size.x / 2f + SideMargin;
-            var textWidth = size.x * TextWidthFraction;
-            var topY = size.y * TopLineYFraction;
-            title = sprites.MakeUiText(root, "Title", CardFontSize, baseOrder + UiLayout.DialogLayer.Text);
-            title.color = config.TextColor;
-            title.alignment = TextAlignmentOptions.Left;
-            title.rectTransform.sizeDelta = new Vector2(textWidth, Layout.TextBoxHeight);
-            title.transform.localPosition = new Vector2(left + textWidth / 2f, topY);
-            value = sprites.MakeUiText(root, "Value", CardFontSize, baseOrder + UiLayout.DialogLayer.Text);
-            value.color = config.TextColor;
-            value.alignment = TextAlignmentOptions.Right;
-            value.rectTransform.sizeDelta = new Vector2(textWidth, Layout.TextBoxHeight);
-            value.transform.localPosition = new Vector2(size.x / 2f - SideMargin - textWidth / 2f, topY);
-            var noteY = size.y * NoteYFraction;
-            added = sprites.MakeUiText(root, "Added", NoteFontSize, baseOrder + UiLayout.DialogLayer.Text);
-            added.color = config.TextColor;
-            added.alignment = TextAlignmentOptions.Right;
-            added.rectTransform.sizeDelta = new Vector2(textWidth, Layout.TextBoxHeight);
-            added.transform.localPosition = new Vector2(size.x / 2f - SideMargin - textWidth / 2f, noteY);
 
-            barY = size.y * BarYFraction;
-            barLeft = left;
-            barWidth = size.x - 2f * SideMargin - GoalWidth;
+            // Module 39 (D73): every part has its own place (EventCardLayout), so the check never covers a count or label.
+            icon = sprites.MakeSprite(root, "Icon", sprites.Icons.Streak, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
+            icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, iconSize);
+            icon.transform.localPosition = EventCardLayout.TitleIconRect(size, iconSize).center;
+            title = Text(sprites, "Title", EventCardLayout.CardFontSize, TextAlignmentOptions.Left, EventCardLayout.TitleRect(size, iconSize, gap), baseOrder);
+            value = Text(sprites, "Value", EventCardLayout.CardFontSize, TextAlignmentOptions.Right, EventCardLayout.ValueRect(size), baseOrder);
+            added = Text(sprites, "Added", EventCardLayout.NoteFontSize, TextAlignmentOptions.Right, EventCardLayout.AddedRect(size), baseOrder);
+
+            barY = EventCardLayout.BarY(size);
+            barLeft = EventCardLayout.ContentLeft(size);
+            barWidth = EventCardLayout.BarWidth(size, checkSize, gap);
             var barHeight = config.EventCardBarHeight;
             var track = sprites.MakeRounded(root, "Track", config.ButtonDisabledColor, baseOrder + UiLayout.DialogLayer.ButtonShadow);
             SpriteLibrary.SetRoundedRect(track, new Vector2(barWidth, barHeight), barHeight / 2f);
             track.transform.localPosition = new Vector2(barLeft + barWidth / 2f, barY);
             fill = sprites.MakeRounded(root, "Fill", Color.white, baseOrder + UiLayout.DialogLayer.ButtonFace);
-            var goalX = size.x / 2f - SideMargin - GoalWidth / 2f;
-            goal = sprites.MakeUiText(root, "Goal", CardFontSize, baseOrder + UiLayout.DialogLayer.Text);
-            goal.color = config.TextColor;
-            goal.transform.localPosition = new Vector2(goalX, barY);
+            goal = Text(sprites, "Goal", EventCardLayout.CardFontSize, TextAlignmentOptions.Center, EventCardLayout.GoalRect(size, checkSize, gap), baseOrder);
             check = sprites.MakeSprite(root, "Check", sprites.CheckIcon, config.PassReachedColor, baseOrder + UiLayout.DialogLayer.Icon);
-            check.transform.localScale = SpriteLibrary.FitInside(check.sprite, CheckSize);
-            check.transform.localPosition = new Vector2(goalX + GoalWidth / 2f - CheckSize / 2f, barY + CheckSize / 2f);
-            note = sprites.MakeUiText(root, "Note", NoteFontSize, baseOrder + UiLayout.DialogLayer.Text);
-            note.color = config.TextColor;
-            note.alignment = TextAlignmentOptions.Left;
-            note.rectTransform.sizeDelta = new Vector2(textWidth, Layout.TextBoxHeight);
-            note.transform.localPosition = new Vector2(left + textWidth / 2f, noteY);
+            check.transform.localScale = SpriteLibrary.FitInside(check.sprite, checkSize);
+            check.transform.localPosition = EventCardLayout.CheckRect(size, checkSize).center;
+            noteIcon = sprites.MakeSprite(root, "NoteIcon", sprites.Icons.Chest, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
+            noteIcon.transform.localScale = SpriteLibrary.FitInside(noteIcon.sprite, noteIconSize);
+            noteIcon.transform.localPosition = EventCardLayout.NoteIconRect(size, noteIconSize).center;
+            note = Text(sprites, "Note", EventCardLayout.NoteFontSize, TextAlignmentOptions.Left, EventCardLayout.NoteRect(size, noteIconSize, gap), baseOrder);
             root.gameObject.SetActive(false);
         }
 
@@ -709,15 +717,27 @@ namespace LoopBlast.Runtime
 
         public string AddedShown => added.text;
 
+        /// <summary>Test hook (Module 39): the icon left of the title.</summary>
+        public SpriteRenderer TitleIcon => icon;
+
+        /// <summary>Test hook (Module 39): whether the chest shows left of the note.</summary>
+        public bool IsNoteIconShown => noteIcon.gameObject.activeSelf;
+
         public void Configure(in EventCard card, Vector2 position)
         {
             root.localPosition = position;
+            var isStreak = card.Kind == EventKind.WinStreak;
+            icon.sprite = isStreak ? sprites.Icons.Streak : sprites.Icons.Star;
+            icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, config.EventCardIconSize);
             title.SetText(card.Title);
             value.SetText(card.ValueText);
             added.SetText(card.AddedText);
             goal.SetText(card.GoalText);
             note.SetText(card.NoteText);
-            fill.color = card.Kind == EventKind.WinStreak ? config.StreakColor : config.PassColor;
+
+            // The chest goes with the Win Streak's "Chest earned!" note: a reached checkpoint pays its chest.
+            hasNoteIcon = isStreak && card.IsGoalReached && !string.IsNullOrEmpty(card.NoteText);
+            fill.color = isStreak ? config.StreakColor : config.PassColor;
             fromFraction = card.FromFraction;
             toFraction = card.ToFraction;
             isGoalReached = card.IsGoalReached;
@@ -759,6 +779,18 @@ namespace LoopBlast.Runtime
 
             check.gameObject.SetActive(isGoalReached && progress >= 1f);
             note.gameObject.SetActive(progress >= 1f);
+            noteIcon.gameObject.SetActive(hasNoteIcon && progress >= 1f);
+        }
+
+        // A text whose box is the layout rectangle.
+        private TextMeshPro Text(SpriteLibrary library, string name, float fontSize, TextAlignmentOptions alignment, Rect box, int baseOrder)
+        {
+            var text = library.MakeUiText(root, name, fontSize, baseOrder + UiLayout.DialogLayer.Text);
+            text.color = config.TextColor;
+            text.alignment = alignment;
+            text.rectTransform.sizeDelta = new Vector2(box.width, Layout.TextBoxHeight);
+            text.transform.localPosition = box.center;
+            return text;
         }
     }
 

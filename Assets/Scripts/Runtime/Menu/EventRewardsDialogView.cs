@@ -10,16 +10,11 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// A row of reward icons with their amounts under them (Module 37): the calendar's icons (a coin, a booster's own
     /// icon, a heart) built once for a capacity, then re-sprited, placed and shown for each list. Used by the Pixel
-    /// Pass rows, the Win Streak chests, the win screen's tier reward row and the "Pass unlocked" dialog.
+    /// Pass rows, the Win Streak chests and the "Pass unlocked" dialog (the win screen's tier rewards became cards in
+    /// Module 39, <see cref="RewardCardRow"/>).
     /// </summary>
     public sealed class RewardStrip
     {
-        // The amount line's centre under its icon, as a fraction of the icon side.
-        private const float AmountDropFraction = 0.85f;
-
-        // The amount's font size against the icon side.
-        private const float AmountFontPerSide = 2.6f;
-
         private readonly SpriteLibrary sprites;
         private readonly UiConfig config;
         private readonly SpriteRenderer[] icons;
@@ -83,12 +78,13 @@ namespace LoopBlast.Runtime
                 var color = DailyRewardsDialogView.ColorOf(config, reward);
                 color.a *= alpha;
                 icon.color = color;
-                icon.transform.localScale = icon.sprite == sprites.Circle ? new Vector3(side, side, 1f) : SpriteLibrary.FitInside(icon.sprite, side);
+                icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, side);
                 icon.transform.localPosition = new Vector2(x, 0f);
                 var amount = amounts[i];
-                amount.fontSize = side * AmountFontPerSide;
+                // Module 39 follow-up: the shared amount size rule (RewardIconLayout), as in the calendar.
+                amount.fontSize = RewardIconLayout.AmountFontSize(side, config.RewardAmountFontPerSide);
                 amount.alpha = alpha;
-                amount.transform.localPosition = new Vector2(x, -side * AmountDropFraction);
+                amount.transform.localPosition = new Vector2(x, -RewardIconLayout.AmountDrop(side, config.RewardAmountFontPerSide, config.RewardAmountGapFraction));
                 var text = EventRewardsPresenter.AmountText(reward);
                 if (amount.text != text)
                 {
