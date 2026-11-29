@@ -2,9 +2,12 @@ using System;
 using System.IO;
 using System.Text;
 using LoopBlast.Core;
+using LoopBlast.ImageToLevel;
+using LoopBlast.Meta;
 using LoopBlast.Runtime;
 using LoopBlast.Serialization;
 using LoopBlast.Solver;
+using LoopBlast.UI;
 using UnityEditor;
 using UnityEngine;
 
@@ -19,6 +22,7 @@ namespace LoopBlast.EditorTools
     {
         private const string ValidateCommandName = "Validate All Levels";
         private const string ReportCommandName = "Solver Report All Levels";
+        private const string DifficultyCommandName = "Difficulty Report All Levels";
 
         [MenuItem("Loop Blast/Dev/Validate All Levels")]
         private static void ValidateAllLevels()
@@ -88,6 +92,81 @@ namespace LoopBlast.EditorTools
             finally
             {
                 EditorUtility.ClearProgressBar();
+            }
+        }
+
+        /// <summary>
+        /// Module 38: the D60 difficulty measure of every campaign level (level_001
+        /// to the tier table's count) with the confirmation seed count of the
+        /// Image to Level settings (50), judged by <see cref="CampaignDifficulty"/>:
+        /// tier, mistake-loss rate, band or intro cap, IN or OUT, then a summary
+        /// line. Read-only: it saves nothing, so it is safe to run any number of
+        /// times. Takes minutes; the progress bar names the level being measured.
+        /// </summary>
+        [MenuItem("Loop Blast/Dev/Difficulty Report All Levels")]
+        private static void DifficultyReportAllLevels()
+        {
+            var simConfig = AssetDatabase.LoadAssetAtPath<SimConfig>(SceneSetup.SimConfigPath);
+            if (simConfig == null)
+            {
+                Debug.LogError($"{DifficultyCommandName}: SimConfig not found at {SceneSetup.SimConfigPath}.");
+                return;
+            }
+
+            var config = simConfig.ToData();
+            var tiers = LevelTierTable.Default;
+            var bands = ImageToLevelSettings.Default;
+            var settings = new DifficultySettings(slipRuns: bands.ConfirmSeeds);
+            var text = new StringBuilder();
+            var outside = 0;
+            var failed = 0;
+            try
+            {
+                for (var n = 1; n <= tiers.LevelCount; n++)
+                {
+                    var name = CampaignLevels.IdOf(n);
+                    EditorUtility.DisplayProgressBar(DifficultyCommandName, name, (float)(n - 1) / tiers.LevelCount);
+                    if (!TryLoad(name, out var level, out var problem))
+                    {
+                        failed++;
+                        text.Append($"{name}: skipped, {problem}\n");
+                        continue;
+                    }
+
+                    try
+                    {
+                        var report = DifficultyMeasure.Measure(level, config, settings);
+                        var verdict = CampaignDifficulty.Judge(n, report.MistakeLossPercent, tiers, UnlockSchedule.Default, bands);
+                        if (!verdict.IsIn)
+                        {
+                            outside++;
+                        }
+
+                        text.Append(verdict.ToText())
+                            .Append($" lookahead {report.Clean.Outcome} greedy {report.Greedy.Outcome}\n");
+                    }
+                    catch (Exception exception)
+                    {
+                        // A solver failure on one level must not stop the report for the rest.
+                        failed++;
+                        text.Append($"{name}: solver failed: {exception.Message}\n");
+                    }
+                }
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+
+            var summary = $"{DifficultyCommandName}: {tiers.LevelCount} levels, {settings.SlipRuns} seeds, {outside} OUT, {failed} failed";
+            text.Append(summary);
+            if (outside == 0 && failed == 0)
+            {
+                Debug.Log(text.ToString());
+            }
+            else
+            {
+                Debug.LogWarning(text.ToString());
             }
         }
 

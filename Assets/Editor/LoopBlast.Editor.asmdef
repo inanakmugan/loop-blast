@@ -9,6 +9,7 @@
         "LoopBlast.Meta",
         "LoopBlast.Platform",
         "LoopBlast.Serialization",
+        "LoopBlast.UI",
         "LoopBlast.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.TextMeshPro"
