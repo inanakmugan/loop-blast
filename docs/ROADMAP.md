@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 to 38 are Done.
+  draw fewer Slots. Modules 28 to 39 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -229,7 +229,7 @@ when its exit check passes in the Unity Editor.
 - Art: panels, buttons and layout are built in Unity from code-drawn
   shapes in the D51 look; image prompts (D26) only for illustrations and
   icons (coins, chests, gift boxes, feature pedestals, avatars), written
-  once the screens settle; placeholders until then. Module 39, visual
+  once the screens settle; placeholders until then. Module 39 (Done), visual
   pass (D73, spec: docs/Modules/39-visual-pass.md): the nine UI icons,
   tab icons, win screen polish, map node states and the event screen
   fixes. Menu music separate from gameplay music

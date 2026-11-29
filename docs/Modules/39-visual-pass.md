@@ -130,3 +130,40 @@ settings, where each icon is used, the tab bar, win screen, map node
 and Win Streak screen changes, new config fields with defaults, test
 counts, owner steps in order with exact menu paths, deviations with
 reasons.
+
+## Resolved during implementation
+
+- Icons: nine ChatGPT images in one glossy toy style; the coin carries a
+  diamond so it never reads as a star. Sources stay in the owner's
+  Pictures/Loop Blast UI Icons. Loop Blast > Art > Import UI Icons
+  (UiIconRecipe: alpha below 8 cleared, cropped to a centred square,
+  resampled to 256 px) writes Assets/Art/UI/Icons, the UiIcons atlas
+  (compressed there; sources uncompressed) and UiIcons.asset, comparing
+  before it saves; UiIconImportConfig with its Apply Defaults command.
+- UiIconSet reaches the views through SpriteLibrary.Icons, assigned by
+  Setup Menu Scene and Setup Game Scene; a missing set throws naming
+  the import command. The image heart and star replaced the code-drawn
+  ones everywhere (refill dialog, Defeated card, intro cards too);
+  SpriteLibrary.HeartIcon and StarIcon were removed. Map cards gained
+  PictureSprite Coin, Streak and Chest.
+- Tab bar: the D51 button keeps its face; icon over a label, the
+  current tab's icon 1.2x. Map nodes (MapNodeStyle): won green with a
+  check and locked grey whatever the tier, tier labels kept; the
+  current node keeps its tier tint with a yellow ring and a 1.05 pulse.
+- Win screen: after the owner's check the reward cards were dropped;
+  the coin and tier rewards sit on SpriteLibrary.RewardGlow, a second
+  code-drawn radial texture with a soft falloff (core 0.3, warm yellow,
+  alpha 0.9, 2.1x the icon). Tier rewards at most 0.6 of the coin.
+  Event card parts have their own rectangles (EventCardLayout); checks
+  in a right-hand column.
+- Shared rules: RewardIconLayout (amount font from the icon side),
+  DailyBoxLayout (two rewards per row; day 7 on two rows). Medallion
+  numbers left-aligned in a box a quarter icon-width from the icon,
+  auto-sized down to 3.5 for two digits. Flame on the Win Streak
+  screen's streak line and the loss warning's streak line.
+- The Play Mode assembly has no TMP reference; tests read text through
+  plain test hooks.
+- Changed UiConfig defaults reach the saved asset only through Apply
+  UI Config Defaults; the first Editor check looked unchanged until it
+  was run.
+- Edit Mode 3801 and Play Mode 13 tests green; CI green.
