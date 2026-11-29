@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf01a708abf170c4cacd5f289cf0a92f, type: 3}
+  m_Name: UiIcons
+  m_EditorClassIdentifier: LoopBlast.Runtime::LoopBlast.Runtime.UiIconSet
+  coin: {fileID: 21300000, guid: f186f3542fbd9114c901196070675c78, type: 3}
+  heart: {fileID: 21300000, guid: b19bf1a31b557b64a90a1685fca88a4b, type: 3}
+  chest: {fileID: 21300000, guid: 096555afb01a65745997700061e36167, type: 3}
+  star: {fileID: 21300000, guid: ec4d2beb8d864124080b36e1f77cd8e7, type: 3}
+  streak: {fileID: 21300000, guid: ea19bb30693c0394783d1fd6130118cc, type: 3}
+  gift: {fileID: 21300000, guid: 31955c527aa493044a74af2d8d8e918a, type: 3}
+  tabShop: {fileID: 21300000, guid: 948ec4e0bd6198c488859e0718826583, type: 3}
+  tabMap: {fileID: 21300000, guid: d1e292972dd05f649a3fdfca7cc80b88, type: 3}
+  tabLeaderboard: {fileID: 21300000, guid: 2c9155a0a03c88f4a86bf5bb907d8371, type: 3}
