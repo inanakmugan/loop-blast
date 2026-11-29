@@ -235,16 +235,19 @@ namespace LoopBlast.Solver
         }
 
         // Hits a Shooter of color can spend on what it reaches through its own
-        // Color alone: one per free Cell, except that a Hard Pixel with a free
-        // Cell counts its whole hit count (Module 29): one exposed Cell lets a
-        // Shooter take all its hits on later passes.
+        // Color alone: one per free Cell, except that a Hard Pixel, Door or
+        // Snake with a free Cell counts its whole hit count instead of its free
+        // Cells (Modules 29 and 38, D72): one exposed Cell lets a Shooter take
+        // all its hits on later passes. Exact replacement, so an element with
+        // fewer hits than free Cells (a long Door with a small count) counts
+        // its hits, not its Cells.
         private static int FreeHits(LevelData level, ColorId color, int[,] grid, int[,] depth, int freeCells)
         {
             var hits = freeCells;
             var board = level.Board;
             foreach (var element in level.Elements)
             {
-                if (element.Type != ElementType.HardPixel || element.Color != color)
+                if (!CountsByHitCount(element.Type) || element.Color != color)
                 {
                     continue;
                 }
@@ -260,12 +263,17 @@ namespace LoopBlast.Solver
 
                 if (freeOfElement > 0)
                 {
-                    hits += Math.Max(0, element.HitCount - freeOfElement);
+                    hits += ElementRules.HitDemand(element) - freeOfElement;
                 }
             }
 
             return hits;
         }
+
+        // The shot-at element types whose Hit Demand is a count of hits on its own Color (D21); a Pipe is never shot
+        // at, and Keys, Walls, Ice and Planks have no hits of their own.
+        private static bool CountsByHitCount(ElementType type) =>
+            type == ElementType.HardPixel || type == ElementType.Door || type == ElementType.Snake;
 
         // The Board as one grid of Color indices: Cubes, then every on-board
         // element Cell as the element's Color, or BlockingCell when that Color

@@ -47,8 +47,9 @@ namespace LoopBlast.Solver
         /// Ammo the front Shooter would still hold after clearing every Cube of
         /// its Color reachable through its own Color: max(0, FrontAmmo - free
         /// hits), where the free hits are <see cref="FreeCubes"/> with each Hard
-        /// Pixel that has a free Cell counted at its full hit count (Module 29).
-        /// The remainder trap of MECHANICS 13.
+        /// Pixel, Door or Snake that has a free Cell counted at its full hit
+        /// count in place of its free Cells (Modules 29 and 38, D72). The
+        /// remainder trap of MECHANICS 13.
         /// </summary>
         public int TrappedRemainder { get; }
 
