@@ -1454,3 +1454,34 @@ cost, and one style across them keeps the screens consistent.
 **Rejected.** Image panels and buttons; full-size source images in the
 build; icon-only tabs (labels help first-time players); reward icons
 on light cards (they dulled the gold).
+
+## D74: Image UI kit; map screen first (Module 40, amends D51 and D73)
+
+**Decision.**
+- Panels, buttons, bars, badges and map nodes become images (D26),
+  sliced where they stretch; code draws as little as possible: text,
+  simple effects and layout. This replaces D51's code-drawn panels and
+  buttons and D73's rejection of image panels and buttons.
+- Menu look: a turquoise and sea blue pixel-mosaic background; level
+  nodes as glossy rounded toy blocks (yellow current, royal blue won
+  with a check, grey locked) joined by a cream path; an orange Play
+  button; navy pill boxes and round navy buttons on the top bar; round
+  framed side buttons with a red alert badge; a dark navy tab bar with
+  a raised royal blue selected tab.
+- Display font: Lilita One (SIL Open Font License) with a dark outline
+  for titles, numbers and buttons; Fredoka stays for small body text.
+- The map screen is rebuilt first as the pilot; the other screens move
+  to the kit in later modules once the pilot is approved.
+- Sources stay outside the repository (Pictures/Loop Blast UI Kit and
+  Pictures/Loop Blast UI Icons) and are imported by an Editor command.
+- No separate device pass: the phone check happens on the published
+  itch.io build.
+
+**Rationale.** Code-drawn shapes read as a prototype next to finished
+casual games. A shared image kit gives depth, bevels and a consistent
+look at little code cost. A pilot screen settles the style before it
+spreads.
+
+**Rejected.** Keeping code-drawn panels and buttons with icons only; a
+plain gradient background with scattered motifs; a cube-island scene
+background; hexagon nodes; redoing every screen at once.

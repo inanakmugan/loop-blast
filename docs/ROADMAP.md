@@ -242,13 +242,14 @@ when its exit check passes in the Unity Editor.
   and 048, the level_036 retune, Readability fixes, and the Slots-full
   step shown once in any level. Accepted: 012 and 017 at 4% (noise);
   Readability warnings on 024, 046 and 047.
-- Exit: full session loop from main menu through several levels. Then
-  one device pass with the menus: a development WebGL build on the
-  iPhone 13 Pro (Safari) and the Galaxy A72 (Chrome), normal and Hand
-  mode with the browser bar shown and hidden, and the logged screen and
-  safe area values (Module 27 steps 6 and 9), and the "Clock:" log
-  line: the browser offset must match the device's time zone (Module
-  36).
+- Exit: full session loop from main menu through several levels. The
+  device check is done by playing the itch.io build on a phone once it
+  is published (Phase 9); no separate development device pass.
+- Module 40, UI kit and map screen (D74, spec:
+  docs/Modules/40-ui-kit-and-map.md): image-based panels, buttons and
+  nodes replace the code-drawn shapes on the map screen, with a new
+  display font. The other screens follow in later modules with the
+  same kit.
 
 ## Phase 9 - Content and release
 
