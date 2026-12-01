@@ -86,6 +86,28 @@ namespace LoopBlast.Tests
             }
         }
 
+        // Module 40: no kit is fine (a level draws without it), an incomplete one is refused by name.
+        [Test]
+        public void Constructor_IncompleteKit_ThrowsNamingTheCommands()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath);
+            var art = AssetDatabase.LoadAssetAtPath<GameplaySprites>(GameplaySpritesPath);
+            var config = AssetDatabase.LoadAssetAtPath<EffectsConfig>(EffectsConfigPath);
+            var icons = AssetDatabase.LoadAssetAtPath<UiIconSet>(UiIconsPath);
+            var empty = ScriptableObject.CreateInstance<UiKitSet>();
+            try
+            {
+                var incomplete = Assert.Throws<System.InvalidOperationException>(() => new SpriteLibrary(material, art, icons, config, empty));
+                StringAssert.Contains("buttonPlay", incomplete.Message);
+                StringAssert.Contains("Import UI Kit", incomplete.Message);
+                StringAssert.Contains("Build Display Font", incomplete.Message);
+            }
+            finally
+            {
+                Object.DestroyImmediate(empty);
+            }
+        }
+
         private const string SpriteMaterialPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
         private const string GameplaySpritesPath = "Assets/Art/GameplaySprites.asset";
         private const string EffectsConfigPath = "Assets/Resources/EffectsConfig.asset";
