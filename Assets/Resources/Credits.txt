@@ -20,6 +20,11 @@ Kenney (www.kenney.nl), CC0. Trimmed, levelled and padded with leading silence f
 
 Made for this project (procedurally generated): launch, vanish, refill.
 
+Fonts
+
+- Lilita One by Juan Montoreano, SIL Open Font License 1.1. https://fonts.google.com/specimen/Lilita+One
+- Fredoka by The Fredoka Project Authors, SIL Open Font License 1.1. https://github.com/hafontia/Fredoka-One
+
 Code
 
 - DOTween (free version) by Demigiant, used under its own licence. http://dotween.demigiant.com
