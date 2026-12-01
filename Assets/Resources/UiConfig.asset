@@ -30,16 +30,10 @@ MonoBehaviour:
   topBarColor: {r: 0.24313726, g: 0.26666668, b: 0.4392157, a: 1}
   heartColor: {r: 1, g: 0.3529412, b: 0.43137255, a: 1}
   coinColor: {r: 1, g: 0.7882353, b: 0.23529412, a: 1}
-  checkColor: {r: 1, g: 1, b: 1, a: 1}
-  connectorColor: {r: 1, g: 1, b: 1, a: 0.6}
-  lockedNodeDim: 0.45
-  currentNodeScale: 1.25
+  lockedNodeDim: 0.15
+  currentNodeScale: 1.2
   currentPulseScale: 1.05
   currentPulseSeconds: 0.9
-  nodeWonColor: {r: 0.35686275, g: 0.78431374, b: 0.41568628, a: 1}
-  nodeLockedColor: {r: 0.7254902, g: 0.7058824, b: 0.78431374, a: 1}
-  nodeRingColor: {r: 1, g: 0.8235294, b: 0.23529412, a: 1}
-  nodeRingWidth: 0.22
   dialogInSeconds: 0.25
   dialogInStartScale: 0.85
   dialogOvershoot: 1.4
@@ -47,7 +41,7 @@ MonoBehaviour:
   dialogOutEndScale: 0.9
   pressSquashScale: 0.92
   pressSquashSeconds: 0.08
-  mapNodeSpacing: 4.4
+  mapNodeSpacing: 5.2
   mapScrollWheelStep: 2
   mapScrollDecay: 6
   mapDragThreshold: 0.25
@@ -88,15 +82,13 @@ MonoBehaviour:
   featurePictureCapacity: 6
   boosterHintSeconds: 6
   tabBarHeight: 3.2
-  tabButtonSize: {x: 5.2, y: 2.2}
-  tabFontSize: 4.2
-  tabRaise: 0.45
-  tabRaisedScale: 1.1
+  tabFontSize: 6
+  tabRaise: 0.8
   tabSlideSeconds: 0.2
-  tabIconSize: 1.8
+  tabIconSize: 2.2
   tabCurrentIconScale: 1.2
-  tabIconLift: 0.55
-  tabLabelDrop: 0.73
+  tabIconLift: 0.8
+  tabLabelDrop: 1.05
   dailyDialogSize: {x: 16, y: 20}
   dailyColumns: 4
   dailyRows: 2
@@ -110,8 +102,8 @@ MonoBehaviour:
   dailyClaimedDim: 0.45
   dailyTodayPulseScale: 1.06
   dailyTodayPulseSeconds: 0.9
-  dailyButtonSize: 2
-  dailyBadgeSize: 0.6
+  dailyBadgeSize: 0.9
+  dailyBadgeOffset: 0.36
   leaderboardHeaderHeight: 3.4
   leaderboardRowHeight: 1.7
   leaderboardRowWidth: 16
@@ -125,10 +117,8 @@ MonoBehaviour:
   passNextColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
   passReachedColor: {r: 0.49411765, g: 0.8509804, b: 0.34117648, a: 1}
   passLockedDim: 0.45
-  medallionSize: 2
-  medallionGap: 0.5
-  medallionFontSize: 7.5
-  medallionCaptionFontSize: 4.2
+  medallionSize: 2.9
+  medallionGap: 1.2
   eventScreenSize: {x: 17, y: 26}
   eventScreenHeaderHeight: 7.6
   passRowHeight: 2.6
@@ -148,11 +138,8 @@ MonoBehaviour:
   eventCardDelaySeconds: 0.25
   tierRewardRevealSeconds: 0.3
   tierRewardCardCapacity: 6
-  medallionIconFraction: 0.4
-  medallionIconXFraction: -0.2
-  medallionNumberXFraction: 0.28
-  medallionNumberWidthFraction: 0.36
-  medallionMinFontSize: 3.5
+  medallionIconFraction: 0.95
+  medallionIconLift: 0.05
   winCompletedFontSize: 8
   winCoinFontSize: 8.5
   tierRewardCardScale: 0.6
@@ -171,3 +158,54 @@ MonoBehaviour:
   streakWinsFontSize: 5.2
   lineIconSize: 1.3
   lineIconGap: 0.3
+  nodeSize: 3.2
+  nodeCheckSize: 1.7
+  nodeNumberFontSize: 13
+  nodeNumberLift: 0.12
+  nodeLabelFontSize: 4.6
+  nodeLabelPillHeight: 0.75
+  nodeLabelDrop: 1.75
+  hardLabelColor: {r: 1, g: 0.6901961, b: 0.22745098, a: 1}
+  veryHardLabelColor: {r: 1, g: 0.41960785, b: 0.41960785, a: 1}
+  nodeShadowColor: {r: 0.023529412, g: 0.16470589, b: 0.2901961, a: 0.627451}
+  nodeShadowSizeFraction: 1.75
+  nodeShadowDrop: 0.35
+  pathWidth: 1.25
+  pathPiecesPerGap: 12
+  pathPieceOverlap: 0.1
+  pathWalkedColor: {r: 1, g: 0.7882353, b: 0.23529412, a: 1}
+  pathAheadColor: {r: 1, g: 0.95686275, b: 0.8627451, a: 1}
+  pillTextPadding: 0.45
+  playPillHeight: 1.2
+  playPillFontSize: 8.5
+  playPillTextPadding: 0.6
+  playPillDrop: 1.45
+  playPillLabelGap: 0.04
+  playPillBounce: 0.12
+  playPillBounceSeconds: 1.4
+  edgeFadeTopColor: {r: 0.15294118, g: 0.57254905, b: 0.63529414, a: 1}
+  edgeFadeBottomColor: {r: 0.17254902, g: 0.5411765, b: 0.6901961, a: 1}
+  edgeFadeTopHeight: 1.6
+  edgeFadeBottomHeight: 2
+  topBarMargin: 0.5
+  topBarGap: 0.55
+  topBarPillHeight: 1.5
+  topBarIconSize: 1.8
+  topBarIconOverlap: 0.55
+  topBarPlusSize: 1.25
+  topBarPlusIconFraction: 0.55
+  topBarSettingsSize: 1.6
+  topBarSettingsIconFraction: 0.6
+  topBarTextGap: 0.12
+  topBarFontSize: 8.5
+  topBarMinFontSize: 5
+  heartCountFontSize: 7.5
+  sidePillHeight: 0.85
+  sidePillMinWidth: 1.5
+  sidePillFontSize: 5
+  sidePillDrop: 0.1
+  sidePillGap: 0.08
+  badgeFontSize: 6
+  devButtonDiameter: 1.9
+  devFontSize: 4.6
+  tabSelectedWidth: 5.4
