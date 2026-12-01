@@ -163,7 +163,6 @@ namespace LoopBlast.Tests
             var serialized = new UnityEditor.SerializedObject(config);
             serialized.FindProperty("tabBarHeight").floatValue = 0f;
             serialized.FindProperty("tabSlideSeconds").floatValue = -1f;
-            serialized.FindProperty("tabButtonSize").vector2Value = new Vector2(7f, 2f);
             serialized.FindProperty("dailyColumns").intValue = 0;
             serialized.FindProperty("dailyClaimedDim").floatValue = 2f;
             serialized.FindProperty("dailyTodayColor").colorValue = new Color(1f, 1f, 0f, 0.5f);
@@ -175,7 +174,6 @@ namespace LoopBlast.Tests
 
             StringAssert.Contains("tabBarHeight", errors);
             StringAssert.Contains("tabSlideSeconds", errors);
-            StringAssert.Contains("tabButtonSize", errors);
             StringAssert.Contains("dailyColumns", errors);
             StringAssert.Contains("dailyClaimedDim", errors);
             StringAssert.Contains("dailyTodayColor", errors);
@@ -271,30 +269,110 @@ namespace LoopBlast.Tests
             Assert.LessOrEqual(config.EventCardSize.x, UiLayout.WinScreenSize.x - 2f * UiLayout.PanelInnerInset);
         }
 
-        // Module 39: icon sizes, the tab icon and label, the win screen, node states and the gentler pulse.
+        // Module 39: icon sizes, the win screen and the gentler pulse.
         [Test]
         public void Defaults_Module39Values()
         {
             Assert.AreEqual(1.05f, config.CurrentPulseScale);
-            Assert.AreEqual(1.8f, config.TabIconSize);
             Assert.AreEqual(1.2f, config.TabCurrentIconScale);
-            Assert.AreEqual(4.2f, config.TabFontSize);
             Assert.AreEqual(8f, config.WinCompletedFontSize);
             Assert.AreEqual(0.6f, config.TierRewardCardScale);
             Assert.AreEqual(0.9f, config.EventCardCheckSize);
-            Assert.AreEqual(0.22f, config.NodeRingWidth);
-            Assert.AreEqual(1f, config.NodeWonColor.a);
-            Assert.Greater(config.NodeWonColor.g, config.NodeWonColor.r, "won nodes are green");
-            Assert.Greater(config.NodeRingColor.r, config.NodeRingColor.b, "the ring is yellow");
-            Assert.IsTrue(TabBarLayout.LabelClearsIcon(config.TabIconSize, config.TabIconLift, config.TabLabelDrop, config.TabFontSize));
+        }
+
+        // Module 40: the kit map.
+        [Test]
+        public void Defaults_Module40Values()
+        {
+            Assert.AreEqual(3.2f, config.NodeSize);
+            Assert.AreEqual(1.2f, config.CurrentNodeScale);
+            Assert.AreEqual(5.2f, config.MapNodeSpacing);
+            Assert.AreEqual(0.15f, config.LockedNodeDim);
+            Assert.AreEqual(1.2f, config.PlayPillHeight);
+            Assert.AreEqual(8.5f, config.PlayPillFontSize);
+            Assert.AreEqual(0.6f, config.PlayPillTextPadding);
+            Assert.AreEqual(1.45f, config.PlayPillDrop);
+            Assert.AreEqual(1.45f + 0.6f + 0.04f + 0.375f, config.CurrentLabelDrop, 1e-4f);
+            Assert.AreEqual(0.12f, config.PlayPillBounce);
+            Assert.AreEqual(1.4f, config.PlayPillBounceSeconds);
+            Assert.AreEqual(1.25f, config.PathWidth);
+            Assert.AreEqual(12, config.PathPiecesPerGap);
+            Assert.AreEqual((Color)new Color32(0xFF, 0xC9, 0x3C, 0xFF), config.PathWalkedColor);
+            Assert.AreEqual((Color)new Color32(0xFF, 0xF4, 0xDC, 0xFF), config.PathAheadColor);
+            Assert.AreEqual(1.75f, config.NodeShadowSizeFraction);
+            Assert.AreEqual(1.6f, config.EdgeFadeTopHeight);
+            Assert.AreEqual(2f, config.EdgeFadeBottomHeight);
+            Assert.AreEqual(2.9f, config.MedallionSize);
+            Assert.AreEqual(1.9f, config.DevButtonDiameter);
+            Assert.AreEqual(0.95f, config.MedallionIconFraction);
+            Assert.AreEqual(0.05f, config.MedallionIconLift);
+            Assert.AreEqual(0.36f, config.DailyBadgeOffset);
+            Assert.AreEqual(0.8f, config.TabRaise);
+            Assert.AreEqual(2.2f, config.TabIconSize);
+            Assert.AreEqual(5.4f, config.TabSelectedWidth);
+            Assert.AreEqual((Color)new Color32(0xFF, 0xB0, 0x3A, 0xFF), config.HardLabelColor);
+            Assert.AreEqual((Color)new Color32(0xFF, 0x6B, 0x6B, 0xFF), config.VeryHardLabelColor);
+        }
+
+        [Test]
+        public void Validate_BrokenModule40Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("nodeSize").floatValue = 0f;
+            serialized.FindProperty("pathWidth").floatValue = -1f;
+            serialized.FindProperty("hardLabelColor").colorValue = new Color(1f, 0.5f, 0f, 0.5f);
+            serialized.FindProperty("playPillHeight").floatValue = 0.5f;
+            serialized.FindProperty("playPillDrop").floatValue = 0f;
+            serialized.FindProperty("playPillBounceSeconds").floatValue = 0f;
+            serialized.FindProperty("pathPiecesPerGap").intValue = 0;
+            serialized.FindProperty("pathWalkedColor").colorValue = new Color(1f, 0.8f, 0.2f, 0.5f);
+            serialized.FindProperty("nodeShadowSizeFraction").floatValue = 0f;
+            serialized.FindProperty("edgeFadeTopHeight").floatValue = 0f;
+            serialized.FindProperty("devButtonDiameter").floatValue = 4f;
+            serialized.FindProperty("topBarMinFontSize").floatValue = 20f;
+            serialized.FindProperty("topBarGap").floatValue = 8f;
+            serialized.FindProperty("medallionGap").floatValue = 0.2f;
+            serialized.FindProperty("medallionIconLift").floatValue = 1.5f;
+            serialized.FindProperty("dailyBadgeOffset").floatValue = -1f;
+            serialized.FindProperty("tabSelectedWidth").floatValue = 7f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join("\n", config.Validate());
+
+            StringAssert.Contains("nodeSize", errors);
+            StringAssert.Contains("pathWidth", errors);
+            StringAssert.Contains("hardLabelColor", errors);
+            StringAssert.Contains("playPillHeight", errors);
+            StringAssert.Contains("playPillDrop", errors);
+            StringAssert.Contains("playPillBounceSeconds", errors);
+            StringAssert.Contains("pathPiecesPerGap", errors);
+            StringAssert.Contains("pathWalkedColor", errors);
+            StringAssert.Contains("nodeShadowSizeFraction", errors);
+            StringAssert.Contains("edgeFadeTopHeight", errors);
+            StringAssert.Contains("devButtonDiameter", errors);
+            StringAssert.Contains("topBarMinFontSize", errors);
+            StringAssert.Contains("topBarGap", errors);
+            StringAssert.Contains("medallionGap", errors);
+            StringAssert.Contains("medallionIconLift", errors);
+            StringAssert.Contains("dailyBadgeOffset", errors);
+            StringAssert.Contains("tabSelectedWidth", errors);
+        }
+
+        // The current node's tier label, under the PLAY pill, may not reach the node below it.
+        [Test]
+        public void Validate_NodesTooClose_NamesTheSpacing()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("mapNodeSpacing").floatValue = 4.8f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("mapNodeSpacing", string.Join(" ", config.Validate()));
         }
 
         [Test]
         public void Validate_BrokenModule39Values_NamesTheFields()
         {
             var serialized = new UnityEditor.SerializedObject(config);
-            serialized.FindProperty("nodeWonColor").colorValue = new Color(0f, 1f, 0f, 0.5f);
-            serialized.FindProperty("nodeRingWidth").floatValue = 0f;
             serialized.FindProperty("tabCurrentIconScale").floatValue = 0.5f;
             serialized.FindProperty("tabLabelDrop").floatValue = 0f;
             serialized.FindProperty("medallionIconFraction").floatValue = 2f;
@@ -307,8 +385,6 @@ namespace LoopBlast.Tests
 
             var errors = string.Join(" ", config.Validate());
 
-            StringAssert.Contains("nodeWonColor", errors);
-            StringAssert.Contains("nodeRingWidth", errors);
             StringAssert.Contains("tabCurrentIconScale", errors);
             StringAssert.Contains("tabLabelDrop", errors);
             StringAssert.Contains("medallionIconFraction", errors);
@@ -333,27 +409,13 @@ namespace LoopBlast.Tests
             Assert.IsTrue(RewardCardLayout.Fits(config.WinRewardIconSize, config.WinCoinFontSize));
         }
 
-        // Module 39 follow-up 2: medallion numbers about half the medallion, the larger caption and pill numbers.
+        // Module 39 follow-up 2: the larger pill numbers.
         [Test]
         public void Defaults_Module39FollowUp2Values()
         {
-            Assert.AreEqual(7.5f, config.MedallionFontSize);
-            Assert.LessOrEqual(config.MedallionMinFontSize, config.MedallionFontSize, "two digits shrink down to the minimum");
-            Assert.AreEqual(4.2f, config.MedallionCaptionFontSize);
             Assert.AreEqual(5.2f, config.StreakWinsFontSize);
             Assert.AreEqual(1f, config.StreakWinsPillHeight);
             Assert.LessOrEqual(UiLayout.LineHeight(config.StreakWinsFontSize), config.StreakWinsPillHeight, "the wins fit the pill");
-            Assert.LessOrEqual(config.MedallionIconXFraction + config.MedallionIconFraction / 2f,
-                config.MedallionNumberXFraction - config.MedallionNumberWidthFraction / 2f, "the number right of the icon");
-            Assert.LessOrEqual(config.MedallionNumberXFraction + config.MedallionNumberWidthFraction / 2f, 0.5f, "inside the circle");
-
-            // Follow-up 4: the number starts a quarter of the icon's width after the icon, the pair centred.
-            var iconRight = config.MedallionIconXFraction + config.MedallionIconFraction / 2f;
-            var numberLeft = config.MedallionNumberXFraction - config.MedallionNumberWidthFraction / 2f;
-            Assert.AreEqual(config.MedallionIconFraction / 4f, numberLeft - iconRight, 1e-4f, "a quarter-icon gap");
-            Assert.AreEqual(-0.2f, config.MedallionIconXFraction);
-            Assert.AreEqual(0.28f, config.MedallionNumberXFraction);
-            Assert.AreEqual(0.36f, config.MedallionNumberWidthFraction);
             Assert.LessOrEqual(RewardIconLayout.GlowCoreFraction * config.RewardGlowSizeFraction, 1f, "the glow's core stays under the coin");
         }
 
@@ -361,16 +423,12 @@ namespace LoopBlast.Tests
         public void Validate_BrokenModule39FollowUp2Values_NamesTheFields()
         {
             var serialized = new UnityEditor.SerializedObject(config);
-            serialized.FindProperty("medallionMinFontSize").floatValue = 9f;
-            serialized.FindProperty("medallionNumberWidthFraction").floatValue = 0.9f;
             serialized.FindProperty("streakWinsFontSize").floatValue = 12f;
             serialized.FindProperty("rewardGlowSizeFraction").floatValue = 5f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var errors = string.Join(" ", config.Validate());
 
-            StringAssert.Contains("medallionMinFontSize", errors);
-            StringAssert.Contains("medallionNumberWidthFraction", errors);
             StringAssert.Contains("streakWinsFontSize", errors);
             StringAssert.Contains("rewardGlowSizeFraction", errors);
         }

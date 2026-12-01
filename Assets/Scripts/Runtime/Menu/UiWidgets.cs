@@ -10,7 +10,8 @@ namespace LoopBlast.Runtime
     /// rounded shadow just below it, a Fredoka label, and a press squash while
     /// it is held. A tap counts on release over the same button (see
     /// <see cref="UiPress"/>). Shows what it is told; disabled buttons take the
-    /// disabled colours and never count a tap.
+    /// disabled colours and never count a tap. Module 40 (D74): the same button
+    /// with a UI kit image as its face (<see cref="MakeImage"/>).
     /// </summary>
     public sealed class UiButton
     {
@@ -19,6 +20,7 @@ namespace LoopBlast.Runtime
         private readonly SpriteRenderer face;
         private readonly TextMeshPro label;
         private readonly float cornerRadius;
+        private readonly bool isImage;
         private Vector2 size;
         private Color faceColor;
         private Color shadowColor;
@@ -47,6 +49,43 @@ namespace LoopBlast.Runtime
             ApplyColors();
         }
 
+        // The image form: one kit sprite as the face (none on a flat tab), no shadow, a display font label when it has one.
+        private UiButton(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Sprite image, Vector2 size, float fontSize, int baseOrder)
+        {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            isImage = true;
+            Root = new GameObject(name).transform;
+            Root.SetParent(parent, false);
+            if (image != null)
+            {
+                var order = baseOrder + UiLayout.DialogLayer.ButtonFace;
+                face = image.border == Vector4.zero
+                    ? sprites.MakeSprite(Root, "Face", image, Color.white, order)
+                    : sprites.MakeSliced(Root, "Face", image, Color.white, order);
+            }
+
+            if (fontSize > 0f)
+            {
+                label = sprites.MakeDisplayText(Root, "Label", fontSize, baseOrder + UiLayout.DialogLayer.Text);
+                label.color = config.ButtonTextColor;
+            }
+
+            faceColor = Color.white;
+            SetSize(size);
+            ApplyColors();
+        }
+
+        /// <summary>
+        /// Creates a button with a UI kit image as its face (Module 40): sliced across when the sprite has a border,
+        /// stretched to <paramref name="size"/> otherwise, or no face at all when <paramref name="image"/> is null. A
+        /// <paramref name="fontSize"/> of 0 gives no label. Squash, tap and enabled rules are the drawn button's.
+        /// </summary>
+        public static UiButton MakeImage(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Sprite image, Vector2 size,
+            float fontSize, int baseOrder) => new UiButton(parent, name, sprites, config, image, size, fontSize, baseOrder);
+
+        /// <summary>Test hook (Module 40): the face's sprite, or null without a face.</summary>
+        internal Sprite FaceSprite => face != null ? face.sprite : null;
+
         /// <summary>The button's root; move it to place the button.</summary>
         public Transform Root { get; }
 
@@ -60,6 +99,12 @@ namespace LoopBlast.Runtime
         public void SetSize(Vector2 value)
         {
             size = value;
+            if (isImage)
+            {
+                SizeImage();
+                return;
+            }
+
             SpriteLibrary.SetRoundedRect(face, size, cornerRadius);
             SpriteLibrary.SetRoundedRect(shadow, size, cornerRadius);
             shadow.transform.localPosition = new Vector3(0f, -UiLayout.ButtonShadowDrop, 0f);
@@ -78,6 +123,11 @@ namespace LoopBlast.Runtime
         /// <summary>Sets the label (rewrites the text only on change).</summary>
         public void SetLabel(string text)
         {
+            if (label == null)
+            {
+                throw new System.InvalidOperationException($"Button '{Root.name}' was made without a label.");
+            }
+
             if (label.text != text)
             {
                 label.SetText(text);
@@ -128,7 +178,8 @@ namespace LoopBlast.Runtime
 
             var local = Root.InverseTransformPoint(new Vector3(worldPoint.x, worldPoint.y, 0f));
             var halfHeight = size.y / 2f;
-            return Mathf.Abs(local.x) <= size.x / 2f && local.y <= halfHeight && local.y >= -halfHeight - UiLayout.ButtonShadowDrop;
+            var shadowDrop = shadow != null ? UiLayout.ButtonShadowDrop : 0f;
+            return Mathf.Abs(local.x) <= size.x / 2f && local.y <= halfHeight && local.y >= -halfHeight - shadowDrop;
         }
 
         /// <summary>Squashes it while held, springs back otherwise.</summary>
@@ -147,10 +198,33 @@ namespace LoopBlast.Runtime
             Root.localScale = new Vector3(scale, scale, 1f);
         }
 
+        private void SizeImage()
+        {
+            if (face == null)
+            {
+                return;
+            }
+
+            if (face.drawMode == SpriteDrawMode.Sliced)
+            {
+                SpriteLibrary.SetSlice(face, KitSlice.ByHeight(face.sprite.bounds.size, size));
+                return;
+            }
+
+            face.transform.localScale = SpriteLibrary.FitScale(face.sprite, size.x, size.y);
+        }
+
         private void ApplyColors()
         {
-            face.color = IsEnabled ? faceColor : config.ButtonDisabledColor;
-            shadow.color = IsEnabled ? shadowColor : config.ButtonDisabledShadowColor;
+            if (face != null)
+            {
+                face.color = IsEnabled ? faceColor : config.ButtonDisabledColor;
+            }
+
+            if (shadow != null)
+            {
+                shadow.color = IsEnabled ? shadowColor : config.ButtonDisabledShadowColor;
+            }
         }
     }
 

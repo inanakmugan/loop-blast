@@ -1464,8 +1464,9 @@ on light cards (they dulled the gold).
   buttons and D73's rejection of image panels and buttons.
 - Menu look: a turquoise and sea blue pixel-mosaic background; level
   nodes as glossy rounded toy blocks (yellow current, royal blue won
-  with a check, grey locked) joined by a cream path; an orange Play
-  button; navy pill boxes and round navy buttons on the top bar; round
+  with a check, grey locked; Hard levels red and Very Hard levels
+  magenta in every state, with the check once won) joined by a cream path; no Play button: the
+  current node starts the level and carries a PLAY pill; navy pill boxes and round navy buttons on the top bar; round
   framed side buttons with a red alert badge; a dark navy tab bar with
   a raised royal blue selected tab.
 - Display font: Lilita One (SIL Open Font License) with a dark outline

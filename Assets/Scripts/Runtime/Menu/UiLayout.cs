@@ -12,53 +12,14 @@ namespace LoopBlast.Runtime
         /// <summary>Height of the top bar, from the top safe edge down.</summary>
         public const float TopBarHeight = 2.8f;
 
-        /// <summary>Height of the bottom band that holds Play, from the bottom safe edge up.</summary>
-        public const float BottomBarHeight = 5.2f;
-
         /// <summary>Gap between a bar's safe edge and its content.</summary>
         public const float BarPadding = 0.5f;
 
-        /// <summary>Side of the heart and coin icons in the top bar.</summary>
-        public const float TopBarIconSize = 1.7f;
-
-        /// <summary>Horizontal distance of the hearts and coins groups from the safe rect's sides.</summary>
-        public const float TopBarSideInset = 1.3f;
-
-        /// <summary>Gap between an icon and its text.</summary>
-        public const float TopBarTextGap = 0.35f;
-
-        /// <summary>Font size of the top bar's numbers and timer.</summary>
-        public const float TopBarFontSize = 7f;
-
-        /// <summary>Font size of the number on the heart icon.</summary>
-        public const float HeartCountFontSize = 6f;
-
-        /// <summary>Size of the top bar's round "+" button.</summary>
+        /// <summary>Size of a dialog's round close button.</summary>
         public const float PlusButtonSize = 1.3f;
 
-        /// <summary>Width of the hearts timer's text box (left aligned); the "+" follows the drawn text, not the box.</summary>
-        public const float TimerTextWidth = 4f;
-
-        /// <summary>Diameter of the round "+" badge of the heart group.</summary>
-        public const float PlusBadgeSize = 1.1f;
-
-        /// <summary>Gap between the end of the hearts text (count or countdown) and the "+" badge.</summary>
-        public const float PlusBadgeGap = 0.25f;
-
-        /// <summary>Font size of the "+" on its badge.</summary>
-        public const float PlusBadgeFontSize = 6f;
-
-        /// <summary>Size of the Play button.</summary>
-        public static readonly Vector2 PlayButtonSize = new Vector2(9f, 2.8f);
-
-        /// <summary>Font size of the Play button.</summary>
-        public const float PlayFontSize = 10f;
-
-        /// <summary>Size of the map's development button.</summary>
-        public static readonly Vector2 DevButtonSize = new Vector2(2.6f, 1.3f);
-
-        /// <summary>Gap between the top bar and the development button.</summary>
-        public const float DevButtonGap = 0.4f;
+        /// <summary>Gap between the top bar and the top line of both side button columns.</summary>
+        public const float SideButtonTopGap = 0.4f;
 
         /// <summary>Corner radius of buttons.</summary>
         public const float ButtonCornerRadius = 0.55f;
@@ -105,32 +66,11 @@ namespace LoopBlast.Runtime
         /// <summary>Buttons' distance above a dialog's bottom edge.</summary>
         public const float DialogButtonInset = 2.2f;
 
-        /// <summary>Side of a map node (the Slot pad sprite), before the current node's scale.</summary>
-        public const float NodeSize = 2.4f;
-
-        /// <summary>Side of the check mark on a won node.</summary>
-        public const float NodeCheckSize = 1.4f;
-
-        /// <summary>Font size of a node's number.</summary>
-        public const float NodeFontSize = 7f;
-
-        /// <summary>Font size of the tier label under a node.</summary>
-        public const float NodeLabelFontSize = 4.2f;
-
-        /// <summary>Distance from a node's centre to its tier label's centre.</summary>
-        public const float NodeLabelDrop = 1.8f;
-
         /// <summary>How far nodes swing left and right of the path's centre line.</summary>
         public const float PathSwing = 2.6f;
 
         /// <summary>Nodes per full left-right swing of the path.</summary>
         public const int PathSwingPeriod = 4;
-
-        /// <summary>Connector dots between two nodes, placed only in the gap between their pads (MapPath).</summary>
-        public const int ConnectorDots = 3;
-
-        /// <summary>Diameter of a connector dot.</summary>
-        public const float ConnectorDotSize = 0.3f;
 
         /// <summary>Size of the pause panel and the map's settings panel (Module 32).</summary>
         public static readonly Vector2 PausePanelSize = new Vector2(15f, 21f);
@@ -258,31 +198,22 @@ namespace LoopBlast.Runtime
         /// <summary>Side of a burst coin.</summary>
         public const float BurstCoinSize = 0.9f;
 
-        /// <summary>Teeth of the code-drawn settings gear.</summary>
-        public const int GearTeeth = 8;
-
-        /// <summary>The gear's body diameter as a fraction of its button.</summary>
-        public const float GearBodyFraction = 0.55f;
-
-        /// <summary>The gear's hole diameter as a fraction of its button.</summary>
-        public const float GearHoleFraction = 0.22f;
-
-        /// <summary>A gear tooth's size as fractions of the button (width, length).</summary>
-        public static readonly Vector2 GearToothFraction = new Vector2(0.16f, 0.78f);
-
         /// <summary>Sorting orders of the Menu scene (its own camera, so independent of the game's).</summary>
         public static class Sorting
         {
             /// <summary>Background gradient.</summary>
             public const int Background = -10;
 
-            /// <summary>Path connector dots.</summary>
-            public const int Connector = 10;
+            /// <summary>Path pieces between the nodes.</summary>
+            public const int Connector = 9;
 
-            /// <summary>Node pads.</summary>
+            /// <summary>The soft shadow under a node, on the path.</summary>
+            public const int NodeShadow = 10;
+
+            /// <summary>Node images.</summary>
             public const int Node = 11;
 
-            /// <summary>Node check marks.</summary>
+            /// <summary>Node check marks, tier pills and the PLAY pill.</summary>
             public const int NodeIcon = 12;
 
             /// <summary>Node numbers and labels.</summary>
@@ -294,13 +225,16 @@ namespace LoopBlast.Runtime
             /// <summary>A leaderboard row's text.</summary>
             public const int LeaderboardRowText = 15;
 
-            /// <summary>Opaque top and bottom bands over the scrolling path.</summary>
+            /// <summary>The map's fades at its top and bottom edge, over the path and nodes and under the bars.</summary>
+            public const int EdgeFade = 16;
+
+            /// <summary>The tab bar and the top bar's pills, over the scrolling path; the leaderboard's header.</summary>
             public const int Band = 20;
 
-            /// <summary>Top bar icons and the Play button's shadow.</summary>
+            /// <summary>Top bar icons and the selected tab.</summary>
             public const int BarContent = 21;
 
-            /// <summary>The Play button's face and the "+" disc.</summary>
+            /// <summary>The round buttons and the tab icons.</summary>
             public const int BarButton = 22;
 
             /// <summary>Top bar and button text.</summary>

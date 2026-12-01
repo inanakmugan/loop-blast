@@ -1,0 +1,143 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52cfe4d1d21335e43b757c9e2c8d8156, type: 3}
+  m_Name: UiKitImportConfig
+  m_EditorClassIdentifier: LoopBlast.Editor::LoopBlast.EditorTools.Art.UiKitImportConfig
+  alphaThreshold: 16
+  pixelsPerUnit: 128
+  filterMode: 1
+  atlasCompression: 1
+  atlasCrunchedCompression: 0
+  atlasPadding: 4
+  atlasMaxSize: 2048
+  backgroundCompression: 1
+  backgroundMaxSize: 2048
+  sprites:
+  - file: node_current.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: node_won.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: node_locked.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: node_hard.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: node_veryhard.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: path.png
+    longestSide: 480
+    left: 0
+    bottom: 200
+    right: 0
+    top: 200
+    isBorderCut: 1
+  - file: button_play.png
+    longestSide: 690
+    left: 168
+    bottom: 0
+    right: 104
+    top: 0
+    isBorderCut: 0
+  - file: button_green.png
+    longestSide: 690
+    left: 168
+    bottom: 0
+    right: 104
+    top: 0
+    isBorderCut: 0
+  - file: topbar_pill.png
+    longestSide: 527
+    left: 72
+    bottom: 0
+    right: 72
+    top: 0
+    isBorderCut: 0
+  - file: button_round.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: medallion_disc.png
+    longestSide: 192
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: badge_alert.png
+    longestSide: 96
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: tabbar_bg.png
+    longestSide: 768
+    left: 42
+    bottom: 0
+    right: 42
+    top: 46
+    isBorderCut: 0
+  - file: tab_selected.png
+    longestSide: 384
+    left: 96
+    bottom: 16
+    right: 96
+    top: 88
+    isBorderCut: 0
+  - file: icon_gear.png
+    longestSide: 96
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_plus.png
+    longestSide: 96
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_check.png
+    longestSide: 160
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0

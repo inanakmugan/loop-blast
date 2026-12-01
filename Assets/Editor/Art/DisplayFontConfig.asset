@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36b27d564fca7b246bed0909e49de12b, type: 3}
+  m_Name: DisplayFontConfig
+  m_EditorClassIdentifier: LoopBlast.Editor::LoopBlast.EditorTools.Art.DisplayFontConfig
+  samplingSize: 72
+  padding: 12
+  atlasSize: 1024
+  faceDilate: 0.14
+  outlineWidth: 0.28
+  outlineColor: {r: 0.043137256, g: 0.105882354, b: 0.27058825, a: 1}
+  shadowOffset: {x: 0, y: -0.5}
+  shadowDilate: 0.1
+  shadowSoftness: 0.35
+  shadowColor: {r: 0, g: 0, b: 0, a: 0.5}

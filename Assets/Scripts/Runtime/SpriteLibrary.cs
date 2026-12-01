@@ -139,6 +139,9 @@ namespace LoopBlast.Runtime
         /// </summary>
         public UiIconSet Icons { get; private set; }
 
+        /// <summary>The image UI kit (Module 40, D74), complete; null in a level. Assigned on construction; never loaded later.</summary>
+        public UiKitSet Kit { get; private set; }
+
         /// <summary>The sprite material (Sprite-Unlit-Default) assigned on GameBootstrap.</summary>
         public Material SpriteMaterial { get; private set; }
 
@@ -214,7 +217,12 @@ namespace LoopBlast.Runtime
         /// incomplete, or TMP Essential Resources have not been imported, because
         /// the view cannot render correctly without them.
         /// </summary>
-        public SpriteLibrary(Material spriteMaterial, GameplaySprites art, UiIconSet icons, EffectsConfig config)
+        /// <param name="spriteMaterial">Sprite-Unlit-Default.</param>
+        /// <param name="art">The gameplay sprites.</param>
+        /// <param name="icons">The UI icons.</param>
+        /// <param name="config">The effects config.</param>
+        /// <param name="kit">The UI kit (Module 40), complete; null in a level, which does not draw with it yet.</param>
+        public SpriteLibrary(Material spriteMaterial, GameplaySprites art, UiIconSet icons, EffectsConfig config, UiKitSet kit = null)
         {
             if (config == null)
             {
@@ -234,7 +242,18 @@ namespace LoopBlast.Runtime
                     $"The UI icon set is missing {string.Join(", ", missingIcons)}; run Loop Blast > Art > Import UI Icons again.");
             }
 
+            if (kit != null)
+            {
+                var missingKit = kit.MissingEntries();
+                if (missingKit.Count > 0)
+                {
+                    throw new InvalidOperationException(
+                        $"The UI kit is missing {string.Join(", ", missingKit)}; run Loop Blast > Art > Import UI Kit and Build Display Font.");
+                }
+            }
+
             Icons = icons;
+            Kit = kit;
             try
             {
                 Initialize(spriteMaterial, art);
@@ -409,6 +428,7 @@ namespace LoopBlast.Runtime
             CheckIcon = null;
             checkTexture = null;
             Icons = null;
+            Kit = null;
             uiOutlineMaterial = null;
             FadeRamp = null;
             fadeTexture = null;
@@ -521,6 +541,24 @@ namespace LoopBlast.Runtime
             var scale = Mathf.Max(1e-4f, radius / RoundedCornerUnits);
             renderer.transform.localScale = new Vector3(scale, scale, 1f);
             renderer.size = size / scale;
+        }
+
+        /// <summary>Creates a sliced pill of the UI kit (Module 40) <paramref name="size"/> world units in its parent's space.</summary>
+        public SpriteRenderer MakePill(Transform parent, string name, Vector2 size, int sortingOrder)
+        {
+            var renderer = MakeSliced(parent, name, Kit.Pill, Color.white, sortingOrder);
+            SetSlice(renderer, KitSlice.ByHeight(renderer.sprite.bounds.size, size));
+            return renderer;
+        }
+
+        /// <summary>Resizes a <see cref="MakePill"/> renderer.</summary>
+        public static void SetPillSize(SpriteRenderer pill, Vector2 size) => SetSlice(pill, KitSlice.ByHeight(pill.sprite.bounds.size, size));
+
+        /// <summary>Gives a <see cref="MakeSliced"/> renderer the scale and size of <paramref name="slice"/>.</summary>
+        public static void SetSlice(SpriteRenderer renderer, in KitSlice slice)
+        {
+            renderer.transform.localScale = new Vector3(slice.Scale, slice.Scale, 1f);
+            renderer.size = slice.Size;
         }
 
         /// <summary>
@@ -942,6 +980,13 @@ namespace LoopBlast.Runtime
         /// </summary>
         public TextMeshPro MakeUiText(Transform parent, string name, float fontSize, int sortingOrder) =>
             MakeText(parent, name, fontSize, sortingOrder, Art.UiFont, uiOutlineMaterial);
+
+        /// <summary>
+        /// Creates a text like <see cref="MakeText(Transform, string, float, int)"/> in the UI kit's display font (Lilita
+        /// One, Module 40) with its one shared, outlined material asset. Needs <see cref="Kit"/>.
+        /// </summary>
+        public TextMeshPro MakeDisplayText(Transform parent, string name, float fontSize, int sortingOrder) =>
+            MakeText(parent, name, fontSize, sortingOrder, Kit.DisplayFont, Kit.DisplayMaterial);
 
         // One outline material per font, shared by every label in that font.
         private static Material MakeOutlineMaterial(TMP_FontAsset font, string name) =>

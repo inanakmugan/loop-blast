@@ -77,7 +77,7 @@ namespace LoopBlast.PlayModeTests
             var appRoot = Object.FindAnyObjectByType<AppRoot>();
             Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
             Assert.AreEqual(1, appRoot.Session.CurrentLevel, "a new player starts on level 1");
-            appRoot.PressPlay();
+            appRoot.TapCurrentNode();
             var frames = 0;
             GameBootstrap bootstrap = null;
             while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
@@ -166,7 +166,7 @@ namespace LoopBlast.PlayModeTests
         {
             var appRoot = Object.FindAnyObjectByType<AppRoot>();
             Assert.IsNotNull(appRoot);
-            appRoot.PressPlay();
+            appRoot.TapCurrentNode();
             var frames = 0;
             GameBootstrap bootstrap = null;
             while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
@@ -245,7 +245,7 @@ namespace LoopBlast.PlayModeTests
 
         private static IEnumerator Play(AppRoot appRoot, System.Action<GameBootstrap> found)
         {
-            appRoot.PressPlay();
+            appRoot.TapCurrentNode();
             var frames = 0;
             GameBootstrap bootstrap = null;
             while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)

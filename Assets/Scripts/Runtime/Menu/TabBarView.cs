@@ -1,26 +1,28 @@
 using System;
 using LoopBlast.UI;
+using TMPro;
 using UnityEngine;
 
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// The map's bottom tab bar (Module 36, D70): Shop, Map and Leaderboard as D51 buttons on an opaque band along
-    /// the bottom safe edge, drawn on every tab. The current tab is raised: lifted by UiConfig.TabRaise, a little
-    /// larger and in the main button colour; the others are flat in the secondary colour. Module 39 (D73): each
-    /// button shows its icon with a small label under it (<see cref="TabBarLayout"/>); the current tab's icon is larger. Each button sits under a
-    /// holder transform that carries the raise, so the press squash of the button itself stays untouched. Built
-    /// once; <see cref="Show"/> only moves and recolours.
+    /// The map's bottom tab bar (Module 36, D70): Shop, Map and Leaderboard along the bottom safe edge, drawn on every
+    /// tab. Module 40 (D74): the UI kit's bar across the screen; the current tab is the kit's selected tab raised above
+    /// it with a larger icon over its label, the others show their icon only, without a face. A tab's touch area is an
+    /// even share of the bar. Built once; <see cref="Show"/> only moves, rescales and hides.
     /// </summary>
     public sealed class TabBarView
     {
         private readonly UiConfig config;
-        private readonly SpriteRenderer band;
-        private readonly Transform[] holders = new Transform[MapTabsPresenter.TabCount];
+        private readonly SpriteRenderer bar;
+        private readonly SpriteRenderer selected;
         private readonly UiButton[] buttons = new UiButton[MapTabsPresenter.TabCount];
         private readonly SpriteRenderer[] icons = new SpriteRenderer[MapTabsPresenter.TabCount];
+        private readonly TextMeshPro[] labels = new TextMeshPro[MapTabsPresenter.TabCount];
         private readonly UiPress press = new UiPress();
         private readonly Vector2[] centers = new Vector2[MapTabsPresenter.TabCount];
+        private Rect band;
+        private Rect selectedFace;
         private MapTab shown = (MapTab)(-1);
 
         /// <summary>Creates the bar under <paramref name="parent"/>.</summary>
@@ -29,40 +31,53 @@ namespace LoopBlast.Runtime
             this.config = config != null ? config : throw new ArgumentNullException(nameof(config));
             var root = new GameObject("TabBar").transform;
             root.SetParent(parent, false);
-            band = sprites.MakeSquare(root, "Band", config.TopBarColor, Vector2.one, UiLayout.Sorting.Band);
+            bar = sprites.MakeSliced(root, "Bar", sprites.Kit.TabBar, Color.white, UiLayout.Sorting.Band);
+            selected = sprites.MakeSliced(root, "Selected", sprites.Kit.TabSelected, Color.white, UiLayout.Sorting.BarContent);
             for (var i = 0; i < buttons.Length; i++)
             {
                 var tab = (MapTab)i;
-                holders[i] = new GameObject("Tab" + tab).transform;
-                holders[i].SetParent(root, false);
-                var order = UiLayout.Sorting.BarContent - UiLayout.DialogLayer.ButtonShadow;
-                buttons[i] = new UiButton(holders[i], "Button", sprites, config, config.TabButtonSize, config.TabFontSize, order, true);
-                buttons[i].SetLabel(string.Empty);
+                buttons[i] = UiButton.MakeImage(root, "Tab" + tab, sprites, config, null, Vector2.one, 0f, UiLayout.Sorting.BarContent);
 
-                // Module 39 (D73): the tab's icon with a small label under it, on the button so they squash with it.
-                icons[i] = sprites.MakeSprite(buttons[i].Root, "Icon", sprites.Icons.TabOf(tab), Color.white, order + UiLayout.DialogLayer.Icon);
-                var label = sprites.MakeUiText(buttons[i].Root, "TabLabel", config.TabFontSize, order + UiLayout.DialogLayer.Text);
-                label.color = config.ButtonTextColor;
-                label.transform.localPosition = TabBarLayout.LabelCenter(config.TabLabelDrop);
-                label.SetText(MapTabsPresenter.LabelOf(tab));
+                // On the button, so icon and label squash with it.
+                icons[i] = sprites.MakeSprite(buttons[i].Root, "Icon", sprites.Icons.TabOf(tab), Color.white, UiLayout.Sorting.BarButton);
+                labels[i] = sprites.MakeDisplayText(buttons[i].Root, "TabLabel", config.TabFontSize, UiLayout.Sorting.BarText);
+                labels[i].color = config.ButtonTextColor;
+                labels[i].transform.localPosition = TabBarLayout.LabelCenter(config.TabLabelDrop);
+                labels[i].SetText(MapTabsPresenter.LabelOf(tab));
             }
         }
 
         /// <summary>Test hook (Module 39): the icon drawn on tab <paramref name="tab"/>.</summary>
         internal SpriteRenderer IconOf(MapTab tab) => icons[(int)tab];
 
+        /// <summary>Test hook (Module 40): whether tab <paramref name="tab"/> shows its label.</summary>
+        internal bool IsLabelShown(MapTab tab) => labels[(int)tab].gameObject.activeSelf;
+
+        /// <summary>Test hook (Module 40): the bar's image.</summary>
+        internal SpriteRenderer Bar => bar;
+
+        /// <summary>Test hook (Module 40): the selected tab's image.</summary>
+        internal SpriteRenderer Selected => selected;
+
         /// <summary>The tab drawn as current.</summary>
         public MapTab Shown => shown;
 
-        /// <summary>Places the band and the buttons on <paramref name="layout"/>'s tab bar.</summary>
+        /// <summary>Places the bar and the tabs for <paramref name="layout"/>.</summary>
         public void ApplyLayout(in MenuLayout layout)
         {
-            var bandRect = layout.TabBand;
-            band.transform.localPosition = bandRect.center;
-            band.transform.localScale = new Vector3(bandRect.width, bandRect.height, 1f);
-            for (var i = 0; i < holders.Length; i++)
+            band = layout.TabBand;
+
+            // At the scale that draws the image as tall as the bar, whatever the home bar adds below it, so the corners
+            // are the same on every phone.
+            var scale = layout.TabBar.height / bar.sprite.bounds.size.y;
+            bar.transform.localPosition = band.center;
+            SpriteLibrary.SetSlice(bar, KitSlice.AtScale(scale, band.size));
+            var tabSize = new Vector2(TabBarLayout.TabWidth(layout.TabBar, buttons.Length), layout.TabBar.height);
+            for (var i = 0; i < buttons.Length; i++)
             {
-                centers[i] = layout.TabButton(i, holders.Length);
+                centers[i] = layout.TabButton(i, buttons.Length);
+                buttons[i].SetSize(tabSize);
+                buttons[i].SetLocalPosition(centers[i]);
             }
 
             Place();
@@ -77,13 +92,6 @@ namespace LoopBlast.Runtime
             }
 
             shown = current;
-            for (var i = 0; i < buttons.Length; i++)
-            {
-                var isCurrent = i == (int)current;
-                buttons[i].SetColors(isCurrent ? config.ButtonColor : config.SecondaryButtonColor,
-                    isCurrent ? config.ButtonShadowColor : config.SecondaryButtonShadowColor);
-            }
-
             Place();
         }
 
@@ -107,9 +115,14 @@ namespace LoopBlast.Runtime
             return null;
         }
 
-        /// <summary>Whether a press this frame lands on the bar (so the page under it does not take it).</summary>
+        /// <summary>Whether a press lands on the bar or on the selected tab raised above it (so the map under it does not take it).</summary>
         public bool Contains(Vector2 worldPoint)
         {
+            if (selectedFace.Contains(worldPoint))
+            {
+                return true;
+            }
+
             for (var i = 0; i < buttons.Length; i++)
             {
                 if (buttons[i].Contains(worldPoint))
@@ -135,18 +148,34 @@ namespace LoopBlast.Runtime
 
         private void Place()
         {
-            for (var i = 0; i < holders.Length; i++)
+            for (var i = 0; i < buttons.Length; i++)
             {
                 var isCurrent = i == (int)shown;
-                var lift = isCurrent ? config.TabRaise : 0f;
-                var scale = isCurrent ? config.TabRaisedScale : 1f;
-                holders[i].localPosition = new Vector3(centers[i].x, centers[i].y + lift, 0f);
-                holders[i].localScale = new Vector3(scale, scale, 1f);
                 var icon = icons[i];
                 var side = TabBarLayout.IconSide(config.TabIconSize, config.TabCurrentIconScale, isCurrent);
                 icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, side);
-                icon.transform.localPosition = TabBarLayout.IconCenter(config.TabIconSize, config.TabCurrentIconScale, config.TabIconLift, isCurrent);
+                icon.transform.localPosition = TabBarLayout.IconCenter(config.TabIconLift, isCurrent);
+                if (labels[i].gameObject.activeSelf != isCurrent)
+                {
+                    labels[i].gameObject.SetActive(isCurrent);
+                }
+
+                if (isCurrent)
+                {
+                    PlaceSelected(centers[i].x);
+                }
             }
+        }
+
+        // Its lower rim (the bottom slice border) stays below the screen, so it reads as rising out of the bar.
+        private void PlaceSelected(float centerX)
+        {
+            var sprite = selected.sprite;
+            var scale = config.TabSelectedWidth / sprite.bounds.size.x;
+            var overrun = sprite.border.y / sprite.pixelsPerUnit * scale;
+            selectedFace = TabBarLayout.SelectedFace(band, centerX, config.TabSelectedWidth, config.TabRaise, overrun);
+            selected.transform.localPosition = selectedFace.center;
+            SpriteLibrary.SetSlice(selected, KitSlice.ByWidth(sprite.bounds.size, selectedFace.size));
         }
     }
 }

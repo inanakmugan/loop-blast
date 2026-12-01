@@ -33,7 +33,7 @@ behaviour, layout rule or flow changes beyond what this spec names.
   node_won.png, node_locked.png, path.png, button_play.png,
   topbar_pill.png, button_round.png, medallion_frame.png,
   badge_alert.png, tabbar_bg.png, tab_selected.png, icon_gear.png,
-  icon_plus.png, icon_check.png.
+  icon_plus.png, icon_check.png, node_hard.png, node_veryhard.png.
 - Extend the Module 39 import, or add a sibling command (Loop Blast >
   Art > Import UI Kit), with the same rules: remembered source folder,
   every file checked before anything is written, alpha haze cleared,
@@ -125,3 +125,41 @@ Plain text: files created and modified, the import and font commands
 and their settings, the slice borders, how the kit reaches the views,
 the map screen changes, new config fields with defaults, test counts,
 owner steps in order with exact menu paths, deviations with reasons.
+
+## 3a. Changes after the owner's first check
+
+- The Play button is removed with its area; the map viewport takes the
+  space down to the tab bar. Tapping the current node starts the level
+  as the button did. The current node carries a PLAY pill under it in
+  the display font, more prominent than the tier label.
+- Hard and Very Hard nodes use node_hard (red) and node_veryhard
+  (magenta) in every state: locked, current and won. A won Hard or Very
+  Hard node keeps its tier colour and shows the check. The current Hard or Very Hard node keeps
+  its tier colour, the pulse and the PLAY pill.
+
+## 3b. Second check: depth and flow
+
+- Background: menu_bg.png is now a soft blurred turquoise with light
+  blobs, no square grid, so the square nodes stand out. A new kit file,
+  button_green.png, is the green version of button_play.
+- Edges: a soft fade from the background colour to clear under the top
+  bar and above the tab bar, so the map fades out at both edges instead
+  of being cut.
+- Path: thicker, following a smooth curve between nodes instead of
+  straight segments. The part between won nodes, up to the current
+  node, is tinted gold; the part ahead stays cream.
+- Nodes: a soft dark shadow under every node; node spacing reduced so
+  four to five nodes show on a 9:16 screen.
+- PLAY pill: button_green sliced, white text with the outline, a gentle
+  bounce.
+- Side buttons: slightly larger, the left and right columns aligned on
+  the same top line and spacing.
+- All values in UiConfig.
+
+## 3c. Side buttons without the ring
+
+- medallion_frame is replaced by medallion_disc.png, a navy disc with
+  the same thin light rim as topbar_pill. The event icon is larger and
+  overflows the disc's top edge; the count and time pills stay under
+  the disc. The same for Win Streak, Pixel Pass and Daily (the badge
+  stays at the top right). The Dev button is unchanged.

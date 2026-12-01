@@ -69,13 +69,16 @@ namespace LoopBlast.Tests
             }
         }
 
+        // Module 40 follow-up: the current node starts the level, as the Play button did.
         [Test]
-        public void PlayLabel_CurrentLevel()
+        public void TryPick_CurrentNode_PlaysTheCurrentLevel()
         {
             var t = new UiTestSession();
             t.WinLevels(6);
+            var presenter = new MapPresenter(t.Session);
 
-            Assert.AreEqual("Level 7", new MapPresenter(t.Session).PlayLabel);
+            Assert.IsTrue(presenter.TryPick(presenter.CurrentLevel, out var level));
+            Assert.AreEqual(7, level);
         }
 
         [Test]

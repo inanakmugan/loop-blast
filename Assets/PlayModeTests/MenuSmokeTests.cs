@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using LoopBlast.Core;
+using LoopBlast.Meta;
 using LoopBlast.Runtime;
 using LoopBlast.Simulation;
 using NUnit.Framework;
@@ -12,7 +13,7 @@ namespace LoopBlast.PlayModeTests
 {
     /// <summary>
     /// The Module 31 smoke test: the Menu scene starts on the map at level 1,
-    /// Play loads the Game scene additively with level_001, a recorded input list
+    /// a tap on its node loads the Game scene additively with level_001, a recorded input list
     /// plays it to Won, Continue returns to the map, and level 2 is current with
     /// the win's coins credited. Any logged error fails it (LogScope). The saved
     /// data keys are copied aside before and put back after, in TearDown and,
@@ -100,12 +101,42 @@ namespace LoopBlast.PlayModeTests
             Assert.AreSame(icons.TabLeaderboard, appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Leaderboard).sprite, "the Leaderboard tab icon");
             Assert.Greater(appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Map).transform.localScale.x,
                 appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Shop).transform.localScale.x, "the current tab's icon is larger");
-            Assert.IsTrue(appRoot.Map.IsNodeRingShown(1), "the current node has its ring");
-            Assert.IsFalse(appRoot.Map.IsNodeRingShown(2), "a locked node has none");
+
+            // Module 40 (D74): the map, its bars and the background are drawn with the UI kit.
+            var kit = appRoot.Kit;
+            Assert.IsNotNull(kit, "AppRoot has the UI kit");
+            CollectionAssert.IsEmpty(kit.MissingEntries());
+            Assert.AreSame(kit.Background, appRoot.Background.sprite, "the background");
+            Assert.AreSame(kit.NodeOf(LoopBlast.UI.MapNodeState.Current, DifficultyTier.Normal), appRoot.Map.NodeSprite(1), "the current node");
+            Assert.AreSame(kit.NodeOf(LoopBlast.UI.MapNodeState.Locked, DifficultyTier.Normal), appRoot.Map.NodeSprite(2), "a locked node");
+            Assert.IsFalse(appRoot.Map.IsNodeCheckShown(1));
+            Assert.AreSame(kit.Path, appRoot.Map.PathPiece(1).sprite, "the path");
+            Assert.AreEqual(appRoot.UiConfig.PathAheadColor, appRoot.Map.PathPiece(1).color, "cream ahead of the current node");
+            Assert.IsTrue(appRoot.Map.IsPlayPillOn(1), "the current node carries the PLAY pill");
+            Assert.AreSame(kit.ButtonGreen, appRoot.Map.PlayPillSprite, "the PLAY pill is the green button");
+            Assert.AreEqual(appRoot.UiConfig.EdgeFadeTopColor, appRoot.Map.EdgeFades.TopRamp.color, "the fade under the top bar");
+            Assert.AreEqual(appRoot.UiConfig.EdgeFadeBottomColor, appRoot.Map.EdgeFades.BottomRamp.color, "the fade above the tab bar");
+            foreach (var tier in new[] { DifficultyTier.Hard, DifficultyTier.VeryHard })
+            {
+                var level = FirstLevelOf(appRoot, tier);
+                Assert.AreSame(kit.NodeOf(LoopBlast.UI.MapNodeState.Locked, tier), appRoot.Map.NodeSprite(level), $"locked {tier} level {level}");
+            }
+
+            Assert.AreSame(kit.MedallionDisc, appRoot.Map.Medallions.Streak.FaceSprite, "the Win Streak disc");
+            Assert.AreSame(kit.MedallionDisc, appRoot.Map.Medallions.Pass.FaceSprite, "the Pixel Pass disc");
+            Assert.AreSame(kit.MedallionDisc, appRoot.Map.DailyButtonSprite, "the Daily disc");
+            Assert.AreSame(kit.Pill, appRoot.Map.TopBar.HeartPill.sprite, "the heart pill");
+            Assert.AreSame(kit.Pill, appRoot.Map.TopBar.CoinPill.sprite, "the coin pill");
+            Assert.AreSame(kit.ButtonRound, appRoot.Map.TopBar.Settings.FaceSprite, "the settings button");
+            Assert.AreSame(kit.ButtonRound, appRoot.Map.TopBar.CoinPlus.FaceSprite, "the coin +");
+            Assert.AreSame(kit.TabBar, appRoot.TabBar.Bar.sprite, "the tab bar");
+            Assert.AreSame(kit.TabSelected, appRoot.TabBar.Selected.sprite, "the selected tab");
+            Assert.IsTrue(appRoot.TabBar.IsLabelShown(LoopBlast.UI.MapTab.Map), "the selected tab has its label");
+            Assert.IsFalse(appRoot.TabBar.IsLabelShown(LoopBlast.UI.MapTab.Shop), "the others show their icon only");
 
             // Module 35: the recorded run is played without the level 1 tutorial holding it (TutorialSmokeTests plays that).
             appRoot.DevSetTutorialsSeen(true);
-            appRoot.PressPlay();
+            appRoot.TapCurrentNode();
             GameBootstrap bootstrap = null;
             var frames = 0;
             while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
@@ -115,7 +146,7 @@ namespace LoopBlast.PlayModeTests
                 bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
             }
 
-            Assert.IsNotNull(bootstrap?.Driver, "Play loaded the Game scene and started a level");
+            Assert.IsNotNull(bootstrap?.Driver, "the node loaded the Game scene and started a level");
             Assert.AreEqual("level_001", bootstrap.Level.Id);
             Assert.AreEqual(1, appRoot.Session.State.PendingAttempt, "the attempt is pending while the level runs");
 
@@ -159,8 +190,26 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(StartingCoins + WinCoins, appRoot.Session.State.Wallet.Coins, "Continue credits nothing more");
             Assert.AreEqual(2, appRoot.Map.ShownCurrentLevel, "level 2 is current on the map");
             yield return null;
-            Assert.IsFalse(appRoot.Map.IsNodeRingShown(1), "Module 39: the won node lost its ring");
-            Assert.AreEqual(appRoot.UiConfig.NodeWonColor, appRoot.Map.NodePadColor(1), "Module 39: won nodes are green");
+            Assert.AreSame(kit.NodeOf(LoopBlast.UI.MapNodeState.Won, DifficultyTier.Normal), appRoot.Map.NodeSprite(1), "Module 40: the won node");
+            Assert.IsTrue(appRoot.Map.IsNodeCheckShown(1), "Module 40: with its check");
+            Assert.AreSame(kit.NodeOf(LoopBlast.UI.MapNodeState.Current, DifficultyTier.Normal), appRoot.Map.NodeSprite(2), "Module 40: the new current node");
+            Assert.IsTrue(appRoot.Map.IsPlayPillOn(2), "Module 40: the PLAY pill moved to it");
+            Assert.AreEqual(appRoot.UiConfig.PathWalkedColor, appRoot.Map.PathPiece(1).color, "Module 40: the path up to it is gold");
+        }
+
+        private static int FirstLevelOf(AppRoot appRoot, DifficultyTier tier)
+        {
+            var tiers = appRoot.Session.Tiers;
+            for (var level = 1; level <= tiers.LevelCount; level++)
+            {
+                if (tiers.TierOf(level) == tier)
+                {
+                    return level;
+                }
+            }
+
+            Assert.Fail($"the campaign has a {tier} level");
+            return 0;
         }
 
         // Module 32: the pause panel holds the level (no tick while it shows) and Resume lets it finish on the
@@ -174,7 +223,7 @@ namespace LoopBlast.PlayModeTests
             var appRoot = Object.FindAnyObjectByType<AppRoot>();
             Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
             appRoot.DevSetTutorialsSeen(true);
-            appRoot.PressPlay();
+            appRoot.TapCurrentNode();
             GameBootstrap bootstrap = null;
             var frames = 0;
             while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
@@ -184,7 +233,7 @@ namespace LoopBlast.PlayModeTests
                 bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
             }
 
-            Assert.IsNotNull(bootstrap?.Driver, "Play loaded the Game scene and started a level");
+            Assert.IsNotNull(bootstrap?.Driver, "the node loaded the Game scene and started a level");
             var script = Record(bootstrap.Level, bootstrap.Config, out var wonTick);
             bootstrap.Restart();
             var driver = bootstrap.Driver;
@@ -253,7 +302,7 @@ namespace LoopBlast.PlayModeTests
             // Module 36: level 6 is past the daily rewards unlock; the calendar would open over the map.
             appRoot.DismissMapArrivals();
             var coins = appRoot.Session.State.Wallet.Coins;
-            appRoot.PressPlay();
+            appRoot.TapCurrentNode();
             var frames = 0;
             GameBootstrap bootstrap = null;
             while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
@@ -263,7 +312,7 @@ namespace LoopBlast.PlayModeTests
                 bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
             }
 
-            Assert.IsNotNull(bootstrap?.Driver, "Play loaded the Game scene and started a level");
+            Assert.IsNotNull(bootstrap?.Driver, "the node loaded the Game scene and started a level");
             Assert.AreEqual(OverflowLevelId, bootstrap.Level.Id);
             var script = RecordOverflow(bootstrap.Level, bootstrap.Config, true, out var lossTick, out var wonTick);
             bootstrap.Restart();
@@ -335,7 +384,7 @@ namespace LoopBlast.PlayModeTests
             appRoot.DevSetTutorialsSeen(true);
             appRoot.DismissMapArrivals();
             var hearts = appRoot.Session.HeartCount;
-            appRoot.PressPlay();
+            appRoot.TapCurrentNode();
             var frames = 0;
             GameBootstrap bootstrap = null;
             while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
@@ -345,7 +394,7 @@ namespace LoopBlast.PlayModeTests
                 bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
             }
 
-            Assert.IsNotNull(bootstrap?.Driver, "Play loaded the Game scene and started a level");
+            Assert.IsNotNull(bootstrap?.Driver, "the node loaded the Game scene and started a level");
             var script = RecordOverflow(bootstrap.Level, bootstrap.Config, false, out _, out _);
             bootstrap.Restart();
             var driver = bootstrap.Driver;
