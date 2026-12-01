@@ -12,10 +12,7 @@ namespace LoopBlast.Runtime
         /// <summary>Nothing.</summary>
         None,
 
-        /// <summary>Play the current level (the Play button).</summary>
-        Play,
-
-        /// <summary>A node was tapped; <see cref="MapView.TappedLevel"/> is its level.</summary>
+        /// <summary>A node or the current node's PLAY pill was tapped;<see cref="MapView.TappedLevel"/> is its level.</summary>
         Node,
 
         /// <summary>The top bar's "+": open Heart refill.</summary>
@@ -42,18 +39,21 @@ namespace LoopBlast.Runtime
 
     /// <summary>
     /// The map screen (Module 31): the top bar, a vertical path with one node
-    /// per campaign level, the Play button and, in development builds, a Dev
-    /// button. Every node is built once when the map is created and only
-    /// recoloured or rescaled afterwards; scrolling moves one content transform,
-    /// so a 50-level path creates nothing while it runs. Nodes are the Slot pad
-    /// sprite. Module 39 (<see cref="MapNodeStyle"/>): won ones are green with a
-    /// check, the current one keeps its tier colour, is larger, pulses and has a
-    /// yellow ring, locked ones are grey with their number dimmed; Hard and Very
-    /// Hard nodes show their label in the tier colour. A vertical drag or the mouse wheel
-    /// scrolls (with inertia); a press that did not drag is a tap.
+    /// per campaign level and, in development builds, a Dev button. Every node is built once when the map is created and only changes
+    /// its image or scale afterwards; scrolling moves one content transform, so a
+    /// 50-level path creates nothing while it runs. Module 40 (D74): everything is
+    /// the UI kit's images. A won node is blue with a check, the current one
+    /// yellow, larger and pulsing, locked ones grey with their number dimmed
+    /// (<see cref="MapNodeStyle"/>); Hard and Very Hard nodes are red and magenta
+    /// in every state and show their label on a pill under them; a curved path joins
+    /// the nodes, gold up to the current one, and fades out at both edges. There is no Play button: a tap on the current node, or on the one
+    /// PLAY pill under it, starts the level. Nothing hides the path behind the top
+    /// bar, but taps count only in the viewport. A
+    /// vertical drag or the mouse wheel scrolls (with inertia); a press that did
+    /// not drag is a tap.
     /// Module 36: everything but the top bar sits under one page transform that
     /// the tab switch slides and hides (the top bar stays on every tab), and a
-    /// round daily rewards button with a dot while today's reward waits.
+    /// round daily rewards button with an alert badge while today's reward waits.
     /// Module 37: the event medallions in a column under the top bar on the left
     /// (<see cref="EventMedallionsView"/>, Map tab only); the Dev button moved to the
     /// right, under the daily rewards button.
@@ -63,28 +63,30 @@ namespace LoopBlast.Runtime
         /// <summary>Label of the development button.</summary>
         public const string DevLabel = "Dev";
 
-        // The gift on the daily button (Module 39) and the dot over its top-right edge, as fractions of the button.
-        private const float DailyIconFraction = 0.7f;
-        private const float DailyBadgeOffsetFraction = 0.36f;
+        // What the daily button's badge says.
+        private const string BadgeMark = "!";
+
+        // The right column's slots, top to bottom.
+        private const int DailySlot = 0;
+        private const int DevSlot = 1;
 
         private readonly SpriteLibrary sprites;
         private readonly UiConfig config;
         private readonly Transform root;
         private readonly Transform page;
         private readonly Transform content;
-        private readonly SpriteRenderer bottomBand;
-        private readonly UiButton playButton;
+        private readonly Transform playPill;
+        private readonly Vector2 playPillSize;
         private readonly UiButton devButton;
         private readonly UiButton dailyButton;
-        private readonly SpriteRenderer dailyBadge;
+        private readonly GameObject dailyBadge;
         private readonly UiButton[] buttons;
         private readonly UiButton[] topBarButtons;
         private readonly UiPress press = new UiPress();
         private readonly MapScroll scroll;
         private MapPresenter presenter;
         private Node[] nodes = new Node[0];
-        private Transform[] dots = new Transform[0];
-        private readonly Vector2[] dotPositions = new Vector2[UiLayout.ConnectorDots];
+        private SpriteRenderer[] pathPieces = new SpriteRenderer[0];
         private MenuLayout layout;
 
         // Drag state of a press that started on the path.
@@ -117,29 +119,35 @@ namespace LoopBlast.Runtime
             content.SetParent(page, false);
             scroll = new MapScroll(0f, 0f, config.MapScrollDecay);
 
+            EdgeFades = new MapEdgeFades(page, sprites, config);
             TopBar = new TopBarView(root, sprites, config);
-            bottomBand = sprites.MakeSquare(page, "BottomBand", config.TopBarColor, Vector2.one, UiLayout.Sorting.Band);
+            var kit = sprites.Kit;
             var barButtonOrder = UiLayout.Sorting.BarContent - UiLayout.DialogLayer.ButtonShadow;
-            playButton = new UiButton(page, "Play", sprites, config, UiLayout.PlayButtonSize, UiLayout.PlayFontSize, barButtonOrder, false);
+            playPill = MakePlayPill(out playPillSize);
             if (hasDevButton)
             {
-                devButton = new UiButton(page, "Dev", sprites, config, UiLayout.DevButtonSize, UiLayout.ButtonFontSize, barButtonOrder, true);
+                var devSize = new Vector2(config.DevButtonDiameter, config.DevButtonDiameter);
+                devButton = UiButton.MakeImage(page, "Dev", sprites, config, kit.ButtonRound, devSize, config.DevFontSize, barButtonOrder);
                 devButton.SetLabel(DevLabel);
             }
 
-            var dailySize = config.DailyButtonSize;
-            dailyButton = new UiButton(page, "Daily", sprites, config, new Vector2(dailySize, dailySize), UiLayout.ButtonFontSize, barButtonOrder,
-                true, dailySize / 2f);
-            dailyButton.SetLabel(string.Empty);
+            var dailySize = config.MedallionSize;
+            dailyButton = UiButton.MakeImage(page, "Daily", sprites, config, kit.MedallionDisc, new Vector2(dailySize, dailySize), 0f, barButtonOrder);
             var icon = sprites.MakeSprite(dailyButton.Root, "Gift", sprites.Icons.Gift, Color.white, barButtonOrder + UiLayout.DialogLayer.Icon);
-            icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, dailySize * DailyIconFraction);
-            dailyBadge = sprites.MakeSprite(dailyButton.Root, "Badge", sprites.Circle, config.HeartColor, barButtonOrder + UiLayout.DialogLayer.Text);
-            dailyBadge.transform.localScale = new Vector3(config.DailyBadgeSize, config.DailyBadgeSize, 1f);
-            dailyBadge.transform.localPosition = new Vector2(dailySize * DailyBadgeOffsetFraction, dailySize * DailyBadgeOffsetFraction);
+            icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, SideButtonLayout.IconSide(dailySize, config.MedallionIconFraction));
+            icon.transform.localPosition = SideButtonLayout.IconCenter(dailySize, config.MedallionIconLift);
+            dailyBadge = new GameObject("Badge");
+            dailyBadge.transform.SetParent(dailyButton.Root, false);
+            dailyBadge.transform.localPosition = new Vector2(dailySize * config.DailyBadgeOffset, dailySize * config.DailyBadgeOffset);
+            var badge = sprites.MakeSprite(dailyBadge.transform, "Face", kit.BadgeAlert, Color.white, barButtonOrder + UiLayout.DialogLayer.Text);
+            badge.transform.localScale = SpriteLibrary.FitInside(badge.sprite, config.DailyBadgeSize);
+            var mark = sprites.MakeDisplayText(dailyBadge.transform, "Mark", config.BadgeFontSize, barButtonOrder + UiLayout.DialogLayer.Text + 1);
+            mark.color = config.ButtonTextColor;
+            mark.SetText(BadgeMark);
             dailyButton.SetVisible(false);
             Medallions = new EventMedallionsView(page, sprites, config, barButtonOrder);
 
-            buttons = new[] { playButton, TopBar.Plus, TopBar.CoinPlus, TopBar.Settings, devButton, dailyButton, Medallions.Streak, Medallions.Pass };
+            buttons = new[] { TopBar.Plus, TopBar.CoinPlus, TopBar.Settings, devButton, dailyButton, Medallions.Streak, Medallions.Pass };
             topBarButtons = new[] { TopBar.Plus, TopBar.CoinPlus, TopBar.Settings };
             SetPresenter(mapPresenter);
         }
@@ -150,23 +158,26 @@ namespace LoopBlast.Runtime
         /// <summary>The event medallions (Module 37).</summary>
         public EventMedallionsView Medallions { get; }
 
+        /// <summary>Test hook (Module 40): the daily button's image.</summary>
+        internal Sprite DailyButtonSprite => dailyButton.FaceSprite;
+
         /// <summary>Test hook: whether the daily button shows.</summary>
         internal bool IsDailyButtonShown => dailyButton.IsVisible;
 
-        /// <summary>Shows the daily button from the unlock level, with its dot while today's reward waits (Module 36).</summary>
+        /// <summary>Shows the daily button from the unlock level, with its badge while today's reward waits (Module 36).</summary>
         public void SetDaily(bool isVisible, bool hasBadge)
         {
             dailyButton.SetVisible(isVisible);
-            if (dailyBadge.gameObject.activeSelf != hasBadge)
+            if (dailyBadge.activeSelf != hasBadge)
             {
-                dailyBadge.gameObject.SetActive(hasBadge);
+                dailyBadge.SetActive(hasBadge);
             }
         }
 
         /// <summary>World centre of the daily button (where the calendar's coin burst would start if opened from it).</summary>
         public Vector2 DailyButtonCenter => dailyButton.Root.position;
 
-        /// <summary>Shows or hides the map page (the path, Play and their buttons); the top bar stays (Module 36).</summary>
+        /// <summary>Shows or hides the map page (the path and its buttons); the top bar stays (Module 36).</summary>
         public void SetPageVisible(bool isVisible)
         {
             if (page.gameObject.activeSelf != isVisible)
@@ -212,11 +223,26 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: the scroll position (world units from level 1 at the viewport centre).</summary>
         internal float ScrollPosition => scroll.Position;
 
-        /// <summary>Test hook (Module 39): the pad colour of <paramref name="level"/>'s node.</summary>
-        internal Color NodePadColor(int level) => nodes[level - 1].PadColor;
+        /// <summary>Test hook (Module 40): the image of <paramref name="level"/>'s node.</summary>
+        internal Sprite NodeSprite(int level) => nodes[level - 1].PadSprite;
 
-        /// <summary>Test hook (Module 39): whether <paramref name="level"/>'s node shows the current ring.</summary>
-        internal bool IsNodeRingShown(int level) => nodes[level - 1].IsRingShown;
+        /// <summary>Test hook (Module 40): whether <paramref name="level"/>'s node shows the check.</summary>
+        internal bool IsNodeCheckShown(int level) => nodes[level - 1].IsCheckShown;
+
+        /// <summary>Test hook (Module 40): the first path piece above <paramref name="level"/>'s node.</summary>
+        internal SpriteRenderer PathPiece(int level) => pathPieces[(level - 1) * config.PathPiecesPerGap];
+
+        /// <summary>Test hook (Module 40): the fades at the map's edges.</summary>
+        internal MapEdgeFades EdgeFades { get; }
+
+        /// <summary>Test hook (Module 40): the PLAY pill's image.</summary>
+        internal Sprite PlayPillSprite => playPill.GetComponentInChildren<SpriteRenderer>(true).sprite;
+
+        /// <summary>Test hook (Module 40): whether <paramref name="level"/>'s node carries the PLAY pill.</summary>
+        internal bool IsPlayPillOn(int level) => playPill.gameObject.activeSelf && playPill.parent == nodes[level - 1].Root;
+
+        /// <summary>Test hook (Module 40): the world position of <paramref name="level"/>'s node now.</summary>
+        internal Vector2 NodeWorldCenter(int level) => content.TransformPoint(NodeCenter(level - 1));
 
         /// <summary>Test hook: the level drawn as current, or 0.</summary>
         internal int ShownCurrentLevel
@@ -262,12 +288,9 @@ namespace LoopBlast.Runtime
         {
             layout = menuLayout;
             TopBar.ApplyLayout(layout);
-            var bandRect = layout.BottomBand;
-            bottomBand.transform.localPosition = bandRect.center;
-            bottomBand.transform.localScale = new Vector3(bandRect.width, bandRect.height, 1f);
-            playButton.SetLocalPosition(layout.PlayButton);
-            devButton?.SetLocalPosition(layout.DevButton(config.DailyButtonSize));
-            dailyButton.SetLocalPosition(layout.DailyButton(config.DailyButtonSize));
+            EdgeFades.ApplyLayout(layout);
+            dailyButton.SetLocalPosition(layout.SideButton(true, DailySlot, config.MedallionSize, config.MedallionGap));
+            devButton?.SetLocalPosition(layout.SideButton(true, DevSlot, config.MedallionSize, config.MedallionGap));
             Medallions.ApplyLayout(layout);
             scroll.SetBounds(0f, Math.Max(0, nodes.Length - 1) * config.MapNodeSpacing);
             PlaceContent();
@@ -282,13 +305,20 @@ namespace LoopBlast.Runtime
             opening = mapOpening;
             press.Cancel();
             isPathPress = false;
-            playButton.SetLabel(presenter.PlayLabel);
+            Transform pillParent = null;
             for (var i = 0; i < nodes.Length; i++)
             {
-                Draw(nodes[i], presenter.NodeOf(i + 1));
+                var state = presenter.NodeOf(i + 1).State;
+                nodes[i].Show(state);
+                if (MapNodeStyle.HasPlayPill(state))
+                {
+                    pillParent = nodes[i].Root;
+                }
             }
 
-            PlaceDots();
+            PlacePlayPill(pillParent);
+            TintPath();
+
             scrollFrom = ScrollOf(opening.ScrollLevel);
             scrollTo = ScrollOf(opening.MarkerTo);
             scroll.JumpTo(scrollFrom);
@@ -336,7 +366,7 @@ namespace LoopBlast.Runtime
                     return MapAction.PixelPass;
                 }
 
-                return tapped == playButton ? MapAction.Play : tapped == devButton ? MapAction.Dev : MapAction.AddHearts;
+                return tapped == devButton ? MapAction.Dev : MapAction.AddHearts;
             }
 
             if (!input.HasPointer)
@@ -405,7 +435,6 @@ namespace LoopBlast.Runtime
         /// <summary>Advances the scroll inertia, the marker move, the current node's pulse and the press squash.</summary>
         public void Animate(float deltaSeconds)
         {
-            playButton.Animate(deltaSeconds);
             TopBar.Animate(deltaSeconds);
             devButton?.Animate(deltaSeconds);
             dailyButton.Animate(deltaSeconds);
@@ -422,10 +451,8 @@ namespace LoopBlast.Runtime
 
                 if (markerElapsed >= config.MarkerMoveSeconds && opening.IsMarkerMoving)
                 {
-                    // The move is over: the node it left is back to normal size, so only the current node counts as
-                    // enlarged and the dots of its gaps are placed again (existing objects moved, nothing created).
+                    // The move is over: the node it left is back to normal size and only the current node is enlarged.
                     opening = new MapOpening(opening.MarkerTo, opening.MarkerTo, opening.MarkerTo);
-                    PlaceDots();
                 }
             }
             else
@@ -435,6 +462,7 @@ namespace LoopBlast.Runtime
 
             PlaceContent();
             ScaleNodes();
+            BouncePlayPill();
         }
 
         private float ScrollOf(int level) => Mathf.Clamp(level - 1, 0, Math.Max(0, nodes.Length - 1)) * config.MapNodeSpacing;
@@ -481,126 +509,165 @@ namespace LoopBlast.Runtime
                 return 0;
             }
 
-            var local = content.InverseTransformPoint(new Vector3(worldPoint.x, worldPoint.y, 0f));
-            var index = Mathf.RoundToInt(local.y / config.MapNodeSpacing);
-            if (index < 0 || index >= nodes.Length)
+            var local = (Vector2)content.InverseTransformPoint(new Vector3(worldPoint.x, worldPoint.y, 0f));
+
+            // The PLAY pill first: it can reach past the half-way line to the node below.
+            var playLevel = playPill.gameObject.activeSelf ? ShownCurrentLevel : 0;
+            if (playLevel > 0 && IsOnNode(playLevel - 1, local, playPillSize))
             {
-                return 0;
+                return playLevel;
             }
 
-            var center = NodeCenter(index);
-            var half = UiLayout.NodeSize * nodes[index].Scale / 2f;
-            return Mathf.Abs(local.x - center.x) <= half && Mathf.Abs(local.y - center.y) <= half ? index + 1 : 0;
+            var index = Mathf.RoundToInt(local.y / config.MapNodeSpacing);
+            return index >= 0 && index < nodes.Length && IsOnNode(index, local, Vector2.zero) ? index + 1 : 0;
+        }
+
+        private bool IsOnNode(int index, Vector2 local, Vector2 pillSize) =>
+            MapPath.IsOnNode(local - NodeCenter(index), config.NodeSize, pillSize, config.PlayPillDrop, nodes[index].Scale);
+
+        // The one PLAY pill, as wide as its word needs; it moves from node to node and is never made again.
+        private Transform MakePlayPill(out Vector2 size)
+        {
+            var pillRoot = new GameObject("PlayPill").transform;
+            pillRoot.SetParent(page, false);
+            var label = sprites.MakeDisplayText(pillRoot, "Label", config.PlayPillFontSize, UiLayout.Sorting.NodeText);
+            label.color = config.ButtonTextColor;
+            label.SetText(MapPresenter.PlayLabel);
+            var width = KitSlice.PillWidth(label.GetPreferredValues(MapPresenter.PlayLabel).x, config.PlayPillTextPadding, config.PlayPillHeight);
+            size = new Vector2(width, config.PlayPillHeight);
+            var face = sprites.MakeSliced(pillRoot, "Face", sprites.Kit.ButtonGreen, Color.white, UiLayout.Sorting.NodeIcon);
+            SpriteLibrary.SetSlice(face, KitSlice.ByHeight(face.sprite.bounds.size, size));
+            pillRoot.gameObject.SetActive(false);
+            return pillRoot;
+        }
+
+        // Under the node it belongs to, so it grows and pulses with it; hidden without a current node (campaign done).
+        private void PlacePlayPill(Transform node)
+        {
+            var parent = node != null ? node : page;
+            if (playPill.parent != parent)
+            {
+                playPill.SetParent(parent, false);
+            }
+
+            playPill.localPosition = new Vector3(0f, -config.PlayPillDrop, 0f);
+            if (playPill.gameObject.activeSelf != (node != null))
+            {
+                playPill.gameObject.SetActive(node != null);
+            }
+        }
+
+        // A slow hop on its own loop, upward only, so the tier label below it stays clear.
+        private void BouncePlayPill()
+        {
+            if (!playPill.gameObject.activeSelf)
+            {
+                return;
+            }
+
+            var hop = UiMotion.Pulse(pulseTime, config.PlayPillBounceSeconds, 1f + config.PlayPillBounce) - 1f;
+            playPill.localPosition = new Vector3(0f, hop - config.PlayPillDrop, 0f);
+        }
+
+        // Gold up to the current node, cream beyond it.
+        private void TintPath()
+        {
+            for (var i = 0; i < pathPieces.Length; i++)
+            {
+                var upper = nodes[i / config.PathPiecesPerGap + 1];
+                pathPieces[i].color = MapNodeStyle.IsPathWalked(upper.State) ? config.PathWalkedColor : config.PathAheadColor;
+            }
         }
 
         // Level 1 at the bottom; the path swings left and right around the centre line.
         private Vector2 NodeCenter(int index) => MapPath.NodeCenter(index, config.MapNodeSpacing);
 
-        // Built once with the map; placed by PlaceDots whenever the map opens.
+        // Built once with the map: the nodes and, behind them, the path's pieces along the curve through their centres.
         private void BuildNodes(int count)
         {
+            // Off the nodes that go away.
+            PlacePlayPill(null);
             for (var i = content.childCount - 1; i >= 0; i--)
             {
                 UnityEngine.Object.Destroy(content.GetChild(i).gameObject);
             }
 
             nodes = new Node[count];
-            dots = new Transform[Math.Max(0, count - 1) * UiLayout.ConnectorDots];
             for (var i = 0; i < count; i++)
             {
                 nodes[i] = new Node(content, sprites, config, i + 1, NodeCenter(i), presenter.NodeOf(i + 1).Tier);
             }
 
-            for (var i = 0; i < dots.Length; i++)
+            var pieces = config.PathPiecesPerGap;
+            pathPieces = new SpriteRenderer[Math.Max(0, count - 1) * pieces];
+            for (var i = 0; i < pathPieces.Length; i++)
             {
-                var renderer = sprites.MakeSprite(content, "Dot" + i, sprites.Circle, config.ConnectorColor, UiLayout.Sorting.Connector);
-                renderer.transform.localScale = new Vector3(UiLayout.ConnectorDotSize, UiLayout.ConnectorDotSize, 1f);
-                dots[i] = renderer.transform;
+                var piece = MapPath.Piece(i / pieces, i % pieces, pieces, config.MapNodeSpacing, config.PathPieceOverlap);
+                var renderer = sprites.MakeSprite(content, "Path", sprites.Kit.Path, config.PathAheadColor, UiLayout.Sorting.Connector);
+                renderer.transform.localScale = SpriteLibrary.FitScale(renderer.sprite, config.PathWidth, piece.Length);
+                renderer.transform.localPosition = piece.Center;
+                renderer.transform.localRotation = Quaternion.Euler(0f, 0f, piece.Degrees);
+                pathPieces[i] = renderer;
             }
         }
-
-        // Every gap's dots sit between the two pads, clear of each: the current node and the node the marker leaves
-        // count at their largest pulsing size, the others at their normal size; a gap too short holds none.
-        private void PlaceDots()
-        {
-            var largeHalf = MapNodeStyle.RingSide(UiLayout.NodeSize, config.NodeRingWidth) * config.CurrentNodeScale * config.CurrentPulseScale / 2f;
-            var normalHalf = UiLayout.NodeSize / 2f;
-            for (var gap = 0; gap + 1 < nodes.Length; gap++)
-            {
-                var from = nodes[gap];
-                var to = nodes[gap + 1];
-                var fromHalf = IsLarge(from) ? largeHalf : normalHalf;
-                var toHalf = IsLarge(to) ? largeHalf : normalHalf;
-                var placed = MapPath.ConnectorDots(NodeCenter(gap), NodeCenter(gap + 1), fromHalf, toHalf, UiLayout.ConnectorDotSize, dotPositions);
-                for (var i = 0; i < UiLayout.ConnectorDots; i++)
-                {
-                    var dot = dots[gap * UiLayout.ConnectorDots + i];
-                    var isShown = i < placed;
-                    if (dot.gameObject.activeSelf != isShown)
-                    {
-                        dot.gameObject.SetActive(isShown);
-                    }
-
-                    if (isShown)
-                    {
-                        dot.localPosition = dotPositions[i];
-                    }
-                }
-            }
-        }
-
-        private bool IsLarge(Node node) => node.State == MapNodeState.Current || (opening.IsMarkerMoving && node.Level == opening.MarkerFrom);
-
-        private void Draw(Node node, MapNode model) => node.Show(model.State, model.Tier);
 
         // One node's renderers; built once.
         private sealed class Node
         {
+            private readonly SpriteLibrary sprites;
             private readonly UiConfig config;
             private readonly Transform root;
             private readonly SpriteRenderer pad;
-            private readonly SpriteRenderer ring;
             private readonly SpriteRenderer check;
             private readonly TextMeshPro number;
+            private readonly DifficultyTier tier;
+            private readonly Transform tierLabel;
 
             public Node(Transform parent, SpriteLibrary sprites, UiConfig config, int level, Vector2 center, DifficultyTier tier)
             {
+                this.sprites = sprites;
                 this.config = config;
+                this.tier = tier;
                 Level = level;
                 root = new GameObject("Node" + level).transform;
                 root.SetParent(parent, false);
                 root.localPosition = center;
 
-                // Module 39: the current node's ring, a rounded square just larger than the pad, behind it.
-                ring = sprites.MakeRounded(root, "Ring", config.NodeRingColor, UiLayout.Sorting.Connector);
-                var ringSide = MapNodeStyle.RingSide(UiLayout.NodeSize, config.NodeRingWidth);
-                SpriteLibrary.SetRoundedRect(ring, new Vector2(ringSide, ringSide), UiLayout.ButtonCornerRadius + config.NodeRingWidth);
-                ring.gameObject.SetActive(false);
-
-                pad = sprites.MakeSprite(root, "Pad", sprites.Art.Slot, config.TintOf(tier), UiLayout.Sorting.Node);
-                pad.transform.localScale = SpriteLibrary.FitScale(pad.sprite, UiLayout.NodeSize, UiLayout.NodeSize);
-                check = sprites.MakeSprite(root, "Check", sprites.CheckIcon, config.CheckColor, UiLayout.Sorting.NodeIcon);
-                check.transform.localScale = SpriteLibrary.FitInside(check.sprite, UiLayout.NodeCheckSize);
-                number = sprites.MakeNumberText(root, "Number", UiLayout.NodeFontSize, UiLayout.Sorting.NodeText);
+                pad = sprites.MakeSprite(root, "Pad", sprites.Kit.NodeOf(MapNodeState.Locked, tier), Color.white, UiLayout.Sorting.Node);
+                var shadow = sprites.MakeSprite(root, "Shadow", sprites.RewardGlow, config.NodeShadowColor, UiLayout.Sorting.NodeShadow);
+                shadow.transform.localScale = SpriteLibrary.FitInside(shadow.sprite, config.NodeSize * config.NodeShadowSizeFraction);
+                shadow.transform.localPosition = new Vector2(0f, -config.NodeShadowDrop);
+                var lift = new Vector2(0f, config.NodeNumberLift);
+                check = sprites.MakeSprite(root, "Check", sprites.Kit.IconCheck, Color.white, UiLayout.Sorting.NodeIcon);
+                check.transform.localScale = SpriteLibrary.FitInside(check.sprite, config.NodeCheckSize);
+                check.transform.localPosition = lift;
+                number = sprites.MakeDisplayText(root, "Number", config.NodeNumberFontSize, UiLayout.Sorting.NodeText);
+                number.color = config.ButtonTextColor;
+                number.transform.localPosition = lift;
                 number.SetText(level.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
                 var text = MapPresenter.TierLabel(tier);
                 if (text.Length > 0)
                 {
-                    var label = sprites.MakeUiText(root, "TierLabel", UiLayout.NodeLabelFontSize, UiLayout.Sorting.NodeText);
-                    label.transform.localPosition = new Vector2(0f, -UiLayout.NodeLabelDrop);
-                    label.color = MapNodeStyle.LabelColor(config.TintOf(tier));
-                    label.SetText(text);
+                    tierLabel = MakeTierLabel(text, MapNodeStyle.LabelColor(tier, config.HardLabelColor, config.VeryHardLabelColor));
                 }
             }
 
             public int Level { get; }
 
+            public Transform Root => root;
+
             public MapNodeState State { get; private set; } = (MapNodeState)(-1);
 
             public float Scale { get; private set; } = 1f;
 
-            public void Show(MapNodeState state, DifficultyTier tier)
+            /// <summary>Test hook (Module 40): the pad's image now.</summary>
+            public Sprite PadSprite => pad.sprite;
+
+            /// <summary>Test hook (Module 40): whether the check shows.</summary>
+            public bool IsCheckShown => check.gameObject.activeSelf;
+
+            public void Show(MapNodeState state)
             {
                 if (state == State)
                 {
@@ -608,18 +675,16 @@ namespace LoopBlast.Runtime
                 }
 
                 State = state;
-                pad.color = MapNodeStyle.PadColor(state, config.TintOf(tier), config.NodeWonColor, config.NodeLockedColor);
-                SetActive(ring.gameObject, MapNodeStyle.HasRing(state));
+                pad.sprite = sprites.Kit.NodeOf(state, tier);
+                pad.transform.localScale = SpriteLibrary.FitInside(pad.sprite, config.NodeSize);
                 SetActive(check.gameObject, MapNodeStyle.HasCheck(state));
                 SetActive(number.gameObject, MapNodeStyle.IsNumberShown(state));
                 number.alpha = MapNodeStyle.NumberAlpha(state, config.LockedNodeDim);
+                if (tierLabel != null)
+                {
+                    tierLabel.localPosition = new Vector3(0f, -MapNodeStyle.LabelDrop(state, config.NodeLabelDrop, config.CurrentLabelDrop), 0f);
+                }
             }
-
-            /// <summary>Test hook (Module 39): the pad's colour now.</summary>
-            public Color PadColor => pad.color;
-
-            /// <summary>Test hook (Module 39): whether the ring shows.</summary>
-            public bool IsRingShown => ring.gameObject.activeSelf;
 
             public void SetScale(float scale)
             {
@@ -630,6 +695,19 @@ namespace LoopBlast.Runtime
 
                 Scale = scale;
                 root.localScale = new Vector3(scale, scale, 1f);
+            }
+
+            // "Hard" or "Very Hard" under the node, on a small pill as wide as the words need; Show places it.
+            private Transform MakeTierLabel(string text, Color color)
+            {
+                var labelRoot = new GameObject("TierLabel").transform;
+                labelRoot.SetParent(root, false);
+                var label = sprites.MakeDisplayText(labelRoot, "Label", config.NodeLabelFontSize, UiLayout.Sorting.NodeText);
+                label.color = color;
+                label.SetText(text);
+                var width = KitSlice.PillWidth(label.GetPreferredValues(text).x, config.PillTextPadding, config.NodeLabelPillHeight);
+                sprites.MakePill(labelRoot, "Face", new Vector2(width, config.NodeLabelPillHeight), UiLayout.Sorting.NodeIcon);
+                return labelRoot;
             }
 
             private static void SetActive(GameObject go, bool isActive)

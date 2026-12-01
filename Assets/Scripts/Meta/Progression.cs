@@ -48,7 +48,7 @@ namespace LoopBlast.Meta
 
     /// <summary>
     /// Campaign progress: highest completed level and a record per level. The
-    /// current level (the next to play, shown on the map's Play button) drives
+    /// current level (the next to play, the map's node with the PLAY pill) drives
     /// every unlock. Immutable.
     /// </summary>
     public sealed class Progression

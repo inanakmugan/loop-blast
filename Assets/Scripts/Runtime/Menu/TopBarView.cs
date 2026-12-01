@@ -6,20 +6,22 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// The map's top bar (Module 31), drawn over an opaque band so the path
-    /// scrolls under it: a heart with the count on it, "MAX" or the countdown
-    /// next to it and a "+" below the cap; a coin with the count. Module 32 adds
-    /// a "+" after the coin count (the demo shop) and the settings gear at the
-    /// right of the bar (D66). Draws what <see cref="TopBarPresenter"/> returns
-    /// and rewrites text only when a value changed.
+    /// The map's top bar (Module 31): a heart with the count on it, "MAX" or the
+    /// countdown beside it and a "+" below the cap; a coin with its amount and a
+    /// "+" (the demo shop, Module 32); the settings button (D66). Module 40
+    /// (D74): the UI kit's pills, round buttons and marks on one centre line
+    /// (<see cref="TopBarLayout"/>) without a band, so the background shows
+    /// through. Draws what <see cref="TopBarPresenter"/> returns and rewrites
+    /// text only when a value changed.
     /// </summary>
     public sealed class TopBarView
     {
-        /// <summary>Label of the button that opens Heart refill.</summary>
-        public const string PlusLabel = "+";
+        private const int ButtonOrder = UiLayout.Sorting.BarContent - UiLayout.DialogLayer.ButtonShadow;
 
+        private readonly UiConfig config;
         private readonly Transform root;
-        private readonly SpriteRenderer band;
+        private readonly SpriteRenderer heartPill;
+        private readonly SpriteRenderer coinPill;
         private readonly SpriteRenderer heart;
         private readonly TextMeshPro heartCount;
         private readonly TextMeshPro timer;
@@ -28,52 +30,37 @@ namespace LoopBlast.Runtime
         private HeartStatus? shownHearts;
         private int shownCoins = int.MinValue;
 
-        // Where the hearts text starts and how wide it is drawn now; the "+" badge follows it.
-        private float timerLeft;
-        private float timerY;
-        private float timerWidth;
-
-        // The same for the coin count and its "+".
-        private float coinsLeft;
-        private float coinsWidth;
-
         /// <summary>Creates the bar under <paramref name="parent"/>.</summary>
         public TopBarView(Transform parent, SpriteLibrary sprites, UiConfig config)
         {
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
             root = new GameObject("TopBar").transform;
             root.SetParent(parent, false);
-            band = sprites.MakeSquare(root, "Band", config.TopBarColor, Vector2.one, UiLayout.Sorting.Band);
+            var pillSize = new Vector2(config.TopBarPillHeight, config.TopBarPillHeight);
+            heartPill = sprites.MakePill(root, "HeartPill", pillSize, UiLayout.Sorting.Band);
+            coinPill = sprites.MakePill(root, "CoinPill", pillSize, UiLayout.Sorting.Band);
 
             heart = sprites.MakeSprite(root, "Heart", sprites.Icons.Heart, Color.white, UiLayout.Sorting.BarContent);
-            heart.transform.localScale = SpriteLibrary.FitInside(heart.sprite, UiLayout.TopBarIconSize);
-            heartCount = sprites.MakeUiText(root, "HeartCount", UiLayout.HeartCountFontSize, UiLayout.Sorting.BarText);
+            heart.transform.localScale = SpriteLibrary.FitInside(heart.sprite, config.TopBarIconSize);
+            heartCount = sprites.MakeDisplayText(root, "HeartCount", config.HeartCountFontSize, UiLayout.Sorting.BarText);
             heartCount.color = config.ButtonTextColor;
-            timer = sprites.MakeUiText(root, "HeartTimer", UiLayout.TopBarFontSize, UiLayout.Sorting.BarText);
-            timer.color = config.ButtonTextColor;
-            timer.alignment = TextAlignmentOptions.Left;
-
-            Plus = Badge(root, "Plus", sprites, config);
+            timer = PillText("HeartTimer", sprites);
+            Plus = Round("Plus", sprites, sprites.Kit.IconPlus, config.TopBarPlusSize, config.TopBarPlusIconFraction);
 
             coin = sprites.MakeSprite(root, "Coin", sprites.Icons.Coin, Color.white, UiLayout.Sorting.BarContent);
-            coin.transform.localScale = SpriteLibrary.FitInside(coin.sprite, UiLayout.TopBarIconSize);
-            coins = sprites.MakeUiText(root, "Coins", UiLayout.TopBarFontSize, UiLayout.Sorting.BarText);
-            coins.color = config.ButtonTextColor;
-            coins.alignment = TextAlignmentOptions.Left;
-            CoinPlus = Badge(root, "CoinPlus", sprites, config);
-
-            Settings = new UiButton(root, "Settings", sprites, config, new Vector2(UiLayout.PlusButtonSize, UiLayout.PlusButtonSize),
-                UiLayout.PlusBadgeFontSize, UiLayout.Sorting.BarContent - UiLayout.DialogLayer.ButtonShadow, true, UiLayout.PlusButtonSize / 2f);
-            Settings.SetLabel(string.Empty);
-            DrawGear(Settings.Root, sprites, config);
+            coin.transform.localScale = SpriteLibrary.FitInside(coin.sprite, config.TopBarIconSize);
+            coins = PillText("Coins", sprites);
+            CoinPlus = Round("CoinPlus", sprites, sprites.Kit.IconPlus, config.TopBarPlusSize, config.TopBarPlusIconFraction);
+            Settings = Round("Settings", sprites, sprites.Kit.IconGear, config.TopBarSettingsSize, config.TopBarSettingsIconFraction);
         }
 
-        /// <summary>The "+" next to the hearts; hidden at the cap and while unlimited.</summary>
+        /// <summary>The "+" of the hearts; hidden at the cap and while unlimited.</summary>
         public UiButton Plus { get; }
 
-        /// <summary>The "+" after the coin count: the demo shop (Module 32).</summary>
+        /// <summary>The "+" of the coins: the demo shop (Module 32).</summary>
         public UiButton CoinPlus { get; }
 
-        /// <summary>The settings gear at the right of the bar (Module 32, D66).</summary>
+        /// <summary>The settings button at the right of the bar (Module 32, D66).</summary>
         public UiButton Settings { get; }
 
         /// <summary>Test hook (Module 39): the heart icon's renderer.</summary>
@@ -82,32 +69,29 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 39): the coin icon's renderer.</summary>
         internal SpriteRenderer CoinIcon => coin;
 
+        /// <summary>Test hook (Module 40): the heart pill.</summary>
+        internal SpriteRenderer HeartPill => heartPill;
+
+        /// <summary>Test hook (Module 40): the coin pill.</summary>
+        internal SpriteRenderer CoinPill => coinPill;
+
         /// <summary>Where the coin icon sits, local to the bar's parent (the coin burst's target).</summary>
         public Vector2 CoinIconPosition => coin.transform.localPosition;
 
         /// <summary>Places the bar on the top safe edge of <paramref name="layout"/>.</summary>
         public void ApplyLayout(in MenuLayout layout)
         {
-            var bandRect = layout.TopBand;
-            band.transform.localPosition = bandRect.center;
-            band.transform.localScale = new Vector3(bandRect.width, bandRect.height, 1f);
-
-            var heartCenter = layout.HeartsIcon;
-            heart.transform.localPosition = heartCenter;
-            heartCount.transform.localPosition = heartCenter;
-            timerLeft = layout.HeartTextLeft;
-            timerY = heartCenter.y;
-            timer.rectTransform.sizeDelta = new Vector2(UiLayout.TimerTextWidth, Layout.TextBoxHeight);
-            timer.transform.localPosition = new Vector2(timerLeft + UiLayout.TimerTextWidth / 2f, timerY);
-            PlacePlus();
-
-            var coinCenter = layout.CoinsIcon;
-            coin.transform.localPosition = coinCenter;
-            coinsLeft = layout.CoinTextLeft;
-            coins.rectTransform.sizeDelta = new Vector2(UiLayout.TimerTextWidth, Layout.TextBoxHeight);
-            coins.transform.localPosition = new Vector2(coinsLeft + UiLayout.TimerTextWidth / 2f, coinCenter.y);
-            PlaceCoinPlus();
-            Settings.SetLocalPosition(layout.SettingsButton);
+            var parts = TopBarLayout.From(layout.TopBar, config.TopBarSizes);
+            PlacePill(heartPill, parts.HeartPill);
+            PlacePill(coinPill, parts.CoinPill);
+            heart.transform.localPosition = parts.HeartIcon;
+            heartCount.transform.localPosition = parts.HeartIcon;
+            coin.transform.localPosition = parts.CoinIcon;
+            PlaceText(timer, parts.HeartText);
+            PlaceText(coins, parts.CoinText);
+            Plus.SetLocalPosition(parts.HeartPlus);
+            CoinPlus.SetLocalPosition(parts.CoinPlus);
+            Settings.SetLocalPosition(parts.Settings);
         }
 
         /// <summary>Draws <paramref name="hearts"/> and <paramref name="coinCount"/>; rewrites only what changed.</summary>
@@ -117,20 +101,14 @@ namespace LoopBlast.Runtime
             {
                 shownHearts = hearts;
                 heartCount.SetText(hearts.CountText);
-                var timerText = hearts.TimerText;
-                timer.SetText(timerText);
-                timerWidth = timer.GetPreferredValues(timerText).x;
+                timer.SetText(hearts.TimerText);
                 Plus.SetVisible(hearts.CanAddHearts);
-                PlacePlus();
             }
 
             if (coinCount != shownCoins)
             {
                 shownCoins = coinCount;
-                var text = coinCount.ToString(CultureInfo.InvariantCulture);
-                coins.SetText(text);
-                coinsWidth = coins.GetPreferredValues(text).x;
-                PlaceCoinPlus();
+                coins.SetText(coinCount.ToString(CultureInfo.InvariantCulture));
             }
         }
 
@@ -142,12 +120,6 @@ namespace LoopBlast.Runtime
             Settings.Animate(deltaSeconds);
         }
 
-        // The "+" badge right after the drawn hearts text, centred on its line, so it moves when the text width changes.
-        private void PlacePlus() => Plus.SetLocalPosition(new Vector2(MenuLayout.HeartPlusCenterX(timerLeft, timerWidth), timerY));
-
-        private void PlaceCoinPlus() =>
-            CoinPlus.SetLocalPosition(new Vector2(MenuLayout.HeartPlusCenterX(coinsLeft, coinsWidth), coin.transform.localPosition.y));
-
         /// <summary>Forgets what is shown, so the next <see cref="Refresh"/> redraws everything (a new session).</summary>
         public void Invalidate()
         {
@@ -155,32 +127,35 @@ namespace LoopBlast.Runtime
             shownCoins = int.MinValue;
         }
 
-        private static UiButton Badge(Transform parent, string name, SpriteLibrary sprites, UiConfig config)
+        private static void PlacePill(SpriteRenderer pill, Rect rect)
         {
-            var badge = new UiButton(parent, name, sprites, config, new Vector2(UiLayout.PlusBadgeSize, UiLayout.PlusBadgeSize),
-                UiLayout.PlusBadgeFontSize, UiLayout.Sorting.BarContent - UiLayout.DialogLayer.ButtonShadow, false, UiLayout.PlusBadgeSize / 2f);
-            badge.SetLabel(PlusLabel);
-            return badge;
+            pill.transform.localPosition = rect.center;
+            SpriteLibrary.SetPillSize(pill, rect.size);
         }
 
-        // A code-drawn gear on the button's face: a ring of rounded teeth, a disc over them and a hole in the middle.
-        private static void DrawGear(Transform button, SpriteLibrary sprites, UiConfig config)
+        private static void PlaceText(TextMeshPro text, Rect rect)
         {
-            var size = UiLayout.PlusButtonSize;
-            var order = UiLayout.Sorting.BarContent - UiLayout.DialogLayer.ButtonShadow + UiLayout.DialogLayer.Icon;
-            var tooth = new Vector2(size * UiLayout.GearToothFraction.x, size * UiLayout.GearToothFraction.y);
-            for (var i = 0; i < UiLayout.GearTeeth / 2; i++)
-            {
-                // Each bar spans the gear's diameter, so it draws two opposite teeth.
-                var bar = sprites.MakeRounded(button, "Tooth" + i, config.ButtonTextColor, order);
-                SpriteLibrary.SetRoundedRect(bar, tooth, tooth.x / 2f);
-                bar.transform.localRotation = Quaternion.Euler(0f, 0f, 360f / UiLayout.GearTeeth * i);
-            }
+            text.rectTransform.sizeDelta = rect.size;
+            text.transform.localPosition = rect.center;
+        }
 
-            var body = sprites.MakeSprite(button, "GearBody", sprites.Circle, config.ButtonTextColor, order);
-            body.transform.localScale = new Vector3(size * UiLayout.GearBodyFraction, size * UiLayout.GearBodyFraction, 1f);
-            var hole = sprites.MakeSprite(button, "GearHole", sprites.Circle, config.SecondaryButtonColor, order + 1);
-            hole.transform.localScale = new Vector3(size * UiLayout.GearHoleFraction, size * UiLayout.GearHoleFraction, 1f);
+        // Centred in its pill; a long amount shrinks to fit (TMP auto size, run only when the text changes).
+        private TextMeshPro PillText(string name, SpriteLibrary sprites)
+        {
+            var text = sprites.MakeDisplayText(root, name, config.TopBarFontSize, UiLayout.Sorting.BarText);
+            text.color = config.ButtonTextColor;
+            text.fontSizeMin = config.TopBarMinFontSize;
+            text.fontSizeMax = config.TopBarFontSize;
+            text.enableAutoSizing = true;
+            return text;
+        }
+
+        private UiButton Round(string name, SpriteLibrary sprites, Sprite mark, float diameter, float markFraction)
+        {
+            var button = UiButton.MakeImage(root, name, sprites, config, sprites.Kit.ButtonRound, new Vector2(diameter, diameter), 0f, ButtonOrder);
+            var icon = sprites.MakeSprite(button.Root, "Mark", mark, Color.white, ButtonOrder + UiLayout.DialogLayer.Icon);
+            icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, diameter * markFraction);
+            return button;
         }
     }
 }

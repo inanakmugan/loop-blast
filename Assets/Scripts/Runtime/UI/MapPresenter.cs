@@ -75,8 +75,7 @@ namespace LoopBlast.UI
 
     /// <summary>
     /// The map's logic (Module 31): one node per campaign level with its state
-    /// and tier, the Play button's label, which taps play, and where the map
-    /// opens. Reads MetaSession only; the view draws what it returns.
+    /// and tier, which taps play, and where the map opens. Reads MetaSession only; the view draws what it returns.
     /// </summary>
     public sealed class MapPresenter
     {
@@ -86,8 +85,8 @@ namespace LoopBlast.UI
         /// <summary>Label under Very Hard nodes (STRINGS very_hard_level).</summary>
         public const string VeryHardLabel = "Very Hard";
 
-        /// <summary>Play button label; {0} is the level number.</summary>
-        public const string PlayLabelFormat = "Level {0}";
+        /// <summary>The words on the current node's pill.</summary>
+        public const string PlayLabel = "PLAY";
 
         private readonly MetaSession session;
 
@@ -100,11 +99,8 @@ namespace LoopBlast.UI
         /// <summary>Nodes on the path: every campaign level.</summary>
         public int LevelCount => session.Tiers.LevelCount;
 
-        /// <summary>The level the Play button plays.</summary>
+        /// <summary>The level to play next; its node carries the PLAY pill.</summary>
         public int CurrentLevel => session.CurrentLevel;
-
-        /// <summary>"Level N" for the current level.</summary>
-        public string PlayLabel => string.Format(CultureInfo.InvariantCulture, PlayLabelFormat, CurrentLevel);
 
         /// <summary>The node of <paramref name="level"/> (1-based); throws outside the campaign.</summary>
         public MapNode NodeOf(int level)

@@ -53,6 +53,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private Material spriteMaterial;
         [SerializeField] private GameplaySprites gameplaySprites;
         [SerializeField] private UiIconSet uiIcons;
+        [SerializeField] private UiKitSet uiKit;
         [SerializeField] private Camera menuCamera;
 
         private readonly ScreenStack stack = new ScreenStack();
@@ -152,6 +153,12 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 39): the UI icon set the menus draw with.</summary>
         internal UiIconSet Icons => uiIcons;
 
+        /// <summary>Test hook (Module 40): the UI kit the map draws with.</summary>
+        internal UiKitSet Kit => uiKit;
+
+        /// <summary>Test hook (Module 40): the screen background.</summary>
+        internal SpriteRenderer Background => background;
+
         /// <summary>Test hook (Module 39): the menus' UiConfig.</summary>
         internal UiConfig UiConfig => uiConfig;
 
@@ -161,8 +168,13 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: the entry on top of the menu's screen stack.</summary>
         internal ScreenId TopScreen => stack.Top;
 
-        /// <summary>Test hook: what the Play button does.</summary>
-        internal void PressPlay() => StartCampaign(mapPresenter.CurrentLevel);
+        /// <summary>Test hook (Module 40): a press and release on the current level's map node, through the map's own hit test.</summary>
+        internal void TapCurrentNode()
+        {
+            var world = mapView.NodeWorldCenter(mapPresenter.CurrentLevel);
+            HandleMap(mapView.Poll(new UiPointer(true, world, true, true, false, 0f, false)));
+            HandleMap(mapView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
+        }
 
         /// <summary>Test hook: the bottom tab showing (Module 36).</summary>
         internal MapTab CurrentTab => tabs.Current;
@@ -263,7 +275,7 @@ namespace LoopBlast.Runtime
         private void Initialize()
         {
             if (uiConfig == null || effectsConfig == null || soundConfig == null || gameplaySprites == null || spriteMaterial == null
-                || uiIcons == null || menuCamera == null)
+                || uiIcons == null || uiKit == null || menuCamera == null)
             {
                 throw new InvalidOperationException("AppRoot is missing an asset or its camera; run Loop Blast > Setup Menu Scene.");
             }
@@ -332,8 +344,8 @@ namespace LoopBlast.Runtime
 
             menuRoot = new GameObject(MenuRootName).transform;
             menuRoot.SetParent(transform, false);
-            sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, uiIcons, effectsConfig);
-            background = sprites.MakeSprite(menuRoot, "Background", sprites.BackgroundGradient, Color.white, UiLayout.Sorting.Background);
+            sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, uiIcons, effectsConfig, uiKit);
+            background = sprites.MakeSprite(menuRoot, "Background", uiKit.Background, Color.white, UiLayout.Sorting.Background);
             mapView = new MapView(menuRoot, sprites, uiConfig, mapPresenter, Debug.isDebugBuild);
             backdrop = sprites.MakeSquare(menuRoot, "Backdrop", uiConfig.BackdropColor, Vector2.one, UiLayout.Sorting.Backdrop);
             backdrop.gameObject.SetActive(false);
@@ -689,7 +701,12 @@ namespace LoopBlast.Runtime
             switch (stack.Top)
             {
                 case ScreenId.Map:
-                    HandleMap(mapView.Poll(input));
+                    // Module 40: the viewport reaches the tab bar, so a press on the raised tab must not reach a node behind it.
+                    if (!input.WasPressed || !tabBar.Contains(input.World))
+                    {
+                        HandleMap(mapView.Poll(input));
+                    }
+
                     break;
                 case ScreenId.Shop:
                     HandleMap(mapView.PollTopBar(input));
@@ -949,8 +966,10 @@ namespace LoopBlast.Runtime
             var layout = MenuLayout.From(screen, uiConfig.TabBarHeight);
             var visible = layout.Visible;
             pageWidth = visible.width;
-            var gradientHeight = Layout.BackgroundGradientHeight * visible.height / (2f * Layout.ReferenceHalfHeight);
-            background.transform.localScale = SpriteLibrary.FitScale(background.sprite, Mathf.Max(Layout.BackgroundGradientWidth, visible.width), gradientHeight);
+
+            // Module 40: the kit's background covers the screen at any aspect, cropped rather than stretched.
+            var backgroundScale = KitSlice.CoverScale(background.sprite.bounds.size, visible.size);
+            background.transform.localScale = new Vector3(backgroundScale, backgroundScale, 1f);
             background.transform.localPosition = visible.center;
             Cover(backdrop, visible);
             Cover(backdropOver, visible);
@@ -1100,9 +1119,6 @@ namespace LoopBlast.Runtime
 
             switch (action)
             {
-                case MapAction.Play:
-                    StartCampaign(mapPresenter.CurrentLevel);
-                    break;
                 case MapAction.Node:
                     if (mapPresenter.TryPick(mapView.TappedLevel, out var level))
                     {
