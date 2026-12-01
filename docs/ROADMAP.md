@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 to 39 are Done.
+  draw fewer Slots. Modules 28 to 40 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -245,11 +245,16 @@ when its exit check passes in the Unity Editor.
 - Exit: full session loop from main menu through several levels. The
   device check is done by playing the itch.io build on a phone once it
   is published (Phase 9); no separate development device pass.
-- Module 40, UI kit and map screen (D74, spec:
-  docs/Modules/40-ui-kit-and-map.md): image-based panels, buttons and
-  nodes replace the code-drawn shapes on the map screen, with a new
-  display font. The other screens follow in later modules with the
-  same kit.
+- Module 40 (Done), UI kit and map screen (D74, spec:
+  docs/Modules/40-ui-kit-and-map.md): image-based nodes, path, bars and
+  side buttons on the map screen, with the Lilita One display font.
+- Module 41, dialog kit: Pause, Settings, win, lose and continue, the
+  heart refill and loss warning, intro cards, Daily, Pixel Pass, Win
+  Streak and the reward dialog move to the kit.
+- Module 42, level screen and pages: the level screen (frame, Slots,
+  booster bar, top area), the Shop and the Leaderboard.
+- Module 43, profile: Bot avatars, the player name through the
+  browser's prompt, a profile page and avatars on the leaderboard.
 
 ## Phase 9 - Content and release
 

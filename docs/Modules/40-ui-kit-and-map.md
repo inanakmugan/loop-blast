@@ -163,3 +163,38 @@ owner steps in order with exact menu paths, deviations with reasons.
   overflows the disc's top edge; the count and time pills stay under
   the disc. The same for Win Streak, Pixel Pass and Daily (the badge
   stays at the top right). The Dev button is unchanged.
+
+## Resolved during implementation
+
+- Kit: Loop Blast > Art > Import UI Kit (UiKitRecipe, threshold 16,
+  128 px per unit, FullRect, slice borders per file in
+  UiKitImportConfig) shares UiSpriteImport with Import UI Icons. A
+  second atlas, UiKit, holds the kit; the background stays out of any
+  atlas. UiKitSet reaches the views through AppRoot and SpriteLibrary;
+  the Game scene passes none. path.png is cut to its plain middle
+  (isBorderCut) so no round ends show at the joints.
+- Kit images: node_hard and node_veryhard were made by shifting the
+  hue of node_current, so all five nodes share one shape; menu_bg is
+  the mosaic heavily blurred with soft light blobs (the mosaic is kept
+  outside the repository); button_green is button_play recoloured;
+  medallion_disc is the topbar_pill cap mirrored. medallion_frame was
+  dropped.
+- Font: Loop Blast > Art > Build Display Font (StaticFontBuilder, also
+  used for Fredoka) builds LilitaOne SDF and a display material asset
+  with outline and shadow (keywords compiled as shader features, so
+  the material must be an asset). The swap clears the temporary font's
+  texture and material references before destroying it, so a rebuild
+  keeps the GUID and never destroys the saved sub-assets.
+- Map: the Play button and its band were removed; the current node
+  (or its bouncing green PLAY pill) starts the level. Nodes 3.2 with
+  shadows, spacing 5.2 so five fit on 9:16; Hard red and Very Hard
+  magenta in every state with the check once won. The path follows
+  the nodes' sine curve in 12 pieces per gap, gold up to the current
+  node. Edge fades under the top bar and above the tab bar. Top bar
+  pills on one line; side columns share one top line and spacing, the
+  icon at 0.95 of the disc with a small lift. Tier labels use FFB03A and
+  FF6B6B on navy pills.
+- The other screens keep their look until Modules 41 and 42.
+- Neither Lilita One nor Fredoka has the infinity sign; TMP's fallback
+  draws it as before.
+- Edit Mode 3870 and Play Mode 13 tests green; CI green.
