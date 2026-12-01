@@ -1486,3 +1486,31 @@ spreads.
 **Rejected.** Keeping code-drawn panels and buttons with icons only; a
 plain gradient background with scattered motifs; a cube-island scene
 background; hexagon nodes; redoing every screen at once.
+
+## D75: Dialog kit (Module 41)
+
+**Decision.**
+- Every dialog and overlay moves to the image kit: a royal blue framed
+  panel with a light lavender face (dialog_panel), a golden orange
+  title ribbon (dialog_title) with the title in the display font, a
+  red round close button with a white X, image buttons (green for the
+  main action, blue for the second, red for leaving or giving up, grey
+  for disabled, orange for paid or special), white inner cards for
+  rows, a navy progress track with a tintable white fill, and a white
+  slider knob.
+- White icons on buttons: resume, restart, home, close, sound on and
+  off, music, vibration.
+- Covered: Pause, Settings and Credits, the win, lose and continue
+  screens with the Defeated card, the heart refill dialog, the loss
+  warning, intro and map cards, the Daily calendar, the Pixel Pass and
+  Win Streak screens and the reward dialog.
+- The dim behind dialogs, the layout rules and every behaviour stay.
+  Text in Lilita One for titles, buttons and numbers; Fredoka for body
+  text.
+
+**Rationale.** One frame, one ribbon and one button family across all
+dialogs make the menus read as one finished game, matching the map
+(D74).
+
+**Rejected.** A different frame per dialog; keeping code-drawn panels
+for the smaller dialogs.
