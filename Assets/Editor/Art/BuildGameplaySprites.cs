@@ -8,7 +8,6 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.U2D;
 using UnityEngine;
-using UnityEngine.TextCore.LowLevel;
 using UnityEngine.U2D;
 
 namespace LoopBlast.EditorTools.Art
@@ -60,18 +59,18 @@ namespace LoopBlast.EditorTools.Art
 
         // The UI font: printable ASCII (space to tilde), a smaller sampling so it fits one 1024 atlas; the infinity sign
         // of unlimited hearts is added when the source has it, else TMP's default font supplies it as a fallback.
-        private const char FirstPrintable = ' ';
-        private const char LastPrintable = '~';
         private const string UiOptionalCharacters = "∞";
         private const int UiFontSamplingSize = 64;
         private const int UiFontPadding = 6;
         private const int UiFontAtlasSize = 1024;
 
-        private static readonly FontSpec NumberFontSpec =
-            new FontSpec("number font", NumberFontPath, NumberCharacters, string.Empty, NumberFontSamplingSize, NumberFontPadding, NumberFontAtlasSize);
+        private static readonly StaticFontSpec NumberFontSpec =
+            new StaticFontSpec("number font", NumberFontSource, NumberFontPath, NumberCharacters, string.Empty, NumberFontSamplingSize,
+                NumberFontPadding, NumberFontAtlasSize);
 
-        private static readonly FontSpec UiFontSpec =
-            new FontSpec("UI font", UiFontPath, PrintableAscii(), UiOptionalCharacters, UiFontSamplingSize, UiFontPadding, UiFontAtlasSize);
+        private static readonly StaticFontSpec UiFontSpec =
+            new StaticFontSpec("UI font", NumberFontSource, UiFontPath, StaticFontSpec.PrintableAscii(), UiOptionalCharacters, UiFontSamplingSize,
+                UiFontPadding, UiFontAtlasSize);
 
         private const string CommandName = "Build Gameplay Sprites";
         private const string DefaultPlatform = "DefaultTexturePlatform";
@@ -487,247 +486,18 @@ namespace LoopBlast.EditorTools.Art
             }
         }
 
-        // The number font: a static TMP font asset from the owner's Fredoka file, holding every character the
-        // numbers need, so WebGL never generates glyphs at runtime. Rebuilt when it is missing, was made from
-        // another source file or lacks a character, or always with isForced. L5 (Module 30): the new font is built in
-        // memory first and swapped into the existing asset file only once it is complete, so the asset keeps its GUID
-        // and a failure leaves the old font in place, logged. Returns null (after a dialog) when the source font is
-        // missing, or when there is no font at all after a failure.
-        private static TMP_FontAsset EnsureFont(FontSpec spec, List<string> changes, bool isForced)
+        // A Fredoka font through the shared StaticFontBuilder (Module 40). Returns null (after a dialog) when the source
+        // font is missing, or when there is no font at all after a failure; a failure keeps the old font, logged.
+        private static TMP_FontAsset EnsureFont(StaticFontSpec spec, List<string> changes, bool isForced)
         {
-            var font = AssetDatabase.LoadAssetAtPath<Font>(NumberFontSource);
-            if (font == null)
+            var font = StaticFontBuilder.Ensure(spec, CommandName, changes, isForced, out var error);
+            if (error != null)
             {
-                EditorUtility.DisplayDialog(CommandName, $"Font not found: {NumberFontSource}. The sprites were built; the fonts and the asset were not.", "OK");
-                return null;
+                Debug.LogError($"{CommandName}: {error}");
+                EditorUtility.DisplayDialog(CommandName, error, "OK");
             }
 
-            var sourceGuid = AssetDatabase.AssetPathToGUID(NumberFontSource);
-            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(spec.Path);
-            if (!isForced && existing != null && existing.creationSettings.sourceFontFileGUID == sourceGuid && existing.HasCharacters(spec.Characters))
-            {
-                return existing;
-            }
-
-            TMP_FontAsset candidate;
-            try
-            {
-                candidate = BuildFont(font, sourceGuid, spec);
-            }
-            catch (Exception exception)
-            {
-                ReportFontFailure(spec, "could not be built", exception, existing != null);
-                return existing;
-            }
-
-            if (existing == null)
-            {
-                CreateFont(candidate, spec.Path);
-                changes.Add($"created {spec.Path} from {NumberFontSource}");
-                return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(spec.Path);
-            }
-
-            var guid = AssetDatabase.AssetPathToGUID(spec.Path);
-            try
-            {
-                SwapNumberFont(existing, candidate);
-            }
-            catch (Exception exception)
-            {
-                ReportFontFailure(spec, "could not be swapped in", exception, true);
-                return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(spec.Path);
-            }
-
-            var rebuilt = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(spec.Path);
-            if (rebuilt == null || AssetDatabase.AssetPathToGUID(spec.Path) != guid || !rebuilt.HasCharacters(spec.Characters))
-            {
-                Debug.LogError($"{CommandName}: after rebuilding, {spec.Path} is missing characters or changed its GUID.");
-                return rebuilt;
-            }
-
-            changes.Add($"rebuilt {spec.Path} from {NumberFontSource} in place (GUID {guid} kept)");
-            return rebuilt;
-        }
-
-        // A complete static font in memory, not yet an asset; destroyed again when any step fails. Optional characters
-        // the source lacks are left to TMP's fallback font.
-        private static TMP_FontAsset BuildFont(Font font, string sourceGuid, FontSpec spec)
-        {
-            var asset = TMP_FontAsset.CreateFontAsset(
-                font, spec.SamplingSize, spec.Padding, GlyphRenderMode.SDFAA, spec.AtlasSize, spec.AtlasSize,
-                AtlasPopulationMode.Dynamic, false);
-            if (asset == null)
-            {
-                throw new InvalidOperationException($"TMP could not create a font asset from {NumberFontSource}.");
-            }
-
-            try
-            {
-                if (!asset.TryAddCharacters(spec.Characters, out var missing) || !string.IsNullOrEmpty(missing))
-                {
-                    throw new InvalidOperationException($"{NumberFontSource} could not supply every {spec.Label} character (missing '{missing}').");
-                }
-
-                if (spec.OptionalCharacters.Length > 0 && !asset.TryAddCharacters(spec.OptionalCharacters, out var optionalMissing))
-                {
-                    Debug.Log($"{CommandName}: {NumberFontSource} has no '{optionalMissing}'; the {spec.Label} takes it from TMP's default font.");
-                }
-
-                var settings = asset.creationSettings;
-                settings.sourceFontFileGUID = sourceGuid;
-                settings.sourceFontFileName = font.name;
-                asset.creationSettings = settings;
-                asset.atlasPopulationMode = AtlasPopulationMode.Static;
-                asset.name = Path.GetFileNameWithoutExtension(spec.Path);
-                asset.atlasTextures[0].name = asset.name + " Atlas";
-                asset.material.name = asset.name + " Material";
-                return asset;
-            }
-            catch
-            {
-                DestroyFontObjects(asset);
-                throw;
-            }
-        }
-
-        // A new font asset file; the atlas texture and material live inside it.
-        private static void CreateFont(TMP_FontAsset asset, string path)
-        {
-            var folder = Path.GetDirectoryName(path)?.Replace('\\', '/');
-            if (!AssetDatabase.IsValidFolder(folder))
-            {
-                AssetDatabase.CreateFolder(Path.GetDirectoryName(folder)?.Replace('\\', '/'), Path.GetFileName(folder));
-            }
-
-            AssetDatabase.CreateAsset(asset, path);
-            AssetDatabase.AddObjectToAsset(asset.atlasTextures[0], asset);
-            AssetDatabase.AddObjectToAsset(asset.material, asset);
-            EditorUtility.SetDirty(asset);
-            AssetDatabase.SaveAssets();
-        }
-
-        // Moves the candidate's content into the existing font asset, which keeps its file, GUID and main object (so
-        // every reference to it stays valid): its atlas and material become sub-assets first, then the font data is
-        // copied over, and only then are the old atlas and material removed. A failure before the copy removes the new
-        // sub-assets again, so the old font stays as it was.
-        private static void SwapNumberFont(TMP_FontAsset existing, TMP_FontAsset candidate)
-        {
-            var oldAtlases = existing.atlasTextures != null ? (Texture2D[])existing.atlasTextures.Clone() : new Texture2D[0];
-            var oldMaterial = existing.material;
-            var newAtlas = candidate.atlasTextures[0];
-            var newMaterial = candidate.material;
-            AssetDatabase.AddObjectToAsset(newAtlas, existing);
-            AssetDatabase.AddObjectToAsset(newMaterial, existing);
-            try
-            {
-                var name = existing.name;
-                EditorUtility.CopySerialized(candidate, existing);
-                existing.name = name;
-            }
-            catch
-            {
-                AssetDatabase.RemoveObjectFromAsset(newAtlas);
-                AssetDatabase.RemoveObjectFromAsset(newMaterial);
-                DestroyFontObjects(candidate);
-                throw;
-            }
-
-            foreach (var oldAtlas in oldAtlases)
-            {
-                if (oldAtlas != null && oldAtlas != newAtlas)
-                {
-                    AssetDatabase.RemoveObjectFromAsset(oldAtlas);
-                    UnityEngine.Object.DestroyImmediate(oldAtlas, true);
-                }
-            }
-
-            if (oldMaterial != null && oldMaterial != newMaterial)
-            {
-                AssetDatabase.RemoveObjectFromAsset(oldMaterial);
-                UnityEngine.Object.DestroyImmediate(oldMaterial, true);
-            }
-
-            existing.ReadFontAssetDefinition();
-            EditorUtility.SetDirty(existing);
-            AssetDatabase.SaveAssets();
-
-            // The candidate's atlas and material now belong to the existing asset; only its main object goes.
-            UnityEngine.Object.DestroyImmediate(candidate);
-        }
-
-        // Destroys a font asset that never became an asset file, with its atlas texture and material.
-        private static void DestroyFontObjects(TMP_FontAsset asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            if (asset.material != null)
-            {
-                UnityEngine.Object.DestroyImmediate(asset.material);
-            }
-
-            if (asset.atlasTextures != null)
-            {
-                foreach (var atlas in asset.atlasTextures)
-                {
-                    if (atlas != null)
-                    {
-                        UnityEngine.Object.DestroyImmediate(atlas);
-                    }
-                }
-            }
-
-            UnityEngine.Object.DestroyImmediate(asset);
-        }
-
-        private static void ReportFontFailure(FontSpec spec, string what, Exception exception, bool hasOldFont)
-        {
-            var kept = hasOldFont ? "The old font stays in place." : $"There is no {spec.Label} yet.";
-            Debug.LogError($"{CommandName}: the {spec.Label} {what}: {exception.Message} {kept}");
-            EditorUtility.DisplayDialog(CommandName, $"The {spec.Label} {what}:\n{exception.Message}\n\n{kept}", "OK");
-        }
-
-        // Space to tilde, every character a menu string can use.
-        private static string PrintableAscii()
-        {
-            var characters = new char[LastPrintable - FirstPrintable + 1];
-            for (var i = 0; i < characters.Length; i++)
-            {
-                characters[i] = (char)(FirstPrintable + i);
-            }
-
-            return new string(characters);
-        }
-
-        // One static TMP font built from the Fredoka source: where it goes, what it must hold and its atlas settings.
-        private sealed class FontSpec
-        {
-            public FontSpec(string label, string path, string characters, string optionalCharacters, int samplingSize, int padding, int atlasSize)
-            {
-                Label = label;
-                Path = path;
-                Characters = characters;
-                OptionalCharacters = optionalCharacters;
-                SamplingSize = samplingSize;
-                Padding = padding;
-                AtlasSize = atlasSize;
-            }
-
-            public string Label { get; }
-
-            public string Path { get; }
-
-            public string Characters { get; }
-
-            public string OptionalCharacters { get; }
-
-            public int SamplingSize { get; }
-
-            public int Padding { get; }
-
-            public int AtlasSize { get; }
+            return font;
         }
 
         // The one material every tinted sprite and the Snake body use: LoopBlast/Tinted Sprite. Created once and

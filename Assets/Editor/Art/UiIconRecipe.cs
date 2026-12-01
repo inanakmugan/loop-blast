@@ -51,15 +51,23 @@ namespace LoopBlast.EditorTools.Art
         };
 
         /// <summary>The source files <paramref name="exists"/> does not find, in <see cref="FileNames"/> order; empty when all are there.</summary>
-        public static IReadOnlyList<string> MissingFiles(Func<string, bool> exists)
+        public static IReadOnlyList<string> MissingFiles(Func<string, bool> exists) => MissingFiles(FileNames, exists);
+
+        /// <summary>The <paramref name="names"/> that <paramref name="exists"/> does not find, in their order (shared with the UI kit).</summary>
+        public static IReadOnlyList<string> MissingFiles(IReadOnlyList<string> names, Func<string, bool> exists)
         {
+            if (names == null)
+            {
+                throw new ArgumentNullException(nameof(names));
+            }
+
             if (exists == null)
             {
                 throw new ArgumentNullException(nameof(exists));
             }
 
             var missing = new List<string>();
-            foreach (var name in FileNames)
+            foreach (var name in names)
             {
                 if (!exists(name))
                 {

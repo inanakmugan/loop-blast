@@ -81,7 +81,8 @@ namespace LoopBlast.EditorTools.Art
             return errors;
         }
 
-        private static void PowerOfTwo(List<string> errors, string name, int value)
+        // Shared with UiKitImportConfig.
+        internal static void PowerOfTwo(List<string> errors, string name, int value)
         {
             if (value < MinTextureSize || value > MaxTextureSize || (value & (value - 1)) != 0)
             {
