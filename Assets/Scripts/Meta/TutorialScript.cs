@@ -156,7 +156,10 @@ namespace LoopBlast.Meta
         Streak,
 
         /// <summary>The Win Streak chest image (Module 39, D73); full colour.</summary>
-        Chest
+        Chest,
+
+        /// <summary>The daily rewards gift, the icon of the map's Daily button (Module 41 review fixes); full colour.</summary>
+        Gift
     }
 
     /// <summary>What a step points at: a kind and its index, and for <see cref="StepTargetKind.Board"/> an optional cell rectangle.</summary>

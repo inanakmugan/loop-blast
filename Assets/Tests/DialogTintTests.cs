@@ -1,13 +1,12 @@
 using LoopBlast.Meta;
 using LoopBlast.Runtime;
 using NUnit.Framework;
-using UnityEngine;
 
 namespace LoopBlast.Tests
 {
     /// <summary>
-    /// Module 33 follow-up (D65): the tier tint rule of every level dialog. Only the panel's frame and the title take
-    /// the tier colour; the inner panel, text and every button keep their normal colours; Normal changes nothing.
+    /// The tier rule of every level dialog (Module 33 follow-up, D65; Module 41 on the kit): only the frame and the
+    /// ribbon take the tier's look; the title's text, cards, body text and every button keep theirs; Normal changes nothing.
     /// </summary>
     public sealed class DialogTintTests
     {
@@ -15,57 +14,36 @@ namespace LoopBlast.Tests
 
         private static DifficultyTier[] AllTiers => (DifficultyTier[])System.Enum.GetValues(typeof(DifficultyTier));
 
-        private UiConfig config;
-
-        [SetUp]
-        public void SetUp() => config = ScriptableObject.CreateInstance<UiConfig>();
-
-        [TearDown]
-        public void TearDown() => Object.DestroyImmediate(config);
-
         [Test]
-        public void TakesTierTint_FrameAndTitleOnly()
+        public void TakesTierTint_FrameAndRibbonOnly()
         {
             foreach (var element in AllElements)
             {
-                var expected = element == DialogElement.Frame || element == DialogElement.Title;
+                var expected = element == DialogElement.Frame || element == DialogElement.Ribbon;
                 Assert.AreEqual(expected, DialogTint.TakesTierTint(element), element.ToString());
             }
         }
 
         [Test]
-        public void ColorOf_EveryTierAndElement_TintOnlyWhereTheRuleSays()
+        public void TierOf_EveryTierAndElement_TierOnlyWhereTheRuleSays()
         {
             foreach (var tier in AllTiers)
             {
                 foreach (var element in AllElements)
                 {
-                    var normal = DialogTint.ColorOf(config, DifficultyTier.Normal, element);
-                    var shown = DialogTint.ColorOf(config, tier, element);
-                    var label = $"{tier} {element}";
-                    if (tier != DifficultyTier.Normal && DialogTint.TakesTierTint(element))
-                    {
-                        Assert.AreNotEqual(normal, shown, label);
-                        Assert.AreEqual(config.Tinted(normal, tier), shown, label);
-                    }
-                    else
-                    {
-                        Assert.AreEqual(normal, shown, label);
-                    }
+                    var expected = DialogTint.TakesTierTint(element) ? tier : DifficultyTier.Normal;
+                    Assert.AreEqual(expected, DialogTint.TierOf(element, tier), $"{tier} {element}");
                 }
             }
         }
 
-        // Buttons never take the tint: main actions stay green, secondary (and ad) actions the secondary colour.
+        // Buttons never take the tier: main actions stay green, second and ad actions blue.
         [TestCase(DifficultyTier.Hard)]
         [TestCase(DifficultyTier.VeryHard)]
-        public void ColorOf_ButtonsOnTieredLevel_NormalButtonColours(DifficultyTier tier)
+        public void TierOf_ButtonsAndCardsOnTieredLevel_Normal(DifficultyTier tier)
         {
-            Assert.AreEqual(config.ButtonColor, DialogTint.ColorOf(config, tier, DialogElement.PrimaryButton));
-            Assert.AreEqual(config.ButtonShadowColor, DialogTint.ColorOf(config, tier, DialogElement.PrimaryButtonShadow));
-            Assert.AreEqual(config.SecondaryButtonColor, DialogTint.ColorOf(config, tier, DialogElement.SecondaryButton));
-            Assert.AreEqual(config.SecondaryButtonShadowColor, DialogTint.ColorOf(config, tier, DialogElement.SecondaryButtonShadow));
-            Assert.AreEqual(config.PanelInnerColor, DialogTint.ColorOf(config, tier, DialogElement.Inner), "the inner panel stays light");
+            Assert.AreEqual(DifficultyTier.Normal, DialogTint.TierOf(DialogElement.Button, tier));
+            Assert.AreEqual(DifficultyTier.Normal, DialogTint.TierOf(DialogElement.Card, tier));
         }
     }
 }

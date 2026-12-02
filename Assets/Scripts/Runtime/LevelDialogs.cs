@@ -144,6 +144,12 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 37): the win screen view, for its event cards and tier rewards.</summary>
         internal WinScreenView WinView => winView;
 
+        /// <summary>Test hook (Module 41): the pause panel view.</summary>
+        internal SettingsPanelView PauseView => pauseView;
+
+        /// <summary>Test hook (Module 41): the continue offer view.</summary>
+        internal ContinueOfferView ContinueView => continueView;
+
         /// <summary>Places the dialogs on the safe rect and the backdrops over the visible rect of <paramref name="layout"/>.</summary>
         public void ApplyLayout(in ScreenLayout layout)
         {
@@ -275,8 +281,63 @@ namespace LoopBlast.Runtime
             }
 
             warning = presenter ?? throw new ArgumentNullException(nameof(presenter));
+            CoverBelow();
             warningView.Configure(presenter);
             warningView.Open();
+        }
+
+        // Module 41 follow-up: the dialog under the one just opened is hidden, not drawn behind it.
+        private void CoverBelow() => ViewOf(stack.Below)?.SetCovered(true);
+
+        // The view of a dialog of this stack; null for the level itself.
+        private DialogView ViewOf(ScreenId screen)
+        {
+            switch (screen)
+            {
+                case ScreenId.Pause:
+                    return pauseView;
+                case ScreenId.BoosterPurchase:
+                    return purchaseView;
+                case ScreenId.CoinPackCard:
+                    return cardView;
+                case ScreenId.WinResult:
+                    return winView;
+                case ScreenId.ContinueOffer:
+                    return continueView;
+                case ScreenId.LossWarning:
+                    return warningView;
+                case ScreenId.Defeated:
+                    return defeatedView;
+                case ScreenId.FeatureCard:
+                case ScreenId.BoosterCard:
+                    return introView;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>Test hook (Module 41 follow-up): whether the pause panel is hidden under another dialog.</summary>
+        internal bool IsPauseCovered => pauseView.IsCovered;
+
+        /// <summary>Test hook (Module 41 follow-up): the loss warning's "Keep playing", exactly as a tap on it.</summary>
+        internal void KeepPlaying()
+        {
+            if (stack.Top == ScreenId.LossWarning)
+            {
+                KeepPlayingFromWarning();
+            }
+        }
+
+        // "Keep playing": back to the game. In front of the pause panel both close and the level plays on; in front of the
+        // continue offer the offer comes back (LossWarningPresenter.KeepPlayingClosesBelow).
+        private void KeepPlayingFromWarning()
+        {
+            var isBelowClosed = LossWarningPresenter.KeepPlayingClosesBelow(stack.Below);
+            CloseTop(!isBelowClosed);
+            if (isBelowClosed)
+            {
+                CloseTop();
+            }
         }
 
         /// <summary>Opens the Defeated card for <paramref name="presenter"/> (Module 33).</summary>
@@ -303,8 +364,10 @@ namespace LoopBlast.Runtime
                 case ScreenId.Pause:
                 case ScreenId.BoosterPurchase:
                 case ScreenId.CoinPackCard:
-                case ScreenId.LossWarning:
                     CloseTop();
+                    return true;
+                case ScreenId.LossWarning:
+                    KeepPlayingFromWarning();
                     return true;
                 default:
                     return false;
@@ -314,7 +377,7 @@ namespace LoopBlast.Runtime
         /// <summary>Closes every dialog at once (a restart, leaving the level, or after a continue).</summary>
         public void CloseAll()
         {
-            while (CloseTop())
+            while (CloseTop(false))
             {
             }
         }
@@ -524,10 +587,48 @@ namespace LoopBlast.Runtime
                     ConfirmedAction = warning.Action;
                     return LevelDialogEvent.WarningConfirmed;
                 case WarningAction.KeepPlaying:
-                    // Back to the dialog it came from: the continue offer or the pause panel.
                     sound.Play(SoundCue.UiTap);
-                    CloseTop();
+                    KeepPlayingFromWarning();
                     return LevelDialogEvent.None;
+                default:
+                    return LevelDialogEvent.None;
+            }
+        }
+
+        /// <summary>
+        /// Test hook (Module 41 capture): the Buy button of Booster purchase, or the Continue button of the continue
+        /// offer, exactly as a tap on it: too few coins opens the coin-pack card over it.
+        /// </summary>
+        internal LevelDialogEvent PressBuy()
+        {
+            switch (stack.Top)
+            {
+                case ScreenId.BoosterPurchase:
+                    switch (purchase.TapBuy())
+                    {
+                        case PurchaseOutcome.Bought:
+                            BoughtBooster = purchase.Id;
+                            CloseTop();
+                            return LevelDialogEvent.BoosterBought;
+                        case PurchaseOutcome.NeedsCoins:
+                            OpenCard(purchase.CoinPackCard());
+                            return LevelDialogEvent.None;
+                        default:
+                            return LevelDialogEvent.None;
+                    }
+
+                case ScreenId.ContinueOffer:
+                    switch (offer.TapContinue())
+                    {
+                        case ContinueOutcome.Accepted:
+                            return LevelDialogEvent.ContinueAccepted;
+                        case ContinueOutcome.NeedsCoins:
+                            OpenCard(offer.CoinPackCard());
+                            return LevelDialogEvent.None;
+                        default:
+                            return LevelDialogEvent.None;
+                    }
+
                 default:
                     return LevelDialogEvent.None;
             }
@@ -568,12 +669,14 @@ namespace LoopBlast.Runtime
             }
 
             card = presenter;
+            CoverBelow();
             cardView.Configure(card);
             cardView.Open();
         }
 
-        // Closes the dialog on top, whatever it is; false when none is open.
-        private bool CloseTop()
+        // Closes the dialog on top, whatever it is, and brings back the one under it unless <paramref name="isBelowShown"/>
+        // is false (it closes too, or every dialog closes); false when none is open.
+        private bool CloseTop(bool isBelowShown = true)
         {
             var top = stack.Top;
             switch (top)
@@ -613,7 +716,13 @@ namespace LoopBlast.Runtime
                     return false;
             }
 
-            return stack.Close(top);
+            var isClosed = stack.Close(top);
+            if (isClosed && isBelowShown)
+            {
+                ViewOf(stack.Top)?.SetCovered(false);
+            }
+
+            return isClosed;
         }
 
         private void ShowBackdrop(SpriteRenderer dim, float alpha)

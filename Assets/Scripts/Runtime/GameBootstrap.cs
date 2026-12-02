@@ -85,6 +85,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private SoundConfig soundConfig;
         [SerializeField] private UiConfig uiConfig;
         [SerializeField] private UiIconSet uiIcons;
+        [SerializeField] private UiKitSet uiKit;
 
         private SimConfigData config;
         private SpriteLibrary sprites;
@@ -246,6 +247,13 @@ namespace LoopBlast.Runtime
                 throw new InvalidOperationException($"UiConfig is invalid: {string.Join(" ", uiErrors)}");
             }
 
+            // Module 41: the level's dialogs are drawn with the kit (SpriteLibrary checks that it is complete).
+            if (uiKit == null)
+            {
+                throw new InvalidOperationException(
+                    "GameBootstrap has no UI kit; run Loop Blast > Art > Import UI Kit and Build Display Font, then Loop Blast > Setup Game Scene.");
+            }
+
             // DOTween starts from Resources/DOTweenSettings first (a second Init does nothing), then gets room for
             // every effect tween up front, while none runs, so it never grows its lists during play.
             DG.Tweening.DOTween.Init();
@@ -268,7 +276,7 @@ namespace LoopBlast.Runtime
             transform.localScale = Vector3.one;
 
             // R1: the one drawing-resource owner of the session; every view gets it, OnDestroy disposes it.
-            sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, uiIcons, effectsConfig);
+            sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, uiIcons, effectsConfig, uiKit);
         }
 
         // Start: the host (if any) has attached by now. Takes the host's sound or makes one, applies the saved sound
@@ -1427,6 +1435,12 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 37): the win screen view.</summary>
         internal WinScreenView WinView => dialogs.WinView;
 
+        /// <summary>Test hook (Module 41): the pause panel view.</summary>
+        internal SettingsPanelView PauseView => dialogs.PauseView;
+
+        /// <summary>Test hook (Module 41): the continue offer view.</summary>
+        internal ContinueOfferView ContinueView => dialogs.ContinueView;
+
         /// <summary>Test hook (Module 30 Play Mode smoke test): the driver of the running level, or null.</summary>
         internal SimDriver Driver => driver;
 
@@ -1515,6 +1529,106 @@ namespace LoopBlast.Runtime
             }
 
             HandleDialogEvent(LevelDialogEvent.Restart);
+            return true;
+        }
+
+        /// <summary>Test hook (Module 41 follow-up): the loss warning's "Keep playing", exactly as a tap on it.</summary>
+        internal void PressKeepPlaying() => dialogs.KeepPlaying();
+
+        /// <summary>Test hook (Module 41 capture): the pause panel's Return, exactly as a tap on it (the loss warning first on a campaign level).</summary>
+        internal void PressPauseReturn()
+        {
+            if (dialogs.Top == ScreenId.Pause)
+            {
+                HandleDialogEvent(LevelDialogEvent.Return);
+            }
+        }
+
+        /// <summary>Test hook (Module 41 capture): Buy on Booster purchase or Continue on the continue offer, exactly as a tap on it.</summary>
+        internal void PressDialogBuy()
+        {
+            HandleDialogEvent(dialogs.PressBuy());
+            SyncPause();
+        }
+
+        /// <summary>Test hook (Module 41 capture): whether the booster button of <paramref name="kind"/> opens Booster purchase now (its "+" at 0).</summary>
+        internal bool CanOfferBoosterPurchase(BoosterKind kind) =>
+            driver != null && driver.IsRunning && view.CanOfferPurchase(kind) && !strip.IsDev;
+
+        /// <summary>Test hook (Module 41 capture): a tap on the booster button of <paramref name="kind"/> that uses it, as the tap does; false when it cannot be used now.</summary>
+        internal bool UseBooster(BoosterKind kind)
+        {
+            if (driver == null || !driver.IsRunning || dialogs.IsOpen || !view.TryPressBooster(kind, out var input))
+            {
+                return false;
+            }
+
+            driver.Enqueue(input);
+            return true;
+        }
+
+        /// <summary>Test hook (Module 41 capture): the booster's green "+" at 0, as the tap does: Booster purchase opens and holds the level.</summary>
+        internal bool OpenBoosterPurchase(BoosterKind kind)
+        {
+            if (!CanOfferBoosterPurchase(kind) || dialogs.IsOpen)
+            {
+                return false;
+            }
+
+            dialogs.OpenPurchase(new BoosterPurchasePresenter(host.Session, BoosterKinds.IdOf(kind)), view.BoosterBar.IconOf(kind));
+            SyncPause();
+            view.RefreshContinuous(driver.Alpha);
+            return true;
+        }
+
+        /// <summary>
+        /// Test hook (Module 41 capture): the level counts as won now: the win is recorded through the host as the Won
+        /// event records it, and the win screen opens as the result does. The board is not cleared; only the dialog is
+        /// looked at. False off a campaign level, once reported, or while a dialog is open.
+        /// </summary>
+        internal bool ShowWinForCapture()
+        {
+            if (!IsCampaign || isWinReported || driver == null || dialogs.IsOpen)
+            {
+                return false;
+            }
+
+            isWinReported = true;
+            host.LevelWon(driver.Sim.State.Tick);
+            dialogs.OpenWin(new WinScreenPresenter(host.Session, request.Level, uiConfig.AdWaitSeconds));
+            SyncPause();
+            return true;
+        }
+
+        /// <summary>
+        /// Test hook (Module 41 capture): the continue offer for a loss of <paramref name="kind"/>, as the result opens it on
+        /// a campaign level. The simulation is not lost; only the dialogs are looked at. False off a campaign level or
+        /// while a dialog is open.
+        /// </summary>
+        internal bool ShowContinueOfferForCapture(LossKind kind)
+        {
+            if (!IsCampaign || driver == null || dialogs.IsOpen)
+            {
+                return false;
+            }
+
+            dialogs.OpenContinue(ContinueOfferPresenter.ForCampaign(host.Session, kind));
+            SyncPause();
+            return true;
+        }
+
+        /// <summary>
+        /// Test hook (Module 41 capture): the result overlay's loss panel for <paramref name="reason"/> as a level list run
+        /// shows it (Retry only). False before the level is built.
+        /// </summary>
+        internal bool ShowLossOverlayForCapture(LossReason reason)
+        {
+            if (view == null || viewCamera == null)
+            {
+                return false;
+            }
+
+            view.Overlay.ShowLost(viewCamera, reason, false);
             return true;
         }
 

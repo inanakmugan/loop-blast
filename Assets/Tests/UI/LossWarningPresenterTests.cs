@@ -40,8 +40,32 @@ namespace LoopBlast.Tests
                 Assert.IsTrue(warning.Lines[0].Item.IsHeart);
                 Assert.AreEqual(5, warning.Lines[0].Item.Before);
                 Assert.AreEqual(4, warning.Lines[0].Item.After);
-                Assert.AreEqual("You lose 1 heart: 5 -> 4", warning.Lines[0].Text);
+                Assert.AreEqual("-1 | Hearts left: 4", Row(warning.Lines[0]), "Module 41 follow-up: the loss and what is left, no arrow");
             }
+        }
+
+        private static string Row(LossLine line) => line.AmountText + " | " + line.CaptionText;
+
+        // Module 41 follow-up: the row texts of each kind of line.
+        [Test]
+        public void LineOf_HeartAndStreak_LossAndCaption()
+        {
+            var heart = LossWarningPresenter.LineOf(new LoopBlast.Meta.LossItem(true, null, default, 1, 0));
+            var streak = LossWarningPresenter.LineOf(new LoopBlast.Meta.LossItem(false, "win-streak", LoopBlast.Meta.EventKind.WinStreak, 7, 0));
+
+            Assert.AreEqual("-1 | Hearts left: 0", Row(heart));
+            Assert.AreEqual("-7 | Win Streak goes back to 0", Row(streak));
+            StringAssert.DoesNotContain("->", Row(heart) + Row(streak));
+        }
+
+        // Module 41 follow-up: "Keep playing" in front of the pause panel closes it too; in front of the continue offer
+        // it goes back to the offer.
+        [Test]
+        public void KeepPlayingClosesBelow_OnlyThePausePanel()
+        {
+            Assert.IsTrue(LossWarningPresenter.KeepPlayingClosesBelow(ScreenId.Pause));
+            Assert.IsFalse(LossWarningPresenter.KeepPlayingClosesBelow(ScreenId.ContinueOffer));
+            Assert.IsFalse(LossWarningPresenter.KeepPlayingClosesBelow(ScreenId.Level));
         }
 
         // D65, Module 32, owner answer 3: levels 1 to 3 cost nothing, so the warning is skipped from every opener.
@@ -100,7 +124,7 @@ namespace LoopBlast.Tests
 
                 Assert.AreEqual(2, warning.Lines.Count, action.ToString());
                 Assert.IsTrue(warning.Lines[0].Item.IsHeart);
-                Assert.AreEqual("Win Streak 4 -> 0", warning.Lines[1].Text);
+                Assert.AreEqual("-4 | Win Streak goes back to 0", Row(warning.Lines[1]));
             }
         }
 
@@ -116,7 +140,7 @@ namespace LoopBlast.Tests
 
             var warning = new LossWarningPresenter(t.Session, 10, LossAction.Leave);
 
-            Assert.AreEqual("Win Streak 1 -> 0", warning.Lines.Last().Text);
+            Assert.AreEqual("-1 | Win Streak goes back to 0", Row(warning.Lines.Last()));
         }
 
         // D71: the Pixel Pass keeps its stars on a loss, so it never has a line.
@@ -144,7 +168,7 @@ namespace LoopBlast.Tests
 
             Assert.IsFalse(warning.IsSkipped);
             Assert.AreEqual(1, warning.Lines.Count);
-            Assert.AreEqual("Win Streak 5 -> 0", warning.Lines[0].Text);
+            Assert.AreEqual("-5 | Win Streak goes back to 0", Row(warning.Lines[0]));
         }
 
         // D71: a streak on a checkpoint is lost too (no fallback).
@@ -158,7 +182,7 @@ namespace LoopBlast.Tests
 
             var warning = new LossWarningPresenter(session, 12, LossAction.Leave);
 
-            Assert.AreEqual("Win Streak 3 -> 0", warning.Lines.Single().Text);
+            Assert.AreEqual("-3 | Win Streak goes back to 0", Row(warning.Lines.Single()));
         }
 
         // A streak at 0 loses nothing: no line, and with unlimited hearts no warning.
@@ -171,6 +195,19 @@ namespace LoopBlast.Tests
             Assert.IsTrue(session.TryStartLevel(9));
 
             Assert.IsTrue(new LossWarningPresenter(session, 9, LossAction.Leave).IsSkipped, "streak 0 stays 0");
+        }
+
+        // Module 41 follow-up: with a streak of 0 and hearts to lose, only the heart row shows.
+        [Test]
+        public void StreakAtZeroWithHearts_HeartRowOnly()
+        {
+            var t = new UiTestSession(events: EventFixtures.Catalog());
+            var session = InLevel(t, 9);
+
+            var warning = new LossWarningPresenter(session, 9, LossAction.Restart);
+
+            Assert.AreEqual(1, warning.Lines.Count);
+            Assert.IsTrue(warning.Lines[0].Item.IsHeart);
         }
     }
 }

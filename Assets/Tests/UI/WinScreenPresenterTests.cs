@@ -136,7 +136,6 @@ namespace LoopBlast.Tests
             var win = WinOf(Events(), 8);
 
             CollectionAssert.IsEmpty(win.EventCards);
-            CollectionAssert.IsEmpty(win.TierRewards);
         }
 
         [Test]
@@ -147,9 +146,10 @@ namespace LoopBlast.Tests
             var card = win.EventCards.Single();
             Assert.AreEqual(EventKind.WinStreak, card.Kind);
             Assert.AreEqual("Win Streak", card.Title);
-            Assert.AreEqual("0 -> 1", card.ValueText);
-            Assert.AreEqual(string.Empty, card.AddedText);
-            Assert.AreEqual("3", card.GoalText, "the bar runs to the next checkpoint");
+            Assert.AreEqual("+1", card.GainText, "Module 41 follow-up: a gain badge, no arrow");
+            Assert.AreEqual("1/3", card.GoalText, "Module 41 follow-up: the streak against the next checkpoint");
+            CollectionAssert.IsEmpty(card.Rewards);
+            Assert.AreEqual(string.Empty, card.NoteText);
             Assert.AreEqual(0f, card.FromFraction, 1e-5f);
             Assert.AreEqual(1f / 3f, card.ToFraction, 1e-5f);
             Assert.IsFalse(card.IsGoalReached);
@@ -166,18 +166,98 @@ namespace LoopBlast.Tests
             var pass = win.EventCards[1];
             Assert.AreEqual(3, pass.Before);
             Assert.AreEqual(5, pass.After);
-            Assert.AreEqual("+2 stars", pass.AddedText);
+            Assert.AreEqual("+2", pass.GainText);
             Assert.AreEqual("Tier 3", pass.GoalText, "5 stars: the bar from tier 2 (4 stars) to tier 3 (6 stars)");
             Assert.AreEqual(0f, pass.FromFraction, 1e-5f, "3 stars is below the bar's start at 4");
             Assert.AreEqual(0.5f, pass.ToFraction, 1e-5f);
         }
 
+        // Module 41 follow-up: a win that passes tier 2 (4 stars) and stops short of tier 3 (6 stars) still names the tier
+        // it reached and shows that tier's reward on the Pixel Pass card's note line.
         [Test]
-        public void EventCards_NormalLevel_PlusOneStar()
+        public void EventCards_PassingATierShortOfTheNext_NoteAndRewardOnTheCard()
+        {
+            // The earlier wins had no win screen here; in the game each took its own tier rewards.
+            var t = Events();
+            t.WinLevels(17);
+            t.Session.TakeEventTierRewards();
+            var loop = new LevelLoopPresenter(t.Session);
+            Assert.AreEqual(PlayOutcome.Started, loop.Play(18));
+            Assert.IsTrue(loop.RecordWin(300));
+            var win = new WinScreenPresenter(t.Session, 18, AdWait);
+
+            var pass = win.EventCards[1];
+            Assert.AreEqual(3, pass.Before);
+            Assert.AreEqual(5, pass.After);
+            Assert.IsFalse(pass.IsGoalReached, "the bar's goal (tier 3) is not reached");
+            Assert.AreEqual(string.Format(WinScreenPresenter.TierReachedFormat, 2), pass.NoteText);
+            CollectionAssert.AreEqual(new[] { Reward.CoinReward(EventFixtures.FreeCoins[1]) }, pass.Rewards);
+        }
+
+        [Test]
+        public void EventCards_NormalLevel_PlusOne()
         {
             var win = WinOf(Events(), 15);
 
-            Assert.AreEqual("+1 star", win.EventCards[1].AddedText);
+            Assert.AreEqual("+1", win.EventCards[1].GainText);
+        }
+
+        // Module 41 follow-up: the tiers a move crosses, every threshold above the start and at most the end.
+        [TestCase(0, 1, 0, 0)]
+        [TestCase(0, 2, 1, 1)]
+        [TestCase(1, 4, 1, 2)]
+        [TestCase(3, 5, 2, 2)]
+        [TestCase(2, 4, 2, 2)]
+        [TestCase(4, 9, 3, 3)]
+        public void TiersCrossed_EveryThresholdPassed(int before, int after, int first, int last)
+        {
+            var tiers = new[]
+            {
+                new RewardTier(2, new[] { Reward.CoinReward(1) }), new RewardTier(4, new[] { Reward.CoinReward(1) }),
+                new RewardTier(6, new[] { Reward.CoinReward(1) })
+            };
+
+            var isCrossed = WinScreenPresenter.TiersCrossed(tiers, before, after, out var from, out var to);
+
+            Assert.AreEqual(first > 0, isCrossed);
+            Assert.AreEqual(first, from);
+            Assert.AreEqual(last, to);
+        }
+
+        [Test]
+        public void RewardsOf_OnlyTheEventsOwn_Merged()
+        {
+            var grants = new[]
+            {
+                new RewardGrant(RewardSource.EventFreeTier, Reward.CoinReward(50), "pass"),
+                new RewardGrant(RewardSource.EventFreeTier, Reward.CoinReward(100), "streak"),
+                new RewardGrant(RewardSource.EventPaidTier, Reward.CoinReward(100), "pass"),
+                new RewardGrant(RewardSource.EventPaidTier, Reward.BoosterReward(BoosterId.Hand, 1), "pass")
+            };
+
+            var rewards = WinScreenPresenter.RewardsOf(grants, "pass");
+
+            CollectionAssert.AreEqual(new[] { Reward.CoinReward(150), Reward.BoosterReward(BoosterId.Hand, 1) }, rewards);
+            CollectionAssert.IsEmpty(WinScreenPresenter.RewardsOf(grants, "other"));
+        }
+
+        [Test]
+        public void GainText_EveryKind_Plus()
+        {
+            Assert.AreEqual("+50", EventRewardsPresenter.GainText(Reward.CoinReward(50)));
+            Assert.AreEqual("+1,000", EventRewardsPresenter.GainText(Reward.CoinReward(1000)));
+            Assert.AreEqual("+2", EventRewardsPresenter.GainText(Reward.BoosterReward(BoosterId.Shuffle, 2)));
+            StringAssert.StartsWith("+", EventRewardsPresenter.GainText(Reward.UnlimitedHearts(30)));
+        }
+
+        // An event card with nothing added shows no badge.
+        [Test]
+        public void GainText_NothingAdded_Empty()
+        {
+            var card = new EventCard(EventKind.PixelPass, 4, 4, 0, 1f, 1f, string.Empty, string.Empty, false);
+
+            Assert.AreEqual(string.Empty, card.GainText);
+            CollectionAssert.IsEmpty(card.Rewards);
         }
 
         // Exit check 3 and item 3 of the owner's first Editor test (D71): after reaching 15, the win screen of a replay of
@@ -194,22 +274,23 @@ namespace LoopBlast.Tests
             var win = new WinScreenPresenter(t.Session, 10, AdWait);
 
             CollectionAssert.AreEqual(new[] { EventKind.WinStreak, EventKind.PixelPass }, win.EventCards.Select(c => c.Kind).ToArray());
-            Assert.AreEqual("0 -> 2", win.EventCards[1].ValueText);
-            Assert.AreEqual("+2 stars", win.EventCards[1].AddedText);
-            Assert.AreEqual("0 -> 1", win.EventCards[0].ValueText);
+            Assert.AreEqual("+2", win.EventCards[1].GainText);
+            Assert.AreEqual("+1", win.EventCards[0].GainText);
         }
 
+        // Module 41 follow-up: the chest's reward is on the Win Streak card, on its "Chest earned!" line.
         [Test]
-        public void EventCards_ReachingACheckpoint_ChestEarnedAndTheChestInTheTierRewards()
+        public void EventCards_ReachingACheckpoint_ChestEarnedAndTheChestOnTheCard()
         {
             var win = WinOf(Events(), 11);
 
             var streak = win.EventCards.Single();
-            Assert.AreEqual("2 -> 3", streak.ValueText);
+            Assert.AreEqual("+1", streak.GainText);
+            Assert.AreEqual("3/3", streak.GoalText);
             Assert.IsTrue(streak.IsGoalReached);
             Assert.AreEqual(1f, streak.ToFraction, 1e-5f);
             Assert.AreEqual(WinScreenPresenter.ChestEarnedText, streak.NoteText);
-            CollectionAssert.AreEqual(new[] { Reward.CoinReward(EventFixtures.ChestCoins[0]) }, win.TierRewards);
+            CollectionAssert.AreEqual(new[] { Reward.CoinReward(EventFixtures.ChestCoins[0]) }, streak.Rewards);
         }
 
         // D71: the win that pays the top checkpoint shows what it reached and the chest; the saved streak is back at 0.
@@ -220,15 +301,17 @@ namespace LoopBlast.Tests
             var win = WinOf(t, 18);
 
             var streak = win.EventCards[0];
-            Assert.AreEqual("9 -> 10", streak.ValueText);
+            Assert.AreEqual("+1", streak.GainText);
+            Assert.AreEqual("10/10", streak.GoalText);
             Assert.AreEqual(WinScreenPresenter.ChestEarnedText, streak.NoteText);
+            CollectionAssert.IsNotEmpty(streak.Rewards, "the top chest on the card");
             Assert.IsTrue(streak.IsGoalReached);
             Assert.AreEqual(0, t.Session.ProgressOf(t.Session.ActiveEventOf(EventKind.WinStreak)).Points);
         }
 
-        // Tier rewards are taken from the reward queue by source, merged, and never left for the map.
+        // Tier rewards are taken from the reward queue by source, merged onto their event's card, and never left for the map.
         [Test]
-        public void TierRewards_TakenFromTheQueueAndMerged()
+        public void TierRewards_TakenFromTheQueueAndMergedOntoTheirCard()
         {
             var t = Events();
             t.WinLevels(14);
@@ -245,8 +328,9 @@ namespace LoopBlast.Tests
 
             var win = new WinScreenPresenter(t.Session, 16, AdWait);
 
-            CollectionAssert.AreEqual(new[] { Reward.CoinReward(EventFixtures.FreeCoins[0] + EventFixtures.PaidCoins[0]) }, win.TierRewards,
-                "tier 2: free 50 and paid 100 merged into one coin card");
+            var passCard = win.EventCards.Single(c => c.Kind == EventKind.PixelPass);
+            CollectionAssert.AreEqual(new[] { Reward.CoinReward(EventFixtures.FreeCoins[0] + EventFixtures.PaidCoins[0]) }, passCard.Rewards,
+                "tier 2: free 50 and paid 100 merged into one coin reward on the Pixel Pass card");
             Assert.IsFalse(t.Session.Rewards.Items.Any(g => g.Source == RewardSource.EventFreeTier || g.Source == RewardSource.EventPaidTier));
         }
 

@@ -113,6 +113,15 @@ namespace LoopBlast.UI
         public static string AmountText(Reward reward) =>
             reward.Kind == RewardKind.Coins ? CoinOffer.Amount(reward.Amount) : DailyRewardsPresenter.AmountText(reward);
 
+        /// <summary>A reward's gain on a win screen card (Module 41 follow-up): "+50" coins, "+1" of a booster, "+30m" of unlimited hearts.</summary>
+        public static string GainText(Reward reward) =>
+            GainPrefix + (reward.Kind == RewardKind.UnlimitedHeartsMinutes ? DailyRewardsPresenter.AmountText(reward)
+                : reward.Kind == RewardKind.Coins ? CoinOffer.Amount(reward.Amount)
+                : reward.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        /// <summary>The sign in front of a gain.</summary>
+        public const string GainPrefix = "+";
+
         /// <summary>A short line for a list of rewards on a Pixel Pass row or a Win Streak chest ("150 + Hand x1").</summary>
         public static string ListText(IReadOnlyList<Reward> rewards)
         {

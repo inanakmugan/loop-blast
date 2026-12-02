@@ -246,7 +246,6 @@ namespace LoopBlast.Tests
         public void Validate_BrokenModule37Values_NamesTheFields()
         {
             var serialized = new UnityEditor.SerializedObject(config);
-            serialized.FindProperty("tierRewardCardCapacity").intValue = 3;
             serialized.FindProperty("eventScreenHeaderHeight").floatValue = 40f;
             serialized.FindProperty("winScreenEventsHeight").floatValue = 10f;
             serialized.FindProperty("passLockedDim").floatValue = 2f;
@@ -254,19 +253,196 @@ namespace LoopBlast.Tests
 
             var errors = string.Join(" ", config.Validate());
 
-            StringAssert.Contains("tierRewardCardCapacity", errors);
             StringAssert.Contains("eventScreenHeaderHeight", errors);
             StringAssert.Contains("winScreenEventsHeight", errors);
             StringAssert.Contains("passLockedDim", errors);
         }
 
-        // Module 37: the tall win screen holds both event cards and the tier reward row with the defaults.
+        // Module 37: the tall win screen holds both event cards with the defaults (Module 41 follow-up: no tier row).
         [Test]
-        public void Defaults_WinScreenEventsHeight_HoldsTwoCardsAndTheTierRow()
+        public void Defaults_WinScreenEventsHeight_HoldsTwoCards()
         {
-            Assert.LessOrEqual(EventCardLayout.NeededHeight(2, 1, config.EventCardSize.y, config.TierRewardCardScale), config.WinScreenEventsHeight);
-            Assert.GreaterOrEqual(config.TierRewardCardCapacity, LoopBlast.UI.EventRewardsPresenter.MaxCards);
-            Assert.LessOrEqual(config.EventCardSize.x, UiLayout.WinScreenSize.x - 2f * UiLayout.PanelInnerInset);
+            Assert.LessOrEqual(EventCardLayout.NeededHeight(2, config.EventCardSize.y), config.WinScreenEventsHeight);
+            Assert.LessOrEqual(config.EventCardSize.x, DialogLayout.FaceRect(UiLayout.WinScreenSize, config.DialogFrameInset).width);
+        }
+
+        // Module 41: the dialog kit.
+        [Test]
+        public void Defaults_Module41Values()
+        {
+            Assert.AreEqual(1.95f, config.DialogFrameScale);
+            Assert.AreEqual(new Vector2(0.55f, 0.78f), config.DialogFrameInset);
+            Assert.AreEqual((Color)new Color32(0xE8, 0xE6, 0xFB, 0xFF), config.DialogFaceColor);
+            Assert.AreEqual(2.4f, config.RibbonHeight);
+            Assert.AreEqual(0.4f, config.RibbonDrop);
+            Assert.AreEqual(11f, config.RibbonMaxWidth);
+            Assert.AreEqual(0.3f, config.RibbonSideGap);
+            Assert.AreEqual(0.6f, config.RibbonTextInset);
+            Assert.AreEqual(0.26f, config.RibbonTitleLift);
+            Assert.AreEqual(9f, config.RibbonTitleFontSize);
+            Assert.AreEqual(1.6f, config.CloseButtonSize);
+            Assert.AreEqual(7f, config.KitButtonFontSize);
+            Assert.AreEqual(1.1f, config.KitButtonIconSize);
+            Assert.AreEqual(1.66f, config.CardScale);
+            Assert.AreEqual(0.21f, config.BarFillInsetFraction);
+            Assert.AreEqual(0.8f, config.SliderBarHeight);
+            Assert.AreEqual(1.5f, config.RowIconDiscSize);
+            Assert.AreEqual(0.8f, config.EventCardBarHeight, "room for the track's rim");
+            Assert.AreEqual(1.1f, config.StreakBarSize.y);
+        }
+
+        // The whole frame image fits the smallest dialog's corners: 125 px borders at the frame's scale.
+        [Test]
+        public void Defaults_FrameCorners_FitTheSmallestDialogs()
+        {
+            const float BorderUnits = 125f / 128f;
+            var corners = 2f * BorderUnits * config.DialogFrameScale;
+
+            Assert.Less(corners, UiLayout.ResultPanelSize.y);
+            Assert.Less(corners, UiLayout.NoticeSize.y);
+            Assert.Less(corners, config.FeatureCardSize.x);
+        }
+
+        // The card's borders (44 and 50 px up and down) fit the lowest card, a Pixel Pass row.
+        [Test]
+        public void Defaults_CardBorders_FitTheLowestCard()
+        {
+            const float BorderUnits = 94f / 128f;
+
+            Assert.Less(BorderUnits * config.CardScale, DialogLayout.ConfirmCardHeight(1, config.ConfirmSizes));
+            Assert.Less(BorderUnits * config.CardScale, config.StreakChestSize);
+        }
+
+        // Module 41 follow-up: the confirm card, the loss rows, the settings rows and switch, the rewards on an event card.
+        [Test]
+        public void Defaults_Module41FollowUpValues()
+        {
+            Assert.AreEqual(0.6f, config.ConfirmGap);
+            Assert.AreEqual(2.2f, config.LossRowIconSize);
+            Assert.AreEqual(9f, config.LossAmountFontSize);
+            Assert.AreEqual(5f, config.LossCaptionFontSize);
+            Assert.AreEqual(0.4f, config.LossRowGap);
+            Assert.AreEqual(new Vector2(2.6f, 0.9f), config.SoundSwitchSize);
+            Assert.AreEqual(0.9f, config.EventCardRewardIconSize);
+            Assert.AreEqual(5.4f, config.EventCardRewardFontSize, "raised by the review fixes");
+            Assert.AreEqual(config.ConfirmGap, config.ConfirmSizes.Gap);
+            Assert.AreEqual(config.DialogFrameInset.y, config.ConfirmSizes.FrameBottom);
+            Assert.Less(DialogLayout.ConfirmHeight(2, config.ConfirmSizes), UiLayout.LossWarningSize.y + 1f, "a two-row warning about as tall as before");
+        }
+
+        [Test]
+        public void Validate_BrokenModule41FollowUpValues_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("confirmGap").floatValue = 0f;
+            serialized.FindProperty("lossRowIconSize").floatValue = 0f;
+            serialized.FindProperty("lossRowGap").floatValue = -1f;
+            serialized.FindProperty("soundSwitchSize").vector2Value = new Vector2(0.5f, 0.9f);
+            serialized.FindProperty("eventCardRewardIconSize").floatValue = 3f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("confirmGap", errors);
+            StringAssert.Contains("lossRowIconSize", errors);
+            StringAssert.Contains("lossRowGap", errors);
+            StringAssert.Contains("soundSwitchSize", errors);
+            StringAssert.Contains("eventCardRewardIconSize", errors);
+        }
+
+        // Module 41 review fixes: the content-sized dialogs, the intro card, the larger texts.
+        [Test]
+        public void Defaults_Module41ReviewFixValues()
+        {
+            Assert.AreEqual(0.6f, config.DialogStackGap);
+            Assert.AreEqual(8f, config.IntroTitleFontSize);
+            Assert.Greater(config.IntroTitleFontSize, UiLayout.DialogBodyFontSize, "the title clearly larger than the body");
+            Assert.AreEqual(0.9f, config.IntroArtFill);
+            Assert.AreEqual(6.5f, config.StreakRewardFontSize);
+            Assert.AreEqual(5.4f, config.EventCardTitleFontSize);
+            Assert.AreEqual(5.2f, config.EventCardGoalFontSize);
+            Assert.AreEqual(3.2f, config.EventCardGoalWidth);
+            Assert.AreEqual(4.8f, config.EventCardNoteFontSize);
+            Assert.AreEqual(5f, config.CreditsFontSize);
+            Assert.AreEqual(2.6f, config.CreditsPageLabelWidth);
+            Assert.AreEqual(0.4f, config.CreditsPageGap);
+            Assert.AreEqual(new Vector2(13.2f, 4.2f), config.EventCardSize);
+            CollectionAssert.IsEmpty(config.Validate());
+        }
+
+        [Test]
+        public void Validate_BrokenModule41ReviewFixValues_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("dialogStackGap").floatValue = -1f;
+            serialized.FindProperty("introTitleFontSize").floatValue = 0f;
+            serialized.FindProperty("introArtFill").floatValue = 1.5f;
+            serialized.FindProperty("streakRewardFontSize").floatValue = 0f;
+            serialized.FindProperty("eventCardGoalWidth").floatValue = 0f;
+            serialized.FindProperty("creditsFontSize").floatValue = 0f;
+            serialized.FindProperty("creditsPageLabelWidth").floatValue = 20f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("dialogStackGap", errors);
+            StringAssert.Contains("introTitleFontSize", errors);
+            StringAssert.Contains("introArtFill", errors);
+            StringAssert.Contains("streakRewardFontSize", errors);
+            StringAssert.Contains("eventCardGoalWidth", errors);
+            StringAssert.Contains("creditsFontSize", errors);
+            StringAssert.Contains("creditsPageLabelWidth", errors, "a label too wide for the page row");
+        }
+
+        // A warning with every row stays on the screen.
+        [Test]
+        public void Validate_HugeLossRows_NamesTheGap()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("lossRowIconSize").floatValue = 8f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("confirmGap", string.Join(" ", config.Validate()));
+        }
+
+        [Test]
+        public void Validate_BrokenModule41Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("dialogFrameScale").floatValue = 0f;
+            serialized.FindProperty("dialogFaceColor").colorValue = new Color(1f, 1f, 1f, 0.5f);
+            serialized.FindProperty("ribbonTextInset").floatValue = 5f;
+            serialized.FindProperty("closeIconFraction").floatValue = 2f;
+            serialized.FindProperty("kitButtonPadding").floatValue = 3f;
+            serialized.FindProperty("cardScale").floatValue = -1f;
+            serialized.FindProperty("barFillInsetFraction").floatValue = 0.5f;
+            serialized.FindProperty("rowIconDiscSize").floatValue = 4f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("dialogFrameScale", errors);
+            StringAssert.Contains("dialogFaceColor", errors);
+            StringAssert.Contains("ribbonTextInset", errors);
+            StringAssert.Contains("closeIconFraction", errors);
+            StringAssert.Contains("kitButtonPadding", errors);
+            StringAssert.Contains("cardScale", errors);
+            StringAssert.Contains("barFillInsetFraction", errors);
+            StringAssert.Contains("rowIconDiscSize", errors);
+        }
+
+        [Test]
+        public void Validate_Module41ThickerFrame_NamesWhatNoLongerFits()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("dialogFrameInset").vector2Value = new Vector2(2f, 0.78f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("eventCardSize", errors);
+            StringAssert.Contains("dailyDaySpacing", errors);
+            StringAssert.Contains("passRowWidth", errors);
         }
 
         // Module 39: icon sizes, the win screen and the gentler pulse.
@@ -276,7 +452,6 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1.05f, config.CurrentPulseScale);
             Assert.AreEqual(1.2f, config.TabCurrentIconScale);
             Assert.AreEqual(8f, config.WinCompletedFontSize);
-            Assert.AreEqual(0.6f, config.TierRewardCardScale);
             Assert.AreEqual(0.9f, config.EventCardCheckSize);
         }
 
@@ -377,7 +552,6 @@ namespace LoopBlast.Tests
             serialized.FindProperty("tabLabelDrop").floatValue = 0f;
             serialized.FindProperty("medallionIconFraction").floatValue = 2f;
             serialized.FindProperty("winCoinFontSize").floatValue = 0f;
-            serialized.FindProperty("tierRewardCardScale").floatValue = 0f;
             serialized.FindProperty("eventCardCheckSize").floatValue = 20f;
             serialized.FindProperty("streakWinsPillHeight").floatValue = 0f;
             serialized.FindProperty("lineIconGap").floatValue = -1f;
@@ -389,7 +563,6 @@ namespace LoopBlast.Tests
             StringAssert.Contains("tabLabelDrop", errors);
             StringAssert.Contains("medallionIconFraction", errors);
             StringAssert.Contains("winCoinFontSize", errors);
-            StringAssert.Contains("tierRewardCardScale", errors);
             StringAssert.Contains("eventCardCheckSize", errors);
             StringAssert.Contains("streakWinsPillHeight", errors);
             StringAssert.Contains("lineIconGap", errors);

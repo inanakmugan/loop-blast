@@ -19,11 +19,10 @@ namespace LoopBlast.Runtime
         private const float BarDrop = 6.8f;
         private const float ChestsDrop = 9.6f;
 
-        // The tick label above the bar and the rules line above the bottom edge.
-        private const float TickLabelLift = 0.9f;
+        // The tick label above the bar.
+        private const float TickLabelLift = 1.05f;
         private const float TickWidth = 0.15f;
-        private const float TickFontSize = 3.6f;
-        private const float RulesLift = 1.6f;
+        private const float TickFontSize = 5f;
 
         // A chest row: the gap after it as a fraction of the chest, the badge and check x as fractions of the row
         // width from its centre, the icons against the chest size.
@@ -33,13 +32,12 @@ namespace LoopBlast.Runtime
         private const float StripXFraction = 0.04f;
         private const float IconFraction = 0.45f;
         private const float IconSpacingFraction = 0.9f;
-        private const float StripLiftFraction = 0.12f;
         private const float MarkFraction = 0.5f;
 
         private readonly TextMeshPro streakText;
         private readonly SpriteRenderer streakIcon;
-        private readonly SpriteRenderer barFill;
-        private readonly Vector2 barCenter;
+        private readonly UiProgressBar bar;
+        private readonly TextMeshPro rules;
         private readonly SpriteRenderer[] ticks;
         private readonly TextMeshPro[] tickLabels;
         private readonly Chest[] chests;
@@ -49,33 +47,51 @@ namespace LoopBlast.Runtime
         public WinStreakPageView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder)
             : base(parent, "WinStreak", sprites, config, config.EventScreenSize, WinStreakScreenPresenter.Title, baseOrder)
         {
-            var top = config.EventScreenSize.y / 2f;
-            streakText = Line("Streak", top - StreakDrop, UiLayout.DialogBodyFontSize);
+            // Places are measured from the top edge and set on Refresh, once the screen is sized to its chests.
+            streakText = Display("Streak", Vector2.zero, UiLayout.DialogBodyFontSize);
 
             // Module 39 follow-up (D73): the flame left of "Streak N", laid out like the loss warning's line icons.
             streakIcon = sprites.MakeSprite(Root, "StreakIcon", sprites.Icons.Streak, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
             streakIcon.transform.localScale = SpriteLibrary.FitInside(streakIcon.sprite, config.LineIconSize);
-            barCenter = new Vector2(0f, top - BarDrop);
             var barSize = config.StreakBarSize;
-            var track = sprites.MakeRounded(Root, "BarTrack", config.ButtonDisabledColor, baseOrder + UiLayout.DialogLayer.ButtonShadow);
-            SpriteLibrary.SetRoundedRect(track, barSize, barSize.y / 2f);
-            track.transform.localPosition = barCenter;
-            barFill = sprites.MakeRounded(Root, "BarFill", config.StreakColor, baseOrder + UiLayout.DialogLayer.ButtonFace);
+            bar = new UiProgressBar(Root, "Bar", sprites, config, barSize, config.StreakColor, baseOrder);
+
+            // The ticks stand in the track's hollow (Module 41).
+            var tickHeight = barSize.y * (1f - 2f * config.BarFillInsetFraction);
             var capacity = config.StreakMaxCheckpoints;
             ticks = new SpriteRenderer[capacity];
             tickLabels = new TextMeshPro[capacity];
             chests = new Chest[capacity];
             for (var i = 0; i < capacity; i++)
             {
-                ticks[i] = sprites.MakeSquare(Root, "Tick" + i, config.TextColor, new Vector2(TickWidth, barSize.y), baseOrder + UiLayout.DialogLayer.Icon);
-                tickLabels[i] = sprites.MakeUiText(Root, "TickLabel" + i, TickFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                tickLabels[i].color = config.TextColor;
+                ticks[i] = sprites.MakeSquare(Root, "Tick" + i, Color.white, new Vector2(TickWidth, tickHeight), baseOrder + UiLayout.DialogLayer.Icon);
+                tickLabels[i] = sprites.MakeDisplayText(Root, "TickLabel" + i, TickFontSize, baseOrder + UiLayout.DialogLayer.Text);
+                tickLabels[i].color = config.ButtonTextColor;
                 chests[i] = new Chest(Root, i, sprites, config, baseOrder);
             }
 
-            var rules = Line("Rules", -top + RulesLift, UiLayout.DialogNoteFontSize);
+            rules = Line("Rules", 0f, UiLayout.DialogNoteFontSize);
             rules.SetText(WinStreakScreenPresenter.RulesText);
             dialogButtons = new[] { CloseButton };
+        }
+
+        /// <summary>Test hook (Module 41 review fixes): the screen's height now.</summary>
+        internal float Height => Size.y;
+
+        /// <summary>Test hook: the rules line's centre.</summary>
+        internal float RulesY => rules.transform.localPosition.y;
+
+        /// <summary>Test hook: the reward amounts' font size in the chest rows.</summary>
+        internal float RewardFontSize => chests[0].RewardFontSize;
+
+        /// <summary>
+        /// The screen's height for <paramref name="chestCount"/> chest rows (Module 41 review fixes): the streak line and
+        /// the bar from the top edge, the chests at their fixed pitch, then one gap, the rules line, one gap and the frame.
+        /// </summary>
+        public static float HeightFor(int chestCount, float chestSize, float gap, float rulesHeight, float frameBottom)
+        {
+            var rows = Mathf.Max(1, chestCount);
+            return ChestsDrop + (rows - 1) * chestSize * (1f + ChestGapFraction) + chestSize / 2f + gap + rulesHeight + gap + frameBottom;
         }
 
         /// <summary>Test hook: chest rows drawn.</summary>
@@ -90,28 +106,27 @@ namespace LoopBlast.Runtime
         /// <summary>Draws <paramref name="presenter"/>.</summary>
         public void Refresh(WinStreakScreenPresenter presenter)
         {
+            var model = presenter.Checkpoints;
+            ChestsShown = Mathf.Min(model.Count, chests.Length);
+
+            // Module 41 review fixes: sized to its chests, no empty area under them.
+            var rulesHeight = UiLayout.LineHeight(UiLayout.DialogNoteFontSize);
+            var height = HeightFor(ChestsShown, Config.StreakChestSize, Config.DialogStackGap, rulesHeight, Config.DialogFrameInset.y);
+            Resize(new Vector2(Config.EventScreenSize.x, height));
+            var top = height / 2f;
+            rules.transform.localPosition = new Vector2(0f, -top + Config.DialogFrameInset.y + Config.DialogStackGap + rulesHeight / 2f);
+            streakText.transform.localPosition = new Vector2(0f, top - StreakDrop);
+            var barCenter = new Vector2(0f, top - BarDrop);
+            bar.Root.localPosition = barCenter;
+
             streakText.SetText(presenter.StreakText);
             var streakWidth = streakText.GetPreferredValues(presenter.StreakText).x;
             streakIcon.transform.localPosition = new Vector2(
                 RewardIconLayout.LineIconX(streakWidth, Config.LineIconSize, Config.LineIconGap), streakText.transform.localPosition.y);
 
             var barSize = Config.StreakBarSize;
-            var fillWidth = barSize.x * presenter.BarFraction;
-            var isFilled = fillWidth >= barSize.y;
-            barFill.gameObject.SetActive(isFilled);
-            if (isFilled)
-            {
-                SpriteLibrary.SetRoundedRect(barFill, new Vector2(fillWidth, barSize.y), barSize.y / 2f);
-                barFill.transform.localPosition = new Vector2(barCenter.x - barSize.x / 2f + fillWidth / 2f, barCenter.y);
-            }
-
-            var model = presenter.Checkpoints;
-            ChestsShown = Mathf.Min(model.Count, chests.Length);
-            var top = Config.EventScreenSize.y / 2f;
-            var available = top - ChestsDrop - (-top + RulesLift + Config.StreakChestSize / 2f);
-            var pitch = ChestsShown <= 1
-                ? Config.StreakChestSize
-                : Mathf.Min(Config.StreakChestSize * (1f + ChestGapFraction), available / (ChestsShown - 1));
+            bar.SetFraction(presenter.BarFraction);
+            var pitch = Config.StreakChestSize * (1f + ChestGapFraction);
             for (var i = 0; i < chests.Length; i++)
             {
                 var isShown = i < ChestsShown;
@@ -125,7 +140,7 @@ namespace LoopBlast.Runtime
 
                 var x = barCenter.x - barSize.x / 2f + barSize.x * presenter.CheckpointFraction(i);
                 ticks[i].transform.localPosition = new Vector2(x, barCenter.y);
-                ticks[i].color = model[i].IsPaid ? Config.PassReachedColor : Config.TextColor;
+                ticks[i].color = model[i].IsPaid ? Config.PassReachedColor : Config.ButtonTextColor;
                 tickLabels[i].transform.localPosition = new Vector2(x, barCenter.y + TickLabelLift);
                 tickLabels[i].SetText(model[i].WinsText);
                 chests[i].Show(model[i], new Vector2(0f, top - ChestsDrop - i * pitch));
@@ -147,7 +162,7 @@ namespace LoopBlast.Runtime
         /// <summary>Advances the motion and the press squash.</summary>
         public void Animate(float deltaSeconds) => AnimateDialog(deltaSeconds, dialogButtons);
 
-        // One checkpoint row: a panel, the chest image with the wins on a pill across its lower edge (Module 39), the
+        // One checkpoint row: a white card (Module 41), the chest image with the wins on a pill across its lower edge (Module 39), the
         // chest's rewards and a check once paid.
         private sealed class Chest
         {
@@ -164,8 +179,7 @@ namespace LoopBlast.Runtime
                 root.SetParent(parent, false);
                 var size = config.StreakChestSize;
                 var width = config.PassRowWidth;
-                var panel = sprites.MakeRounded(root, "Panel", config.PanelColor, baseOrder + UiLayout.DialogLayer.Inner);
-                SpriteLibrary.SetRoundedRect(panel, new Vector2(width, size), UiLayout.PanelInnerCornerRadius);
+                new UiCard(root, "Card", sprites, config, new Vector2(width, size), baseOrder + UiLayout.DialogLayer.Inner);
                 var chestSide = size * config.StreakChestIconFraction;
                 var chestX = width * BadgeXFraction;
                 var chest = sprites.MakeSprite(root, "Chest", sprites.Icons.Chest, Color.white, baseOrder + UiLayout.DialogLayer.ButtonFace);
@@ -176,13 +190,12 @@ namespace LoopBlast.Runtime
                 var pill = sprites.MakeRounded(root, "WinsPill", config.StreakColor, baseOrder + UiLayout.DialogLayer.Icon);
                 SpriteLibrary.SetRoundedRect(pill, new Vector2(chestSide, pillHeight), pillHeight / 2f);
                 pill.transform.localPosition = pillCenter;
-                wins = sprites.MakeUiText(root, "Wins", config.StreakWinsFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                wins.fontStyle = TMPro.FontStyles.Bold;
+                wins = sprites.MakeDisplayText(root, "Wins", config.StreakWinsFontSize, baseOrder + UiLayout.DialogLayer.Text);
                 wins.color = config.ButtonTextColor;
                 wins.transform.localPosition = pillCenter;
                 rewards = new RewardStrip(root, "Rewards", sprites, config, config.StreakRewardsPerChest, baseOrder);
-                rewards.Root.localPosition = new Vector2(width * StripXFraction, size * StripLiftFraction);
-                check = sprites.MakeSprite(root, "Check", sprites.CheckIcon, config.PassReachedColor, baseOrder + UiLayout.DialogLayer.Text);
+                rewards.Root.localPosition = new Vector2(width * StripXFraction, 0f);
+                check = sprites.MakeSprite(root, "Check", sprites.Kit.IconCheck, config.PassReachedColor, baseOrder + UiLayout.DialogLayer.Text);
                 check.transform.localScale = SpriteLibrary.FitInside(check.sprite, size * MarkFraction);
                 check.transform.localPosition = new Vector2(width * CheckXFraction, 0f);
                 root.gameObject.SetActive(false);
@@ -194,9 +207,17 @@ namespace LoopBlast.Runtime
                 root.localPosition = position;
                 var size = config.StreakChestSize;
                 wins.SetText(model.WinsText);
-                rewards.Show(model.Rewards, size * IconFraction, size * IconSpacingFraction, 1f);
+                var side = size * IconFraction;
+                var fontSize = config.StreakRewardFontSize;
+                rewards.Show(model.Rewards, side, size * IconSpacingFraction, 1f, -1, fontSize);
+
+                // Module 41 review fixes: the larger amounts; the icon and its amount centred on the row together.
+                var lift = (rewards.StackHeight(side, fontSize) - side) / 2f;
+                rewards.Root.localPosition = new Vector2(rewards.Root.localPosition.x, lift);
                 check.gameObject.SetActive(model.IsPaid);
             }
+
+            public float RewardFontSize => rewards.FirstAmountFontSize;
 
             public void Hide() => root.gameObject.SetActive(false);
         }

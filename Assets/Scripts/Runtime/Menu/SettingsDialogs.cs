@@ -43,13 +43,15 @@ namespace LoopBlast.Runtime
     /// one view configured by a <see cref="PausePresenter"/>: Resume, Restart and
     /// Return in a level; the Sound toggle, the Music and Effects sliders and the
     /// version line in both; Credits on the map. Every part is built once and
-    /// shown or hidden; rows close up when a button is hidden.
+    /// shown or hidden; rows close up when a button is hidden. Module 41 (D75): kit
+    /// buttons with their icons, the sound rows on a card, the round Sound toggle.
     /// </summary>
     public sealed class SettingsPanelView : DialogView
     {
-        private const float FirstRowY = 6.2f;
-        private const float VersionInset = 1.4f;
-        private const float SoundIconOffsetX = 0.9f;
+        private const int SoundRows = 3;
+
+        // At most: Resume, Restart, Return, the rows card, Credits, the version line.
+        private const int MaxParts = 6;
 
         private readonly UiButton resume;
         private readonly UiButton restart;
@@ -62,30 +64,43 @@ namespace LoopBlast.Runtime
         private readonly TextMeshPro musicLabel;
         private readonly TextMeshPro effectsLabel;
         private readonly TextMeshPro version;
-        private readonly SpriteRenderer speaker;
+        private readonly SpriteRenderer soundIcon;
+        private readonly SpriteRenderer musicIcon;
+        private readonly SpriteRenderer effectsIcon;
+        private readonly UiSwitch soundSwitch;
+        private readonly UiCard rowsCard;
         private readonly UiButton[] dialogButtons;
+        private readonly float[] partHeights = new float[MaxParts];
+        private readonly float[] partCenters = new float[MaxParts];
         private bool? shownMuted;
 
         /// <summary>Creates the hidden panel under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>.</summary>
         public SettingsPanelView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder)
             : base(parent, "SettingsPanel", sprites, config, UiLayout.PausePanelSize, PausePresenter.PauseTitle, baseOrder)
         {
-            resume = Button("Resume", UiLayout.WideButtonSize, PausePresenter.ResumeLabel, false);
-            restart = Button("Restart", UiLayout.WideButtonSize, PausePresenter.RestartLabel, true);
-            leave = Button("Return", UiLayout.WideButtonSize, PausePresenter.MapLabel, true);
-            credits = Button("Credits", UiLayout.WideButtonSize, PausePresenter.CreditsLabel, true);
-            sound = Button("Sound", UiLayout.ToggleSize, PausePresenter.OnText, false);
-            soundLabel = Line("SoundLabel", 0f, UiLayout.DialogBodyFontSize);
-            soundLabel.SetText(PausePresenter.SoundLabel);
-            musicLabel = Line("MusicLabel", 0f, UiLayout.DialogBodyFontSize);
-            musicLabel.SetText(PausePresenter.MusicLabel);
-            effectsLabel = Line("EffectsLabel", 0f, UiLayout.DialogBodyFontSize);
-            effectsLabel.SetText(PausePresenter.EffectsLabel);
-            speaker = sprites.MakeSprite(Root, "Speaker", sprites.Speaker, Layout.MuteIconColor, baseOrder + UiLayout.DialogLayer.Icon);
-            speaker.transform.localScale = new Vector3(UiLayout.SoundIconSize, UiLayout.SoundIconSize, 1f);
+            var kit = sprites.Kit;
+            resume = Button("Resume", UiLayout.WideButtonSize, PausePresenter.ResumeLabel, UiButtonKind.Main, kit.IconResume);
+            restart = Button("Restart", UiLayout.WideButtonSize, PausePresenter.RestartLabel, UiButtonKind.Second, kit.IconRestart);
+            leave = Button("Return", UiLayout.WideButtonSize, PausePresenter.MapLabel, UiButtonKind.Second, kit.IconHome);
+            credits = Button("Credits", UiLayout.WideButtonSize, PausePresenter.CreditsLabel, UiButtonKind.Second);
+            rowsCard = Card("RowsCard", 0f, UiLayout.RowsCardSize.x, UiLayout.PanelRowSpacing);
+            // Module 41 follow-up: the switch is a picture under an invisible button (the tap and the squash), as wide
+            // as the switch with its knob and as tall as a slider's reach.
+            var switchSize = config.SoundSwitchSize;
+            var hitSize = new Vector2(switchSize.x + config.SliderKnobDrawSize - switchSize.y, UiLayout.SliderKnobSize + 2f * UiLayout.SliderHitPadding);
+            sound = UiButton.MakeImage(Root, "Sound", sprites, config, null, hitSize, 0f, baseOrder);
+            soundSwitch = new UiSwitch(sound.Root, sprites, config, baseOrder);
+            soundLabel = RowLabel("SoundLabel", PausePresenter.SoundLabel);
+            musicLabel = RowLabel("MusicLabel", PausePresenter.MusicLabel);
+            effectsLabel = RowLabel("EffectsLabel", PausePresenter.EffectsLabel);
+            soundIcon = RowIcon("SoundIcon", kit.IconSound);
+            musicIcon = RowIcon("MusicIcon", kit.IconMusic);
+
+            // The effects row's icon: one sprite reference, swapped when its own image comes (Module 42).
+            effectsIcon = RowIcon("EffectsIcon", kit.IconSound);
             music = new UiSlider(Root, "Music", sprites, config, baseOrder);
             effects = new UiSlider(Root, "Effects", sprites, config, baseOrder);
-            version = Line("Version", -UiLayout.PausePanelSize.y / 2f + VersionInset, UiLayout.DialogNoteFontSize);
+            version = Line("Version", 0f, UiLayout.DialogNoteFontSize);
             dialogButtons = new[] { resume, restart, leave, sound, credits, CloseButton };
         }
 
@@ -98,22 +113,62 @@ namespace LoopBlast.Runtime
             SetTitle(presenter.Title);
             leave.SetLabel(presenter.ReturnLabel);
             version.SetText(presenter.VersionText);
-            var y = FirstRowY;
-            y = PlaceButton(resume, presenter.HasResume, y);
-            y = PlaceButton(restart, presenter.HasRestart, y);
-            y = PlaceButton(leave, presenter.HasReturn, y);
-            PlaceRow(soundLabel, y);
-            sound.SetLocalPosition(new Vector2(UiLayout.RowControlX, y));
-            speaker.transform.localPosition = new Vector2(UiLayout.RowControlX - UiLayout.ToggleSize.x / 2f - SoundIconOffsetX, y);
+
+            // Module 41 review fixes: the panel sized to what it shows, one even gap between the parts: the buttons,
+            // the card of three rows, Credits (settings only) and the version line.
+            var reach = UiLayout.RowsCardSize.y;
+            var rowsHeight = (SoundRows - 1) * UiLayout.PanelRowSpacing + 2f * reach;
+            var buttonPart = DialogLayout.ButtonPart(UiLayout.WideButtonSize.y);
+            var count = 0;
+            var resumePart = AddPart(presenter.HasResume, buttonPart, ref count);
+            var restartPart = AddPart(presenter.HasRestart, buttonPart, ref count);
+            var leavePart = AddPart(presenter.HasReturn, buttonPart, ref count);
+            var rowsPart = AddPart(true, rowsHeight, ref count);
+            var creditsPart = AddPart(presenter.HasCredits, buttonPart, ref count);
+            var versionPart = AddPart(true, UiLayout.LineHeight(UiLayout.DialogNoteFontSize), ref count);
+            var height = DialogLayout.Stack(partHeights, count, Config.DialogStackGap, Config.RibbonDrop, Config.RibbonHeight, Config.DialogFrameInset.y,
+                partCenters);
+            Resize(new Vector2(UiLayout.PausePanelSize.x, height));
+            PlaceButton(resume, resumePart);
+            PlaceButton(restart, restartPart);
+            PlaceButton(leave, leavePart);
+            PlaceButton(credits, creditsPart);
+            version.transform.localPosition = new Vector2(0f, partCenters[versionPart]);
+
+            // Module 41 follow-up: three rows of one layout: icon, label, control.
+            var y = partCenters[rowsPart] + rowsHeight / 2f - reach;
+            var width = UiLayout.RowsCardSize.x;
+            rowsCard.SetRect(Rect.MinMaxRect(-width / 2f, y - (SoundRows - 1) * UiLayout.PanelRowSpacing - reach, width / 2f, y + reach));
+            PlaceRow(soundLabel, soundIcon, y);
+            sound.SetLocalPosition(new Vector2(DialogLayout.SwitchCenterX(UiLayout.RowControlX, UiLayout.SliderWidth, Config.SoundSwitchSize.x), y));
             y -= UiLayout.PanelRowSpacing;
-            PlaceRow(musicLabel, y);
+            PlaceRow(musicLabel, musicIcon, y);
             music.SetLocalPosition(new Vector2(UiLayout.RowControlX, y));
             y -= UiLayout.PanelRowSpacing;
-            PlaceRow(effectsLabel, y);
+            PlaceRow(effectsLabel, effectsIcon, y);
             effects.SetLocalPosition(new Vector2(UiLayout.RowControlX, y));
-            y -= UiLayout.PanelRowSpacing;
-            PlaceButton(credits, presenter.HasCredits, y);
             Refresh(presenter);
+        }
+
+        /// <summary>Test hook (Module 41 review fixes): the panel's height now.</summary>
+        internal float Height => Size.y;
+
+        /// <summary>Test hook: the Credits button.</summary>
+        internal UiButton CreditsButton => credits;
+
+        /// <summary>Test hook: the version line's centre.</summary>
+        internal float VersionY => version.transform.localPosition.y;
+
+        // A part of the stack when shown: its index, or -1.
+        private int AddPart(bool isShown, float height, ref int count)
+        {
+            if (!isShown)
+            {
+                return -1;
+            }
+
+            partHeights[count] = height;
+            return count++;
         }
 
         /// <summary>Draws the Sound toggle and the slider values of <paramref name="presenter"/>.</summary>
@@ -122,8 +177,9 @@ namespace LoopBlast.Runtime
             if (shownMuted != presenter.IsMuted)
             {
                 shownMuted = presenter.IsMuted;
-                sound.SetLabel(presenter.SoundText);
-                speaker.sprite = presenter.IsMuted ? Sprites.SpeakerMuted : Sprites.Speaker;
+                soundSwitch.SetOn(!presenter.IsMuted);
+                soundIcon.sprite = presenter.IsMuted ? Sprites.Kit.IconSoundOff : Sprites.Kit.IconSound;
+                FitRowIcon(soundIcon);
             }
 
             music.SetValue(presenter.MusicVolume);
@@ -182,20 +238,64 @@ namespace LoopBlast.Runtime
         /// <summary>Advances the motion and the press squash.</summary>
         public void Animate(float deltaSeconds) => AnimateDialog(deltaSeconds, dialogButtons);
 
-        // Shows or hides a full-width row button at y; the next row starts below it only when it shows.
-        private static float PlaceButton(UiButton button, bool isShown, float y)
+        // Shows a full-width row button on its stack part, or hides it (part -1).
+        private void PlaceButton(UiButton button, int part)
         {
-            button.SetVisible(isShown);
-            if (!isShown)
+            button.SetVisible(part >= 0);
+            if (part >= 0)
             {
-                return y;
+                button.SetLocalPosition(new Vector2(0f, DialogLayout.ButtonInStack(partCenters[part])));
             }
-
-            button.SetLocalPosition(new Vector2(0f, y));
-            return y - UiLayout.PanelRowSpacing;
         }
 
-        private static void PlaceRow(TextMeshPro label, float y) => label.transform.localPosition = new Vector2(UiLayout.RowLabelX, y);
+        // One row layout (Module 41 follow-up): the icon on the left, the label after it at one x for every row.
+        private static void PlaceRow(TextMeshPro label, SpriteRenderer icon, float y)
+        {
+            label.transform.localPosition = new Vector2(UiLayout.RowLabelLeft + UiLayout.RowLabelWidth / 2f, y);
+            icon.transform.parent.localPosition = new Vector2(UiLayout.RowIconX, y);
+        }
+
+        private TextMeshPro RowLabel(string name, string text)
+        {
+            var label = Line(name, 0f, UiLayout.DialogBodyFontSize);
+            label.alignment = TextAlignmentOptions.Left;
+            label.rectTransform.sizeDelta = new Vector2(UiLayout.RowLabelWidth, Layout.TextBoxHeight);
+            label.SetText(text);
+            return label;
+        }
+
+        // The kit's icons are white, so a row's icon sits on the navy disc.
+        private SpriteRenderer RowIcon(string name, Sprite icon)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(Root, false);
+            var disc = Sprites.MakeSprite(root, "Disc", Sprites.Kit.MedallionDisc, Color.white, BaseOrder + UiLayout.DialogLayer.ButtonFace);
+            disc.transform.localScale = SpriteLibrary.FitInside(disc.sprite, Config.RowIconDiscSize);
+            var picture = Sprites.MakeSprite(root, "Icon", icon, Color.white, BaseOrder + UiLayout.DialogLayer.Icon);
+            FitRowIcon(picture);
+            return picture;
+        }
+
+        private void FitRowIcon(SpriteRenderer icon) =>
+            icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, Config.RowIconDiscSize * Config.RowIconFraction);
+
+        /// <summary>Test hook (Module 41): the Resume button's face.</summary>
+        internal Sprite ResumeSprite => resume.FaceSprite;
+
+        /// <summary>Test hook (Module 41 follow-up): the Sound row's icon, the speaker on or off.</summary>
+        internal Sprite SoundIcon => soundIcon.sprite;
+
+        /// <summary>Test hook (Module 41 follow-up): whether the Sound switch shows on.</summary>
+        internal bool IsSoundSwitchOn => soundSwitch.IsOn;
+
+        /// <summary>Test hook (Module 41 follow-up): the centres of the Sound, Music and Effects rows' labels and icons.</summary>
+        internal Vector2[] RowLabelPositions => new Vector2[]
+        {
+            soundLabel.transform.localPosition, musicLabel.transform.localPosition, effectsLabel.transform.localPosition
+        };
+
+        /// <summary>Test hook (Module 41): the Music slider.</summary>
+        internal UiSlider Music => music;
     }
 
     /// <summary>
@@ -211,27 +311,103 @@ namespace LoopBlast.Runtime
         /// <summary>Shown when the credits file is missing.</summary>
         public const string MissingText = "Credits are not available in this build.";
 
-        private const float TextInset = 1.2f;
-        private const float TextTop = 1.4f;
+        /// <summary>The previous page.</summary>
+        public const string BackLabel = "Back";
 
+        /// <summary>The next page.</summary>
+        public const string NextLabel = "Next";
+
+        /// <summary>The page line; {0} is the page shown, {1} the number of pages.</summary>
+        public const string PageFormat = "{0}/{1}";
+
+        private const float TextInset = 1.5f;
+        private const float TextTop = 1f;
+
+        private readonly TextMeshPro body;
+        private readonly TextMeshPro pageLine;
+        private readonly UiButton back;
+        private readonly UiButton next;
         private readonly UiButton[] dialogButtons;
 
-        /// <summary>Creates the hidden page under <paramref name="parent"/> with <paramref name="text"/> (null or empty: a placeholder).</summary>
+        /// <summary>
+        /// Creates the hidden page under <paramref name="parent"/> with <paramref name="text"/> (null or empty: a
+        /// placeholder). Module 41 review fixes: the text in UiConfig creditsFontSize, split into pages by TMP's page
+        /// mode, with Back and Next under it and the page line between them; the pages are counted when it opens.
+        /// </summary>
         public CreditsDialogView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder, string text)
             : base(parent, "Credits", sprites, config, UiLayout.CreditsSize, TitleText, baseOrder)
         {
-            var body = Line("Body", 0f, UiLayout.CreditsFontSize);
-            var width = UiLayout.CreditsSize.x - 2f * TextInset;
-            var height = UiLayout.CreditsSize.y - UiLayout.DialogTitleInset - TextTop - TextInset;
+            var size = UiLayout.CreditsSize;
+            var buttonsY = -size.y / 2f + config.DialogFrameInset.y + config.DialogStackGap + UiLayout.ButtonShadowDrop + UiLayout.DialogButtonSize.y / 2f;
+            // Three fixed slots (Module 41 review fixes): Back, the page label centred, Next; hidden buttons keep their slots.
+            var buttonX = DialogLayout.PageRowButtonX(UiLayout.DialogButtonSize.x, config.CreditsPageLabelWidth, config.CreditsPageGap);
+            back = Button("Back", UiLayout.DialogButtonSize, BackLabel, UiButtonKind.Second);
+            back.SetLocalPosition(new Vector2(-buttonX, buttonsY));
+            next = Button("Next", UiLayout.DialogButtonSize, NextLabel, UiButtonKind.Second);
+            next.SetLocalPosition(new Vector2(buttonX, buttonsY));
+            pageLine = Line("Page", buttonsY, UiLayout.DialogNoteFontSize);
+            pageLine.rectTransform.sizeDelta = new Vector2(config.CreditsPageLabelWidth, UiLayout.LineHeight(UiLayout.DialogNoteFontSize));
+
+            body = Line("Body", 0f, config.CreditsFontSize);
+            var width = size.x - 2f * TextInset;
+            var top = size.y / 2f - UiLayout.DialogTitleInset - TextTop;
+            var bottom = buttonsY + UiLayout.DialogButtonSize.y / 2f + config.DialogStackGap;
+            var height = top - bottom;
             body.textWrappingMode = TextWrappingModes.Normal;
+            body.overflowMode = TextOverflowModes.Page;
             body.alignment = TextAlignmentOptions.TopLeft;
             body.rectTransform.sizeDelta = new Vector2(width, height);
-            body.transform.localPosition = new Vector2(0f, UiLayout.CreditsSize.y / 2f - UiLayout.DialogTitleInset - TextTop - height / 2f);
+            body.transform.localPosition = new Vector2(0f, top - height / 2f);
             body.SetText(string.IsNullOrEmpty(text) ? MissingText : text);
-            dialogButtons = new[] { CloseButton };
+            dialogButtons = new[] { CloseButton, back, next };
+            ShowPage(1);
         }
 
-        /// <summary>True on the frame the close button was tapped.</summary>
+        /// <summary>
+        /// Pages the text takes at the credits size; 1 until the page opens. TMP lays text out only once its object has
+        /// woken, which an object under the hidden dialog never has, so the pages are counted on <see cref="OpenFirstPage"/>.
+        /// </summary>
+        public int PageCount { get; private set; } = 1;
+
+        /// <summary>
+        /// Opens the page on its first page: the dialog comes in (its root, and so the text, active), the text is laid
+        /// out now and its pages counted, then Back, Next and the page line follow that count.
+        /// </summary>
+        public void OpenFirstPage()
+        {
+            Open();
+            body.ForceMeshUpdate();
+            PageCount = Mathf.Max(1, body.textInfo.pageCount);
+            ShowPage(1);
+        }
+
+        /// <summary>The page shown, from 1.</summary>
+        public int Page { get; private set; }
+
+        /// <summary>Test hook (Module 41 review fixes): the body's font size.</summary>
+        internal float BodyFontSize => body.fontSize;
+
+        /// <summary>Test hook: the page line as drawn.</summary>
+        internal string PageShown => pageLine.text;
+
+        /// <summary>Test hook: Back and Next.</summary>
+        internal UiButton BackButton => back;
+
+        /// <summary>Test hook: Next.</summary>
+        internal UiButton NextButton => next;
+
+        /// <summary>Shows page <paramref name="page"/> (clamped to 1..<see cref="PageCount"/>); Back and Next only where there is a page to go to.</summary>
+        public void ShowPage(int page)
+        {
+            Page = Mathf.Clamp(page, 1, PageCount);
+            body.pageToDisplay = Page;
+            back.SetVisible(Page > 1);
+            next.SetVisible(Page < PageCount);
+            pageLine.gameObject.SetActive(PageCount > 1);
+            pageLine.SetText(string.Format(System.Globalization.CultureInfo.InvariantCulture, PageFormat, Page, PageCount));
+        }
+
+        /// <summary>True on the frame the close button was tapped; Back and Next turn the page here.</summary>
         public bool Poll(in UiPointer input)
         {
             if (IsBusy)
@@ -240,7 +416,29 @@ namespace LoopBlast.Runtime
                 return false;
             }
 
-            return Press.Poll(input, dialogButtons) != null;
+            var tapped = Press.Poll(input, dialogButtons);
+            if (tapped == back)
+            {
+                ShowPage(Page - 1);
+                return false;
+            }
+
+            if (tapped == next)
+            {
+                ShowPage(Page + 1);
+                return false;
+            }
+
+            return tapped != null;
+        }
+
+        /// <summary>Test hook (Module 41 capture): Next, exactly as a tap on it; nothing on the last page, where it is hidden.</summary>
+        internal void PressNext()
+        {
+            if (Page < PageCount)
+            {
+                ShowPage(Page + 1);
+            }
         }
 
         /// <summary>Advances the motion and the press squash.</summary>

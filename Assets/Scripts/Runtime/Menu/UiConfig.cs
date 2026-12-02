@@ -66,9 +66,7 @@ namespace LoopBlast.Runtime
 
         [Header("Sliders (Module 32)")]
         [SerializeField] private float sliderStep = 0.05f;
-        [SerializeField] private Color sliderTrackColor = new Color32(0xB9, 0xB4, 0xC9, 0xFF);
         [SerializeField] private Color sliderFillColor = new Color32(0x7E, 0xD9, 0x57, 0xFF);
-        [SerializeField] private Color sliderKnobColor = Color.white;
 
         [Header("Shop (Module 32)")]
         [SerializeField] private Color ribbonPopularColor = new Color32(0xFF, 0x8A, 0x3D, 0xFF);
@@ -124,8 +122,8 @@ namespace LoopBlast.Runtime
         [SerializeField] private Vector2 dailyDialogSize = new Vector2(16f, 20f);
         [SerializeField] private int dailyColumns = 4;
         [SerializeField] private int dailyRows = 2;
-        [SerializeField] private Vector2 dailyDayBoxSize = new Vector2(3.5f, 4.6f);
-        [SerializeField] private Vector2 dailyDaySpacing = new Vector2(3.75f, 5f);
+        [SerializeField] private Vector2 dailyDayBoxSize = new Vector2(3.4f, 4.6f);
+        [SerializeField] private Vector2 dailyDaySpacing = new Vector2(3.6f, 5f);
         [SerializeField] private int dailyMaxRewardsPerDay = 3;
         [SerializeField] private float dailyRewardIconSize = 1.3f;
         [SerializeField] private int dailyRewardsPerRow = 2;
@@ -159,28 +157,25 @@ namespace LoopBlast.Runtime
         [SerializeField] private float eventScreenHeaderHeight = 7.6f;
         [SerializeField] private float passRowHeight = 2.6f;
         [SerializeField] private float passRowWidth = 14.6f;
-        [SerializeField] private float passFontSize = 3.6f;
+        [SerializeField] private float passFontSize = 4.8f;
         [SerializeField] private int passMaxTiers = 30;
         [SerializeField] private int passRewardsPerSide = 3;
         [SerializeField] private int streakRewardsPerChest = 4;
-        [SerializeField] private Vector2 streakBarSize = new Vector2(14f, 0.8f);
+        [SerializeField] private Vector2 streakBarSize = new Vector2(14f, 1.1f);
         [SerializeField] private float streakChestSize = 2.4f;
         [SerializeField] private int streakMaxCheckpoints = 6;
         [SerializeField] private Vector2 eventRewardsDialogSize = new Vector2(16f, 13f);
         [SerializeField] private float winScreenEventsHeight = 26f;
-        [SerializeField] private Vector2 eventCardSize = new Vector2(13.5f, 3.6f);
-        [SerializeField] private float eventCardBarHeight = 0.5f;
+        [SerializeField] private Vector2 eventCardSize = new Vector2(13.2f, 4.2f);
+        [SerializeField] private float eventCardBarHeight = 0.8f;
         [SerializeField] private float eventCardFillSeconds = 0.5f;
         [SerializeField] private float eventCardDelaySeconds = 0.25f;
-        [SerializeField] private float tierRewardRevealSeconds = 0.3f;
-        [SerializeField] private int tierRewardCardCapacity = 6;
 
         [Header("Visual pass (Module 39)")]
         [SerializeField] private float medallionIconFraction = 0.95f;
         [SerializeField] private float medallionIconLift = 0.05f;
         [SerializeField] private float winCompletedFontSize = 8f;
         [SerializeField] private float winCoinFontSize = 8.5f;
-        [SerializeField] private float tierRewardCardScale = 0.6f;
         [SerializeField] private float winRewardIconSize = 2.8f;
         [SerializeField] private Color rewardGlowColor = new Color32(0xFF, 0xD8, 0x2E, 0xFF);
         [SerializeField] private float rewardGlowAlpha = 0.9f;
@@ -261,6 +256,210 @@ namespace LoopBlast.Runtime
 
         [Header("Tab bar (Module 40)")]
         [SerializeField] private float tabSelectedWidth = 5.4f;
+
+        [Header("Dialog frame and ribbon (Module 41)")]
+        [SerializeField] private float dialogFrameScale = 1.95f;
+        [SerializeField] private Vector2 dialogFrameInset = new Vector2(0.55f, 0.78f);
+        [SerializeField] private Color dialogFaceColor = new Color32(0xE8, 0xE6, 0xFB, 0xFF);
+        [SerializeField] private float ribbonHeight = 2.4f;
+        [SerializeField] private float ribbonDrop = 0.4f;
+        [SerializeField] private float ribbonMaxWidth = 11f;
+        [SerializeField] private float ribbonSideGap = 0.3f;
+        [SerializeField] private float ribbonTextInset = 0.6f;
+        [SerializeField] private float ribbonTitleLift = 0.26f;
+        [SerializeField] private float ribbonTitleFontSize = 9f;
+        [SerializeField] private float closeButtonSize = 1.6f;
+        [SerializeField] private float closeIconFraction = 0.5f;
+
+        [Header("Kit buttons, cards, bars and rows (Module 41)")]
+        [SerializeField] private float kitButtonFontSize = 7f;
+        [SerializeField] private float kitButtonPadding = 0.55f;
+        [SerializeField] private float kitButtonLabelLift = -0.05f;
+        [SerializeField] private float kitButtonIconSize = 1.1f;
+        [SerializeField] private float kitButtonIconGap = 0.3f;
+        [SerializeField] private float cardScale = 1.66f;
+        [SerializeField] private float cardMargin = 0.4f;
+        [SerializeField] private float cardPadding = 0.3f;
+        [SerializeField] private float barFillInsetFraction = 0.21f;
+        [SerializeField] private float sliderBarHeight = 0.8f;
+        [SerializeField] private float sliderKnobDrawSize = 1.2f;
+        [SerializeField] private float rowIconDiscSize = 1.5f;
+        [SerializeField] private float rowIconFraction = 0.6f;
+
+        [Header("Dialog follow-up (Module 41)")]
+        [SerializeField] private float confirmGap = 0.6f;
+        [SerializeField] private float lossRowIconSize = 2.2f;
+        [SerializeField] private float lossAmountFontSize = 9f;
+        [SerializeField] private float lossCaptionFontSize = 5f;
+        [SerializeField] private float lossCaptionGap = 0.15f;
+        [SerializeField] private float lossRowGap = 0.4f;
+        [SerializeField] private float lossPairGap = 0.3f;
+        [SerializeField] private Vector2 soundSwitchSize = new Vector2(2.6f, 0.9f);
+        [SerializeField] private float eventCardRewardIconSize = 0.9f;
+        [SerializeField] private float eventCardRewardFontSize = 5.4f;
+        [SerializeField] private float eventCardRewardGap = 0.3f;
+        [SerializeField] private float eventCardRewardIconGap = 0.1f;
+
+        [Header("Dialog review fixes (Module 41)")]
+        [SerializeField] private float dialogStackGap = 0.6f;
+        [SerializeField] private float introTitleFontSize = 8f;
+        [SerializeField] private float introArtFill = 0.9f;
+        [SerializeField] private float streakRewardFontSize = 6.5f;
+        [SerializeField] private float eventCardTitleFontSize = 5.4f;
+        [SerializeField] private float eventCardGoalFontSize = 5.2f;
+        [SerializeField] private float eventCardGoalWidth = 3.2f;
+        [SerializeField] private float eventCardNoteFontSize = 4.8f;
+        [SerializeField] private float creditsFontSize = 5f;
+        [SerializeField] private float creditsPageLabelWidth = 2.6f;
+        [SerializeField] private float creditsPageGap = 0.4f;
+
+        /// <summary>Width of the Credits page label's slot ("1/2") between Back and Next.</summary>
+        public float CreditsPageLabelWidth => creditsPageLabelWidth;
+
+        /// <summary>Gap between the page label's slot and Back or Next.</summary>
+        public float CreditsPageGap => creditsPageGap;
+
+        /// <summary>The one even gap between the parts of a dialog sized to its content (intro card, settings, Win Streak).</summary>
+        public float DialogStackGap => dialogStackGap;
+
+        /// <summary>Font size of an intro card's title, the feature or booster name, in the display font.</summary>
+        public float IntroTitleFontSize => introTitleFontSize;
+
+        /// <summary>How much of its box an intro card's art fills, keeping its aspect ratio (0 to 1).</summary>
+        public float IntroArtFill => introArtFill;
+
+        /// <summary>Font size of the reward amounts in the Win Streak screen's chest rows.</summary>
+        public float StreakRewardFontSize => streakRewardFontSize;
+
+        /// <summary>Font size of an event card's title ("Win Streak").</summary>
+        public float EventCardTitleFontSize => eventCardTitleFontSize;
+
+        /// <summary>Font size of an event card's goal at the bar's end ("1/3", "Tier 2").</summary>
+        public float EventCardGoalFontSize => eventCardGoalFontSize;
+
+        /// <summary>Width of an event card's goal text box.</summary>
+        public float EventCardGoalWidth => eventCardGoalWidth;
+
+        /// <summary>Font size of an event card's note line ("Chest earned!").</summary>
+        public float EventCardNoteFontSize => eventCardNoteFontSize;
+
+        /// <summary>Font size of the Credits text (it is shown in pages).</summary>
+        public float CreditsFontSize => creditsFontSize;
+
+        /// <summary>The one gap of a confirm card between the ribbon, the card, the buttons and the frame (Module 41 follow-up).</summary>
+        public float ConfirmGap => confirmGap;
+
+        /// <summary>Side of a loss row's icon (the heart, the flame).</summary>
+        public float LossRowIconSize => lossRowIconSize;
+
+        /// <summary>Font size of a loss row's red loss ("-1").</summary>
+        public float LossAmountFontSize => lossAmountFontSize;
+
+        /// <summary>Font size of a loss row's caption ("Hearts left: 4").</summary>
+        public float LossCaptionFontSize => lossCaptionFontSize;
+
+        /// <summary>Gap between a loss row's icon and its caption.</summary>
+        public float LossCaptionGap => lossCaptionGap;
+
+        /// <summary>Gap between two loss rows.</summary>
+        public float LossRowGap => lossRowGap;
+
+        /// <summary>Gap between a loss row's icon and its red loss.</summary>
+        public float LossPairGap => lossPairGap;
+
+        /// <summary>Size of the Sound row's on/off switch (track and knob height).</summary>
+        public Vector2 SoundSwitchSize => soundSwitchSize;
+
+        /// <summary>Side of a reward's icon on an event card's note line.</summary>
+        public float EventCardRewardIconSize => eventCardRewardIconSize;
+
+        /// <summary>Font size of a reward's gain on that line ("+50").</summary>
+        public float EventCardRewardFontSize => eventCardRewardFontSize;
+
+        /// <summary>Gap between two rewards on that line, and between the note and the first.</summary>
+        public float EventCardRewardGap => eventCardRewardGap;
+
+        /// <summary>Gap between a reward's icon and its gain.</summary>
+        public float EventCardRewardIconGap => eventCardRewardIconGap;
+
+        /// <summary>The sizes a confirm card (the loss warning) is laid out with.</summary>
+        public ConfirmSizes ConfirmSizes => new ConfirmSizes(confirmGap, ribbonDrop, ribbonHeight, dialogFrameInset.y, UiLayout.DialogButtonSize.y,
+            cardPadding, lossRowGap, lossRowIconSize, lossCaptionGap, lossCaptionFontSize);
+
+        /// <summary>World size of the frame image's unit (Module 41): its corners and thickness, the same on every dialog.</summary>
+        public float DialogFrameScale => dialogFrameScale;
+
+        /// <summary>The frame's thickness at that scale: at the sides (x) and at the top and bottom (y); the face is inside.</summary>
+        public Vector2 DialogFrameInset => dialogFrameInset;
+
+        /// <summary>The face's colour, for the covers of the Pixel Pass list.</summary>
+        public Color DialogFaceColor => dialogFaceColor;
+
+        /// <summary>Height of a dialog's title ribbon.</summary>
+        public float RibbonHeight => ribbonHeight;
+
+        /// <summary>How far the ribbon's centre sits below the dialog's top edge.</summary>
+        public float RibbonDrop => ribbonDrop;
+
+        /// <summary>The widest a ribbon gets.</summary>
+        public float RibbonMaxWidth => ribbonMaxWidth;
+
+        /// <summary>Gap between the ribbon and the close button.</summary>
+        public float RibbonSideGap => ribbonSideGap;
+
+        /// <summary>The ribbon's folded end without text, as a fraction of its height.</summary>
+        public float RibbonTextInset => ribbonTextInset;
+
+        /// <summary>How far the title sits above the ribbon's centre: its flat part is above the folded ends' bottom.</summary>
+        public float RibbonTitleLift => ribbonTitleLift;
+
+        /// <summary>Font size of a title; a longer one shrinks to fit the ribbon.</summary>
+        public float RibbonTitleFontSize => ribbonTitleFontSize;
+
+        /// <summary>Diameter of a dialog's close button.</summary>
+        public float CloseButtonSize => closeButtonSize;
+
+        /// <summary>The "X" as a fraction of the close button.</summary>
+        public float CloseIconFraction => closeIconFraction;
+
+        /// <summary>Font size on a kit button; a longer label shrinks to fit.</summary>
+        public float KitButtonFontSize => kitButtonFontSize;
+
+        /// <summary>Space between a kit button's ends and its label.</summary>
+        public float KitButtonPadding => kitButtonPadding;
+
+        /// <summary>The label's and icon's offset above the button's centre (its image is centred lower, over the old shadow).</summary>
+        public float KitButtonLabelLift => kitButtonLabelLift;
+
+        /// <summary>Side of the icon left of a kit button's label.</summary>
+        public float KitButtonIconSize => kitButtonIconSize;
+
+        /// <summary>Gap between that icon and the label.</summary>
+        public float KitButtonIconGap => kitButtonIconGap;
+
+        /// <summary>World size of the card image's unit: its corners and border, the same on every card.</summary>
+        public float CardScale => cardScale;
+
+        /// <summary>Gap between the frame and a card across the dialog.</summary>
+        public float CardMargin => cardMargin;
+
+        /// <summary>Margin of a card around the picture on it.</summary>
+        public float CardPadding => cardPadding;
+
+        /// <summary>The track's rim on every side of a bar's fill, as a fraction of the bar's height.</summary>
+        public float BarFillInsetFraction => barFillInsetFraction;
+
+        /// <summary>Height of a slider's track.</summary>
+        public float SliderBarHeight => sliderBarHeight;
+
+        /// <summary>Drawn diameter of a slider's knob.</summary>
+        public float SliderKnobDrawSize => sliderKnobDrawSize;
+
+        /// <summary>Diameter of the disc under a settings row's icon.</summary>
+        public float RowIconDiscSize => rowIconDiscSize;
+
+        /// <summary>The icon as a fraction of that disc.</summary>
+        public float RowIconFraction => rowIconFraction;
 
         /// <summary>Longer side of a map node's image, before the current node's scale (Module 40).</summary>
         public float NodeSize => nodeSize;
@@ -419,9 +618,6 @@ namespace LoopBlast.Runtime
         /// <summary>Font size of the coin amount on the win screen's coin card, drawn bold.</summary>
         public float WinCoinFontSize => winCoinFontSize;
 
-        /// <summary>Largest scale of a win screen tier reward card against the coin card (the row shrinks further to fit).</summary>
-        public float TierRewardCardScale => tierRewardCardScale;
-
         /// <summary>Side of the event icon (flame or star) left of an event card's title.</summary>
         public float EventCardIconSize => eventCardIconSize;
 
@@ -566,11 +762,6 @@ namespace LoopBlast.Runtime
         /// <summary>Seconds between one step of the win screen sequence and the next.</summary>
         public float EventCardDelaySeconds => eventCardDelaySeconds;
 
-        /// <summary>Seconds between two tier reward cards popping in.</summary>
-        public float TierRewardRevealSeconds => tierRewardRevealSeconds;
-
-        /// <summary>Tier reward cards built once; at least the most merged cards one win can give.</summary>
-        public int TierRewardCardCapacity => tierRewardCardCapacity;
 
         /// <summary>Height of the map's bottom tab bar, from the bottom safe edge up (Module 36).</summary>
         public float TabBarHeight => tabBarHeight;
@@ -722,14 +913,8 @@ namespace LoopBlast.Runtime
         /// <summary>Volume slider step: values snap to multiples of it (0.05, Module 32).</summary>
         public float SliderStep => sliderStep;
 
-        /// <summary>The slider's empty track.</summary>
-        public Color SliderTrackColor => sliderTrackColor;
-
         /// <summary>The slider's filled part, left of the knob.</summary>
         public Color SliderFillColor => sliderFillColor;
-
-        /// <summary>The slider's knob.</summary>
-        public Color SliderKnobColor => sliderKnobColor;
 
         /// <summary>The "Popular" ribbon of a shop pack.</summary>
         public Color RibbonPopularColor => ribbonPopularColor;
@@ -925,9 +1110,7 @@ namespace LoopBlast.Runtime
                 errors.Add($"{nameof(sliderStep)} must be within (0, 1] (is {sliderStep}).");
             }
 
-            Opaque(errors, nameof(sliderTrackColor), sliderTrackColor);
             Opaque(errors, nameof(sliderFillColor), sliderFillColor);
-            Opaque(errors, nameof(sliderKnobColor), sliderKnobColor);
             Opaque(errors, nameof(ribbonPopularColor), ribbonPopularColor);
             Opaque(errors, nameof(ribbonBestColor), ribbonBestColor);
             if (coinBurstCount < 1 || coinBurstCount > MaxCoinBurstCount)
@@ -1049,20 +1232,136 @@ namespace LoopBlast.Runtime
             Positive(errors, nameof(eventCardBarHeight), eventCardBarHeight);
             Positive(errors, nameof(eventCardFillSeconds), eventCardFillSeconds);
             NotNegative(errors, nameof(eventCardDelaySeconds), eventCardDelaySeconds);
-            NotNegative(errors, nameof(tierRewardRevealSeconds), tierRewardRevealSeconds);
-            if (tierRewardCardCapacity < LoopBlast.UI.EventRewardsPresenter.MaxCards || tierRewardCardCapacity > MaxTierRewardCardCapacity)
-            {
-                errors.Add($"{nameof(tierRewardCardCapacity)} must be within {LoopBlast.UI.EventRewardsPresenter.MaxCards}..{MaxTierRewardCardCapacity}"
-                           + $" (is {tierRewardCardCapacity}); one win can give {LoopBlast.UI.EventRewardsPresenter.MaxCards} merged cards.");
-            }
 
             ValidateVisualPass(errors);
             ValidateKitMap(errors);
+            ValidateDialogKit(errors);
             return errors;
         }
 
-        /// <summary>Upper bound of <see cref="TierRewardCardCapacity"/>: the cards share one row of the win screen.</summary>
-        public const int MaxTierRewardCardCapacity = 8;
+        // Module 41: the dialog kit's sizes, and what must fit: the ribbon beside the close button on the narrowest
+        // dialog with room for its title, an icon with its label on a button, a fill inside its bar, day boxes and event
+        // cards inside the frame.
+        private void ValidateDialogKit(List<string> errors)
+        {
+            Positive(errors, nameof(dialogFrameScale), dialogFrameScale);
+            NotNegative(errors, nameof(dialogFrameInset) + ".x", dialogFrameInset.x);
+            NotNegative(errors, nameof(dialogFrameInset) + ".y", dialogFrameInset.y);
+            Opaque(errors, nameof(dialogFaceColor), dialogFaceColor);
+            Positive(errors, nameof(ribbonHeight), ribbonHeight);
+            NotNegative(errors, nameof(ribbonDrop), ribbonDrop);
+            Positive(errors, nameof(ribbonMaxWidth), ribbonMaxWidth);
+            NotNegative(errors, nameof(ribbonSideGap), ribbonSideGap);
+            NotNegative(errors, nameof(ribbonTextInset), ribbonTextInset);
+            Positive(errors, nameof(ribbonTitleFontSize), ribbonTitleFontSize);
+            Positive(errors, nameof(closeButtonSize), closeButtonSize);
+            Within(errors, nameof(closeIconFraction), closeIconFraction, 0f, 1f);
+            Positive(errors, nameof(kitButtonFontSize), kitButtonFontSize);
+            NotNegative(errors, nameof(kitButtonPadding), kitButtonPadding);
+            Positive(errors, nameof(kitButtonIconSize), kitButtonIconSize);
+            NotNegative(errors, nameof(kitButtonIconGap), kitButtonIconGap);
+            Positive(errors, nameof(cardScale), cardScale);
+            NotNegative(errors, nameof(cardMargin), cardMargin);
+            NotNegative(errors, nameof(cardPadding), cardPadding);
+            Positive(errors, nameof(sliderBarHeight), sliderBarHeight);
+            Positive(errors, nameof(sliderKnobDrawSize), sliderKnobDrawSize);
+            Positive(errors, nameof(rowIconDiscSize), rowIconDiscSize);
+            Within(errors, nameof(rowIconFraction), rowIconFraction, 0f, 1f);
+            if (!(barFillInsetFraction >= 0f && barFillInsetFraction < 0.5f))
+            {
+                errors.Add($"{nameof(barFillInsetFraction)} must be within [0, 0.5) so a fill is left (is {barFillInsetFraction}).");
+            }
+
+            var narrowest = new Vector2(Mathf.Min(featureCardSize.x, UiLayout.CoinCardSize.x), UiLayout.CoinCardSize.y);
+            var ribbon = DialogLayout.RibbonWidth(narrowest, closeButtonSize, ribbonSideGap, ribbonMaxWidth);
+            if (!(DialogLayout.RibbonTextWidth(ribbon, ribbonHeight, ribbonTextInset) > 0f))
+            {
+                errors.Add($"{nameof(ribbonHeight)} {ribbonHeight}, {nameof(ribbonTextInset)} {ribbonTextInset} and {nameof(closeButtonSize)} {closeButtonSize} leave a ribbon no room for its title.");
+            }
+
+            if (!(DialogLayout.LabelWidth(UiLayout.DialogButtonSize.x, kitButtonPadding, kitButtonIconSize, kitButtonIconGap) > 0f))
+            {
+                errors.Add($"{nameof(kitButtonPadding)} {kitButtonPadding} and {nameof(kitButtonIconSize)} {kitButtonIconSize} leave a button no room for its label.");
+            }
+
+            if (rowIconDiscSize / 2f > UiLayout.RowLabelLeft - UiLayout.RowIconX)
+            {
+                errors.Add($"{nameof(rowIconDiscSize)} {rowIconDiscSize} reaches the row's label.");
+            }
+
+            if (eventCardSize.x > DialogLayout.FaceRect(UiLayout.WinScreenSize, dialogFrameInset).width)
+            {
+                errors.Add($"{nameof(eventCardSize)}.x {eventCardSize.x} does not fit the win screen's frame ({nameof(dialogFrameInset)} {dialogFrameInset}).");
+            }
+
+            if ((dailyColumns - 1) * dailyDaySpacing.x + dailyDayBoxSize.x > DialogLayout.FaceRect(dailyDialogSize, dialogFrameInset).width)
+            {
+                errors.Add($"{nameof(dailyDaySpacing)}.x {dailyDaySpacing.x} and {nameof(dailyDayBoxSize)}.x {dailyDayBoxSize.x} do not fit the calendar's frame ({nameof(dialogFrameInset)} {dialogFrameInset}).");
+            }
+
+            if (passRowWidth > DialogLayout.FaceRect(eventScreenSize, dialogFrameInset).width)
+            {
+                errors.Add($"{nameof(passRowWidth)} {passRowWidth} does not fit the event screens' frame ({nameof(dialogFrameInset)} {dialogFrameInset}).");
+            }
+
+            ValidateDialogFollowUp(errors);
+        }
+
+        // Module 41 follow-up: the confirm card, the loss rows, the settings rows and switch, an event card's rewards.
+        private void ValidateDialogFollowUp(List<string> errors)
+        {
+            Positive(errors, nameof(confirmGap), confirmGap);
+            Positive(errors, nameof(lossRowIconSize), lossRowIconSize);
+            Positive(errors, nameof(lossAmountFontSize), lossAmountFontSize);
+            Positive(errors, nameof(lossCaptionFontSize), lossCaptionFontSize);
+            NotNegative(errors, nameof(lossCaptionGap), lossCaptionGap);
+            NotNegative(errors, nameof(lossRowGap), lossRowGap);
+            NotNegative(errors, nameof(lossPairGap), lossPairGap);
+            Positive(errors, nameof(soundSwitchSize) + ".y", soundSwitchSize.y);
+            if (!(soundSwitchSize.x > soundSwitchSize.y && soundSwitchSize.x <= UiLayout.SliderWidth))
+            {
+                errors.Add($"{nameof(soundSwitchSize)}.x {soundSwitchSize.x} must be longer than the switch is tall and at most the slider's {UiLayout.SliderWidth}.");
+            }
+
+            Positive(errors, nameof(eventCardRewardIconSize), eventCardRewardIconSize);
+            Positive(errors, nameof(eventCardRewardFontSize), eventCardRewardFontSize);
+            NotNegative(errors, nameof(eventCardRewardGap), eventCardRewardGap);
+            NotNegative(errors, nameof(eventCardRewardIconGap), eventCardRewardIconGap);
+            if (eventCardRewardIconSize > eventCardSize.y / 2f)
+            {
+                errors.Add($"{nameof(eventCardRewardIconSize)} {eventCardRewardIconSize} is too tall for an event card's note line ({nameof(eventCardSize)}.y {eventCardSize.y}).");
+            }
+
+            // Module 41 review fixes: the content-sized dialogs, the intro card's art and the larger texts.
+            NotNegative(errors, nameof(dialogStackGap), dialogStackGap);
+            Positive(errors, nameof(introTitleFontSize), introTitleFontSize);
+            Within(errors, nameof(introArtFill), introArtFill, 0f, 1f);
+            Positive(errors, nameof(introArtFill), introArtFill);
+            Positive(errors, nameof(streakRewardFontSize), streakRewardFontSize);
+            Positive(errors, nameof(eventCardTitleFontSize), eventCardTitleFontSize);
+            Positive(errors, nameof(eventCardGoalFontSize), eventCardGoalFontSize);
+            Positive(errors, nameof(eventCardGoalWidth), eventCardGoalWidth);
+            Positive(errors, nameof(eventCardNoteFontSize), eventCardNoteFontSize);
+            Positive(errors, nameof(creditsFontSize), creditsFontSize);
+            Positive(errors, nameof(creditsPageLabelWidth), creditsPageLabelWidth);
+            NotNegative(errors, nameof(creditsPageGap), creditsPageGap);
+            var pageRow = DialogLayout.PageRowWidth(UiLayout.DialogButtonSize.x, creditsPageLabelWidth, creditsPageGap);
+            if (pageRow > DialogLayout.FaceRect(UiLayout.CreditsSize, dialogFrameInset).width)
+            {
+                errors.Add($"{nameof(creditsPageLabelWidth)} {creditsPageLabelWidth} and {nameof(creditsPageGap)} {creditsPageGap} make the Credits page row " +
+                           $"({pageRow}) wider than the page.");
+            }
+            if (UiLayout.LineHeight(eventCardTitleFontSize) + UiLayout.LineHeight(eventCardNoteFontSize) + eventCardBarHeight > eventCardSize.y)
+            {
+                errors.Add($"{nameof(eventCardSize)}.y {eventCardSize.y} is too short for the title, the bar and the note line.");
+            }
+
+            // The tallest warning (every line) still fits the reference screen.
+            if (DialogLayout.ConfirmHeight(UiLayout.MaxLossLines, ConfirmSizes) > 2f * Layout.ReferenceHalfHeight)
+            {
+                errors.Add($"{nameof(confirmGap)} {confirmGap} and the loss row sizes make a warning of {UiLayout.MaxLossLines} rows taller than the screen.");
+            }
+        }
 
         // Module 39: icon sizes, the tab icon and label, the win screen text and cards, node states.
         private void ValidateVisualPass(List<string> errors)
@@ -1079,16 +1378,12 @@ namespace LoopBlast.Runtime
             Within(errors, nameof(medallionIconLift), medallionIconLift, 0f, 1f);
             Positive(errors, nameof(winCompletedFontSize), winCompletedFontSize);
             Positive(errors, nameof(winCoinFontSize), winCoinFontSize);
-            if (!(tierRewardCardScale > 0f && tierRewardCardScale <= 1f))
-            {
-                errors.Add($"{nameof(tierRewardCardScale)} must be within (0, 1] (is {tierRewardCardScale}).");
-            }
 
             Positive(errors, nameof(eventCardIconSize), eventCardIconSize);
             Positive(errors, nameof(eventCardCheckSize), eventCardCheckSize);
             NotNegative(errors, nameof(eventCardCheckGap), eventCardCheckGap);
             Positive(errors, nameof(eventCardNoteIconSize), eventCardNoteIconSize);
-            if (!(EventCardLayout.BarWidth(eventCardSize, eventCardCheckSize, eventCardCheckGap) > 0f))
+            if (!(EventCardLayout.BarWidth(eventCardSize, eventCardCheckSize, eventCardCheckGap, eventCardGoalWidth) > 0f))
             {
                 errors.Add($"{nameof(eventCardCheckSize)} and {nameof(eventCardCheckGap)} leave no room for an event card's bar (card {eventCardSize.x} wide).");
             }

@@ -1,6 +1,5 @@
 using LoopBlast.Meta;
 using LoopBlast.Simulation;
-using TMPro;
 using UnityEngine;
 
 namespace LoopBlast.Runtime
@@ -20,11 +19,11 @@ namespace LoopBlast.Runtime
 
     /// <summary>
     /// The end-of-level result (Module 31 restyle of Module 12a's overlay): a
-    /// full-screen dim and a D51 panel with the title and its buttons, shown on
-    /// Won or Lost with the same timing and titles as before. Run on its own,
-    /// the Game scene keeps one button that restarts the level; hosted by the
-    /// Menu scene, a win shows Continue and a loss shows Retry and Map. On Hard
-    /// and Very Hard levels the panel's frame and the title take the tier colour (D65, <see cref="DialogTint"/>).
+    /// full-screen dim and a kit dialog (Module 41) with the title and its buttons,
+    /// shown on Won or Lost with the same timing and titles as before. Run on its
+    /// own, the Game scene keeps one button that restarts the level; hosted by the
+    /// Menu scene, a win shows Continue and a loss shows Retry and Map. On Hard and
+    /// Very Hard levels the frame and the ribbon take the tier's images (D65, <see cref="DialogTint"/>).
     /// </summary>
     public sealed class OverlayView
     {
@@ -49,14 +48,22 @@ namespace LoopBlast.Runtime
         /// <summary>The loss result's second button when the map hosts the level.</summary>
         public const string MapButton = "Map";
 
-        private readonly UiConfig config;
+        // Module 41 review fixes: the loss panel's parts, top to bottom: the art, the line, the buttons.
+        private const int LossParts = 3;
+
         private readonly Transform root;
         private readonly SpriteRenderer dim;
-        private readonly UiPanel panel;
-        private readonly TextMeshPro title;
+        private readonly UiDialogFrame frame;
         private readonly UiButton primary;
         private readonly UiButton secondary;
-        private DifficultyTier tier;
+        private readonly UiConfig config;
+        private readonly SpriteLibrary sprites;
+        private readonly SpriteRenderer lossIcon;
+        private readonly TMPro.TextMeshPro lossLine;
+        private readonly float lineWidth;
+        private readonly float[] partHeights = new float[LossParts];
+        private readonly float[] partCenters = new float[LossParts];
+        private readonly float wonButtonY;
 
         /// <summary>True while the overlay is showing.</summary>
         public bool IsVisible => root.gameObject.activeSelf;
@@ -72,8 +79,12 @@ namespace LoopBlast.Runtime
                 throw new System.ArgumentNullException(nameof(sprites));
             }
 
-            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
-            root = new GameObject("Overlay").transform;
+            if (config == null)
+            {
+                throw new System.ArgumentNullException(nameof(config));
+            }
+
+            root =new GameObject("Overlay").transform;
             root.SetParent(parent, false);
 
             dim = sprites.MakeSquare(root, "Dim", Layout.OverlayDimColor, Vector2.one, Layout.Sorting.Overlay);
@@ -81,41 +92,90 @@ namespace LoopBlast.Runtime
             var panelRoot = new GameObject("Panel").transform;
             panelRoot.SetParent(root, false);
             panelRoot.localPosition = Layout.ResultPanelCenter;
-            panel = new UiPanel(panelRoot, sprites, config, size, Layout.Sorting.OverlayContent);
-
-            title = sprites.MakeUiText(panelRoot, "Title", UiLayout.DialogTitleFontSize, Layout.Sorting.OverlayContent + UiLayout.DialogLayer.Text);
-            title.color = config.TextColor;
-            title.transform.localPosition = new Vector2(0f, size.y / 2f - UiLayout.DialogTitleInset);
+            frame = new UiDialogFrame(panelRoot, sprites, config, size, Layout.Sorting.OverlayContent);
 
             var buttonY = -size.y / 2f + UiLayout.DialogButtonInset;
-            primary = new UiButton(panelRoot, "Primary", sprites, config, UiLayout.DialogButtonSize, UiLayout.ButtonFontSize,
-                Layout.Sorting.OverlayContent, false);
+            primary = UiButton.MakeKit(panelRoot, "Primary", sprites, config, UiButtonKind.Main, UiLayout.DialogButtonSize, Layout.Sorting.OverlayContent);
             primary.SetLocalPosition(new Vector2(0f, buttonY));
-            secondary = new UiButton(panelRoot, "Secondary", sprites, config, UiLayout.DialogButtonSize, UiLayout.ButtonFontSize,
-                Layout.Sorting.OverlayContent, true);
+            secondary = UiButton.MakeKit(panelRoot, "Secondary", sprites, config, UiButtonKind.Second, UiLayout.DialogButtonSize,
+                Layout.Sorting.OverlayContent, sprites.Kit.IconHome);
             secondary.SetLabel(MapButton);
             secondary.SetLocalPosition(new Vector2(-UiLayout.DialogButtonSpacing / 2f, buttonY));
             secondary.SetVisible(false);
-            ApplyTier();
+            wonButtonY = buttonY;
+
+            // Module 41 review fixes: a loss shows the continue offer's art and line (Slot or Lock), made here once.
+            this.config = config;
+            this.sprites = sprites;
+            lossIcon = sprites.MakeSprite(panelRoot, "LossIcon", sprites.Art.Slot, Color.white, Layout.Sorting.OverlayContent + UiLayout.DialogLayer.Icon);
+            lossIcon.gameObject.SetActive(false);
+            lossLine = sprites.MakeUiText(panelRoot, "LossLine", UiLayout.DialogNoteFontSize, Layout.Sorting.OverlayContent + UiLayout.DialogLayer.Text);
+            lossLine.color = config.TextColor;
+            lossLine.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            lineWidth = size.x - 2f * UiLayout.DialogButtonInset;
+            lossLine.rectTransform.sizeDelta = new Vector2(lineWidth, Layout.TextBoxHeight);
+            lossLine.gameObject.SetActive(false);
             root.gameObject.SetActive(false);
         }
 
-        /// <summary>Shows the win result covering <paramref name="camera"/>'s view; Continue when <paramref name="isHosted"/>, else Play again.</summary>
-        public void ShowWon(Camera camera, bool isHosted) => Show(camera, WonTitle, isHosted ? ContinueButton : WonButton, false);
+        /// <summary>Test hook (Module 41 review fixes): the loss line as drawn; empty on a win.</summary>
+        internal string LossLineShown => lossLine.gameObject.activeSelf ? lossLine.text : string.Empty;
 
-        /// <summary>Shows the loss result with the line for <paramref name="reason"/>; Retry, and Map when <paramref name="isHosted"/>.</summary>
-        public void ShowLost(Camera camera, LossReason reason, bool isHosted) =>
+        /// <summary>Test hook: the loss art shown, or null on a win.</summary>
+        internal Sprite LossIconShown => lossIcon.gameObject.activeSelf ? lossIcon.sprite : null;
+
+        /// <summary>Test hook: the main button's centre.</summary>
+        internal Vector2 PrimaryPosition => primary.Root.localPosition;
+
+        /// <summary>Shows the win result covering <paramref name="camera"/>'s view; Continue when <paramref name="isHosted"/>, else Play again.</summary>
+        public void ShowWon(Camera camera, bool isHosted)
+        {
+            lossIcon.gameObject.SetActive(false);
+            lossLine.gameObject.SetActive(false);
+            frame.SetSize(UiLayout.ResultPanelSize);
+            PlaceButtons(wonButtonY);
+            Show(camera, WonTitle, isHosted ? ContinueButton : WonButton, false);
+        }
+
+        /// <summary>
+        /// Shows the loss result with the title for <paramref name="reason"/>; Retry, and Map when <paramref name="isHosted"/>.
+        /// Module 41 review fixes: under the ribbon the continue offer's art (the Slot, or the Lock for Locked) and its
+        /// line, the panel sized to them with one even gap (<see cref="DialogLayout.Stack"/>).
+        /// </summary>
+        public void ShowLost(Camera camera, LossReason reason, bool isHosted)
+        {
+            var kind = reason == LossReason.Stall ? LoopBlast.UI.LossKind.Locked : LoopBlast.UI.LossKind.OutOfSpace;
+            lossIcon.sprite = kind == LoopBlast.UI.LossKind.Locked ? sprites.Art.Lock : sprites.Art.Slot;
+            lossIcon.transform.localScale = SpriteLibrary.FitInside(lossIcon.sprite, UiLayout.ContinueIconSize);
+            lossLine.SetText(LoopBlast.UI.ContinueOfferPresenter.LineOf(kind));
+            lossIcon.gameObject.SetActive(true);
+            lossLine.gameObject.SetActive(true);
+
+            partHeights[0] = UiLayout.ContinueIconSize;
+            partHeights[1] = Mathf.Max(lossLine.GetPreferredValues(lossLine.text, lineWidth, float.PositiveInfinity).y,
+                UiLayout.LineHeight(UiLayout.DialogNoteFontSize));
+            partHeights[2] = DialogLayout.ButtonPart(UiLayout.DialogButtonSize.y);
+            var height = DialogLayout.Stack(partHeights, LossParts, config.DialogStackGap, config.RibbonDrop, config.RibbonHeight,
+                config.DialogFrameInset.y, partCenters);
+            frame.SetSize(new Vector2(UiLayout.ResultPanelSize.x, height));
+            lossIcon.transform.localPosition = new Vector2(0f, partCenters[0]);
+            lossLine.rectTransform.sizeDelta = new Vector2(lineWidth, partHeights[1]);
+            lossLine.transform.localPosition = new Vector2(0f, partCenters[1]);
+            PlaceButtons(DialogLayout.ButtonInStack(partCenters[2]));
             Show(camera, reason == LossReason.Stall ? StallTitle : SlotOverflowTitle, LostButton, isHosted);
+        }
+
+        private void PlaceButtons(float y)
+        {
+            primary.SetLocalPosition(new Vector2(primary.Root.localPosition.x, y));
+            secondary.SetLocalPosition(new Vector2(-UiLayout.DialogButtonSpacing / 2f, y));
+        }
 
         /// <summary>Hides the overlay.</summary>
         public void Hide() => root.gameObject.SetActive(false);
 
-        /// <summary>The level's tier: the panel and buttons take its colour on Hard and Very Hard levels (D65).</summary>
-        public void SetTier(DifficultyTier value)
-        {
-            tier = value;
-            ApplyTier();
-        }
+        /// <summary>The level's tier: the frame and the ribbon take its images on Hard and Very Hard levels (D65, <see cref="DialogTint"/>).</summary>
+        public void SetTier(DifficultyTier value) => frame.SetTier(value);
 
         /// <summary>Which button <paramref name="worldPoint"/> is on; None while hidden.</summary>
         public OverlayButton HitButton(Vector2 worldPoint)
@@ -153,22 +213,13 @@ namespace LoopBlast.Runtime
         private void Show(Camera camera, string titleText, string buttonText, bool hasSecondary)
         {
             FitDim(camera);
-            title.SetText(titleText);
+            frame.SetTitle(titleText);
             PrimaryLabel = buttonText;
             primary.SetLabel(buttonText);
             secondary.SetVisible(hasSecondary);
             var y = primary.Root.localPosition.y;
             primary.SetLocalPosition(new Vector2(hasSecondary ? UiLayout.DialogButtonSpacing / 2f : 0f, y));
             root.gameObject.SetActive(true);
-        }
-
-        // The dialog rule (Module 33 follow-up, DialogTint): frame and title take the tier colour; the buttons keep
-        // their own colours.
-        private void ApplyTier()
-        {
-            DialogTint.Apply(config, tier, panel, title);
-            primary.SetColors(config.ButtonColor, config.ButtonShadowColor);
-            secondary.SetColors(config.SecondaryButtonColor, config.SecondaryButtonShadowColor);
         }
     }
 }

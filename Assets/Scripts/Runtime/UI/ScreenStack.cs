@@ -100,6 +100,12 @@ namespace LoopBlast.UI
         /// <summary>The entry that takes input: the top dialog, else the full screen.</summary>
         public ScreenId Top => dialogs.Count > 0 ? dialogs[dialogs.Count - 1] : FullScreen;
 
+        /// <summary>
+        /// The entry under the top dialog (Module 41 follow-up: a dialog under another is hidden, not covered): the
+        /// dialog below it, or the full screen under a single dialog; <see cref="ScreenId.None"/> when no dialog is open.
+        /// </summary>
+        public ScreenId Below => dialogs.Count == 0 ? ScreenId.None : dialogs.Count > 1 ? dialogs[dialogs.Count - 2] : FullScreen;
+
         /// <summary>Whether any dialog is open (the dim backdrop shows).</summary>
         public bool IsDialogOpen => dialogs.Count > 0;
 

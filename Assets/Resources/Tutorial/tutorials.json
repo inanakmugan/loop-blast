@@ -228,8 +228,7 @@
             "title": "Daily Rewards",
             "line": "Come back every day for a new reward. Day 7 is the big one.",
             "picture": [
-                { "sprite": "Cube", "x": -0.08, "y": 0.04, "size": 0.55, "color": "#5B9BE8", "text": "7" },
-                { "sprite": "Coin", "x": 0.26, "y": -0.22, "size": 0.3, "color": "#FFFFFF" }
+                { "sprite": "Gift", "x": 0, "y": 0, "size": 0.6, "color": "#FFFFFF" }
             ]
         },
         {

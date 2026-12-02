@@ -6,7 +6,7 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// A row of win screen rewards (Module 39, D73): each an icon on a soft warm glow (<see cref="SpriteLibrary.RewardGlow"/>,
-    /// a code-drawn radial gradient built once with the library) with its amount, bold, under it; no card panel, so
+    /// a code-drawn radial gradient built once with the library) with its amount in the display font (Module 41) under it; no card panel, so
     /// the gold reads as a reward. The coin row and the tier reward row each use one; the tier row is the same at a
     /// smaller scale. Built once for a capacity; <see cref="Layout"/> places a count of slots (the size of the Module 33
     /// card, so the row and screen layout keep their rules) centred on the root and scaled to fit
@@ -62,9 +62,8 @@ namespace LoopBlast.Runtime
                 glows[i].transform.localPosition = iconCenter;
                 icons[i] = sprites.MakeSprite(roots[i], "Icon", sprites.Icons.Coin, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
                 icons[i].transform.localPosition = iconCenter;
-                amounts[i] = sprites.MakeUiText(roots[i], "Amount", fontSize, baseOrder + UiLayout.DialogLayer.Text);
-                amounts[i].color = config.TextColor;
-                amounts[i].fontStyle = FontStyles.Bold;
+                amounts[i] = sprites.MakeDisplayText(roots[i], "Amount", fontSize, baseOrder + UiLayout.DialogLayer.Text);
+                amounts[i].color = config.ButtonTextColor;
                 amounts[i].transform.localPosition = RewardCardLayout.AmountCenter(iconSize, fontSize);
                 roots[i].gameObject.SetActive(false);
             }

@@ -258,6 +258,46 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>Test hook (Module 41 capture): the map's settings button, exactly as a tap on it.</summary>
+        internal void PressSettings() => HandleMap(MapAction.Settings);
+
+        /// <summary>Test hook (Module 41 capture): the settings panel's Credits button, exactly as a tap on it.</summary>
+        internal void PressCredits()
+        {
+            if (stack.Top == ScreenId.Settings)
+            {
+                HandleSettings(SettingsAction.Credits);
+            }
+        }
+
+        /// <summary>Test hook (Module 41 capture): the Credits page over Settings.</summary>
+        internal CreditsDialogView Credits => creditsView;
+
+        /// <summary>Test hook (Module 41 capture): the map's daily rewards button, exactly as a tap on it.</summary>
+        internal void PressDaily() => HandleMap(MapAction.Daily);
+
+        /// <summary>Test hook (Module 41 capture): the hearts "+" in the map's top bar, exactly as a tap on it.</summary>
+        internal void PressAddHearts() => HandleMap(MapAction.AddHearts);
+
+        /// <summary>Test hook (Module 41 capture): Heart refill's Refill button, exactly as a tap on it.</summary>
+        internal void PressRefill()
+        {
+            if (stack.Top == ScreenId.HeartRefill)
+            {
+                HandleRefill(HeartRefillAction.Refill);
+            }
+        }
+
+        /// <summary>Test hook (Module 41 capture): the map's notice for a level that could not be loaded, as after a failed load.</summary>
+        internal void ShowLevelFailedNotice(int level)
+        {
+            pendingNoticeLevel = level;
+            ShowPendingNotice();
+        }
+
+        /// <summary>Test hook (Module 41 capture): the Dev panel's Clear Saved Data; a new player starts, settings kept.</summary>
+        internal void DevClearSavedData() => ClearSavedData();
+
         private void Awake()
         {
             try
@@ -863,6 +903,8 @@ namespace LoopBlast.Runtime
             passView.Refresh(passPresenter);
             if (rewards.Count > 0 && stack.Push(ScreenId.EventRewards))
             {
+                // Module 41 follow-up: the screen under a dialog is hidden, and comes back when the dialog closes.
+                passView.SetCovered(true);
                 eventRewardsView.Configure(rewards);
                 eventRewardsView.Open();
             }
@@ -872,6 +914,7 @@ namespace LoopBlast.Runtime
         {
             stack.Close(ScreenId.EventRewards);
             eventRewardsView.Close();
+            passView.SetCovered(false);
         }
 
         private void PollTop(in UiPointer input)
@@ -1362,7 +1405,8 @@ namespace LoopBlast.Runtime
                     Tap();
                     if (stack.Push(ScreenId.Credits))
                     {
-                        creditsView.Open();
+                        settingsView.SetCovered(true);
+                        creditsView.OpenFirstPage();
                     }
 
                     break;
@@ -1499,6 +1543,7 @@ namespace LoopBlast.Runtime
         {
             stack.Close(ScreenId.Credits);
             creditsView.Close();
+            settingsView.SetCovered(false);
         }
 
         private void OpenCard(CoinPackCardPresenter presenter)
@@ -1509,6 +1554,7 @@ namespace LoopBlast.Runtime
             }
 
             cardPresenter = presenter;
+            refillView.SetCovered(true);
             cardView.Configure(presenter);
             cardView.Open();
         }
@@ -1518,6 +1564,7 @@ namespace LoopBlast.Runtime
             stack.Close(ScreenId.CoinPackCard);
             cardPresenter = null;
             cardView.Close();
+            refillView.SetCovered(false);
         }
 
         private void OpenNotice(string text)
