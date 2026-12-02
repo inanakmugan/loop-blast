@@ -30,5 +30,27 @@ MonoBehaviour:
   iconGear: {fileID: 21300000, guid: db1ce1cc4d099cb4a88a39d96c7a51ad, type: 3}
   iconPlus: {fileID: 21300000, guid: 378d4aeb8e36d06499733beb3c91a9d3, type: 3}
   iconCheck: {fileID: 21300000, guid: 61886561cf4cec4449f03c3379252bd1, type: 3}
+  dialogPanel: {fileID: 21300000, guid: dd0288f4a0df9c244b2c559691eedbaf, type: 3}
+  dialogPanelHard: {fileID: 21300000, guid: 4111cc082c0887f4ea8629fefb14ac24, type: 3}
+  dialogPanelVeryHard: {fileID: 21300000, guid: 2e03dc90255cd474f9abd686bee32131, type: 3}
+  dialogTitle: {fileID: 21300000, guid: ea660e095ec327e4398ef092f07775c0, type: 3}
+  dialogTitleHard: {fileID: 21300000, guid: 4b9feae3f93e12a4c93748bcace8b028, type: 3}
+  dialogTitleVeryHard: {fileID: 21300000, guid: a52bf55e05423cb44906a52668086c5a, type: 3}
+  cardInner: {fileID: 21300000, guid: bd4f96af63b14fa44bffed87a7ca960a, type: 3}
+  progressTrack: {fileID: 21300000, guid: ad04bd949f069564397b65df9627687e, type: 3}
+  progressFill: {fileID: 21300000, guid: cd3f79376c3f9d342a6cbc41f4e3fc79, type: 3}
+  sliderKnob: {fileID: 21300000, guid: 877b9a9b7838eb940b7922b48f7a87c3, type: 3}
+  buttonBlue: {fileID: 21300000, guid: 2c7e15b912d573849b795b2af33103ce, type: 3}
+  buttonRed: {fileID: 21300000, guid: 781f3be82354f494393f13eac9d172c4, type: 3}
+  buttonGrey: {fileID: 21300000, guid: 8b863a0d40e5dd242a3f2ccc8427533d, type: 3}
+  buttonRoundRed: {fileID: 21300000, guid: bb07ee93c4919a345a814949eb22627b, type: 3}
+  iconClose: {fileID: 21300000, guid: 8ab64952aaf130743924a2bb0db500f9, type: 3}
+  iconResume: {fileID: 21300000, guid: 37c6e0add3fd2884eb99a2edf5440c8a, type: 3}
+  iconRestart: {fileID: 21300000, guid: a91a3df03bd22824892ed521c2336259, type: 3}
+  iconHome: {fileID: 21300000, guid: 9551b84977d6b0c4cbf4fdda06e95c96, type: 3}
+  iconSound: {fileID: 21300000, guid: afc71317bd1f03344b16f1171b4006f7, type: 3}
+  iconSoundOff: {fileID: 21300000, guid: 78d2b93ed7afd1d488f8a6f242320d87, type: 3}
+  iconMusic: {fileID: 21300000, guid: 244ee528aa0bf78419afdf4273224e4a, type: 3}
+  iconVibration: {fileID: 21300000, guid: 2d75b302fbfb3fc43ba5deee4fd2e057, type: 3}
   displayFont: {fileID: 11400000, guid: 2ba7e78be1871aa4088ca9ef6442d313, type: 2}
   displayMaterial: {fileID: 2100000, guid: 81a3c3514684e434fb3afdcaff2b7d7a, type: 2}

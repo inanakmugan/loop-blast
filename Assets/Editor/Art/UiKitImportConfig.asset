@@ -141,3 +141,152 @@ MonoBehaviour:
     right: 0
     top: 0
     isBorderCut: 0
+  - file: dialog_panel.png
+    longestSide: 670
+    left: 125
+    bottom: 125
+    right: 125
+    top: 125
+    isBorderCut: 0
+  - file: dialog_title.png
+    longestSide: 733
+    left: 165
+    bottom: 0
+    right: 154
+    top: 0
+    isBorderCut: 0
+  - file: card_inner.png
+    longestSide: 640
+    left: 62
+    bottom: 44
+    right: 50
+    top: 50
+    isBorderCut: 0
+  - file: progress_track.png
+    longestSide: 768
+    left: 48
+    bottom: 0
+    right: 48
+    top: 0
+    isBorderCut: 0
+  - file: progress_fill.png
+    longestSide: 768
+    left: 36
+    bottom: 0
+    right: 36
+    top: 0
+    isBorderCut: 0
+  - file: slider_knob.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: button_blue.png
+    longestSide: 690
+    left: 168
+    bottom: 0
+    right: 104
+    top: 0
+    isBorderCut: 0
+  - file: button_red.png
+    longestSide: 690
+    left: 168
+    bottom: 0
+    right: 104
+    top: 0
+    isBorderCut: 0
+  - file: button_grey.png
+    longestSide: 690
+    left: 168
+    bottom: 0
+    right: 104
+    top: 0
+    isBorderCut: 0
+  - file: button_round_red.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_close.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_resume.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_restart.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_home.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_sound.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_sound_off.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_music.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_vibration.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  tierKeptSaturation: 0.2
+  tierFullSaturation: 0.35
+  tiers:
+  - file: dialog_panel_hard.png
+    source: dialog_panel.png
+    hue: 356
+    saturationFactor: 0.95
+    valueFactor: 0.88
+  - file: dialog_panel_veryhard.png
+    source: dialog_panel.png
+    hue: 316
+    saturationFactor: 0.92
+    valueFactor: 0.82
+  - file: dialog_title_hard.png
+    source: dialog_title.png
+    hue: 10
+    saturationFactor: 0.92
+    valueFactor: 1
+  - file: dialog_title_veryhard.png
+    source: dialog_title.png
+    hue: 332
+    saturationFactor: 0.85
+    valueFactor: 1

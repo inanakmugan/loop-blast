@@ -43,33 +43,9 @@ namespace LoopBlast.Runtime
         private const float ChevronReach = 0.3f;
         private const float ChevronSpread = 0.21f;
 
-        // The speaker icons (mute button, Module 23): side in pixels; the box and cone corners, the sound arcs'
-        // centre, radii and half stroke, and the muted cross's centre, half size and half stroke, as fractions of the side.
-        private const int SpeakerTextureSize = 96;
-        private const float SpeakerBoxLeft = 0.14f;
-        private const float SpeakerBoxRight = 0.32f;
-        private const float SpeakerBoxHalfHeight = 0.12f;
-        private const float SpeakerConeRight = 0.52f;
-        private const float SpeakerConeHalfHeight = 0.3f;
-        private const float SpeakerArcCenterX = 0.5f;
-        private const float SpeakerInnerArcRadius = 0.16f;
-        private const float SpeakerOuterArcRadius = 0.3f;
-        private const float SpeakerHalfStroke = 0.04f;
-        private const float SpeakerCrossCenterX = 0.76f;
-        private const float SpeakerCrossHalfSize = 0.11f;
-
-        // The code-drawn menu marks (Module 31): side in pixels; the check mark's three points and half stroke, as
-        // fractions of the side (row 0 at the bottom). Module 39 replaced the drawn heart and star with images (UiIconSet).
+        // The play triangle of the ad icon (Module 33): the texture's side in pixels; pointing right, its left edge and
+        // tip in texture units. The other drawn marks became images (Modules 39 to 41).
         private const int IconTextureSize = 96;
-        private const float CheckHalfStroke = 0.085f;
-        private const float CheckStartX = 0.2f;
-        private const float CheckStartY = 0.52f;
-        private const float CheckCornerX = 0.42f;
-        private const float CheckCornerY = 0.29f;
-        private const float CheckEndX = 0.81f;
-        private const float CheckEndY = 0.74f;
-
-        // The play triangle of the ad icon (Module 33): pointing right, its left edge and tip in texture units.
         private const float PlayLeftX = 0.2f;
         private const float PlayTipX = 0.85f;
         private const float PlayHalfHeight = 0.36f;
@@ -97,9 +73,6 @@ namespace LoopBlast.Runtime
         private Texture2D gradientTexture;
         private Texture2D glowTexture;
         private Texture2D rewardGlowTexture;
-        private Texture2D speakerTexture;
-        private Texture2D speakerMutedTexture;
-        private Texture2D checkTexture;
         private Texture2D playTexture;
         private Material uiOutlineMaterial;
         private Sprite[] iceShards = new Sprite[0];
@@ -120,15 +93,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>A white chevron pointing right (+x), 1 world unit across (the track's arrows).</summary>
         public Sprite Chevron { get; private set; }
-
-        /// <summary>A white speaker with two sound arcs, 1 world unit across: the mute button with sound on.</summary>
-        public Sprite Speaker { get; private set; }
-
-        /// <summary>The white speaker with a cross instead of the arcs: the mute button with sound off.</summary>
-        public Sprite SpeakerMuted { get; private set; }
-
-        /// <summary>A white check mark, 1 world unit across (won map nodes, Module 31).</summary>
-        public Sprite CheckIcon { get; private set; }
 
         /// <summary>A white play triangle pointing right, 1 world unit across (the ad icon of x2, Module 33).</summary>
         public Sprite PlayIcon { get; private set; }
@@ -221,7 +185,7 @@ namespace LoopBlast.Runtime
         /// <param name="art">The gameplay sprites.</param>
         /// <param name="icons">The UI icons.</param>
         /// <param name="config">The effects config.</param>
-        /// <param name="kit">The UI kit (Module 40), complete; null in a level, which does not draw with it yet.</param>
+        /// <param name="kit">The UI kit (Modules 40 and 41), complete; null only where no dialog or menu is drawn (tests).</param>
         public SpriteLibrary(Material spriteMaterial, GameplaySprites art, UiIconSet icons, EffectsConfig config, UiKitSet kit = null)
         {
             if (config == null)
@@ -329,20 +293,6 @@ namespace LoopBlast.Runtime
                 chevronTexture, new Rect(0f, 0f, ChevronTextureSize, ChevronTextureSize), new Vector2(0.5f, 0.5f), ChevronTextureSize);
             Chevron.name = "LoopBlastChevron";
 
-            speakerTexture = MakeShapeTexture("LoopBlastSpeaker", SpeakerTextureSize, SpeakerDistance);
-            Speaker = Sprite.Create(
-                speakerTexture, new Rect(0f, 0f, SpeakerTextureSize, SpeakerTextureSize), new Vector2(0.5f, 0.5f), SpeakerTextureSize);
-            Speaker.name = "LoopBlastSpeaker";
-
-            speakerMutedTexture = MakeShapeTexture("LoopBlastSpeakerMuted", SpeakerTextureSize, SpeakerMutedDistance);
-            SpeakerMuted = Sprite.Create(
-                speakerMutedTexture, new Rect(0f, 0f, SpeakerTextureSize, SpeakerTextureSize), new Vector2(0.5f, 0.5f), SpeakerTextureSize);
-            SpeakerMuted.name = "LoopBlastSpeakerMuted";
-
-            checkTexture = MakeShapeTexture("LoopBlastCheck", IconTextureSize, CheckDistance);
-            CheckIcon = Sprite.Create(checkTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
-            CheckIcon.name = "LoopBlastCheck";
-
             playTexture = MakeShapeTexture("LoopBlastPlay", IconTextureSize, PlayDistance);
             PlayIcon = Sprite.Create(playTexture, new Rect(0f, 0f, IconTextureSize, IconTextureSize), new Vector2(0.5f, 0.5f), IconTextureSize);
             PlayIcon.name = "LoopBlastPlay";
@@ -390,12 +340,6 @@ namespace LoopBlast.Runtime
             DestroyIfAny(circleTexture);
             DestroyIfAny(Chevron);
             DestroyIfAny(chevronTexture);
-            DestroyIfAny(Speaker);
-            DestroyIfAny(speakerTexture);
-            DestroyIfAny(SpeakerMuted);
-            DestroyIfAny(speakerMutedTexture);
-            DestroyIfAny(CheckIcon);
-            DestroyIfAny(checkTexture);
             DestroyIfAny(PlayIcon);
             DestroyIfAny(playTexture);
             DestroyIfAny(uiOutlineMaterial);
@@ -421,12 +365,6 @@ namespace LoopBlast.Runtime
             circleTexture = null;
             Chevron = null;
             chevronTexture = null;
-            Speaker = null;
-            speakerTexture = null;
-            SpeakerMuted = null;
-            speakerMutedTexture = null;
-            CheckIcon = null;
-            checkTexture = null;
             Icons = null;
             Kit = null;
             uiOutlineMaterial = null;
@@ -848,65 +786,6 @@ namespace LoopBlast.Runtime
             var point = new Vector2(u, v);
             var nearest = Mathf.Min(SegmentDistance(point, upper, tip), SegmentDistance(point, lower, tip));
             return (nearest - ChevronHalfStroke) * size;
-        }
-
-        // A check mark: a short stroke down to the corner and a long one up to the right.
-        private static float CheckDistance(float u, float v, int size)
-        {
-            var point = new Vector2(u, v);
-            var corner = new Vector2(CheckCornerX, CheckCornerY);
-            var stroke = Mathf.Min(
-                SegmentDistance(point, new Vector2(CheckStartX, CheckStartY), corner),
-                SegmentDistance(point, corner, new Vector2(CheckEndX, CheckEndY)));
-            return (stroke - CheckHalfStroke) * size;
-        }
-
-        // A speaker facing right: the box and cone, and two sound arcs within 45 degrees of the horizontal.
-        private static float SpeakerDistance(float u, float v, int size)
-        {
-            var point = new Vector2(u, v);
-            var arcs = Mathf.Min(
-                ArcDistance(point, SpeakerInnerArcRadius),
-                ArcDistance(point, SpeakerOuterArcRadius));
-            return Mathf.Min(SpeakerBodyDistance(point), arcs) * size;
-        }
-
-        // The speaker with a cross where the arcs were.
-        private static float SpeakerMutedDistance(float u, float v, int size)
-        {
-            var point = new Vector2(u, v);
-            var center = new Vector2(SpeakerCrossCenterX, 0.5f);
-            var reach = new Vector2(SpeakerCrossHalfSize, SpeakerCrossHalfSize);
-            var flipped = new Vector2(SpeakerCrossHalfSize, -SpeakerCrossHalfSize);
-            var cross = Mathf.Min(
-                SegmentDistance(point, center - reach, center + reach),
-                SegmentDistance(point, center - flipped, center + flipped)) - SpeakerHalfStroke;
-            return Mathf.Min(SpeakerBodyDistance(point), cross) * size;
-        }
-
-        // Signed distance (in side fractions) to the union of the box and the cone, each a convex polygon.
-        private static float SpeakerBodyDistance(Vector2 point)
-        {
-            var box = Mathf.Max(
-                Mathf.Max(SpeakerBoxLeft - point.x, point.x - SpeakerBoxRight),
-                Mathf.Abs(point.y - 0.5f) - SpeakerBoxHalfHeight);
-
-            // The cone widens from the box's half height at its right side to SpeakerConeHalfHeight at SpeakerConeRight.
-            var slope = new Vector2(SpeakerConeHalfHeight - SpeakerBoxHalfHeight, -(SpeakerConeRight - SpeakerBoxRight)).normalized;
-            var fromNarrowEnd = new Vector2(point.x - SpeakerBoxRight, Mathf.Abs(point.y - 0.5f) - SpeakerBoxHalfHeight);
-            var cone = Mathf.Max(
-                Mathf.Max(SpeakerBoxRight - point.x, point.x - SpeakerConeRight),
-                -Vector2.Dot(fromNarrowEnd, slope));
-            return Mathf.Min(box, cone);
-        }
-
-        // Signed distance to a sound arc of the given radius around the arc centre, cut to 45 degrees either side.
-        private static float ArcDistance(Vector2 point, float radius)
-        {
-            var offset = point - new Vector2(SpeakerArcCenterX, 0.5f);
-            var ring = Mathf.Abs(offset.magnitude - radius) - SpeakerHalfStroke;
-            var wedge = (Mathf.Abs(offset.y) - offset.x) * 0.70710678f;
-            return Mathf.Max(ring, wedge);
         }
 
         // A filled triangle pointing right: inside all three edges; the largest edge distance is a close enough signed
