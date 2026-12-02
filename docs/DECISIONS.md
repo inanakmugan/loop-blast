@@ -1514,3 +1514,27 @@ dialogs make the menus read as one finished game, matching the map
 
 **Rejected.** A different frame per dialog; keeping code-drawn panels
 for the smaller dialogs.
+
+## D76: Level screen top, Shop and Leaderboard on the kit (Module 42)
+
+**Decision.**
+- The level screen's pause button (round kit button with a white pause
+  icon), level title (display font; Hard and Very Hard in their tier
+  colours) and booster bar (the tab bar image, round kit buttons, the
+  count on a blue badge, a green plus badge when empty) move to the
+  kit. The Board frame, conveyor, Slots and queue keep their look.
+- The fps readout shows only when turned on from the Dev panel.
+- Shop: six coin packs, each with its own art from a small stack of
+  coins to a full treasure chest, in a kit panel. The packs show
+  made-up store prices, with a note that prices are for demo only and
+  purchases are free; nothing is charged.
+- Leaderboard: kit rows, and gold, silver and bronze medals for ranks
+  1 to 3, seen by scrolling up; the list still opens at the player.
+- Settings and Pause get their own Effects icon (a sparkle).
+
+**Rationale.** These were the last screens still drawn in code next to
+the kit. Store-like prices make the shop read as a real one in the
+portfolio build, and the note keeps it honest.
+
+**Rejected.** Restyling the Board frame and Slots now; a "Free" label
+on every pack; pinning the top three above the player's rows.

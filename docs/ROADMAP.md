@@ -252,8 +252,10 @@ when its exit check passes in the Unity Editor.
   docs/Modules/41-dialog-kit.md): every dialog on the image kit,
   content-sized, with the Capture All Dialogs and Run Tests And Save
   Results review tools.
-- Module 42, level screen and pages: the level screen (frame, Slots,
-  booster bar, top area), the Shop and the Leaderboard.
+- Module 42, level screen and pages (D76, spec:
+  docs/Modules/42-level-screen-and-pages.md): the level screen's pause
+  button, title and booster bar, the Shop and the Leaderboard; the
+  Board frame and Slots keep their look.
 - Module 43, profile: Bot avatars, the player name through the
   browser's prompt, a profile page and avatars on the leaderboard.
 
