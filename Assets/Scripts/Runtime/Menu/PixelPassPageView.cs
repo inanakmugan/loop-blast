@@ -24,14 +24,13 @@ namespace LoopBlast.Runtime
     /// (built once for UiConfig passMaxTiers): the stars on a star image in the middle (Module 39), the free rewards on the left, the paid
     /// rewards on the right, reached rows checked, the next row in the highlight colour, paid rewards dimmed with a
     /// lock until the pass is unlocked. The list scrolls like the leaderboard (drag with inertia, wheel); a row shows
-    /// while its centre is inside the list, and panel-coloured covers over the header and the bottom edge hide the
-    /// half that is out, so the header draws above them. Opening centres the next tier. Draws a
-    /// <see cref="PixelPassScreenPresenter"/>.
+    /// while its centre is inside the list, and covers in the face's colour above and below the list hide the half that
+    /// is out, so the header draws above them. Opening centres the next tier. Module 41 (D75): the rows on white cards,
+    /// Unlock orange. Draws a <see cref="PixelPassScreenPresenter"/>.
     /// </summary>
     public sealed class PixelPassPageView : DialogView
     {
-        // Header rows as distances from the dialog's top edge: the title, the time and stars line, Unlock, the labels.
-        private const float TitleDrop = 1.6f;
+        // Header rows as distances from the dialog's top edge: the time and stars line, Unlock, the labels.
         private const float InfoDrop = 3.6f;
         private const float UnlockDrop = 5.4f;
         private const float LabelsDrop = 7f;
@@ -60,11 +59,15 @@ namespace LoopBlast.Runtime
         private const float StripLiftFraction = 0.12f;
         private const float MarkFraction = 0.4f;
 
-        private readonly TextMeshPro titleText;
+        // How far the covers reach past a row on each side, so no edge of a row shows beside them.
+        private const float CoverOverhang = 0.05f;
+
+        // The gap under the list's last half row, so its cover stays off the soft shadow at the face's bottom edge.
+        private const float ListBottomGap = 0.3f;
+
         private readonly TextMeshPro endsText;
         private readonly TextMeshPro starsText;
         private readonly TextMeshPro demoText;
-        private readonly UiButton closeButton;
         private readonly UiButton unlockButton;
         private readonly UiButton[] dialogButtons;
         private readonly Transform list;
@@ -84,35 +87,30 @@ namespace LoopBlast.Runtime
 
         /// <summary>Creates the hidden screen under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>.</summary>
         public PixelPassPageView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder)
-            : base(parent, "PixelPass", sprites, config, config.EventScreenSize, string.Empty, baseOrder)
+            : base(parent, "PixelPass", sprites, config, config.EventScreenSize, PixelPassScreenPresenter.Title, baseOrder)
         {
-            SetCloseVisible(false);
             var size = config.EventScreenSize;
             var top = size.y / 2f;
             var rowHeight = config.PassRowHeight;
             listTop = top - config.EventScreenHeaderHeight;
-            listBottom = -top + UiLayout.PanelInnerInset + rowHeight / 2f;
+            listBottom = -top + config.DialogFrameInset.y + ListBottomGap + rowHeight / 2f;
 
-            // The covers and everything of the header draw above the rows.
+            // Module 41: the covers hide the half of a row that is out of the list, in the face's colour, and nothing
+            // more, so the frame and its corners stay clear; they and the header draw above the rows.
             var coverOrder = baseOrder + UiLayout.DialogTopOffset;
-            var innerWidth = size.x - 2f * UiLayout.PanelInnerInset;
-            var topCover = sprites.MakeRounded(Root, "HeaderCover", config.PanelInnerColor, coverOrder);
-            SpriteLibrary.SetRoundedRect(topCover, new Vector2(innerWidth, top - UiLayout.PanelInnerInset - listTop), UiLayout.PanelInnerCornerRadius);
-            topCover.transform.localPosition = new Vector2(0f, (top - UiLayout.PanelInnerInset + listTop) / 2f);
-            var bottomCover = sprites.MakeRounded(Root, "BottomCover", config.PanelInnerColor, coverOrder);
-            var bottomHeight = listBottom - (-top + UiLayout.PanelInnerInset);
-            SpriteLibrary.SetRoundedRect(bottomCover, new Vector2(innerWidth, bottomHeight), UiLayout.PanelInnerCornerRadius);
-            bottomCover.transform.localPosition = new Vector2(0f, -top + UiLayout.PanelInnerInset + bottomHeight / 2f);
+            var coverSize = new Vector2(config.PassRowWidth + 2f * CoverOverhang, rowHeight * RowPanelFraction / 2f);
+            var topCover = sprites.MakeSquare(Root, "HeaderCover", config.DialogFaceColor, coverSize, coverOrder);
+            topCover.transform.localPosition = new Vector2(0f, listTop + coverSize.y / 2f);
+            var bottomCover = sprites.MakeSquare(Root, "BottomCover", config.DialogFaceColor, coverSize, coverOrder);
+            bottomCover.transform.localPosition = new Vector2(0f, listBottom - coverSize.y / 2f);
 
             var headerOrder = coverOrder + 1;
-            titleText = Text(sprites, "Title", UiLayout.DialogTitleFontSize, headerOrder, new Vector2(0f, top - TitleDrop));
-            titleText.SetText(PixelPassScreenPresenter.Title);
             endsText = Text(sprites, "Ends", UiLayout.DialogNoteFontSize, headerOrder, new Vector2(size.x * EndsXFraction, top - InfoDrop));
             starsText = Text(sprites, "Stars", UiLayout.DialogNoteFontSize, headerOrder, new Vector2(size.x * StarsXFraction, top - InfoDrop));
             var star = sprites.MakeSprite(Root, "StarIcon", sprites.Icons.Star, Color.white, headerOrder + UiLayout.DialogLayer.Icon);
             star.transform.localScale = SpriteLibrary.FitInside(star.sprite, StarIconSize);
             star.transform.localPosition = new Vector2(size.x * StarIconXFraction, top - InfoDrop);
-            unlockButton = new UiButton(Root, "Unlock", sprites, config, UnlockSize, UiLayout.ButtonFontSize, headerOrder, false);
+            unlockButton = UiButton.MakeKit(Root, "Unlock", sprites, config, UiButtonKind.Special, UnlockSize, headerOrder);
             unlockButton.SetLabel(PixelPassScreenPresenter.UnlockLabel);
             unlockButton.SetLocalPosition(new Vector2(0f, top - UnlockDrop));
             demoText = Text(sprites, "Demo", DemoFontSize, headerOrder, new Vector2(size.x * DemoXFraction, top - UnlockDrop));
@@ -121,10 +119,6 @@ namespace LoopBlast.Runtime
             free.SetText(PixelPassScreenPresenter.FreeLabel);
             var paid = Text(sprites, "PaidLabel", UiLayout.DialogNoteFontSize, headerOrder, new Vector2(config.PassRowWidth * ColumnXFraction, top - LabelsDrop));
             paid.SetText(PixelPassScreenPresenter.PaidLabel);
-            closeButton = new UiButton(Root, "Close", sprites, config, new Vector2(UiLayout.PlusButtonSize, UiLayout.PlusButtonSize),
-                UiLayout.ButtonFontSize, headerOrder, true);
-            closeButton.SetLabel(CloseLabel);
-            closeButton.SetLocalPosition(new Vector2(size.x / 2f - UiLayout.PlusButtonSize / 2f, top - UiLayout.PlusButtonSize / 2f));
 
             list = new GameObject("Tiers").transform;
             list.SetParent(Root, false);
@@ -135,7 +129,7 @@ namespace LoopBlast.Runtime
             }
 
             scroll = new MapScroll(0f, 0f, config.MapScrollDecay);
-            dialogButtons = new[] { unlockButton, closeButton };
+            dialogButtons = new[] { unlockButton, CloseButton };
         }
 
         /// <summary>Test hook: tier rows drawn for the season.</summary>
@@ -296,12 +290,12 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // One tier row: a rounded panel, the stars badge, the free and paid reward strips, a check and a lock.
+        // One tier row: a white card, the stars badge, the free and paid reward strips, a check and a lock.
         private sealed class Row
         {
             private readonly UiConfig config;
             private readonly Transform root;
-            private readonly SpriteRenderer panel;
+            private readonly UiCard card;
             private readonly TextMeshPro stars;
             private readonly RewardStrip free;
             private readonly RewardStrip paid;
@@ -316,18 +310,18 @@ namespace LoopBlast.Runtime
                 root.SetParent(parent, false);
                 var width = config.PassRowWidth;
                 var pitch = config.PassRowHeight;
-                panel = sprites.MakeRounded(root, "Panel", config.PanelColor, baseOrder + UiLayout.DialogLayer.Inner);
-                SpriteLibrary.SetRoundedRect(panel, new Vector2(width, pitch * RowPanelFraction), UiLayout.PanelInnerCornerRadius);
+                card = new UiCard(root, "Card", sprites, config, new Vector2(width, pitch * RowPanelFraction), baseOrder + UiLayout.DialogLayer.Inner);
+
                 // Module 39 (D73): the tier's badge is the star image with the stars on it.
                 var badge = sprites.MakeSprite(root, "Badge", sprites.Icons.Star, Color.white, baseOrder + UiLayout.DialogLayer.ButtonFace);
                 badge.transform.localScale = SpriteLibrary.FitInside(badge.sprite, pitch * BadgeFraction);
-                stars = sprites.MakeUiText(root, "Stars", config.PassFontSize, baseOrder + UiLayout.DialogLayer.Text);
+                stars = sprites.MakeDisplayText(root, "Stars", config.PassFontSize, baseOrder + UiLayout.DialogLayer.Text);
                 stars.color = config.ButtonTextColor;
                 free = new RewardStrip(root, "Free", sprites, config, config.PassRewardsPerSide, baseOrder);
                 free.Root.localPosition = new Vector2(-width * StripXFraction, pitch * StripLiftFraction);
                 paid = new RewardStrip(root, "Paid", sprites, config, config.PassRewardsPerSide, baseOrder);
                 paid.Root.localPosition = new Vector2(width * StripXFraction, pitch * StripLiftFraction);
-                check = sprites.MakeSprite(root, "Check", sprites.CheckIcon, config.PassReachedColor, baseOrder + UiLayout.DialogLayer.Text);
+                check = sprites.MakeSprite(root, "Check", sprites.Kit.IconCheck, config.PassReachedColor, baseOrder + UiLayout.DialogLayer.Text);
                 check.transform.localScale = SpriteLibrary.FitInside(check.sprite, pitch * MarkFraction);
                 check.transform.localPosition = new Vector2(width * CheckXFraction, 0f);
                 lockIcon = sprites.MakeSprite(root, "Lock", sprites.Art.Lock, Color.white, baseOrder + UiLayout.DialogLayer.Text);
@@ -342,7 +336,7 @@ namespace LoopBlast.Runtime
                 var pitch = config.PassRowHeight;
                 var side = pitch * IconFraction;
                 var spacing = pitch * IconSpacingFraction;
-                panel.color = model.State == PassTierState.Next ? config.PassNextColor : config.PanelColor;
+                card.SetTint(model.State == PassTierState.Next ? config.PassNextColor : Color.white);
                 stars.SetText(model.StarsText);
                 free.Show(model.Free, side, spacing, 1f);
                 paid.Show(model.Paid, side, spacing, model.IsPaidLocked ? config.PassLockedDim : 1f);

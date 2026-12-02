@@ -6,18 +6,19 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// What every menu dialog shares (Module 31): a D51 panel centred in the safe
+    /// What every menu dialog shares (Module 31): a frame centred in the safe
     /// rect, a title, a close button, and the in and out motion. Built hidden;
     /// <see cref="Open"/> shows it coming in, <see cref="Close"/> sends it out and
-    /// hides it when done.
+    /// hides it when done. Module 41 (D75): the kit's frame, ribbon and red close
+    /// button, the kit buttons and the white cards; only the Shop page still draws
+    /// the D51 panel.
     /// </summary>
     public class DialogView
     {
-        /// <summary>Label of the close button.</summary>
-        public const string CloseLabel = "X";
-
         private readonly DialogMotion motion;
-        private readonly TextMeshPro title;
+        private readonly TextMeshPro drawnTitle;
+        private readonly UiPanel drawnPanel;
+        private readonly UiDialogFrame frame;
         private Vector2 size;
 
         /// <summary>Creates the hidden dialog under <paramref name="parent"/>, sorted from the menu's dialog order.</summary>
@@ -28,9 +29,11 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Creates the hidden dialog under <paramref name="parent"/>, its parts sorted from <paramref name="baseOrder"/>
-        /// (Module 32: a stacked dialog, or a dialog of the level drawn over the level's own sprites).
+        /// (Module 32: a stacked dialog, or a dialog of the level drawn over the level's own sprites). With
+        /// <paramref name="isDrawn"/> it keeps the code-drawn panel (the Shop page, until Module 42).
         /// </summary>
-        protected DialogView(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, string titleText, int baseOrder)
+        protected DialogView(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, string titleText, int baseOrder,
+            bool isDrawn = false)
         {
             Sprites = sprites ?? throw new ArgumentNullException(nameof(sprites));
             Config = config != null ? config : throw new ArgumentNullException(nameof(config));
@@ -39,29 +42,67 @@ namespace LoopBlast.Runtime
             motion = new DialogMotion(config);
             Root = new GameObject(name).transform;
             Root.SetParent(parent, false);
-            Panel = new UiPanel(Root, sprites, config, size, baseOrder);
-            title = sprites.MakeUiText(Root, "Title", UiLayout.DialogTitleFontSize, baseOrder + UiLayout.DialogLayer.Text);
-            title.color = config.TextColor;
-            title.transform.localPosition = new Vector2(0f, size.y / 2f - UiLayout.DialogTitleInset);
-            title.SetText(titleText);
-            CloseButton = new UiButton(Root, "Close", sprites, config, new Vector2(UiLayout.PlusButtonSize, UiLayout.PlusButtonSize),
-                UiLayout.ButtonFontSize, baseOrder, true);
-            CloseButton.SetLabel(CloseLabel);
-            CloseButton.SetLocalPosition(new Vector2(size.x / 2f - UiLayout.PlusButtonSize / 2f, size.y / 2f - UiLayout.PlusButtonSize / 2f));
+            if (isDrawn)
+            {
+                drawnPanel = new UiPanel(Root, sprites, config, size, baseOrder);
+                drawnTitle = sprites.MakeUiText(Root, "Title", UiLayout.DialogTitleFontSize, baseOrder + UiLayout.DialogLayer.Text);
+                drawnTitle.color = config.TextColor;
+                drawnTitle.transform.localPosition = new Vector2(0f, size.y / 2f - UiLayout.DialogTitleInset);
+            }
+            else
+            {
+                frame = new UiDialogFrame(Root, sprites, config, size, baseOrder);
+            }
+
+            SetTitle(titleText);
+            CloseButton = UiButton.MakeImage(Root, "Close", sprites, config, sprites.Kit.ButtonRoundRed,
+                new Vector2(config.CloseButtonSize, config.CloseButtonSize), 0f, baseOrder);
+            CloseButton.SetIcon(sprites.Kit.IconClose, config.CloseButtonSize * config.CloseIconFraction);
+            CloseButton.SetLocalPosition(DialogLayout.CloseCenter(size));
             Root.gameObject.SetActive(false);
         }
 
         /// <summary>The dialog's root, centred on the safe rect.</summary>
         public Transform Root { get; }
 
-        /// <summary>Whether it shows (also while coming in or going out).</summary>
-        public bool IsShown => Root.gameObject.activeSelf;
+        /// <summary>Whether it is open (also while coming in or going out, and while hidden under another dialog).</summary>
+        public bool IsShown => Root.gameObject.activeSelf || IsCovered;
+
+        /// <summary>
+        /// Whether another dialog is open on top of it (Module 41 follow-up): it is hidden, not drawn under the other one,
+        /// and comes back when that one closes.
+        /// </summary>
+        public bool IsCovered { get; private set; }
 
         /// <summary>Whether in or out is running: input waits.</summary>
         public bool IsBusy => motion.IsBusy;
 
-        /// <summary>Opacity for the backdrop: 1 while shown, falling while going out.</summary>
-        public float Alpha => IsShown ? motion.Alpha : 0f;
+        /// <summary>Opacity for the backdrop: 1 while shown, falling while going out; 0 while covered (the top dialog dims).</summary>
+        public float Alpha => !IsCovered && Root.gameObject.activeSelf ? motion.Alpha : 0f;
+
+        /// <summary>
+        /// Hides the open dialog while another one is on top (true) or brings it back, coming in again (false). Nothing
+        /// happens to a dialog that is not open.
+        /// </summary>
+        public void SetCovered(bool isCovered)
+        {
+            if (isCovered == IsCovered || !IsShown)
+            {
+                return;
+            }
+
+            if (isCovered)
+            {
+                Press.Cancel();
+                IsCovered = true;
+                motion.Finish();
+                Root.localScale = Vector3.one;
+                Root.gameObject.SetActive(false);
+                return;
+            }
+
+            Open();
+        }
 
         /// <summary>The close button at the top right.</summary>
         protected UiButton CloseButton { get; }
@@ -72,21 +113,34 @@ namespace LoopBlast.Runtime
         /// <summary>Replaces the title (the pause panel and the settings panel share one view).</summary>
         protected void SetTitle(string text)
         {
-            if (title.text != text)
+            if (frame != null)
             {
-                title.SetText(text);
+                frame.SetTitle(text);
+            }
+            else if (drawnTitle.text != text)
+            {
+                drawnTitle.SetText(text);
             }
         }
 
         /// <summary>
-        /// The level's tier (D65, Module 33 rule in <see cref="DialogTint"/>): the frame and the title take the tier
-        /// colour, the inner panel, text and buttons keep their normal colours. Normal restores the normal look.
+        /// The level's tier (D65, the rule in <see cref="DialogTint"/>): the frame and the ribbon take the tier's images,
+        /// cards, text and buttons never change. Normal restores the normal look.
         /// </summary>
-        public void ApplyTier(LoopBlast.Meta.DifficultyTier tier) => DialogTint.Apply(Config, tier, Panel, title);
+        public void ApplyTier(LoopBlast.Meta.DifficultyTier tier) => frame?.SetTier(tier);
+
+        /// <summary>Test hook (Module 41): the close button's face.</summary>
+        internal Sprite CloseSprite => CloseButton.FaceSprite;
+
+        /// <summary>Test hook (Module 41): the frame's sprite; null on a drawn page.</summary>
+        internal Sprite FrameSprite => frame?.PanelSprite;
+
+        /// <summary>Test hook (Module 41): the ribbon's sprite; null on a drawn page.</summary>
+        internal Sprite RibbonSprite => frame?.RibbonSprite;
 
         /// <summary>
-        /// Resizes the dialog (Module 37: the win screen grows for its event cards): the panel, and the title and the
-        /// close button to the new top edge. Colours stay, so a tier tint already applied keeps to the frame and title.
+        /// Resizes the dialog (Module 37: the win screen grows for its event cards): the frame, and the ribbon and the
+        /// close button to the new top edge. A tier already applied stays.
         /// </summary>
         protected void Resize(Vector2 newSize)
         {
@@ -96,9 +150,9 @@ namespace LoopBlast.Runtime
             }
 
             size = newSize;
-            Panel.SetSize(size);
-            title.transform.localPosition = new Vector2(0f, size.y / 2f - UiLayout.DialogTitleInset);
-            CloseButton.SetLocalPosition(new Vector2(size.x / 2f - UiLayout.PlusButtonSize / 2f, size.y / 2f - UiLayout.PlusButtonSize / 2f));
+            frame?.SetSize(size);
+            drawnPanel?.SetSize(size);
+            CloseButton.SetLocalPosition(DialogLayout.CloseCenter(size));
         }
 
         /// <summary>The dialog's size now.</summary>
@@ -107,16 +161,37 @@ namespace LoopBlast.Runtime
         /// <summary>Whether the close button counts taps (dialogs closed only by their own buttons hide it).</summary>
         protected void SetCloseVisible(bool isVisible) => CloseButton.SetVisible(isVisible);
 
-        /// <summary>A button of this dialog, sorted with it.</summary>
-        protected UiButton Button(string name, Vector2 buttonSize, string label, bool isSecondary)
+        /// <summary>A kit button of this dialog, sorted with it, with an optional icon left of its label.</summary>
+        protected UiButton Button(string name, Vector2 buttonSize, string label, UiButtonKind kind, Sprite icon = null)
         {
-            var button = new UiButton(Root, name, Sprites, Config, buttonSize, UiLayout.ButtonFontSize, BaseOrder, isSecondary);
+            var button = UiButton.MakeKit(Root, name, Sprites, Config, kind, buttonSize, BaseOrder, icon);
             button.SetLabel(label);
             return button;
         }
 
-        /// <summary>The panel.</summary>
-        protected UiPanel Panel { get; }
+        /// <summary>A white card covering <paramref name="rect"/> of the dialog, under its icons and text.</summary>
+        protected UiCard Card(string name, Rect rect)
+        {
+            var card = new UiCard(Root, name, Sprites, Config, rect.size, BaseOrder + UiLayout.DialogLayer.Inner);
+            card.SetLocalPosition(rect.center);
+            return card;
+        }
+
+        /// <summary>A card as wide as <paramref name="width"/> and <paramref name="height"/> tall around <paramref name="y"/>.</summary>
+        protected UiCard Card(string name, float y, float width, float height) =>
+            Card(name, new Rect(-width / 2f, y - height / 2f, width, height));
+
+        /// <summary>The width of a card across the face, <see cref="UiConfig.CardMargin"/> from the frame on both sides.</summary>
+        protected float CardWidth => DialogLayout.FaceRect(size, Config.DialogFrameInset).width - 2f * Config.CardMargin;
+
+        /// <summary>A number or title in the display font (Module 41), white with its outline, at <paramref name="position"/>.</summary>
+        protected TextMeshPro Display(string name, Vector2 position, float fontSize)
+        {
+            var text = Sprites.MakeDisplayText(Root, name, fontSize, BaseOrder + UiLayout.DialogLayer.Text);
+            text.color = Config.ButtonTextColor;
+            text.transform.localPosition = position;
+            return text;
+        }
 
         /// <summary>Shared drawing resources.</summary>
         protected SpriteLibrary Sprites { get; }
@@ -137,6 +212,7 @@ namespace LoopBlast.Runtime
         public void Open()
         {
             Press.Cancel();
+            IsCovered = false;
             Root.gameObject.SetActive(true);
             motion.Open();
             Root.localScale = new Vector3(motion.Scale, motion.Scale, 1f);
@@ -145,6 +221,13 @@ namespace LoopBlast.Runtime
         /// <summary>Sends it out; it hides when the motion ends.</summary>
         public void Close()
         {
+            if (IsCovered)
+            {
+                // Hidden under the dialog that closed with it: gone at once, nothing to animate.
+                IsCovered = false;
+                return;
+            }
+
             if (!IsShown || motion.IsClosing)
             {
                 return;
@@ -220,6 +303,7 @@ namespace LoopBlast.Runtime
         private const float ButtonRowY = -2.4f;
         private const float NoteY = -4.6f;
         private const float HeartIconSize = 3f;
+        private const float HeartCardHeight = 4f;
 
         private readonly TextMeshPro count;
         private readonly TextMeshPro timerLabel;
@@ -234,23 +318,21 @@ namespace LoopBlast.Runtime
         public HeartRefillDialogView(Transform parent, SpriteLibrary sprites, UiConfig config)
             : base(parent, "HeartRefill", sprites, config, UiLayout.HeartRefillSize, HeartRefillPresenter.Title)
         {
+            // Module 41 (D75): the heart and its timer on a card, the numbers in the display font.
+            Card("HeartCard", HeartRowY, CardWidth, HeartCardHeight);
             var heart = sprites.MakeSprite(Root, "Heart", sprites.Icons.Heart, Color.white, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Icon);
             heart.transform.localPosition = new Vector2(HeartIconX, HeartRowY);
             heart.transform.localScale = SpriteLibrary.FitInside(heart.sprite, HeartIconSize);
-            count = sprites.MakeUiText(Root, "Count", UiLayout.DialogTitleFontSize, UiLayout.Sorting.Dialog + UiLayout.DialogLayer.Text);
-            count.color = config.ButtonTextColor;
-            count.transform.localPosition = new Vector2(HeartIconX, HeartRowY);
+            count = Display("Count", new Vector2(HeartIconX, HeartRowY), UiLayout.DialogTitleFontSize);
 
             timerLabel = Line("TimerLabel", HeartRowY + TimerLabelOffsetY, UiLayout.DialogNoteFontSize);
             timerLabel.transform.localPosition = new Vector2(TimerX, HeartRowY + TimerLabelOffsetY);
-            timerValue = Line("TimerValue", HeartRowY + TimerValueOffsetY, UiLayout.DialogTitleFontSize);
-            timerValue.transform.localPosition = new Vector2(TimerX, HeartRowY + TimerValueOffsetY);
+            timerValue = Display("TimerValue", new Vector2(TimerX, HeartRowY + TimerValueOffsetY), UiLayout.DialogTitleFontSize);
             note = Line("Note", NoteY, UiLayout.DialogNoteFontSize);
 
-            adButton = new UiButton(Root, "Ad", sprites, config, UiLayout.DialogButtonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
-            adButton.SetLabel(HeartRefillPresenter.AdText);
+            adButton = Button("Ad", UiLayout.DialogButtonSize, HeartRefillPresenter.AdText, UiButtonKind.Second);
             adButton.SetLocalPosition(new Vector2(-UiLayout.DialogButtonSpacing / 2f, ButtonRowY));
-            refillButton = new UiButton(Root, "Refill", sprites, config, UiLayout.DialogButtonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, false);
+            refillButton = Button("Refill", UiLayout.DialogButtonSize, string.Empty, UiButtonKind.Special);
             refillButton.SetLocalPosition(new Vector2(UiLayout.DialogButtonSpacing / 2f, ButtonRowY));
             dialogButtons = new[] { adButton, refillButton, CloseButton };
         }

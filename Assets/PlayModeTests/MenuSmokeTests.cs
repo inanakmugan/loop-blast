@@ -177,6 +177,11 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(LoopBlast.UI.ScreenId.WinResult, bootstrap.TopDialog, "Module 33: the win screen");
             Assert.AreSame(icons.Coin, bootstrap.WinView.CoinCardIcon.sprite, "Module 39: the coin image on the win screen's coin card");
             Assert.IsTrue(bootstrap.WinView.CoinCardGlow.gameObject.activeInHierarchy, "Module 39 follow-up: the coin sits on its glow");
+
+            // Module 41 (D75): the win screen on the dialog kit.
+            Assert.AreSame(kit.DialogPanelOf(DifficultyTier.Normal), bootstrap.WinView.FrameSprite, "Module 41: the frame");
+            Assert.AreSame(kit.DialogTitleOf(DifficultyTier.Normal), bootstrap.WinView.RibbonSprite, "Module 41: the ribbon");
+            Assert.AreSame(kit.ButtonOf(UiButtonKind.Main), bootstrap.WinView.ContinueSprite, "Module 41: Continue is green");
             bootstrap.PressResultButton();
             while (appRoot.IsInLevel && frames < MaxFrames)
             {
@@ -250,6 +255,16 @@ namespace LoopBlast.PlayModeTests
             yield return null;
             Assert.IsTrue(bootstrap.IsPaused, "the open panel holds the level");
             Assert.AreEqual(LoopBlast.UI.ScreenId.Pause, bootstrap.TopDialog);
+
+            // Module 41 (D75): the pause panel on the dialog kit, with the kit the Game scene was given.
+            var kit = appRoot.Kit;
+            var pause = bootstrap.PauseView;
+            Assert.AreSame(kit.DialogPanelOf(DifficultyTier.Normal), pause.FrameSprite, "the frame");
+            Assert.AreSame(kit.DialogTitleOf(DifficultyTier.Normal), pause.RibbonSprite, "the ribbon");
+            Assert.AreSame(kit.ButtonRoundRed, pause.CloseSprite, "the close button");
+            Assert.AreSame(kit.ButtonOf(UiButtonKind.Main), pause.ResumeSprite, "Resume is green");
+            Assert.AreSame(kit.SliderKnob, pause.Music.KnobSprite, "the slider's knob");
+            Assert.IsTrue(pause.SoundIcon == kit.IconSound || pause.SoundIcon == kit.IconSoundOff, "the Sound toggle shows a speaker");
             var pausedTick = driver.Sim.State.Tick;
             for (var i = 0; i < PausedFrames; i++)
             {
@@ -289,6 +304,51 @@ namespace LoopBlast.PlayModeTests
         // Module 33: level_006 played with launches only fills the Slots ("Out of space", found with the headless
         // Sim); the free first continue opens the temporary Slot row, the level is played on to the win, and the win
         // screen's Continue returns to the map.
+        // Module 41 follow-up: Restart from the pause panel on a level that costs a heart opens the warning with the panel
+        // hidden under it; "Keep playing" closes both and the level runs on.
+        [UnityTest]
+        public IEnumerator Menu_PauseRestartWarning_PauseHidden_KeepPlayingResumes()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            appRoot.DevSetCurrentLevel(OverflowLevel);
+            appRoot.DevSetTutorialsSeen(true);
+            appRoot.DismissMapArrivals();
+            appRoot.TapCurrentNode();
+            GameBootstrap bootstrap = null;
+            var frames = 0;
+            while ((bootstrap == null || bootstrap.Driver == null) && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+                bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
+            }
+
+            Assert.IsNotNull(bootstrap?.Driver, "the node loaded the Game scene and started a level");
+            Assert.IsTrue(bootstrap.PressPause(), "the pause button opens the pause panel");
+            yield return null;
+            Assert.IsTrue(bootstrap.PressPauseRestart());
+            yield return null;
+
+            Assert.AreEqual(LoopBlast.UI.ScreenId.LossWarning, bootstrap.TopDialog, "level 6 costs a heart: the warning");
+            Assert.IsTrue(bootstrap.PauseView.IsCovered, "the pause panel is hidden, not drawn behind the warning");
+            Assert.IsFalse(bootstrap.PauseView.Root.gameObject.activeSelf);
+            Assert.AreEqual(0f, bootstrap.PauseView.Alpha, "one dim, the warning's");
+            Assert.IsTrue(bootstrap.IsPaused);
+
+            bootstrap.PressKeepPlaying();
+            yield return null;
+            Assert.AreEqual(LoopBlast.UI.ScreenId.Level, bootstrap.TopDialog, "Keep playing closed the warning and the pause panel");
+            Assert.IsFalse(bootstrap.PauseView.IsShown);
+            var tick = bootstrap.Driver.Sim.State.Tick;
+            for (var i = 0; i < 10; i++)
+            {
+                yield return null;
+            }
+
+            Assert.Greater(bootstrap.Driver.Sim.State.Tick, tick, "the level runs on");
+        }
+
         [UnityTest]
         public IEnumerator Menu_OutOfSpaceContinueTemporaryRowThenWon()
         {
@@ -335,6 +395,7 @@ namespace LoopBlast.PlayModeTests
             }
 
             Assert.AreEqual(LoopBlast.UI.ScreenId.ContinueOffer, bootstrap.TopDialog, "the continue offer showed");
+            Assert.AreSame(appRoot.Kit.ButtonGreen, bootstrap.ContinueView.ContinueSprite, "Module 41: a free continue is green");
             Assert.IsTrue(bootstrap.PressContinueOffer(), "the first continue in the game is free");
 
             // One short frame (at most two ticks: the continue and one relaunch from the row), so the row's two

@@ -20,15 +20,18 @@ namespace LoopBlast.Runtime
     /// (<see cref="QueueView.PlaceTubeSleeve"/>), both in Queue units under a root
     /// scaled to the card's Bots; a Snake part is a <see cref="SnakeView"/> as on
     /// the Board. Placeholder art otherwise until the image pass.
+    /// Module 41 review fixes: the card sizes itself to its content (title, art card, line, "1 free", "Got it") with
+    /// one even gap (<see cref="DialogLayout.Stack"/>); the title is larger, in the display font; a green "Got it"
+    /// button replaces "Tap to continue" (a press anywhere still closes the card); the art is scaled as one picture to
+    /// fill its box up to UiConfig introArtFill, keeping its aspect ratio (<see cref="DialogLayout.ArtFit"/>).
     /// </summary>
     public sealed class IntroCardView : DialogView
     {
-        // Rows as fractions of the card height from its centre (the picture box sits on PictureY).
-        private const float NameYFraction = 0.27f;
-        private const float PictureYFraction = 0.03f;
-        private const float LineYFraction = -0.22f;
-        private const float FreeYFraction = -0.31f;
-        private const float HintYFraction = -0.41f;
+        // The stack's parts, top to bottom.
+        private const int TitleIndex = 0;
+        private const int PictureIndex = 1;
+        private const int LineIndex = 2;
+        private const int PartCount = 5;
 
         // A part's text against its size: the number font size per world unit of part.
         private const float PartFontPerUnit = 2.4f;
@@ -53,7 +56,12 @@ namespace LoopBlast.Runtime
         private readonly TextMeshPro cardName;
         private readonly TextMeshPro line;
         private readonly TextMeshPro free;
-        private readonly TextMeshPro hint;
+        private readonly UiButton gotIt;
+        private readonly UiCard pictureCard;
+        private readonly Transform picture;
+        private readonly float[] partHeights = new float[PartCount];
+        private readonly float[] partCenters = new float[PartCount];
+        private readonly float lineWidth;
         private readonly SpriteRenderer icon;
         private readonly SpriteRenderer[] parts;
         private readonly TextMeshPro[] partTexts;
@@ -62,8 +70,9 @@ namespace LoopBlast.Runtime
         private readonly TubeSleeve[] sleeves;
         private readonly SnakeView snake;
         private readonly List<Vector2> snakePath = new List<Vector2>();
-        private readonly Vector2 pictureCenter;
-        private readonly UiButton[] noButtons = new UiButton[0];
+        private readonly UiButton[] dialogButtons;
+        private Rect artBounds;
+        private bool hasArtBounds;
 
         /// <summary>Creates the hidden card under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>.</summary>
         public IntroCardView(Transform parent, SpriteLibrary sprites, UiConfig config, EffectsConfig effects, int baseOrder)
@@ -75,19 +84,24 @@ namespace LoopBlast.Runtime
             }
 
             SetCloseVisible(false);
-            var height = config.FeatureCardSize.y;
-            cardName = Line("Name", height * NameYFraction, UiLayout.DialogBodyFontSize);
-            pictureCenter = new Vector2(0f, height * PictureYFraction);
-            line = Line("Line", height * LineYFraction, UiLayout.DialogNoteFontSize);
-            line.textWrappingMode = TextWrappingModes.Normal;
-            line.rectTransform.sizeDelta = new Vector2(config.FeatureCardSize.x - 2f * UiLayout.DialogButtonInset, Layout.TextBoxHeight);
-            free = Line("Free", height * FreeYFraction, UiLayout.DialogBodyFontSize);
-            free.color = config.ButtonColor;
-            hint = Line("Hint", height * HintYFraction, UiLayout.DialogNoteFontSize);
-            hint.SetText(IntroCard.TapToContinueText);
 
-            icon = sprites.MakeSprite(Root, "BoosterIcon", sprites.Art.BoosterAddTray, Color.white, baseOrder + PartLayer);
-            icon.transform.localPosition = pictureCenter;
+            // Module 41 (D75): the picture on a card, the name and "1 free" in the display font. Places are set on
+            // Configure, when the card knows its content.
+            cardName = Display("Name", Vector2.zero, config.IntroTitleFontSize);
+            pictureCard = Card("PictureCard", 0f, CardWidth, config.FeaturePictureBox + 2f * config.CardPadding);
+            line = Line("Line", 0f, UiLayout.DialogNoteFontSize);
+            line.textWrappingMode = TextWrappingModes.Normal;
+            lineWidth = config.FeatureCardSize.x - 2f * UiLayout.DialogButtonInset;
+            line.rectTransform.sizeDelta = new Vector2(lineWidth, Layout.TextBoxHeight);
+            free = Display("Free", Vector2.zero, UiLayout.DialogBodyFontSize);
+            free.color = config.ButtonColor;
+            gotIt = Button("GotIt", UiLayout.DialogButtonSize, IntroCard.GotItLabel, UiButtonKind.Main);
+            dialogButtons = new[] { gotIt };
+
+            // Every part of the art under one root, scaled and centred as one picture.
+            picture = new GameObject("Picture").transform;
+            picture.SetParent(Root, false);
+            icon = sprites.MakeSprite(picture, "BoosterIcon", sprites.Art.BoosterAddTray, Color.white, baseOrder + PartLayer);
             icon.gameObject.SetActive(false);
 
             var capacity = config.FeaturePictureCapacity;
@@ -98,17 +112,17 @@ namespace LoopBlast.Runtime
             sleeves = new TubeSleeve[capacity];
             for (var i = 0; i < capacity; i++)
             {
-                parts[i] = sprites.MakeSprite(Root, "Part" + i, sprites.Square, Color.white, baseOrder + PartLayer);
+                parts[i] = sprites.MakeSprite(picture, "Part" + i, sprites.Square, Color.white, baseOrder + PartLayer);
                 parts[i].gameObject.SetActive(false);
-                partTexts[i] = sprites.MakeNumberText(Root, "PartText" + i, UiLayout.DialogBodyFontSize, baseOrder + PartTextLayer);
+                partTexts[i] = sprites.MakeNumberText(picture, "PartText" + i, UiLayout.DialogBodyFontSize, baseOrder + PartTextLayer);
                 partTexts[i].gameObject.SetActive(false);
                 queueRoots[i] = new GameObject("QueueUnits" + i).transform;
-                queueRoots[i].SetParent(Root, false);
+                queueRoots[i].SetParent(picture, false);
                 links[i] = new LinkConnectorView(queueRoots[i], "Link" + i, sprites, effects);
                 sleeves[i] = new TubeSleeve(queueRoots[i], i, sprites, baseOrder);
             }
 
-            snake = new SnakeView(Root, effects, this, sprites);
+            snake = new SnakeView(picture, effects, this, sprites);
             snake.SetSortingOrders(baseOrder + SnakeShadowLayer, baseOrder + SnakeNestLayer, baseOrder + SnakeBodyLayer, baseOrder + SnakeHeadLayer);
         }
 
@@ -135,9 +149,11 @@ namespace LoopBlast.Runtime
             if (card.IsBooster && boosterIcon != null)
             {
                 icon.sprite = boosterIcon;
-                icon.transform.localScale = SpriteLibrary.FitInside(boosterIcon, Config.FeaturePictureBox);
+                icon.transform.localScale = SpriteLibrary.FitInside(boosterIcon, Config.FeaturePictureBox * Config.IntroArtFill);
+                icon.transform.localPosition = Vector3.zero;
             }
 
+            hasArtBounds = false;
             snake.Hide();
             var isSnakeShown = false;
             PartsShown = 0;
@@ -176,6 +192,112 @@ namespace LoopBlast.Runtime
                         break;
                 }
             }
+
+            FitArt(card.IsBooster);
+            LayOut(card.HasFreeGift);
+        }
+
+        /// <summary>
+        /// The room the art fills (Module 41 review fixes): the inside of the art card, as wide as the card less its
+        /// padding and <see cref="UiConfig.FeaturePictureBox"/> tall.
+        /// </summary>
+        public Vector2 ArtBox => new Vector2(CardWidth - 2f * Config.CardPadding, Config.FeaturePictureBox);
+
+        /// <summary>
+        /// Where the art is drawn on the card after the fit, in the card's units: the visible extent of every part
+        /// (a Bot by its opaque width, GameplaySprites botBodyWidthFraction), so a test can check the fill.
+        /// </summary>
+        public Rect ArtBoundsOnCard
+        {
+            get
+            {
+                var scale = picture.localScale.x;
+                var origin = (Vector2)picture.localPosition;
+                return new Rect(origin + artBounds.position * scale, artBounds.size * scale);
+            }
+        }
+
+        /// <summary>Test hook: the card's height now.</summary>
+        internal float Height => Size.y;
+
+        /// <summary>Test hook: the title's and the line's font sizes.</summary>
+        internal float TitleFontSize => cardName.fontSize;
+
+        /// <summary>Test hook: the line's font size.</summary>
+        internal float LineFontSize => line.fontSize;
+
+        /// <summary>Test hook: the "Got it" button (shown on every card).</summary>
+        internal UiButton GotIt => gotIt;
+
+        // The art as one picture: a feature card's parts scaled so their bounds fill the box up to introArtFill.
+        private void FitArt(bool isBooster)
+        {
+            var scale = 1f;
+            var offset = Vector2.zero;
+            if (!isBooster && hasArtBounds)
+            {
+                DialogLayout.ArtFit(artBounds, ArtBox, Config.IntroArtFill, out scale, out offset);
+            }
+            else if (isBooster && icon.sprite != null)
+            {
+                var size = Vector2.Scale(icon.sprite.bounds.size, icon.transform.localScale);
+                artBounds = new Rect(-size / 2f, size);
+                hasArtBounds = true;
+            }
+
+            picture.localScale = new Vector3(scale, scale, 1f);
+            picture.localPosition = offset;
+        }
+
+        // The card to its content: title, art card, line, "1 free" when there is one, and "Got it", one gap apart.
+        private void LayOut(bool hasFree)
+        {
+            var count = 0;
+            partHeights[count++] = UiLayout.LineHeight(Config.IntroTitleFontSize);
+            partHeights[count++] = Config.FeaturePictureBox + 2f * Config.CardPadding;
+            var lineHeight = line.GetPreferredValues(line.text, lineWidth, float.PositiveInfinity).y;
+            partHeights[count++] = Mathf.Max(lineHeight, UiLayout.LineHeight(UiLayout.DialogNoteFontSize));
+            var freePart = -1;
+            if (hasFree)
+            {
+                freePart = count;
+                partHeights[count++] = UiLayout.LineHeight(UiLayout.DialogBodyFontSize);
+            }
+
+            var buttonPart = count;
+            partHeights[count++] = DialogLayout.ButtonPart(UiLayout.DialogButtonSize.y);
+            var height = DialogLayout.Stack(partHeights, count, Config.DialogStackGap, Config.RibbonDrop, Config.RibbonHeight, Config.DialogFrameInset.y,
+                partCenters);
+            Resize(new Vector2(Config.FeatureCardSize.x, height));
+
+            cardName.transform.localPosition = new Vector2(0f, partCenters[TitleIndex]);
+            var pictureY = partCenters[PictureIndex];
+            pictureCard.SetLocalPosition(new Vector2(0f, pictureY));
+            picture.localPosition += new Vector3(0f, pictureY, 0f);
+            line.rectTransform.sizeDelta = new Vector2(lineWidth, partHeights[LineIndex]);
+            line.transform.localPosition = new Vector2(0f, partCenters[LineIndex]);
+            free.gameObject.SetActive(hasFree);
+            if (hasFree)
+            {
+                free.transform.localPosition = new Vector2(0f, partCenters[freePart]);
+            }
+
+            gotIt.SetLocalPosition(new Vector2(0f, DialogLayout.ButtonInStack(partCenters[buttonPart])));
+        }
+
+        // Grows the art's bounds by a drawn rectangle (in the picture's own units).
+        private void Include(Vector2 center, Vector2 size)
+        {
+            var rect = new Rect(center - size / 2f, size);
+            if (!hasArtBounds)
+            {
+                artBounds = rect;
+                hasArtBounds = true;
+                return;
+            }
+
+            artBounds = Rect.MinMaxRect(Mathf.Min(artBounds.xMin, rect.xMin), Mathf.Min(artBounds.yMin, rect.yMin),
+                Mathf.Max(artBounds.xMax, rect.xMax), Mathf.Max(artBounds.yMax, rect.yMax));
         }
 
         /// <summary>Whether this frame's input closes the card: a press anywhere once it has come in.</summary>
@@ -190,9 +312,10 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>Advances the motion.</summary>
-        public void Animate(float deltaSeconds) => AnimateDialog(deltaSeconds, noButtons);
+        public void Animate(float deltaSeconds) => AnimateDialog(deltaSeconds, dialogButtons);
 
-        private Vector2 PositionOf(PicturePart part) => pictureCenter + new Vector2(part.X, part.Y) * Config.FeaturePictureBox;
+        // A part's place in the picture's own units, around the box's centre.
+        private Vector2 PositionOf(PicturePart part) => new Vector2(part.X, part.Y) * Config.FeaturePictureBox;
 
         // Card units per Queue unit for a Bot part: the card draws the Bot sprite part.Size * box wide, the Queue
         // draws it QueueBotSize * BotSpriteScale wide (BotView).
@@ -220,6 +343,8 @@ namespace LoopBlast.Runtime
             var scale = QueueScaleOf(part);
             PlaceQueueRoot(index, scale);
             sleeves[index].Show(PositionOf(part) / scale, part.Text);
+            var side = part.Size * Config.FeaturePictureBox;
+            Include(PositionOf(part), new Vector2(side, side));
         }
 
         // A straight Board Snake: part.Cells cells of part.Size * box, head on the right, nest on the left.
@@ -231,6 +356,7 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < part.Cells; i++)
             {
                 snakePath.Add(center + new Vector2(((part.Cells - 1) / 2f - i) * cellSize, 0f));
+                Include(snakePath[i], new Vector2(cellSize, cellSize));
             }
 
             snake.Show(snakePath, part.Cells, cellSize, ColorOf(part));
@@ -247,7 +373,11 @@ namespace LoopBlast.Runtime
             var box = Config.FeaturePictureBox;
             var position = PositionOf(part);
             renderer.transform.localPosition = position;
-            renderer.transform.localScale = SpriteLibrary.FitInside(sprite, part.Size * box);
+            var scale = SpriteLibrary.FitInside(sprite, part.Size * box);
+            renderer.transform.localScale = scale;
+            // A Bot sprite keeps a transparent margin around the Bot; its measured opaque width is what shows.
+            var visible = PicturePart.IsBot(part.Sprite) ? Sprites.Art.BotBodyWidthFraction : 1f;
+            Include(position, Vector2.Scale(sprite.bounds.size, scale) * visible);
             if (part.Text.Length > 0)
             {
                 var text = partTexts[index];
@@ -318,6 +448,8 @@ namespace LoopBlast.Runtime
                     return sprites.Icons.Streak;
                 case PictureSprite.Chest:
                     return sprites.Icons.Chest;
+                case PictureSprite.Gift:
+                    return sprites.Icons.Gift;
                 default:
                     return sprites.Square;
             }

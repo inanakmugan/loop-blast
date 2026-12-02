@@ -37,6 +37,59 @@ namespace LoopBlast.Tests
             Assert.AreEqual(config.EntryOf(UiKitRecipe.Files.NodeCurrent).LongestSide, config.EntryOf(UiKitRecipe.Files.NodeVeryHard).LongestSide);
         }
 
+        // Module 41: the dialog kit's borders; every button of the family is cut like button_play.
+        [Test]
+        public void Defaults_DialogKitBorders()
+        {
+            Assert.AreEqual(new Vector4(125f, 125f, 125f, 125f), config.EntryOf(UiKitRecipe.Files.DialogPanel).Border);
+            Assert.AreEqual(new Vector4(165f, 0f, 154f, 0f), config.EntryOf(UiKitRecipe.Files.DialogTitle).Border);
+            Assert.AreEqual(new Vector4(62f, 44f, 50f, 50f), config.EntryOf(UiKitRecipe.Files.CardInner).Border);
+            Assert.AreEqual(new Vector4(48f, 0f, 48f, 0f), config.EntryOf(UiKitRecipe.Files.ProgressTrack).Border);
+            Assert.AreEqual(new Vector4(36f, 0f, 36f, 0f), config.EntryOf(UiKitRecipe.Files.ProgressFill).Border);
+            var button = config.EntryOf(UiKitRecipe.Files.ButtonPlay);
+            foreach (var file in new[] { UiKitRecipe.Files.ButtonBlue, UiKitRecipe.Files.ButtonRed, UiKitRecipe.Files.ButtonGrey })
+            {
+                Assert.AreEqual(button.Border, config.EntryOf(file).Border, file);
+                Assert.AreEqual(button.LongestSide, config.EntryOf(file).LongestSide, file);
+            }
+
+            foreach (var file in new[] { UiKitRecipe.Files.ButtonRoundRed, UiKitRecipe.Files.SliderKnob, UiKitRecipe.Files.IconClose, UiKitRecipe.Files.IconVibration })
+            {
+                Assert.AreEqual(Vector4.zero, config.EntryOf(file).Border, file);
+            }
+        }
+
+        [Test]
+        public void Defaults_TierImages_OnePerFileFromThePanelAndTheRibbon()
+        {
+            Assert.AreEqual(UiKitRecipe.TierFiles.Count, config.Tiers.Count);
+            foreach (var tier in config.Tiers)
+            {
+                CollectionAssert.Contains(UiKitRecipe.TierFiles, tier.File);
+                CollectionAssert.Contains(new[] { UiKitRecipe.Files.DialogPanel, UiKitRecipe.Files.DialogTitle }, tier.Source, tier.File);
+            }
+        }
+
+        [Test]
+        public void Validate_BrokenTiers_Named()
+        {
+            var serialized = new SerializedObject(config);
+            var tiers = serialized.FindProperty("tiers");
+            tiers.GetArrayElementAtIndex(0).FindPropertyRelative("file").stringValue = UiKitRecipe.Files.DialogTitleHard;
+            tiers.GetArrayElementAtIndex(1).FindPropertyRelative("hue").floatValue = 400f;
+            tiers.GetArrayElementAtIndex(3).FindPropertyRelative("source").stringValue = "missing.png";
+            serialized.FindProperty("tierKeptSaturation").floatValue = 0.5f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("repeated", errors);
+            StringAssert.Contains("no entry for " + UiKitRecipe.Files.DialogPanelHard, errors);
+            StringAssert.Contains("hue", errors);
+            StringAssert.Contains("missing.png", errors);
+            StringAssert.Contains("tierKeptSaturation", errors);
+        }
+
         [Test]
         public void Validate_BrokenValues_NamesTheFields()
         {

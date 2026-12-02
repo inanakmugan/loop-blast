@@ -64,7 +64,7 @@ namespace LoopBlast.Tests
             var win = WinFromNode(session, ReplayLevel);
 
             CollectionAssert.AreEqual(new[] { EventKind.WinStreak, EventKind.PixelPass }, win.EventCards.Select(c => c.Kind).ToArray());
-            Assert.AreEqual("+2 stars", win.EventCards[1].AddedText);
+            Assert.AreEqual("+2", win.EventCards[1].GainText);
             Assert.AreEqual(2, Stars(session), "the stars are recorded");
             var medallions = new EventMedallionPresenter(session);
             Assert.AreEqual("2", medallions.StarsText, "the map's medallion shows them");
@@ -101,7 +101,9 @@ namespace LoopBlast.Tests
             var win = WinFromNode(session, ReplayLevel);
 
             CollectionAssert.AreEqual(new[] { EventKind.WinStreak, EventKind.PixelPass }, win.EventCards.Select(c => c.Kind).ToArray());
-            Assert.AreEqual("1 -> 3", win.EventCards[1].ValueText);
+            Assert.AreEqual(1, win.EventCards[1].Before);
+            Assert.AreEqual(3, win.EventCards[1].After);
+            Assert.AreEqual("+2", win.EventCards[1].GainText);
             Assert.AreEqual(3, Stars(session));
         }
     }

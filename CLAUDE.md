@@ -62,6 +62,13 @@ to understand. Module specifications live in `docs/Modules/` once written.
     run them), the owner's Unity steps in order, and every deviation from
     the spec with its reason. Plans and reports are plain text in the chat:
     no tables, diagrams, HTML or artifacts.
+12. **Hand-off files.** `Claude outputs/` (git-ignored) is the hand-off
+    folder between the owner's planning chat and this session. A task may
+    arrive as `Claude outputs/prompt.md`; read it in full and treat it as
+    the owner's message. Whenever you send a plan or a report, also write
+    the same text to `Claude outputs/plan.md` or `Claude outputs/report.md`
+    (overwrite the previous one) with the Write tool, and still show it in
+    the chat. Never commit anything from that folder.
 
 ## Hard rules
 

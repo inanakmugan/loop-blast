@@ -12,6 +12,24 @@ namespace LoopBlast.Tests
             return stack;
         }
 
+        // Module 41 follow-up: the entry under the top dialog, which is hidden while the dialog is open.
+        [Test]
+        public void Below_TheEntryUnderTheTopDialog()
+        {
+            var stack = new ScreenStack();
+            stack.ShowFull(ScreenId.Level);
+            Assert.AreEqual(ScreenId.None, stack.Below, "no dialog");
+
+            stack.Push(ScreenId.Pause);
+            Assert.AreEqual(ScreenId.Level, stack.Below, "the level under one dialog");
+
+            stack.Push(ScreenId.LossWarning);
+            Assert.AreEqual(ScreenId.Pause, stack.Below, "the pause panel under the warning");
+
+            stack.Back();
+            Assert.AreEqual(ScreenId.Level, stack.Below);
+        }
+
         [Test]
         public void ShowFull_Map_IsTopAndTakesInput()
         {

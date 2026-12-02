@@ -29,16 +29,19 @@ namespace LoopBlast.UI
     }
 
     /// <summary>
-    /// One event card of the win screen (Module 37): what the win did to the Win Streak or the Pixel Pass, drawn as
-    /// "before -> after" over a bar from the last threshold below the new value to the next one (a checkpoint or a
-    /// tier), filling from <see cref="FromFraction"/> to <see cref="ToFraction"/>, with the goal at the bar's end.
+    /// One event card of the win screen (Module 37): what the win did to the Win Streak or the Pixel Pass, drawn over a
+    /// bar from the last threshold below the new value to the next one (a checkpoint or a tier), filling from
+    /// <see cref="FromFraction"/> to <see cref="ToFraction"/>, with the goal at the bar's end. Module 41 follow-up: the
+    /// gain as a badge ("+2", no arrow), the Win Streak goal as "current/next", and the rewards the win earned in this
+    /// event (the chest, the tiers reached) on the note line.
     /// </summary>
     public readonly struct EventCard
     {
         /// <summary>Creates a card.</summary>
         public EventCard(EventKind kind, int before, int after, int added, float fromFraction, float toFraction, string goalText,
-            string noteText, bool isGoalReached)
+            string noteText, bool isGoalReached, IReadOnlyList<Reward> rewards = null)
         {
+            Rewards = rewards ?? Array.Empty<Reward>();
             Kind = kind;
             Before = before;
             After = after;
@@ -80,15 +83,11 @@ namespace LoopBlast.UI
         /// <summary>The card's title.</summary>
         public string Title => EventTexts.NameOf(Kind);
 
-        /// <summary>"4 -> 5".</summary>
-        public string ValueText => string.Format(CultureInfo.InvariantCulture, WinScreenPresenter.ValueFormat, Before, After);
+        /// <summary>The gain badge: "+1" (a streak win), "+2" (stars); empty when the win added nothing.</summary>
+        public string GainText => Added > 0 ? string.Format(CultureInfo.InvariantCulture, WinScreenPresenter.GainFormat, Added) : string.Empty;
 
-        /// <summary>"+2 stars" ("+1 star") for the Pixel Pass, empty for the Win Streak.</summary>
-        public string AddedText => Kind != EventKind.PixelPass
-            ? string.Empty
-            : Added == 1
-                ? WinScreenPresenter.StarAddedText
-                : string.Format(CultureInfo.InvariantCulture, WinScreenPresenter.StarsAddedFormat, Added);
+        /// <summary>What this win earned in this event (the chest, every tier reached, merged), shown on the note line.</summary>
+        public IReadOnlyList<Reward> Rewards { get; }
     }
 
     /// <summary>
@@ -102,22 +101,22 @@ namespace LoopBlast.UI
     /// so Module 36 can append event cards; here the list holds only the coins.
     /// Module 37: after the coin cards, one <see cref="EventCard"/> per event that counted
     /// for this win (the Win Streak, then the Pixel Pass), from MetaSession.LastWin; then
-    /// the event tier rewards the win earned, taken out of the reward queue and merged
-    /// (<see cref="EventRewardsPresenter"/>), shown in sequence after the event cards.
+    /// the event tier rewards the win earned, taken out of the reward queue. Module 41 follow-up: they are split by
+    /// event and merged (<see cref="EventRewardsPresenter"/>) onto their event card's note line; no row of their own.
     /// </summary>
     public sealed class WinScreenPresenter
     {
-        /// <summary>An event card's value line; {0} before, {1} after.</summary>
-        public const string ValueFormat = "{0} -> {1}";
+        /// <summary>An event card's gain badge; {0} points added.</summary>
+        public const string GainFormat = "+{0}";
 
-        /// <summary>The Pixel Pass card's added stars; {0} stars.</summary>
-        public const string StarsAddedFormat = "+{0} stars";
-
-        /// <summary>The Pixel Pass card's added star when it is one.</summary>
-        public const string StarAddedText = "+1 star";
+        /// <summary>The Win Streak goal at the bar's end; {0} the streak, {1} the next checkpoint.</summary>
+        public const string StreakGoalFormat = "{0}/{1}";
 
         /// <summary>The Pixel Pass goal; {0} is the 1-based tier.</summary>
         public const string TierFormat = "Tier {0}";
+
+        /// <summary>The note when one win reached several Pixel Pass tiers; {0} the first, {1} the last, 1-based.</summary>
+        public const string TiersReachedFormat = "Tiers {0} to {1} reached!";
 
         /// <summary>The note when the win paid a Win Streak chest (the top one too, after which the streak starts again at 0).</summary>
         public const string ChestEarnedText = "Chest earned!";
@@ -147,7 +146,6 @@ namespace LoopBlast.UI
         private readonly float adWaitSeconds;
         private readonly List<RewardCard> cards = new List<RewardCard>();
         private readonly List<EventCard> eventCards = new List<EventCard>();
-        private readonly IReadOnlyList<Reward> tierRewards;
         private float adElapsed;
 
         /// <summary>
@@ -169,13 +167,14 @@ namespace LoopBlast.UI
                 cards.Add(new RewardCard(win));
             }
 
+            // Taken whatever is shown, so no tier reward waits in the queue for a later screen.
+            var tierGrants = session.TakeEventTierRewards();
             if (session.LastWinLevel == level)
             {
-                AddEventCard(session.LastWin, EventKind.WinStreak);
-                AddEventCard(session.LastWin, EventKind.PixelPass);
+                AddEventCard(session.LastWin, EventKind.WinStreak, tierGrants);
+                AddEventCard(session.LastWin, EventKind.PixelPass, tierGrants);
             }
 
-            tierRewards = EventRewardsPresenter.Merge(session.TakeEventTierRewards());
             HasDouble = level >= session.Schedule.LevelOf(Feature.WinAdDouble) && CoinsOnCards() > 0
                 && RewardRules.AdBonusCoins(session.Config) > 0;
         }
@@ -192,8 +191,50 @@ namespace LoopBlast.UI
         /// <summary>The event cards after the coin cards: the Win Streak, then the Pixel Pass, each only when it counted.</summary>
         public IReadOnlyList<EventCard> EventCards => eventCards;
 
-        /// <summary>The event tier rewards this win earned, merged, shown in sequence after the event cards.</summary>
-        public IReadOnlyList<Reward> TierRewards => tierRewards;
+        /// <summary>
+        /// The tiers of <paramref name="tiers"/> a move from <paramref name="before"/> to <paramref name="after"/> points
+        /// reached (Module 41 follow-up): every threshold above <paramref name="before"/> and at most
+        /// <paramref name="after"/>, as 1-based <paramref name="first"/> and <paramref name="last"/>. False when none.
+        /// </summary>
+        public static bool TiersCrossed(IReadOnlyList<RewardTier> tiers, int before, int after, out int first, out int last)
+        {
+            first = 0;
+            last = 0;
+            if (tiers == null)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < tiers.Count; i++)
+            {
+                var threshold = tiers[i].Threshold;
+                if (threshold > before && threshold <= after)
+                {
+                    first = first == 0 ? i + 1 : first;
+                    last = i + 1;
+                }
+            }
+
+            return first > 0;
+        }
+
+        /// <summary>The merged rewards of <paramref name="grants"/> that came from the event <paramref name="eventId"/>.</summary>
+        public static IReadOnlyList<Reward> RewardsOf(IReadOnlyList<RewardGrant> grants, string eventId)
+        {
+            var own = new List<RewardGrant>();
+            if (grants != null)
+            {
+                for (var i = 0; i < grants.Count; i++)
+                {
+                    if (string.Equals(grants[i].EventId, eventId, StringComparison.Ordinal))
+                    {
+                        own.Add(grants[i]);
+                    }
+                }
+            }
+
+            return EventRewardsPresenter.Merge(own);
+        }
 
         /// <summary>
         /// The bar of an event card: the thresholds around <paramref name="after"/> (the next one at or above it, the
@@ -237,7 +278,7 @@ namespace LoopBlast.UI
         private static float Fraction(int value, int low, int high) =>
             high <= low ? 1f : Math.Max(0f, Math.Min(1f, (value - low) / (float)(high - low)));
 
-        private void AddEventCard(IReadOnlyList<EventWinResult> results, EventKind kind)
+        private void AddEventCard(IReadOnlyList<EventWinResult> results, EventKind kind, IReadOnlyList<RewardGrant> tierGrants)
         {
             foreach (var result in results)
             {
@@ -250,23 +291,31 @@ namespace LoopBlast.UI
                 BarOf(tiers, result.PointsBefore, result.PointsAfter, out var goal, out var from, out var to);
                 var isReached = goal >= 0 && result.PointsAfter >= tiers[goal].Threshold && result.PointsBefore < tiers[goal].Threshold;
                 var isPastTop = goal >= 0 && goal == tiers.Count - 1 && result.PointsAfter >= tiers[goal].Threshold;
+
+                // Module 41 follow-up: the note counts every threshold the win crossed, also one passed on the way to
+                // a goal not reached yet, so it always goes with the rewards those thresholds paid.
+                var isCrossed = TiersCrossed(tiers, result.PointsBefore, result.PointsAfter, out var first, out var last);
                 string goalText;
                 string note;
                 if (kind == EventKind.WinStreak)
                 {
-                    goalText = goal >= 0 ? tiers[goal].Threshold.ToString(CultureInfo.InvariantCulture) : string.Empty;
-                    note = isReached ? ChestEarnedText : string.Empty;
+                    goalText = goal >= 0
+                        ? string.Format(CultureInfo.InvariantCulture, StreakGoalFormat, result.PointsAfter, tiers[goal].Threshold)
+                        : string.Empty;
+                    note = isCrossed ? ChestEarnedText : string.Empty;
                 }
                 else
                 {
                     goalText = goal >= 0 ? string.Format(CultureInfo.InvariantCulture, TierFormat, goal + 1) : string.Empty;
-                    note = isReached
-                        ? string.Format(CultureInfo.InvariantCulture, TierReachedFormat, goal + 1)
-                        : isPastTop ? AllTiersText : string.Empty;
+                    note = !isCrossed
+                        ? isPastTop ? AllTiersText : string.Empty
+                        : first == last
+                            ? string.Format(CultureInfo.InvariantCulture, TierReachedFormat, last)
+                            : string.Format(CultureInfo.InvariantCulture, TiersReachedFormat, first, last);
                 }
 
                 eventCards.Add(new EventCard(kind, result.PointsBefore, result.PointsAfter, result.PointsAdded, from, to, goalText, note,
-                    isReached || isPastTop));
+                    isReached || isPastTop, RewardsOf(tierGrants, result.Def.Id)));
                 return;
             }
         }

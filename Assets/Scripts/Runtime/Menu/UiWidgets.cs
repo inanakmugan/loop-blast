@@ -11,19 +11,27 @@ namespace LoopBlast.Runtime
     /// it is held. A tap counts on release over the same button (see
     /// <see cref="UiPress"/>). Shows what it is told; disabled buttons take the
     /// disabled colours and never count a tap. Module 40 (D74): the same button
-    /// with a UI kit image as its face (<see cref="MakeImage"/>).
+    /// with a UI kit image as its face (<see cref="MakeImage"/>). Module 41 (D75):
+    /// the wide dialog buttons of one family (<see cref="MakeKit"/>), grey while disabled.
     /// </summary>
     public sealed class UiButton
     {
         private readonly UiConfig config;
+        private readonly SpriteLibrary sprites;
         private readonly SpriteRenderer shadow;
         private readonly SpriteRenderer face;
         private readonly TextMeshPro label;
         private readonly float cornerRadius;
+        private readonly float labelFontSize;
+        private readonly int order;
         private readonly bool isImage;
+        private readonly bool isKit;
+        private readonly Color faceColor;
+        private readonly Color shadowColor;
+        private UiButtonKind kind;
+        private SpriteRenderer icon;
+        private float iconSize;
         private Vector2 size;
-        private Color faceColor;
-        private Color shadowColor;
         private float scale = 1f;
         private float targetScale = 1f;
 
@@ -36,6 +44,8 @@ namespace LoopBlast.Runtime
             bool isSecondary, float corner = -1f)
         {
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            this.sprites = sprites;
+            order = baseOrder;
             cornerRadius = corner < 0f ? UiLayout.ButtonCornerRadius : corner;
             Root = new GameObject(name).transform;
             Root.SetParent(parent, false);
@@ -50,18 +60,23 @@ namespace LoopBlast.Runtime
         }
 
         // The image form: one kit sprite as the face (none on a flat tab), no shadow, a display font label when it has one.
-        private UiButton(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Sprite image, Vector2 size, float fontSize, int baseOrder)
+        private UiButton(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Sprite image, Vector2 size, float fontSize, int baseOrder,
+            bool isKit)
         {
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
+            this.sprites = sprites;
+            this.isKit = isKit;
+            order = baseOrder;
+            labelFontSize = fontSize;
             isImage = true;
             Root = new GameObject(name).transform;
             Root.SetParent(parent, false);
             if (image != null)
             {
-                var order = baseOrder + UiLayout.DialogLayer.ButtonFace;
+                var faceOrder = baseOrder + UiLayout.DialogLayer.ButtonFace;
                 face = image.border == Vector4.zero
-                    ? sprites.MakeSprite(Root, "Face", image, Color.white, order)
-                    : sprites.MakeSliced(Root, "Face", image, Color.white, order);
+                    ? sprites.MakeSprite(Root, "Face", image, Color.white, faceOrder)
+                    : sprites.MakeSliced(Root, "Face", image, Color.white, faceOrder);
             }
 
             if (fontSize > 0f)
@@ -81,10 +96,59 @@ namespace LoopBlast.Runtime
         /// <paramref name="fontSize"/> of 0 gives no label. Squash, tap and enabled rules are the drawn button's.
         /// </summary>
         public static UiButton MakeImage(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Sprite image, Vector2 size,
-            float fontSize, int baseOrder) => new UiButton(parent, name, sprites, config, image, size, fontSize, baseOrder);
+            float fontSize, int baseOrder) => new UiButton(parent, name, sprites, config, image, size, fontSize, baseOrder, false);
+
+        /// <summary>
+        /// Creates a wide dialog button of the kit (Module 41, D75): the image of <paramref name="kind"/> over the drawn
+        /// button's whole footprint (its face and the shadow under it, so it takes the same taps), the label in the
+        /// display font, shrunk when it would not fit, and an optional <paramref name="icon"/> left of it, the two
+        /// centred together. Disabled shows the grey button.
+        /// </summary>
+        public static UiButton MakeKit(Transform parent, string name, SpriteLibrary sprites, UiConfig config, UiButtonKind kind, Vector2 size,
+            int baseOrder, Sprite icon = null)
+        {
+            var button = new UiButton(parent, name, sprites, config, sprites.Kit.ButtonOf(kind), size, config.KitButtonFontSize, baseOrder, true);
+            button.SetKind(kind);
+            if (icon != null)
+            {
+                button.SetIcon(icon, config.KitButtonIconSize);
+            }
+
+            return button;
+        }
 
         /// <summary>Test hook (Module 40): the face's sprite, or null without a face.</summary>
         internal Sprite FaceSprite => face != null ? face.sprite : null;
+
+        /// <summary>Test hook (Module 41): the icon's sprite, or null without one.</summary>
+        internal Sprite IconSprite => icon != null ? icon.sprite : null;
+
+        /// <summary>Changes a <see cref="MakeKit"/> button's kind (the continue offer is green while it is free).</summary>
+        public void SetKind(UiButtonKind value)
+        {
+            if (kind != value)
+            {
+                kind = value;
+                ApplyColors();
+            }
+        }
+
+        /// <summary>
+        /// Shows <paramref name="sprite"/> inside a square of <paramref name="side"/> on an image button (Module 41): on
+        /// its centre without a label, left of the label with one. Created once, then only re-sprited.
+        /// </summary>
+        public void SetIcon(Sprite sprite, float side)
+        {
+            if (icon == null)
+            {
+                icon = sprites.MakeSprite(Root, "Icon", sprite, Color.white, order + UiLayout.DialogLayer.Icon);
+            }
+
+            icon.sprite = sprite;
+            icon.transform.localScale = SpriteLibrary.FitInside(sprite, side);
+            iconSize = side;
+            PlaceLabel();
+        }
 
         /// <summary>The button's root; move it to place the button.</summary>
         public Transform Root { get; }
@@ -131,18 +195,11 @@ namespace LoopBlast.Runtime
             if (label.text != text)
             {
                 label.SetText(text);
+                PlaceLabel();
             }
         }
 
-        /// <summary>Sets the enabled colours (the tier tint of the result dialog).</summary>
-        public void SetColors(Color faceValue, Color shadowValue)
-        {
-            faceColor = faceValue;
-            shadowColor = shadowValue;
-            ApplyColors();
-        }
-
-        /// <summary>Enables or disables it; disabled shows the disabled colours.</summary>
+        /// <summary>Enables or disables it; disabled shows the disabled colours, or the grey kit button.</summary>
         public void SetEnabled(bool value)
         {
             if (IsEnabled == value)
@@ -178,7 +235,7 @@ namespace LoopBlast.Runtime
 
             var local = Root.InverseTransformPoint(new Vector3(worldPoint.x, worldPoint.y, 0f));
             var halfHeight = size.y / 2f;
-            var shadowDrop = shadow != null ? UiLayout.ButtonShadowDrop : 0f;
+            var shadowDrop = shadow != null || isKit ? UiLayout.ButtonShadowDrop : 0f;
             return Mathf.Abs(local.x) <= size.x / 2f && local.y <= halfHeight && local.y >= -halfHeight - shadowDrop;
         }
 
@@ -207,15 +264,50 @@ namespace LoopBlast.Runtime
 
             if (face.drawMode == SpriteDrawMode.Sliced)
             {
-                SpriteLibrary.SetSlice(face, KitSlice.ByHeight(face.sprite.bounds.size, size));
+                // A kit button's image covers the drawn button's face and the shadow under it.
+                var drop = isKit ? UiLayout.ButtonShadowDrop : 0f;
+                SpriteLibrary.SetSlice(face, KitSlice.ByHeight(face.sprite.bounds.size, size + new Vector2(0f, drop)));
+                face.transform.localPosition = new Vector3(0f, -drop / 2f, 0f);
                 return;
             }
 
             face.transform.localScale = SpriteLibrary.FitScale(face.sprite, size.x, size.y);
         }
 
+        // A kit label shrinks to its room; with an icon the two are centred together. The map's image buttons keep their label.
+        private void PlaceLabel()
+        {
+            if (!isKit)
+            {
+                return;
+            }
+
+            var gap = config.KitButtonIconGap;
+            label.fontSize = labelFontSize;
+            var width = string.IsNullOrEmpty(label.text) ? 0f : label.GetPreferredValues(label.text).x;
+            var available = DialogLayout.LabelWidth(size.x, config.KitButtonPadding, iconSize, gap);
+            label.fontSize = DialogLayout.FittedFontSize(labelFontSize, width, available);
+            var drawn = Mathf.Min(width, available);
+            var lift = config.KitButtonLabelLift;
+            if (icon == null)
+            {
+                label.transform.localPosition = new Vector3(0f, lift, 0f);
+                return;
+            }
+
+            icon.transform.localPosition = new Vector3(DialogLayout.PairIconX(drawn, iconSize, gap), lift, 0f);
+            label.transform.localPosition = new Vector3(DialogLayout.PairLabelX(drawn, iconSize, gap), lift, 0f);
+        }
+
         private void ApplyColors()
         {
+            if (isKit)
+            {
+                face.sprite = IsEnabled ? sprites.Kit.ButtonOf(kind) : sprites.Kit.ButtonGrey;
+                SizeImage();
+                return;
+            }
+
             if (face != null)
             {
                 face.color = IsEnabled ? faceColor : config.ButtonDisabledColor;
@@ -228,7 +320,7 @@ namespace LoopBlast.Runtime
         }
     }
 
-    /// <summary>A D51 panel (Module 31): a rounded outer panel with a darker rounded inner panel.</summary>
+    /// <summary>A D51 panel (Module 31): a rounded outer panel with a darker rounded inner panel. Since Module 41 only the Shop page draws one.</summary>
     public sealed class UiPanel
     {
         private readonly SpriteRenderer outer;
@@ -248,13 +340,6 @@ namespace LoopBlast.Runtime
             SpriteLibrary.SetRoundedRect(outer, size, UiLayout.PanelCornerRadius);
             var innerSize = size - 2f * new Vector2(UiLayout.PanelInnerInset, UiLayout.PanelInnerInset);
             SpriteLibrary.SetRoundedRect(inner, innerSize, UiLayout.PanelInnerCornerRadius);
-        }
-
-        /// <summary>Sets both colours (the tier tint of the result dialog).</summary>
-        public void SetColors(Color outerColor, Color innerColor)
-        {
-            outer.color = outerColor;
-            inner.color = innerColor;
         }
     }
 
@@ -422,6 +507,15 @@ namespace LoopBlast.Runtime
             IsClosing = false;
             elapsed = 0f;
             Scale = config.DialogInStartScale;
+            Alpha = 1f;
+        }
+
+        /// <summary>Stops any motion at full size (a dialog hidden under another, Module 41 follow-up).</summary>
+        public void Finish()
+        {
+            IsOpening = false;
+            IsClosing = false;
+            Scale = 1f;
             Alpha = 1f;
         }
 

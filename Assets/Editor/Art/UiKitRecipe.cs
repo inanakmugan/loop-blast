@@ -70,6 +70,72 @@ namespace LoopBlast.EditorTools.Art
 
             /// <summary>The check of a won node.</summary>
             public const string IconCheck = "icon_check.png";
+
+            /// <summary>The dialog frame with its light face (Module 41, D75).</summary>
+            public const string DialogPanel = "dialog_panel.png";
+
+            /// <summary>The title ribbon across a dialog's top edge.</summary>
+            public const string DialogTitle = "dialog_title.png";
+
+            /// <summary>The white card of rows and boxes.</summary>
+            public const string CardInner = "card_inner.png";
+
+            /// <summary>The track of progress bars and sliders.</summary>
+            public const string ProgressTrack = "progress_track.png";
+
+            /// <summary>The white fill of progress bars and sliders; tinted per use.</summary>
+            public const string ProgressFill = "progress_fill.png";
+
+            /// <summary>The slider's knob.</summary>
+            public const string SliderKnob = "slider_knob.png";
+
+            /// <summary>The wide blue button: a dialog's second action.</summary>
+            public const string ButtonBlue = "button_blue.png";
+
+            /// <summary>The wide red button: leaving, giving up.</summary>
+            public const string ButtonRed = "button_red.png";
+
+            /// <summary>The wide grey button: disabled.</summary>
+            public const string ButtonGrey = "button_grey.png";
+
+            /// <summary>The round red button: close.</summary>
+            public const string ButtonRoundRed = "button_round_red.png";
+
+            /// <summary>The close "X".</summary>
+            public const string IconClose = "icon_close.png";
+
+            /// <summary>Resume.</summary>
+            public const string IconResume = "icon_resume.png";
+
+            /// <summary>Restart.</summary>
+            public const string IconRestart = "icon_restart.png";
+
+            /// <summary>Back to the map.</summary>
+            public const string IconHome = "icon_home.png";
+
+            /// <summary>Sound on; also the effects row.</summary>
+            public const string IconSound = "icon_sound.png";
+
+            /// <summary>Sound off.</summary>
+            public const string IconSoundOff = "icon_sound_off.png";
+
+            /// <summary>The music row.</summary>
+            public const string IconMusic = "icon_music.png";
+
+            /// <summary>Haptics (no row shows it yet, D54).</summary>
+            public const string IconVibration = "icon_vibration.png";
+
+            /// <summary>The frame of a Hard level's dialogs; derived from <see cref="DialogPanel"/>, not a source.</summary>
+            public const string DialogPanelHard = "dialog_panel_hard.png";
+
+            /// <summary>The frame of a Very Hard level's dialogs; derived.</summary>
+            public const string DialogPanelVeryHard = "dialog_panel_veryhard.png";
+
+            /// <summary>The ribbon of a Hard level's dialogs; derived from <see cref="DialogTitle"/>.</summary>
+            public const string DialogTitleHard = "dialog_title_hard.png";
+
+            /// <summary>The ribbon of a Very Hard level's dialogs; derived.</summary>
+            public const string DialogTitleVeryHard = "dialog_title_veryhard.png";
         }
 
         /// <summary>The files that become sprites of the kit atlas, in the order they are reported.</summary>
@@ -77,7 +143,19 @@ namespace LoopBlast.EditorTools.Art
         {
             Files.NodeCurrent, Files.NodeWon, Files.NodeLocked, Files.NodeHard, Files.NodeVeryHard, Files.Path, Files.ButtonPlay,
             Files.ButtonGreen, Files.TopbarPill, Files.ButtonRound, Files.MedallionDisc, Files.BadgeAlert, Files.TabbarBg, Files.TabSelected,
-            Files.IconGear, Files.IconPlus, Files.IconCheck
+            Files.IconGear, Files.IconPlus, Files.IconCheck,
+            Files.DialogPanel, Files.DialogTitle, Files.CardInner, Files.ProgressTrack, Files.ProgressFill, Files.SliderKnob,
+            Files.ButtonBlue, Files.ButtonRed, Files.ButtonGrey, Files.ButtonRoundRed, Files.IconClose, Files.IconResume, Files.IconRestart,
+            Files.IconHome, Files.IconSound, Files.IconSoundOff, Files.IconMusic, Files.IconVibration
+        };
+
+        /// <summary>
+        /// The tier images (Module 41, D67, D75): made by the import from a kit sprite (<see cref="ShiftHue"/>), without a
+        /// source file of their own, and packed into their own atlas.
+        /// </summary>
+        public static IReadOnlyList<string> TierFiles { get; } = new[]
+        {
+            Files.DialogPanelHard, Files.DialogPanelVeryHard, Files.DialogTitleHard, Files.DialogTitleVeryHard
         };
 
         /// <summary>Every source file: the background, then the sprites.</summary>
@@ -165,6 +243,143 @@ namespace LoopBlast.EditorTools.Art
             }
 
             return SpriteProcessing.Crop(image, new PixelRect(left, top, image.Width - left - right, image.Height - bottom - top));
+        }
+
+        /// <summary>
+        /// A copy of <paramref name="image"/> in another colour family (Module 41): every coloured pixel's hue moves by
+        /// what brings the image's main hue (<see cref="MainHue"/>) to <paramref name="targetHue"/> degrees, and its
+        /// saturation and value are scaled. Pixels of saturation up to <paramref name="keptSaturation"/> (a light face,
+        /// white highlights) stay exactly as they are, pixels from <paramref name="fullSaturation"/> on take the whole
+        /// change, and those between a share of it, so no edge shows. Alpha stays.
+        /// </summary>
+        public static RgbaImage ShiftHue(RgbaImage image, double targetHue, double saturationFactor, double valueFactor, double keptSaturation,
+            double fullSaturation)
+        {
+            if (image == null)
+            {
+                throw new ArgumentNullException(nameof(image));
+            }
+
+            if (!(keptSaturation >= 0.0 && fullSaturation > keptSaturation))
+            {
+                throw new ArgumentException($"The full saturation {fullSaturation} must be above the kept one {keptSaturation}.");
+            }
+
+            var delta = targetHue - MainHue(image, fullSaturation);
+            var result = new RgbaImage(image.Width, image.Height, (byte[])image.Pixels.Clone());
+            var pixels = result.Pixels;
+            for (var p = 0; p < pixels.Length; p += RgbaImage.BytesPerPixel)
+            {
+                if (pixels[p + 3] == 0)
+                {
+                    continue;
+                }
+
+                ToHsv(pixels[p], pixels[p + 1], pixels[p + 2], out var hue, out var saturation, out var value);
+                var share = Math.Min(1.0, (saturation - keptSaturation) / (fullSaturation - keptSaturation));
+                if (share <= 0.0)
+                {
+                    continue;
+                }
+
+                FromHsv(hue + delta, Math.Min(1.0, saturation * saturationFactor), Math.Min(1.0, value * valueFactor), out var r, out var g, out var b);
+                pixels[p] = Mix(pixels[p], r, share);
+                pixels[p + 1] = Mix(pixels[p + 1], g, share);
+                pixels[p + 2] = Mix(pixels[p + 2], b, share);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// The hue most of the image has, in whole degrees: the most common one among visible pixels of at least
+        /// <paramref name="minSaturation"/>. Throws ArgumentException when no pixel is that saturated.
+        /// </summary>
+        public static int MainHue(RgbaImage image, double minSaturation)
+        {
+            if (image == null)
+            {
+                throw new ArgumentNullException(nameof(image));
+            }
+
+            var counts = new int[HueDegrees];
+            var total = 0;
+            for (var p = 0; p < image.Pixels.Length; p += RgbaImage.BytesPerPixel)
+            {
+                if (image.Pixels[p + 3] == 0)
+                {
+                    continue;
+                }
+
+                ToHsv(image.Pixels[p], image.Pixels[p + 1], image.Pixels[p + 2], out var hue, out var saturation, out _);
+                if (saturation >= minSaturation)
+                {
+                    counts[(int)Math.Round(hue) % HueDegrees]++;
+                    total++;
+                }
+            }
+
+            if (total == 0)
+            {
+                throw new ArgumentException($"No pixel has a saturation of at least {minSaturation}; there is no main hue.");
+            }
+
+            return Array.IndexOf(counts, System.Linq.Enumerable.Max(counts));
+        }
+
+        private const int HueDegrees = 360;
+        private const double HueSector = 60.0;
+
+        private static byte Mix(byte from, double to, double share) => (byte)Math.Round(from + (to * OpaqueAlpha - from) * share);
+
+        private static void ToHsv(byte red, byte green, byte blue, out double hue, out double saturation, out double value)
+        {
+            var max = Math.Max(red, Math.Max(green, blue));
+            var min = Math.Min(red, Math.Min(green, blue));
+            double range = max - min;
+            value = max / (double)OpaqueAlpha;
+            saturation = max == 0 ? 0.0 : range / max;
+            if (max == min)
+            {
+                hue = 0.0;
+            }
+            else if (max == red)
+            {
+                hue = HueSector * ((green - blue) / range);
+            }
+            else if (max == green)
+            {
+                hue = HueSector * ((blue - red) / range + 2.0);
+            }
+            else
+            {
+                hue = HueSector * ((red - green) / range + 4.0);
+            }
+
+            if (hue < 0.0)
+            {
+                hue += HueDegrees;
+            }
+        }
+
+        // Channels as 0..1.
+        private static void FromHsv(double hue, double saturation, double value, out double red, out double green, out double blue)
+        {
+            red = HsvChannel(hue, saturation, value, 5.0);
+            green = HsvChannel(hue, saturation, value, 3.0);
+            blue = HsvChannel(hue, saturation, value, 1.0);
+        }
+
+        // The closed form of HSV to RGB: channel n of (5, 3, 1) is v - v * s * clamp(min(k, 4 - k), 0, 1), k = (n + h / 60) mod 6.
+        private static double HsvChannel(double hue, double saturation, double value, double n)
+        {
+            var k = (n + hue / HueSector) % 6.0;
+            if (k < 0.0)
+            {
+                k += 6.0;
+            }
+
+            return value - value * saturation * Math.Max(0.0, Math.Min(1.0, Math.Min(k, 4.0 - k)));
         }
 
         /// <summary>The smallest power of two that holds <paramref name="side"/> pixels (an importer's max size).</summary>

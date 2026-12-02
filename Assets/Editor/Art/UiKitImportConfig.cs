@@ -56,6 +56,47 @@ namespace LoopBlast.EditorTools.Art
         public string BorderError(int width, int height) => UiKitRecipe.BorderError(width, height, left, bottom, right, top);
     }
 
+    /// <summary>One tier image (Module 41): the kit sprite it is made from and the colour it takes.</summary>
+    [Serializable]
+    public sealed class UiKitTierEntry
+    {
+        [SerializeField] private string file;
+        [SerializeField] private string source;
+        [SerializeField] private float hue;
+        [SerializeField] private float saturationFactor;
+        [SerializeField] private float valueFactor;
+
+        // For Unity's serializer only.
+        private UiKitTierEntry()
+        {
+        }
+
+        /// <summary>Creates an entry.</summary>
+        public UiKitTierEntry(string file, string source, float hue, float saturationFactor, float valueFactor)
+        {
+            this.file = file;
+            this.source = source;
+            this.hue = hue;
+            this.saturationFactor = saturationFactor;
+            this.valueFactor = valueFactor;
+        }
+
+        /// <summary>The output file name.</summary>
+        public string File => file;
+
+        /// <summary>The kit sprite it is made from; its size and slice border are that sprite's.</summary>
+        public string Source => source;
+
+        /// <summary>The hue its main colour takes, in degrees.</summary>
+        public float Hue => hue;
+
+        /// <summary>Factor on the saturation.</summary>
+        public float SaturationFactor => saturationFactor;
+
+        /// <summary>Factor on the brightness.</summary>
+        public float ValueFactor => valueFactor;
+    }
+
     /// <summary>
     /// The settings of Loop Blast > Art > Import UI Kit (Module 40, D74) as an Editor-only asset, outside Resources so
     /// it never ships. The field initialisers are the defaults that Loop Blast > Config > Apply UI Kit Import Defaults
@@ -95,7 +136,36 @@ namespace LoopBlast.EditorTools.Art
             new UiKitSpriteEntry(UiKitRecipe.Files.TabSelected, 384, 96, 16, 96, 88),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconGear, 96),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconPlus, 96),
-            new UiKitSpriteEntry(UiKitRecipe.Files.IconCheck, 160)
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconCheck, 160),
+            new UiKitSpriteEntry(UiKitRecipe.Files.DialogPanel, 670, 125, 125, 125, 125),
+            new UiKitSpriteEntry(UiKitRecipe.Files.DialogTitle, 733, 165, 0, 154, 0),
+            new UiKitSpriteEntry(UiKitRecipe.Files.CardInner, 640, 62, 44, 50, 50),
+            new UiKitSpriteEntry(UiKitRecipe.Files.ProgressTrack, 768, 48, 0, 48, 0),
+            new UiKitSpriteEntry(UiKitRecipe.Files.ProgressFill, 768, 36, 0, 36, 0),
+            new UiKitSpriteEntry(UiKitRecipe.Files.SliderKnob, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonBlue, 690, 168, 0, 104, 0),
+            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonRed, 690, 168, 0, 104, 0),
+            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonGrey, 690, 168, 0, 104, 0),
+            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonRoundRed, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconClose, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconResume, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconRestart, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconHome, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconSound, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconSoundOff, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconMusic, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconVibration, 128)
+        };
+
+        // Module 41 (D67, D74): the tier images, Hard in the red and Very Hard in the magenta of the map nodes.
+        [SerializeField] private float tierKeptSaturation = 0.2f;
+        [SerializeField] private float tierFullSaturation = 0.35f;
+        [SerializeField] private UiKitTierEntry[] tiers =
+        {
+            new UiKitTierEntry(UiKitRecipe.Files.DialogPanelHard, UiKitRecipe.Files.DialogPanel, 356f, 0.95f, 0.88f),
+            new UiKitTierEntry(UiKitRecipe.Files.DialogPanelVeryHard, UiKitRecipe.Files.DialogPanel, 316f, 0.92f, 0.82f),
+            new UiKitTierEntry(UiKitRecipe.Files.DialogTitleHard, UiKitRecipe.Files.DialogTitle, 10f, 0.92f, 1f),
+            new UiKitTierEntry(UiKitRecipe.Files.DialogTitleVeryHard, UiKitRecipe.Files.DialogTitle, 332f, 0.85f, 1f)
         };
 
         /// <summary>Source and output pixels with alpha below this become fully transparent (the generator's haze).</summary>
@@ -127,6 +197,15 @@ namespace LoopBlast.EditorTools.Art
 
         /// <summary>Every atlas sprite's size and border.</summary>
         public IReadOnlyList<UiKitSpriteEntry> Sprites => sprites;
+
+        /// <summary>Every tier image (Module 41).</summary>
+        public IReadOnlyList<UiKitTierEntry> Tiers => tiers;
+
+        /// <summary>Pixels up to this saturation keep their colour in a tier image (the light face, white highlights).</summary>
+        public float TierKeptSaturation => tierKeptSaturation;
+
+        /// <summary>Pixels from this saturation on take the tier colour completely.</summary>
+        public float TierFullSaturation => tierFullSaturation;
 
         /// <summary>The entry of <paramref name="file"/>; throws when there is none.</summary>
         public UiKitSpriteEntry EntryOf(string file)
@@ -167,7 +246,7 @@ namespace LoopBlast.EditorTools.Art
             foreach (var entry in sprites)
             {
                 var name = entry?.File ?? string.Empty;
-                if (!IsKnown(name) || !seen.Add(name))
+                if (!IsKnown(name, UiKitRecipe.SpriteFiles) || !seen.Add(name))
                 {
                     errors.Add($"{nameof(sprites)} names '{name}', which is unknown or repeated.");
                     continue;
@@ -188,12 +267,51 @@ namespace LoopBlast.EditorTools.Art
                 }
             }
 
+            ValidateTiers(errors);
             return errors;
         }
 
-        private static bool IsKnown(string name)
+        // Module 41: one entry per tier image, made from a kit sprite, in a usable colour.
+        private void ValidateTiers(List<string> errors)
         {
-            foreach (var file in UiKitRecipe.SpriteFiles)
+            if (!(tierKeptSaturation >= 0f && tierFullSaturation > tierKeptSaturation && tierFullSaturation <= 1f))
+            {
+                errors.Add($"{nameof(tierKeptSaturation)} {tierKeptSaturation} must be at least 0 and below {nameof(tierFullSaturation)} {tierFullSaturation}, which is at most 1.");
+            }
+
+            var seen = new HashSet<string>();
+            foreach (var entry in tiers)
+            {
+                var name = entry?.File ?? string.Empty;
+                if (!IsKnown(name, UiKitRecipe.TierFiles) || !seen.Add(name))
+                {
+                    errors.Add($"{nameof(tiers)} names '{name}', which is unknown or repeated.");
+                    continue;
+                }
+
+                if (!IsKnown(entry.Source, UiKitRecipe.SpriteFiles))
+                {
+                    errors.Add($"{nameof(tiers)}: {name} is made from '{entry.Source}', which is not a kit sprite.");
+                }
+
+                if (!(entry.Hue >= 0f && entry.Hue < 360f && entry.SaturationFactor > 0f && entry.ValueFactor > 0f))
+                {
+                    errors.Add($"{nameof(tiers)}: {name} needs a hue within 0..360 and factors above 0.");
+                }
+            }
+
+            foreach (var file in UiKitRecipe.TierFiles)
+            {
+                if (!seen.Contains(file))
+                {
+                    errors.Add($"{nameof(tiers)} has no entry for {file}; run Loop Blast > Config > Apply UI Kit Import Defaults.");
+                }
+            }
+        }
+
+        private static bool IsKnown(string name, IReadOnlyList<string> files)
+        {
+            foreach (var file in files)
             {
                 if (file == name)
                 {

@@ -12,7 +12,8 @@ namespace LoopBlast.EditorTools.Art
     /// the repository; the last choice is remembered in EditorPrefs), runs <see cref="UiKitRecipe"/> on each, writes
     /// them to Assets/Art/UI/Kit, sets their importers (slice borders included), packs the sprites into their own
     /// atlas, leaves the opaque background outside any atlas, and fills the sprite fields of the
-    /// <see cref="UiKitSet"/> asset. Follows Import UI Icons: every source is checked before anything is written and
+    /// <see cref="UiKitSet"/> asset. Module 41: the dialog kit, and the tier images made from two of its sprites, which go
+    /// into a second atlas so the kit atlas keeps room. Follows Import UI Icons: every source is checked before anything is written and
     /// every write is compared first, so a second run changes nothing.
     /// </summary>
     public static class ImportUiKit
@@ -20,11 +21,14 @@ namespace LoopBlast.EditorTools.Art
         /// <summary>Where the kit PNGs go.</summary>
         public const string OutputFolder = "Assets/Art/UI/Kit";
 
-        /// <summary>The kit set the Menu scene references; Build Display Font fills its font fields.</summary>
+        /// <summary>The kit set the Menu and Game scenes reference; Build Display Font fills its font fields.</summary>
         public const string KitSetPath = "Assets/Art/UI/UiKit.asset";
 
         /// <summary>The sprite atlas (V2) of the kit; the UI icon atlas would outgrow its maximum size.</summary>
         public const string AtlasPath = "Assets/Art/UI/UiKit.spriteatlasv2";
+
+        /// <summary>The sprite atlas (V2) of the tier images (Module 41).</summary>
+        public const string TierAtlasPath = "Assets/Art/UI/UiKitTiers.spriteatlasv2";
 
         /// <summary>The EditorPrefs key of the last source folder.</summary>
         public const string SourceFolderPref = "LoopBlast.UiKitSourceFolder";
@@ -51,7 +55,29 @@ namespace LoopBlast.EditorTools.Art
             { UiKitRecipe.Files.TabSelected, "tabSelected" },
             { UiKitRecipe.Files.IconGear, "iconGear" },
             { UiKitRecipe.Files.IconPlus, "iconPlus" },
-            { UiKitRecipe.Files.IconCheck, "iconCheck" }
+            { UiKitRecipe.Files.IconCheck, "iconCheck" },
+            { UiKitRecipe.Files.DialogPanel, "dialogPanel" },
+            { UiKitRecipe.Files.DialogPanelHard, "dialogPanelHard" },
+            { UiKitRecipe.Files.DialogPanelVeryHard, "dialogPanelVeryHard" },
+            { UiKitRecipe.Files.DialogTitle, "dialogTitle" },
+            { UiKitRecipe.Files.DialogTitleHard, "dialogTitleHard" },
+            { UiKitRecipe.Files.DialogTitleVeryHard, "dialogTitleVeryHard" },
+            { UiKitRecipe.Files.CardInner, "cardInner" },
+            { UiKitRecipe.Files.ProgressTrack, "progressTrack" },
+            { UiKitRecipe.Files.ProgressFill, "progressFill" },
+            { UiKitRecipe.Files.SliderKnob, "sliderKnob" },
+            { UiKitRecipe.Files.ButtonBlue, "buttonBlue" },
+            { UiKitRecipe.Files.ButtonRed, "buttonRed" },
+            { UiKitRecipe.Files.ButtonGrey, "buttonGrey" },
+            { UiKitRecipe.Files.ButtonRoundRed, "buttonRoundRed" },
+            { UiKitRecipe.Files.IconClose, "iconClose" },
+            { UiKitRecipe.Files.IconResume, "iconResume" },
+            { UiKitRecipe.Files.IconRestart, "iconRestart" },
+            { UiKitRecipe.Files.IconHome, "iconHome" },
+            { UiKitRecipe.Files.IconSound, "iconSound" },
+            { UiKitRecipe.Files.IconSoundOff, "iconSoundOff" },
+            { UiKitRecipe.Files.IconMusic, "iconMusic" },
+            { UiKitRecipe.Files.IconVibration, "iconVibration" }
         };
 
         [MenuItem("Loop Blast/Art/Import UI Kit")]
@@ -70,17 +96,19 @@ namespace LoopBlast.EditorTools.Art
                     Debug.Log($"{CommandName}: created {UiKitImportConfig.AssetPath} with the defaults.");
                 }
 
-                return Run(folder, OutputFolder, KitSetPath, AtlasPath, config);
+                return Run(folder, OutputFolder, KitSetPath, AtlasPath, TierAtlasPath, config);
             });
         }
 
         /// <summary>
         /// Imports the kit from <paramref name="sourceFolder"/> (a folder anywhere on disk) into
-        /// <paramref name="outputFolder"/>, packs the sprites into <paramref name="atlasPath"/> and fills the kit set at
-        /// <paramref name="kitSetPath"/> (all under Assets/). Every source is read, processed and checked against its
-        /// border before anything is written; any error stops the run with nothing changed.
+        /// <paramref name="outputFolder"/>, packs the sprites into <paramref name="atlasPath"/>, the tier images made from
+        /// them into <paramref name="tierAtlasPath"/> and fills the kit set at <paramref name="kitSetPath"/> (all under
+        /// Assets/). Every source is read, processed and checked against its border, and every tier image made, before
+        /// anything is written; any error stops the run with nothing changed.
         /// </summary>
-        public static UiImportResult Run(string sourceFolder, string outputFolder, string kitSetPath, string atlasPath, UiKitImportConfig config)
+        public static UiImportResult Run(string sourceFolder, string outputFolder, string kitSetPath, string atlasPath, string tierAtlasPath,
+            UiKitImportConfig config)
         {
             if (config == null)
             {
@@ -93,10 +121,31 @@ namespace LoopBlast.EditorTools.Art
                 return UiImportResult.Failure(configErrors.Select(error => $"{UiKitImportConfig.AssetPath}: {error}").ToArray());
             }
 
-            var errors = UiSpriteImport.Load(sourceFolder, UiKitRecipe.FileNames, (name, source) => Process(name, source, config), out var images);
+            var errors = UiSpriteImport.Load(sourceFolder, UiKitRecipe.FileNames, (name, source) => Process(name, source, config), out var sources);
             if (errors.Count > 0)
             {
                 return new UiImportResult(null, errors);
+            }
+
+            var images = sources.ToList();
+            var tierErrors = new List<string>();
+            foreach (var tier in config.Tiers)
+            {
+                try
+                {
+                    var source = sources.First(image => image.Name == tier.Source).Image;
+                    images.Add((tier.File, UiKitRecipe.ShiftHue(source, tier.Hue, tier.SaturationFactor, tier.ValueFactor, config.TierKeptSaturation,
+                        config.TierFullSaturation)));
+                }
+                catch (ArgumentException exception)
+                {
+                    tierErrors.Add($"{tier.File} from {tier.Source}: {exception.Message}");
+                }
+            }
+
+            if (tierErrors.Count > 0)
+            {
+                return new UiImportResult(null, tierErrors);
             }
 
             var changes = new List<string>();
@@ -118,14 +167,27 @@ namespace LoopBlast.EditorTools.Art
                 return new UiImportResult(changes, new[] { error });
             }
 
-            var atlasPaths = UiKitRecipe.SpriteFiles.Select(name => UiSpriteImport.OutputPath(outputFolder, name)).ToList();
-            UiSpriteImport.EnsureFolder(UiSpriteImport.ParentFolder(atlasPath), changes);
-            UiSpriteImport.EnsureAtlas(atlasPath, atlasPaths, config.AtlasPadding, config.AtlasMaxSize, config.FilterMode, config.AtlasCompression,
-                config.AtlasCrunchedCompression, changes);
+            EnsureAtlas(atlasPath, UiKitRecipe.SpriteFiles, outputFolder, config, changes);
+            EnsureAtlas(tierAtlasPath, UiKitRecipe.TierFiles, outputFolder, config, changes);
             UiSpriteImport.EnsureReferences<UiKitSet>(kitSetPath,
                 sprites.ToDictionary(pair => Fields[pair.Key], pair => (UnityEngine.Object)pair.Value), changes);
             UiSpriteImport.Finish(changes);
             return new UiImportResult(changes, null);
+        }
+
+        private static void EnsureAtlas(string atlasPath, IReadOnlyList<string> names, string outputFolder, UiKitImportConfig config, List<string> changes)
+        {
+            var paths = names.Select(name => UiSpriteImport.OutputPath(outputFolder, name)).ToList();
+            UiSpriteImport.EnsureFolder(UiSpriteImport.ParentFolder(atlasPath), changes);
+            UiSpriteImport.EnsureAtlas(atlasPath, paths, config.AtlasPadding, config.AtlasMaxSize, config.FilterMode, config.AtlasCompression,
+                config.AtlasCrunchedCompression, changes);
+        }
+
+        // A tier image has its source's size and border.
+        private static UiKitSpriteEntry EntryOf(string name, UiKitImportConfig config)
+        {
+            var tier = config.Tiers.FirstOrDefault(entry => entry.File == name);
+            return config.EntryOf(tier != null ? tier.Source : name);
         }
 
         private static bool IsBackground(string name) => name == UiKitRecipe.Files.Background;
@@ -159,7 +221,7 @@ namespace LoopBlast.EditorTools.Art
             }
 
             var maxSize = UiKitRecipe.PowerOfTwoFor(Math.Max(image.Width, image.Height), UiIconImportConfig.MinTextureSize);
-            return new UiSpriteSettings(config.PixelsPerUnit, config.EntryOf(name).Border, maxSize, config.FilterMode,
+            return new UiSpriteSettings(config.PixelsPerUnit, EntryOf(name, config).Border, maxSize, config.FilterMode,
                 TextureImporterCompression.Uncompressed, false);
         }
     }

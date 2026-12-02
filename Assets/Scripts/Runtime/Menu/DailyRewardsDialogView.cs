@@ -37,7 +37,7 @@ namespace LoopBlast.Runtime
         // Inside a box: the day label's centre as a fraction of its height from its centre, and its font size. The
         // rewards fill the area under it (DailyBoxLayout, Module 39 follow-up).
         private const float DayLabelYFraction = 0.36f;
-        private const float DayFontSize = 4f;
+        private const float DayFontSize = 5f;
 
         // The check over a claimed box, as a fraction of the box width.
         private const float CheckFraction = 0.5f;
@@ -62,7 +62,7 @@ namespace LoopBlast.Runtime
 
             // As wide as the dialog allows, so "Come back tomorrow" fits on it.
             var claimSize = new Vector2(config.DailyDialogSize.x - 2f * UiLayout.DialogButtonInset, UiLayout.WideButtonSize.y);
-            claimButton = Button("Claim", claimSize, DailyRewardsPresenter.ClaimLabel, false);
+            claimButton = Button("Claim", claimSize, DailyRewardsPresenter.ClaimLabel, UiButtonKind.Main);
             claimButton.SetLocalPosition(new Vector2(0f, height * ClaimYFraction));
             total = Line("Total", height * TotalYFraction, UiLayout.DialogNoteFontSize);
             dialogButtons = new[] { claimButton, CloseButton };
@@ -177,13 +177,13 @@ namespace LoopBlast.Runtime
         /// </summary>
         internal static Color ColorOf(UiConfig config, Reward reward) => Color.white;
 
-        // One day box: a rounded panel, "Day N", up to DailyMaxRewardsPerDay icons with their amounts, and a check.
+        // One day box: a white card (Module 41), "Day N", up to DailyMaxRewardsPerDay icons with their amounts, and a check.
         private sealed class Box
         {
             private readonly SpriteLibrary sprites;
             private readonly UiConfig config;
             private readonly Transform root;
-            private readonly SpriteRenderer panel;
+            private readonly UiCard card;
             private readonly TextMeshPro day;
             private readonly SpriteRenderer[] icons;
             private readonly TextMeshPro[] amounts;
@@ -197,21 +197,20 @@ namespace LoopBlast.Runtime
                 root = new GameObject("Day" + index).transform;
                 root.SetParent(parent, false);
                 var size = config.DailyDayBoxSize;
-                panel = sprites.MakeRounded(root, "Box", config.PanelColor, baseOrder + UiLayout.DialogLayer.ButtonShadow);
-                SpriteLibrary.SetRoundedRect(panel, size, UiLayout.ButtonCornerRadius);
-                day = sprites.MakeUiText(root, "Day", DayFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                day.color = config.TextColor;
+                card = new UiCard(root, "Box", sprites, config, size, baseOrder + UiLayout.DialogLayer.Inner);
+                day = sprites.MakeDisplayText(root, "Day", DayFontSize, baseOrder + UiLayout.DialogLayer.Text);
+                day.color = config.ButtonTextColor;
                 day.transform.localPosition = new Vector2(0f, size.y * DayLabelYFraction);
                 icons = new SpriteRenderer[config.DailyMaxRewardsPerDay];
                 amounts = new TextMeshPro[icons.Length];
                 for (var i = 0; i < icons.Length; i++)
                 {
                     icons[i] = sprites.MakeSprite(root, "Icon" + i, sprites.Circle, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
-                    amounts[i] = sprites.MakeUiText(root, "Amount" + i, DayFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                    amounts[i].color = config.TextColor;
+                    amounts[i] = sprites.MakeDisplayText(root, "Amount" + i, DayFontSize, baseOrder + UiLayout.DialogLayer.Text);
+                    amounts[i].color = config.ButtonTextColor;
                 }
 
-                check = sprites.MakeSprite(root, "Check", sprites.CheckIcon, config.ButtonColor, baseOrder + UiLayout.DialogTopOffset);
+                check = sprites.MakeSprite(root, "Check", sprites.Kit.IconCheck, config.PassReachedColor, baseOrder + UiLayout.DialogTopOffset);
                 check.transform.localScale = SpriteLibrary.FitInside(check.sprite, size.x * CheckFraction);
                 root.gameObject.SetActive(false);
             }
@@ -232,9 +231,9 @@ namespace LoopBlast.Runtime
                 root.localPosition = position;
                 day.SetText(model.DayText);
                 var isClaimed = model.State == DailyDayState.Claimed;
-                panel.color = model.State == DailyDayState.Today
+                card.SetTint(model.State == DailyDayState.Today
                     ? config.DailyTodayColor
-                    : isClaimed ? Color.Lerp(config.PanelColor, config.PanelInnerColor, config.DailyClaimedDim) : config.PanelColor;
+                    : isClaimed ? Color.Lerp(Color.white, config.PanelInnerColor, config.DailyClaimedDim) : Color.white);
                 check.gameObject.SetActive(isClaimed);
 
                 // Module 39 follow-up: rows of at most DailyRewardsPerRow, each reward owning its share of the row, so

@@ -293,6 +293,7 @@ MonoBehaviour:
   soundConfig: {fileID: 11400000, guid: 8e400ab235b5b9b4c84137d5c4b9ac4d, type: 2}
   uiConfig: {fileID: 11400000, guid: 4c37b2896ca9a544e85ccf0605ae6e49, type: 2}
   uiIcons: {fileID: 11400000, guid: 923a0115e1990fa4c96da9d3d2fd98c2, type: 2}
+  uiKit: {fileID: 11400000, guid: 887f75df289668b46b69715aa437aec7, type: 2}
 --- !u!4 &1581781793
 Transform:
   m_ObjectHideFlags: 0

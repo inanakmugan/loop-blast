@@ -37,8 +37,8 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < capacity; i++)
             {
                 icons[i] = sprites.MakeSprite(Root, "Icon" + i, sprites.Circle, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
-                amounts[i] = sprites.MakeUiText(Root, "Amount" + i, UiLayout.DialogNoteFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                amounts[i].color = config.TextColor;
+                amounts[i] = sprites.MakeDisplayText(Root, "Amount" + i, UiLayout.DialogNoteFontSize, baseOrder + UiLayout.DialogLayer.Text);
+                amounts[i].color = config.ButtonTextColor;
                 icons[i].gameObject.SetActive(false);
                 amounts[i].gameObject.SetActive(false);
             }
@@ -56,9 +56,12 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Shows the first <paramref name="count"/> of <paramref name="rewards"/> (all when negative) centred on the
         /// strip, icons of <paramref name="side"/> spaced <paramref name="spacing"/> apart, at <paramref name="alpha"/>.
+        /// The amounts follow the shared size rule (UiConfig rewardAmountFontPerSide), or are
+        /// <paramref name="amountFontSize"/> when it is above 0 (Module 41 review fixes: the Win Streak chest rows).
         /// </summary>
-        public void Show(IReadOnlyList<Reward> rewards, float side, float spacing, float alpha, int count = -1)
+        public void Show(IReadOnlyList<Reward> rewards, float side, float spacing, float alpha, int count = -1, float amountFontSize = 0f)
         {
+            var fontPerSide = AmountFontPerSide(side, amountFontSize);
             var total = rewards == null ? 0 : Math.Min(rewards.Count, icons.Length);
             Shown = count < 0 ? total : Math.Min(count, total);
             for (var i = 0; i < icons.Length; i++)
@@ -82,9 +85,9 @@ namespace LoopBlast.Runtime
                 icon.transform.localPosition = new Vector2(x, 0f);
                 var amount = amounts[i];
                 // Module 39 follow-up: the shared amount size rule (RewardIconLayout), as in the calendar.
-                amount.fontSize = RewardIconLayout.AmountFontSize(side, config.RewardAmountFontPerSide);
+                amount.fontSize = RewardIconLayout.AmountFontSize(side, fontPerSide);
                 amount.alpha = alpha;
-                amount.transform.localPosition = new Vector2(x, -RewardIconLayout.AmountDrop(side, config.RewardAmountFontPerSide, config.RewardAmountGapFraction));
+                amount.transform.localPosition = new Vector2(x, -RewardIconLayout.AmountDrop(side, fontPerSide, config.RewardAmountGapFraction));
                 var text = EventRewardsPresenter.AmountText(reward);
                 if (amount.text != text)
                 {
@@ -95,6 +98,19 @@ namespace LoopBlast.Runtime
 
         /// <summary>Hides every reward.</summary>
         public void Hide() => Show(null, 1f, 1f, 1f);
+
+        /// <summary>
+        /// The height one icon of <paramref name="side"/> and its amount take (<paramref name="amountFontSize"/> as in
+        /// <see cref="Show"/>), so a row can centre the strip.
+        /// </summary>
+        public float StackHeight(float side, float amountFontSize = 0f) =>
+            RewardIconLayout.StackHeight(side, AmountFontPerSide(side, amountFontSize), config.RewardAmountGapFraction);
+
+        /// <summary>Test hook (Module 41 review fixes): the first amount's font size as drawn.</summary>
+        internal float FirstAmountFontSize => amounts[0].fontSize;
+
+        private float AmountFontPerSide(float side, float amountFontSize) =>
+            amountFontSize > 0f && side > 0f ? amountFontSize / side : config.RewardAmountFontPerSide;
 
         private static void SetActive(GameObject go, bool isActive)
         {
@@ -112,15 +128,19 @@ namespace LoopBlast.Runtime
     public sealed class EventRewardsDialogView : DialogView
     {
         // Rows as fractions of the dialog height from its centre: the line, the rewards, the button.
-        private const float LineYFraction = 0.17f;
-        private const float RewardsYFraction = -0.04f;
-        private const float ButtonYFraction = -0.33f;
+        private const float LineYFraction = 0.19f;
+        private const float RewardsYFraction = -0.01f;
+        private const float ButtonYFraction = -0.315f;
 
         // The largest icon side, the margin the row keeps from each side, and the icon's share of its slot.
         private const float IconSide = 1.6f;
         private const float SideMargin = 1f;
         private const float IconSlotFraction = 0.7f;
         private const float MaxSpacing = 3.2f;
+
+        // The card under the row (Module 41): its centre as a fraction of the dialog height, and its height.
+        private const float CardYFraction = -0.055f;
+        private const float CardHeight = 3.5f;
 
         private readonly RewardStrip strip;
         private readonly UiButton collectButton;
@@ -134,9 +154,10 @@ namespace LoopBlast.Runtime
             var size = config.EventRewardsDialogSize;
             var line = Line("Line", size.y * LineYFraction, UiLayout.DialogNoteFontSize);
             line.SetText(EventRewardsPresenter.UnlockLine);
+            Card("RewardsCard", size.y * CardYFraction, CardWidth, CardHeight);
             strip = new RewardStrip(Root, "Rewards", sprites, config, EventRewardsPresenter.MaxCards, baseOrder);
             strip.Root.localPosition = new Vector2(0f, size.y * RewardsYFraction);
-            collectButton = Button("Collect", UiLayout.DialogButtonSize, EventRewardsPresenter.CollectLabel, false);
+            collectButton = Button("Collect", UiLayout.DialogButtonSize, EventRewardsPresenter.CollectLabel, UiButtonKind.Main);
             collectButton.SetLocalPosition(new Vector2(0f, size.y * ButtonYFraction));
             dialogButtons = new[] { collectButton };
         }

@@ -87,7 +87,10 @@ namespace LoopBlast.UI
         public string Title => Kind == LossKind.Locked ? LockedTitle : OutOfSpaceTitle;
 
         /// <summary>The one line under the title.</summary>
-        public string Line => Kind == LossKind.Locked ? LockedLine : OutOfSpaceLine;
+        public string Line => LineOf(Kind);
+
+        /// <summary>The line of a loss of <paramref name="kind"/>; also the level list's loss overlay (Module 41 review fixes).</summary>
+        public static string LineOf(LossKind kind) => kind == LossKind.Locked ? LockedLine : OutOfSpaceLine;
 
         /// <summary>Coins the next continue costs now (0 for the free one and in development runs).</summary>
         public int Price => session == null ? 0 : session.ContinuePrice;

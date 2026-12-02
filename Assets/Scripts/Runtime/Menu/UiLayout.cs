@@ -79,7 +79,7 @@ namespace LoopBlast.Runtime
         public static readonly Vector2 CreditsSize = new Vector2(17f, 26f);
 
         /// <summary>Size of the Booster purchase dialog.</summary>
-        public static readonly Vector2 PurchaseSize = new Vector2(14f, 15f);
+        public static readonly Vector2 PurchaseSize = new Vector2(14f, 15.6f);
 
         /// <summary>Size of the coin-pack card.</summary>
         public static readonly Vector2 CoinCardSize = new Vector2(14f, 14f);
@@ -88,7 +88,7 @@ namespace LoopBlast.Runtime
         public static readonly Vector2 ShopSize = new Vector2(16f, 24f);
 
         /// <summary>Size of a one-line notice.</summary>
-        public static readonly Vector2 NoticeSize = new Vector2(15f, 8f);
+        public static readonly Vector2 NoticeSize = new Vector2(15f, 9f);
 
         /// <summary>The win screen (Module 33).</summary>
         public static readonly Vector2 WinScreenSize = new Vector2(15f, 15f);
@@ -150,9 +150,6 @@ namespace LoopBlast.Runtime
         /// <summary>Lines the loss warning can list (the heart, and event lines from Module 36).</summary>
         public const int MaxLossLines = 4;
 
-        /// <summary>Distance between two loss warning lines.</summary>
-        public const float LossLineSpacing = 1.3f;
-
         /// <summary>Size of a wide button that spans a panel row (Resume, Restart, packs).</summary>
         public static readonly Vector2 WideButtonSize = new Vector2(10f, 2.1f);
 
@@ -162,29 +159,26 @@ namespace LoopBlast.Runtime
         /// <summary>Width of a slider's track.</summary>
         public const float SliderWidth = 7f;
 
-        /// <summary>Height of a slider's track.</summary>
-        public const float SliderTrackHeight = 0.5f;
-
-        /// <summary>Diameter of a slider's knob.</summary>
+        /// <summary>Diameter of a slider's knob, also the reach of a press on it.</summary>
         public const float SliderKnobSize = 1.2f;
 
         /// <summary>Extra height above and below the track that still catches a press on the slider.</summary>
         public const float SliderHitPadding = 0.6f;
 
-        /// <summary>Horizontal centre of a settings row's label, from the panel centre (sliders and toggles sit right of it).</summary>
-        public const float RowLabelX = -4.4f;
+        /// <summary>Horizontal centre of a settings row's icon, from the panel centre (Module 41).</summary>
+        public const float RowIconX = -5.5f;
+
+        /// <summary>Left end of a settings row's label, from the panel centre (sliders and the toggle sit right of it).</summary>
+        public const float RowLabelLeft = -4.35f;
+
+        /// <summary>Width of a settings row's label.</summary>
+        public const float RowLabelWidth = 2.4f;
+
+        /// <summary>The card under the settings rows: its width, and its reach above the first and below the last row (Module 41).</summary>
+        public static readonly Vector2 RowsCardSize = new Vector2(13.2f, 1.25f);
 
         /// <summary>Horizontal centre of a settings row's control, from the panel centre.</summary>
         public const float RowControlX = 2.2f;
-
-        /// <summary>Size of the Sound on/off toggle button.</summary>
-        public static readonly Vector2 ToggleSize = new Vector2(4.4f, 1.8f);
-
-        /// <summary>Side of the speaker icon on the Sound row.</summary>
-        public const float SoundIconSize = 1.2f;
-
-        /// <summary>Font size of the Credits text.</summary>
-        public const float CreditsFontSize = 3.2f;
 
         /// <summary>Side of the booster icon in Booster purchase.</summary>
         public const float PurchaseIconSize = 3.6f;
@@ -277,8 +271,11 @@ namespace LoopBlast.Runtime
             /// <summary>Inner panel.</summary>
             public const int Inner = 1;
 
-            /// <summary>Button shadows.</summary>
+            /// <summary>Button shadows and bar tracks.</summary>
             public const int ButtonShadow = 2;
+
+            /// <summary>The title ribbon (Module 41), over the frame and cards, under its text.</summary>
+            public const int Ribbon = ButtonShadow;
 
             /// <summary>Button faces.</summary>
             public const int ButtonFace = 3;

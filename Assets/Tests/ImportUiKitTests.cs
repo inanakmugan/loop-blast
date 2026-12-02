@@ -25,6 +25,7 @@ namespace LoopBlast.Tests
         private const string OutputFolder = OutputRoot + "/Kit";
         private const string KitSetPath = OutputRoot + "/UiKit.asset";
         private const string AtlasPath = OutputRoot + "/UiKit.spriteatlasv2";
+        private const string TierAtlasPath = OutputRoot + "/UiKitTiers.spriteatlasv2";
         private const int Margin = 6;
         private const byte HazeAlpha = 10;
 
@@ -110,6 +111,59 @@ namespace LoopBlast.Tests
             CollectionAssert.DoesNotContain(packed, OutputFolder + "/" + UiKitRecipe.Files.Background);
         }
 
+        // Module 41: the tier images are made from their sources, sized and sliced like them, in their own atlas.
+        [Test]
+        public void Run_MakesTheTierImages_InTheirOwnAtlas()
+        {
+            var result = Run();
+
+            Assert.IsTrue(result.Succeeded, string.Join("\n", result.Errors));
+            foreach (var tier in config.Tiers)
+            {
+                var png = PngReader.Read(Path.Combine(OutputFolder, tier.File));
+                var source = PngReader.Read(Path.Combine(OutputFolder, tier.Source));
+                Assert.IsTrue(png.Succeeded, tier.File);
+                Assert.AreEqual((source.Width, source.Height), (png.Width, png.Height), tier.File);
+                CollectionAssert.AreNotEqual(source.Rgba, png.Rgba, tier.File + ": another colour");
+                Assert.AreEqual(config.EntryOf(tier.Source).Border, AssetDatabase.LoadAssetAtPath<Sprite>(OutputFolder + "/" + tier.File).border, tier.File);
+            }
+
+            var packed = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(TierAtlasPath).GetPackables().Select(AssetDatabase.GetAssetPath).ToArray();
+            CollectionAssert.AreEquivalent(UiKitRecipe.TierFiles.Select(name => OutputFolder + "/" + name), packed);
+        }
+
+        // Module 41: the kit set's tier lookups.
+        [Test]
+        public void Run_FillsTheDialogSprites_PerTier()
+        {
+            Run();
+
+            var kit = AssetDatabase.LoadAssetAtPath<UiKitSet>(KitSetPath);
+            AssertSprite(UiKitRecipe.Files.DialogPanel, kit.DialogPanelOf(DifficultyTier.Normal));
+            AssertSprite(UiKitRecipe.Files.DialogPanelHard, kit.DialogPanelOf(DifficultyTier.Hard));
+            AssertSprite(UiKitRecipe.Files.DialogPanelVeryHard, kit.DialogPanelOf(DifficultyTier.VeryHard));
+            AssertSprite(UiKitRecipe.Files.DialogTitle, kit.DialogTitleOf(DifficultyTier.Normal));
+            AssertSprite(UiKitRecipe.Files.DialogTitleHard, kit.DialogTitleOf(DifficultyTier.Hard));
+            AssertSprite(UiKitRecipe.Files.DialogTitleVeryHard, kit.DialogTitleOf(DifficultyTier.VeryHard));
+            AssertSprite(UiKitRecipe.Files.ButtonBlue, kit.ButtonOf(UiButtonKind.Second));
+            AssertSprite(UiKitRecipe.Files.ButtonRed, kit.ButtonOf(UiButtonKind.Leave));
+            AssertSprite(UiKitRecipe.Files.ButtonGrey, kit.ButtonGrey);
+            AssertSprite(UiKitRecipe.Files.CardInner, kit.CardInner);
+            AssertSprite(UiKitRecipe.Files.IconSoundOff, kit.IconSoundOff);
+        }
+
+        // Module 41: a source without any colour has no tier image; named, nothing written.
+        [Test]
+        public void Run_ColourlessPanel_ErrorNamesTheFileAndWritesNothing()
+        {
+            Write(UiKitRecipe.Files.DialogPanel, Png(80, 40, (x, y) => 255, TextureFormat.RGB24, new Color32(120, 120, 120, 255)));
+
+            AssertRefused(Run(), UiKitRecipe.Files.DialogPanel);
+        }
+
+        private static void AssertSprite(string file, Sprite sprite) =>
+            Assert.AreEqual(OutputFolder + "/" + file, AssetDatabase.GetAssetPath(sprite));
+
         // The background keeps its size, has no alpha and no border, and carries its own compression.
         [Test]
         public void Run_BackgroundOpaqueUncroppedOutsideTheAtlas()
@@ -181,7 +235,7 @@ namespace LoopBlast.Tests
             AssertRefused(Run(), UiKitRecipe.Files.Background);
         }
 
-        private UiImportResult Run() => ImportUiKit.Run(sourceFolder, OutputFolder, KitSetPath, AtlasPath, config);
+        private UiImportResult Run() => ImportUiKit.Run(sourceFolder, OutputFolder, KitSetPath, AtlasPath, TierAtlasPath, config);
 
         private static void AssertNode(UiKitSet kit, string file, MapNodeState state, DifficultyTier tier) =>
             Assert.AreEqual(OutputFolder + "/" + file, AssetDatabase.GetAssetPath(kit.NodeOf(state, tier)), $"{state} {tier}");
@@ -203,7 +257,10 @@ namespace LoopBlast.Tests
 
         private static byte[] OpaquePng(int width, int height) => Png(width, height, (x, y) => 255, TextureFormat.RGB24);
 
-        private static byte[] Png(int width, int height, Func<int, int, byte> alpha, TextureFormat format)
+        private static byte[] Png(int width, int height, Func<int, int, byte> alpha, TextureFormat format) =>
+            Png(width, height, alpha, format, new Color32(40, 120, 220, 255));
+
+        private static byte[] Png(int width, int height, Func<int, int, byte> alpha, TextureFormat format, Color32 color)
         {
             var texture = new Texture2D(width, height, format, false);
             try
@@ -213,7 +270,7 @@ namespace LoopBlast.Tests
                 {
                     for (var x = 0; x < width; x++)
                     {
-                        colors[y * width + x] = new Color32(40, 120, 220, alpha(x, y));
+                        colors[y * width + x] = new Color32(color.r, color.g, color.b, alpha(x, y));
                     }
                 }
 

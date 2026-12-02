@@ -112,13 +112,112 @@ namespace LoopBlast.Tests
             Assert.AreEqual(255, result.Alpha(0, 0), "left 2, top 3");
         }
 
+        // Module 40's eighteen and Module 41's eighteen.
         [Test]
-        public void FileNames_EighteenDistinct_BackgroundNotASprite()
+        public void FileNames_ThirtySixDistinct_BackgroundNotASprite()
         {
-            Assert.AreEqual(18, UiKitRecipe.FileNames.Count);
-            Assert.AreEqual(18, UiKitRecipe.FileNames.Distinct().Count());
-            Assert.AreEqual(17, UiKitRecipe.SpriteFiles.Count);
+            Assert.AreEqual(36, UiKitRecipe.FileNames.Count);
+            Assert.AreEqual(36, UiKitRecipe.FileNames.Distinct().Count());
+            Assert.AreEqual(35, UiKitRecipe.SpriteFiles.Count);
             CollectionAssert.DoesNotContain(UiKitRecipe.SpriteFiles, UiKitRecipe.Files.Background);
+        }
+
+        // Module 41: the tier images are made by the import, so they are never asked for as sources.
+        [Test]
+        public void TierFiles_FourDistinct_NoSources()
+        {
+            Assert.AreEqual(4, UiKitRecipe.TierFiles.Distinct().Count());
+            CollectionAssert.IsEmpty(UiKitRecipe.TierFiles.Intersect(UiKitRecipe.FileNames));
+        }
+
+        // A blue frame with a lavender face, a white highlight and a clear corner.
+        private static RgbaImage Frame()
+        {
+            var image = RgbaImage.Blank(4, 4);
+            for (var y = 0; y < 4; y++)
+            {
+                for (var x = 0; x < 4; x++)
+                {
+                    image.Set(x, y, 0, 100, 250, 255);
+                }
+            }
+
+            image.Set(0, 0, 0, 0, 0, 0);
+            image.Set(1, 1, 0xE8, 0xE6, 0xFB, 255);
+            image.Set(2, 1, 255, 255, 255, 255);
+            return image;
+        }
+
+        [Test]
+        public void ShiftHue_FrameTakesTheHue_FaceHighlightAndAlphaKept()
+        {
+            var source = Frame();
+
+            var result = UiKitRecipe.ShiftHue(source, 0.0, 1.0, 1.0, 0.2, 0.35);
+
+            Assert.AreEqual((250, 0, 0), Pixel(result, 3, 3), "blue to red, saturation and value kept");
+            Assert.AreEqual(Pixel(source, 1, 1), Pixel(result, 1, 1), "the light face");
+            Assert.AreEqual(Pixel(source, 2, 1), Pixel(result, 2, 1), "the highlight");
+            Assert.AreEqual(0, result.Alpha(0, 0));
+            Assert.AreEqual(255, result.Alpha(3, 3));
+            Assert.AreEqual((0, 100, 250), Pixel(source, 3, 3), "the source is untouched");
+        }
+
+        [Test]
+        public void ShiftHue_ValueAndSaturationFactors_Applied()
+        {
+            var result = UiKitRecipe.ShiftHue(Frame(), 0.0, 0.5, 0.8, 0.2, 0.35);
+
+            Assert.AreEqual((200, 100, 100), Pixel(result, 3, 3));
+        }
+
+        // Shades keep their distance in hue: a pixel 20 degrees off the main hue stays 20 degrees off.
+        [Test]
+        public void ShiftHue_ShadesKeepTheirDistance()
+        {
+            var image = Frame();
+            image.Set(3, 0, 0, 183, 250, 255);
+
+            var result = UiKitRecipe.ShiftHue(image, 120.0, 1.0, 1.0, 0.2, 0.35);
+
+            Assert.AreEqual((0, 250, 0), Pixel(result, 3, 3));
+            Assert.AreEqual((83, 250, 0), Pixel(result, 3, 0), "hue 196 was 20 under the main 216; now 100, 20 under 120");
+        }
+
+        // Between the two saturations a pixel takes a share of the change, so no edge shows.
+        [Test]
+        public void ShiftHue_BetweenTheSaturations_PartOfTheChange()
+        {
+            var image = Frame();
+            image.Set(3, 0, 180, 200, 250, 255);
+
+            var shifted = Pixel(UiKitRecipe.ShiftHue(image, 0.0, 1.0, 1.0, 0.2, 0.36), 3, 0);
+
+            Assert.Greater(shifted.Item1, 180);
+            Assert.Less(shifted.Item1, 250);
+            Assert.Less(shifted.Item3, 250);
+        }
+
+        [Test]
+        public void ShiftHue_NoColour_ThrowsOrBadSaturations_Throws()
+        {
+            var grey = RgbaImage.Blank(2, 2);
+            grey.Set(0, 0, 120, 120, 120, 255);
+
+            Assert.Throws<ArgumentException>(() => UiKitRecipe.ShiftHue(grey, 0.0, 1.0, 1.0, 0.2, 0.35));
+            Assert.Throws<ArgumentException>(() => UiKitRecipe.ShiftHue(Frame(), 0.0, 1.0, 1.0, 0.35, 0.35));
+        }
+
+        [Test]
+        public void MainHue_MostCommonColouredPixel()
+        {
+            Assert.AreEqual(216, UiKitRecipe.MainHue(Frame(), 0.35));
+        }
+
+        private static (int, int, int) Pixel(RgbaImage image, int x, int y)
+        {
+            var p = (y * image.Width + x) * RgbaImage.BytesPerPixel;
+            return (image.Pixels[p], image.Pixels[p + 1], image.Pixels[p + 2]);
         }
     }
 }

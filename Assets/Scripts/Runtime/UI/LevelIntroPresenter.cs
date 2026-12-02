@@ -17,8 +17,8 @@ namespace LoopBlast.UI
         /// <summary>Heading of a map card (Module 36: a meta screen or event).</summary>
         public const string NowUnlockedText = "Now unlocked";
 
-        /// <summary>The hint under every card.</summary>
-        public const string TapToContinueText = "Tap to continue";
+        /// <summary>The green button under every card (Module 41 review fixes); a press anywhere closes the card.</summary>
+        public const string GotItLabel = "Got it";
 
         /// <summary>The free grant line; {0} is the amount.</summary>
         public const string FreeFormat = "{0} free";

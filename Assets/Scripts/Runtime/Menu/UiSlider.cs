@@ -3,8 +3,8 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// A code-drawn D51 slider (Module 32): a rounded track, its filled part left
-    /// of the value, and a round knob with a soft shadow. A press on the track or
+    /// A slider (Module 32; Module 41 on the kit): a <see cref="UiProgressBar"/>
+    /// filled to the value and the kit's knob over it. A press on the track or
     /// knob takes hold; dragging moves the value; release lets go. It reports the
     /// raw 0..1 position under the pointer; the presenter snaps it
     /// (UiConfig.SliderStep) and the view shows the snapped value back.
@@ -12,9 +12,7 @@ namespace LoopBlast.Runtime
     /// </summary>
     public sealed class UiSlider
     {
-        private readonly SpriteRenderer track;
-        private readonly SpriteRenderer fill;
-        private readonly SpriteRenderer knobShadow;
+        private readonly UiProgressBar bar;
         private readonly SpriteRenderer knob;
         private bool isHeld;
         private float shown = -1f;
@@ -22,21 +20,17 @@ namespace LoopBlast.Runtime
         /// <summary>Creates the slider under <paramref name="parent"/>, its parts sorted from <paramref name="baseOrder"/>.</summary>
         public UiSlider(Transform parent, string name, SpriteLibrary sprites, UiConfig config, int baseOrder)
         {
-            Root = new GameObject(name).transform;
-            Root.SetParent(parent, false);
-            var radius = UiLayout.SliderTrackHeight / 2f;
-            track = sprites.MakeRounded(Root, "Track", config.SliderTrackColor, baseOrder + UiLayout.DialogLayer.ButtonShadow);
-            SpriteLibrary.SetRoundedRect(track, new Vector2(UiLayout.SliderWidth, UiLayout.SliderTrackHeight), radius);
-            fill = sprites.MakeRounded(Root, "Fill", config.SliderFillColor, baseOrder + UiLayout.DialogLayer.ButtonFace);
-            knobShadow = sprites.MakeSprite(Root, "KnobShadow", sprites.Circle, config.ButtonShadowColor, baseOrder + UiLayout.DialogTopOffset);
-            knobShadow.transform.localScale = new Vector3(UiLayout.SliderKnobSize, UiLayout.SliderKnobSize, 1f);
-            knob = sprites.MakeSprite(Root, "Knob", sprites.Circle, config.SliderKnobColor, baseOrder + UiLayout.DialogTopOffset + 1);
-            knob.transform.localScale = new Vector3(UiLayout.SliderKnobSize, UiLayout.SliderKnobSize, 1f);
+            bar = new UiProgressBar(parent, name, sprites, config, new Vector2(UiLayout.SliderWidth, config.SliderBarHeight), config.SliderFillColor, baseOrder);
+            knob = sprites.MakeSprite(Root, "Knob", sprites.Kit.SliderKnob, Color.white, baseOrder + UiLayout.DialogTopOffset);
+            knob.transform.localScale = SpriteLibrary.FitInside(knob.sprite, config.SliderKnobDrawSize);
             SetValue(1f);
         }
 
         /// <summary>The slider's root; its centre is the track's centre.</summary>
-        public Transform Root { get; }
+        public Transform Root => bar.Root;
+
+        /// <summary>Test hook (Module 41): the knob's sprite.</summary>
+        internal Sprite KnobSprite => knob.sprite;
 
         /// <summary>Whether a press is holding it.</summary>
         public bool IsHeld => isHeld;
@@ -54,25 +48,8 @@ namespace LoopBlast.Runtime
             }
 
             shown = v;
-            var left = -UiLayout.SliderWidth / 2f;
-            var width = v * UiLayout.SliderWidth;
-            var isFilled = width > 0f;
-            if (fill.gameObject.activeSelf != isFilled)
-            {
-                fill.gameObject.SetActive(isFilled);
-            }
-
-            if (isFilled)
-            {
-                // Never narrower than the track is tall, so the rounded ends keep their shape.
-                var drawn = Mathf.Max(width, UiLayout.SliderTrackHeight);
-                SpriteLibrary.SetRoundedRect(fill, new Vector2(drawn, UiLayout.SliderTrackHeight), UiLayout.SliderTrackHeight / 2f);
-                fill.transform.localPosition = new Vector3(left + drawn / 2f, 0f, 0f);
-            }
-
-            var knobX = left + width;
-            knob.transform.localPosition = new Vector3(knobX, 0f, 0f);
-            knobShadow.transform.localPosition = new Vector3(knobX, -UiLayout.ButtonShadowDrop, 0f);
+            bar.SetFraction(v);
+            knob.transform.localPosition = new Vector3((v - 0.5f) * UiLayout.SliderWidth, 0f, 0f);
         }
 
         /// <summary>Drops a hold without a release (the dialog closed or moved).</summary>

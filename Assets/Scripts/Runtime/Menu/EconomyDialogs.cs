@@ -7,7 +7,7 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// A demo coin pack button (Module 32): a D51 button with a coin, the amount,
+    /// A demo coin pack button (Module 32): a button with a coin, the amount,
     /// and a "Popular" or "Best" ribbon over its top-left corner. Shared by the
     /// shop and the coin-pack card; built once, recoloured and relabelled.
     /// </summary>
@@ -21,12 +21,17 @@ namespace LoopBlast.Runtime
         private readonly TextMeshPro ribbonText;
         private readonly Vector2 size;
 
-        /// <summary>Creates the button under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>.</summary>
-        public CoinPackButton(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, int baseOrder)
+        /// <summary>
+        /// Creates the button under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>: the kit's orange
+        /// button (Module 41), or the drawn one with <paramref name="isDrawn"/> (the Shop page, until Module 42).
+        /// </summary>
+        public CoinPackButton(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, int baseOrder, bool isDrawn)
         {
             this.config = config;
             this.size = size;
-            Button = new UiButton(parent, name, sprites, config, size, UiLayout.ButtonFontSize, baseOrder, false);
+            Button = isDrawn
+                ? new UiButton(parent, name, sprites, config, size, UiLayout.ButtonFontSize, baseOrder, false)
+                : UiButton.MakeKit(parent, name, sprites, config, UiButtonKind.Special, size, baseOrder);
             var coin = sprites.MakeSprite(Button.Root, "Coin", sprites.Icons.Coin, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
             var coinSize = size.y * CoinSizeFraction;
             coin.transform.localScale = SpriteLibrary.FitInside(coin.sprite, coinSize);
@@ -93,7 +98,11 @@ namespace LoopBlast.Runtime
         private const float DescriptionY = -0.6f;
         private const float PackY = -2.3f;
         private const float BuyY = -4.4f;
-        private const float CoinsY = -6.3f;
+        private const float CoinsY = -6.35f;
+
+        // The card under the icon, the name and the line (Module 41).
+        private const float CardY = 2.15f;
+        private const float CardHeight = 6.8f;
 
         private readonly SpriteRenderer icon;
         private readonly TextMeshPro boosterName;
@@ -108,12 +117,13 @@ namespace LoopBlast.Runtime
         public BoosterPurchaseDialogView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder)
             : base(parent, "BoosterPurchase", sprites, config, UiLayout.PurchaseSize, TitleText, baseOrder)
         {
+            Card("BoosterCard", CardY, CardWidth, CardHeight);
             icon = sprites.MakeSprite(Root, "Icon", sprites.Art.BoosterAddTray, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
             icon.transform.localPosition = new Vector2(0f, IconY);
-            boosterName = Line("Name", NameY, UiLayout.DialogBodyFontSize);
+            boosterName = Display("Name", new Vector2(0f, NameY), UiLayout.DialogBodyFontSize);
             description = Line("Description", DescriptionY, UiLayout.DialogNoteFontSize);
-            pack = Line("Pack", PackY, UiLayout.DialogTitleFontSize);
-            buy = Button("Buy", UiLayout.DialogButtonSize, string.Empty, false);
+            pack = Display("Pack", new Vector2(0f, PackY), UiLayout.DialogTitleFontSize);
+            buy = Button("Buy", UiLayout.DialogButtonSize, string.Empty, UiButtonKind.Special);
             buy.SetLocalPosition(new Vector2(0f, BuyY));
             coins = Line("Coins", CoinsY, UiLayout.DialogNoteFontSize);
             dialogButtons = new[] { buy, CloseButton };
@@ -188,7 +198,7 @@ namespace LoopBlast.Runtime
             missing = Line("Missing", MissingY, UiLayout.DialogBodyFontSize);
             for (var i = 0; i < packs.Length; i++)
             {
-                packs[i] = new CoinPackButton(Root, "Pack" + i, sprites, config, UiLayout.WideButtonSize, baseOrder);
+                packs[i] = new CoinPackButton(Root, "Pack" + i, sprites, config, UiLayout.WideButtonSize, baseOrder, false);
                 packs[i].Button.SetLocalPosition(new Vector2(0f, FirstPackY - i * UiLayout.PanelRowSpacing));
             }
 
@@ -273,12 +283,12 @@ namespace LoopBlast.Runtime
 
         /// <summary>Creates the hidden shop under <paramref name="parent"/> with one button per pack of <paramref name="packCount"/>.</summary>
         public ShopDialogView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder, int packCount)
-            : base(parent, "Shop", sprites, config, UiLayout.ShopSize, ShopPresenter.Title, baseOrder)
+            : base(parent, "Shop", sprites, config, UiLayout.ShopSize, ShopPresenter.Title, baseOrder, true)
         {
             dialogButtons = new UiButton[packCount + 1];
             for (var i = 0; i < packCount; i++)
             {
-                var pack = new CoinPackButton(Root, "Pack" + i, sprites, config, PackSize, baseOrder);
+                var pack = new CoinPackButton(Root, "Pack" + i, sprites, config, PackSize, baseOrder, true);
                 var column = i % Columns;
                 var row = i / Columns;
                 pack.Button.SetLocalPosition(new Vector2(column == 0 ? -ColumnX : ColumnX, FirstRowY - row * RowSpacing));
@@ -384,7 +394,7 @@ namespace LoopBlast.Runtime
             : base(parent, "Notice", sprites, config, UiLayout.NoticeSize, TitleText, baseOrder)
         {
             line = Line("Line", LineY, UiLayout.DialogBodyFontSize);
-            ok = Button("Ok", UiLayout.DialogButtonSize, OkLabel, false);
+            ok = Button("Ok", UiLayout.DialogButtonSize, OkLabel, UiButtonKind.Main);
             ok.SetLocalPosition(new Vector2(0f, OkY));
             dialogButtons = new[] { ok, CloseButton };
         }

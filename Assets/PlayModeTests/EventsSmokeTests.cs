@@ -100,6 +100,7 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(ScreenId.WinStreak, appRoot.TopScreen);
             Assert.AreEqual(3, appRoot.WinStreakView.ChestsShown, "checkpoints 3, 6 and 10");
             Assert.AreEqual("Streak 0", appRoot.WinStreakView.StreakShown);
+            Assert.AreSame(appRoot.Kit.DialogPanelOf(DifficultyTier.Normal), appRoot.WinStreakView.FrameSprite, "Module 41: the kit's frame");
             Assert.AreSame(appRoot.Icons.Streak, appRoot.WinStreakView.StreakIcon.sprite, "Module 39 follow-up: the flame on the streak line");
             yield return WaitFor(() => !appRoot.WinStreakView.IsBusy);
             appRoot.PressBack();
@@ -139,14 +140,20 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(2, view.EventCardsShown, "D71: both event cards come in together, no empty slot while one waits");
             Assert.AreEqual(EventTexts.WinStreakName, view.EventCardTitle(0), "the Win Streak card first");
             Assert.AreEqual(EventTexts.PixelPassName, view.EventCardTitle(1));
-            Assert.AreEqual(WinScreenPresenter.StarAddedText, view.EventCardAdded(1), "level 1 is Normal: +1 star");
+            Assert.AreEqual("+1", view.EventCardGain(1), "level 1 is Normal: +1 star, as a gain badge (Module 41 follow-up)");
             Assert.AreEqual(stars + 1, appRoot.Session.ProgressOf(appRoot.Session.ActiveEventOf(EventKind.PixelPass)).Points);
-            Assert.AreEqual(EventCardLayout.ScreenHeight(2, view.TierRewardCount, view.EventCardHeight, view.TierCardScale, view.MaxHeight), view.Height,
-                HeightTolerance, "the screen is as tall as its rows");
+            Assert.AreEqual(EventCardLayout.ScreenHeight(2, view.EventCardHeight, view.MaxHeight), view.Height,
+                HeightTolerance, "the screen is as tall as its cards: no tier reward row under them");
 
             // Module 39 (D73): the flame and the star left of the event cards' titles.
             Assert.AreSame(appRoot.Icons.Streak, view.EventCard(0).TitleIcon.sprite, "the Win Streak card shows the flame");
             Assert.AreSame(appRoot.Icons.Star, view.EventCard(1).TitleIcon.sprite, "the Pixel Pass card shows the star");
+
+            // Module 41 (D75): the event cards on the kit's card, their bars in the event's colour.
+            Assert.AreSame(appRoot.Kit.CardInner, view.EventCard(0).CardSprite, "the Win Streak card");
+            Assert.AreSame(appRoot.Kit.ProgressFill, view.EventCard(1).BarFill.sprite, "the Pixel Pass bar");
+            Assert.AreEqual(appRoot.UiConfig.StreakColor, view.EventCard(0).BarFill.color, "orange");
+            Assert.AreEqual(appRoot.UiConfig.PassColor, view.EventCard(1).BarFill.color, "purple");
 
             bootstrap.PressResultButton();
             yield return WaitFor(() => !appRoot.IsInLevel);
@@ -170,8 +177,10 @@ namespace LoopBlast.PlayModeTests
 
             Assert.AreEqual(1, view.EventCardsShown, "only the Win Streak counts below level 15");
             Assert.AreEqual(EventTexts.WinStreakName, view.EventCardTitle(0));
-            Assert.AreEqual(EventCardLayout.ScreenHeight(1, view.TierRewardCount, view.EventCardHeight, view.TierCardScale, view.MaxHeight), view.Height,
+            Assert.AreEqual(EventCardLayout.ScreenHeight(1, view.EventCardHeight, view.MaxHeight), view.Height,
                 HeightTolerance, "no empty space under the single card");
+            Assert.AreEqual("+1", view.EventCardGain(0), "Module 41 follow-up: the gain badge");
+            StringAssert.Contains("/", view.EventCard(0).GoalShown, "Module 41 follow-up: the streak against its next checkpoint");
             Assert.Less(view.Height, view.MaxHeight);
 
             won[0].PressResultButton();
@@ -197,10 +206,20 @@ namespace LoopBlast.PlayModeTests
             var view = won[0].WinView;
             yield return WaitFor(() => view.EventCardsShown > 0);
 
+            Assert.AreSame(appRoot.Kit.DialogPanelOf(DifficultyTier.Hard), view.FrameSprite, "Module 41: the Hard frame (D67)");
+            Assert.AreSame(appRoot.Kit.DialogTitleOf(DifficultyTier.Hard), view.RibbonSprite, "Module 41: the Hard ribbon");
             Assert.AreEqual(2, view.EventCardsShown, "both events count on a replay below their unlock levels");
             Assert.AreEqual(EventTexts.PixelPassName, view.EventCardTitle(1));
-            Assert.AreEqual("+2 stars", view.EventCardAdded(1), "a Hard level: +2 stars");
+            Assert.AreEqual("+2", view.EventCardGain(1), "a Hard level: +2 stars");
             Assert.AreEqual(2, appRoot.Session.ProgressOf(appRoot.Session.ActiveEventOf(EventKind.PixelPass)).Points);
+
+            // Module 41 follow-up: a tier reached shows its reward on the Pixel Pass card, each with its icon.
+            var pass = view.EventCard(1);
+            for (var i = 0; i < pass.RewardsShown; i++)
+            {
+                Assert.IsNotNull(pass.RewardIcon(i).sprite, $"reward {i}'s icon");
+                StringAssert.StartsWith("+", pass.RewardText(i), $"reward {i}'s gain");
+            }
 
             won[0].PressResultButton();
             yield return WaitFor(() => !appRoot.IsInLevel);

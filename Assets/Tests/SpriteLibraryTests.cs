@@ -86,7 +86,7 @@ namespace LoopBlast.Tests
             }
         }
 
-        // Module 40: no kit is fine (a level draws without it), an incomplete one is refused by name.
+        // Module 40: no kit is fine (a test without dialogs), an incomplete one is refused by name.
         [Test]
         public void Constructor_IncompleteKit_ThrowsNamingTheCommands()
         {

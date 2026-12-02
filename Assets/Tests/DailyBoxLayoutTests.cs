@@ -12,9 +12,9 @@ namespace LoopBlast.Tests
     public sealed class DailyBoxLayoutTests
     {
         // UiConfig's and the calendar view's defaults.
-        private static readonly Vector2 BoxSize = new Vector2(3.5f, 4.6f);
+        private static readonly Vector2 BoxSize = new Vector2(3.4f, 4.6f);
         private const float DayLabelYFraction = 0.36f;
-        private const float DayFontSize = 4f;
+        private const float DayFontSize = 5f;
         private const float MaxSide = 1.3f;
         private const int PerRow = 2;
         private const float Gap = 0.12f;

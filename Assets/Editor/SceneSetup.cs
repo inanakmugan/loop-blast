@@ -59,6 +59,7 @@ namespace LoopBlast.EditorTools
         private const string SoundConfigField = "soundConfig";
         private const string UiConfigField = "uiConfig";
         private const string UiIconsField = "uiIcons";
+        private const string UiKitField = "uiKit";
         private const string LevelNameField = "levelName";
 
         // Serialized field names of SoundConfig the clips are written to.
@@ -113,8 +114,9 @@ namespace LoopBlast.EditorTools
             var soundConfig = AssetDatabase.LoadAssetAtPath<SoundConfig>(SoundConfigPath);
             var uiConfig = AssetDatabase.LoadAssetAtPath<UiConfig>(UiConfigPath);
             var uiIcons = AssetDatabase.LoadAssetAtPath<UiIconSet>(Art.ImportUiIcons.IconSetPath);
+            var uiKit = AssetDatabase.LoadAssetAtPath<UiKitSet>(Art.ImportUiKit.KitSetPath);
             if (simConfig == null || spriteMaterial == null || gameplaySprites == null || effectsConfig == null || soundConfig == null
-                || uiConfig == null || uiIcons == null)
+                || uiConfig == null || uiIcons == null || uiKit == null)
             {
                 FailLoudly("An asset found before opening the scene could not be loaded after it. Nothing was saved.");
                 return;
@@ -131,8 +133,9 @@ namespace LoopBlast.EditorTools
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(soundConfig, out var soundGuid, out long _);
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(uiConfig, out var uiGuid, out long _);
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(uiIcons, out var iconsGuid, out long _);
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(uiKit, out var kitGuid, out long _);
             EnsureCamera(scene, sceneChanges);
-            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, effectsConfig, soundConfig, uiConfig, uiIcons, sceneChanges);
+            EnsureBootstrap(scene, simConfig, spriteMaterial, gameplaySprites, effectsConfig, soundConfig, uiConfig, uiIcons, uiKit, sceneChanges);
 
             if (sceneChanges.Count > 0)
             {
@@ -151,7 +154,8 @@ namespace LoopBlast.EditorTools
                 !EnsureSceneFileReferences(scene, EffectsConfigField, effectsGuid, EffectsConfigPath, sceneChanges) ||
                 !EnsureSceneFileReferences(scene, SoundConfigField, soundGuid, SoundConfigPath, sceneChanges) ||
                 !EnsureSceneFileReferences(scene, UiConfigField, uiGuid, UiConfigPath, sceneChanges) ||
-                !EnsureSceneFileReferences(scene, UiIconsField, iconsGuid, Art.ImportUiIcons.IconSetPath, sceneChanges))
+                !EnsureSceneFileReferences(scene, UiIconsField, iconsGuid, Art.ImportUiIcons.IconSetPath, sceneChanges) ||
+                !EnsureSceneFileReferences(scene, UiKitField, kitGuid, Art.ImportUiKit.KitSetPath, sceneChanges))
             {
                 return;
             }
@@ -297,7 +301,7 @@ namespace LoopBlast.EditorTools
 
         private static void EnsureBootstrap(
             Scene scene, SimConfig simConfig, Material spriteMaterial, GameplaySprites gameplaySprites, EffectsConfig effectsConfig,
-            SoundConfig soundConfig, UiConfig uiConfig, UiIconSet uiIcons, List<string> changes)
+            SoundConfig soundConfig, UiConfig uiConfig, UiIconSet uiIcons, UiKitSet uiKit, List<string> changes)
         {
             var bootstrapObject = FindBootstrapObject(scene);
             if (bootstrapObject == null)
@@ -379,7 +383,14 @@ namespace LoopBlast.EditorTools
                 changes.Add($"GameBootstrap.{UiIconsField} set to {Art.ImportUiIcons.IconSetPath}");
             }
 
-            var levelNameProperty = RequireProperty(serialized, LevelNameField);
+            var kitProperty = RequireProperty(serialized, UiKitField);
+            if (kitProperty.objectReferenceValue != uiKit)
+            {
+                kitProperty.objectReferenceValue = uiKit;
+                changes.Add($"GameBootstrap.{UiKitField} set to {Art.ImportUiKit.KitSetPath}");
+            }
+
+            var levelNameProperty =RequireProperty(serialized, LevelNameField);
             if (string.IsNullOrWhiteSpace(levelNameProperty.stringValue))
             {
                 levelNameProperty.stringValue = DefaultLevelName;
@@ -411,6 +422,14 @@ namespace LoopBlast.EditorTools
             else if (AssetDatabase.LoadAssetAtPath<UiIconSet>(Art.ImportUiIcons.IconSetPath) == null)
             {
                 missing = Art.ImportUiIcons.IconSetPath;
+            }
+            else
+            {
+                var kit = AssetDatabase.LoadAssetAtPath<UiKitSet>(Art.ImportUiKit.KitSetPath);
+                if (kit == null || kit.MissingEntries().Count > 0)
+                {
+                    missing = Art.ImportUiKit.KitSetPath + ", complete (run Loop Blast > Art > Import UI Kit and Build Display Font first)";
+                }
             }
 
             if (missing == null)
