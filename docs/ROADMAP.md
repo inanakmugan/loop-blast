@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 to 40 are Done.
+  draw fewer Slots. Modules 28 to 41 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -248,9 +248,10 @@ when its exit check passes in the Unity Editor.
 - Module 40 (Done), UI kit and map screen (D74, spec:
   docs/Modules/40-ui-kit-and-map.md): image-based nodes, path, bars and
   side buttons on the map screen, with the Lilita One display font.
-- Module 41, dialog kit: Pause, Settings, win, lose and continue, the
-  heart refill and loss warning, intro cards, Daily, Pixel Pass, Win
-  Streak and the reward dialog move to the kit.
+- Module 41 (Done), dialog kit (D75, spec:
+  docs/Modules/41-dialog-kit.md): every dialog on the image kit,
+  content-sized, with the Capture All Dialogs and Run Tests And Save
+  Results review tools.
 - Module 42, level screen and pages: the level screen (frame, Slots,
   booster bar, top area), the Shop and the Leaderboard.
 - Module 43, profile: Bot avatars, the player name through the
