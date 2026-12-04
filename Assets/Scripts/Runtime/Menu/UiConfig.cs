@@ -5,9 +5,11 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// Every tunable of the menus and of the tier tint (Module 31, D51, D65):
-    /// colour tokens, dialog and press motion, map spacing and scroll, and the
-    /// representative ad wait. Read only by views; Meta numbers stay in
+    /// Every tunable of the menus (Module 31, D51): colour tokens, dialog and
+    /// press motion, map spacing and scroll, and the representative ad wait.
+    /// The tier tint colours went with the last tinted element, the booster bar
+    /// (Module 42 follow-up); the tier shows in the kit's tier images and the
+    /// title and label colours. Read only by views; Meta numbers stay in
     /// MetaConfig. Lives at Assets/Resources/UiConfig.asset, created by
     /// Loop Blast > Setup Menu Scene (or Setup Game Scene) and brought back to
     /// these defaults by Loop Blast > UI > Apply UI Config Defaults.
@@ -15,12 +17,6 @@ namespace LoopBlast.Runtime
     [CreateAssetMenu(menuName = "Loop Blast/UI Config", fileName = "UiConfig")]
     public sealed class UiConfig : ScriptableObject
     {
-        [Header("Tier colours (D65)")]
-        [SerializeField] private Color normalTint = new Color32(0x6F, 0x8B, 0xE8, 0xFF);
-        [SerializeField] private Color hardTint = new Color32(0xE2, 0x53, 0x6A, 0xFF);
-        [SerializeField] private Color veryHardTint = new Color32(0xB3, 0x24, 0x3C, 0xFF);
-        [SerializeField] private float tierTintStrength = 0.65f;
-
         [Header("Panels, buttons, text (D51)")]
         [SerializeField] private Color panelColor = new Color32(0xF3, 0xEE, 0xFF, 0xFF);
         [SerializeField] private Color panelInnerColor = new Color32(0xDC, 0xD3, 0xF5, 0xFF);
@@ -69,8 +65,6 @@ namespace LoopBlast.Runtime
         [SerializeField] private Color sliderFillColor = new Color32(0x7E, 0xD9, 0x57, 0xFF);
 
         [Header("Shop (Module 32)")]
-        [SerializeField] private Color ribbonPopularColor = new Color32(0xFF, 0x8A, 0x3D, 0xFF);
-        [SerializeField] private Color ribbonBestColor = new Color32(0xE2, 0x53, 0x6A, 0xFF);
         [SerializeField] private int coinBurstCount = 8;
         [SerializeField] private float coinBurstSeconds = 0.6f;
         [SerializeField] private float coinBurstStagger = 0.05f;
@@ -312,6 +306,203 @@ namespace LoopBlast.Runtime
         [SerializeField] private float creditsFontSize = 5f;
         [SerializeField] private float creditsPageLabelWidth = 2.6f;
         [SerializeField] private float creditsPageGap = 0.4f;
+
+        [Header("Level screen on the kit (Module 42)")]
+        [SerializeField] private float levelTitleFontSize = 11f;
+        [SerializeField] private float pauseIconFraction = 0.55f;
+        [SerializeField] private float boosterBarImageHeight = 3.2f;
+        [SerializeField] private float boosterIconFraction = 0.62f;
+        [SerializeField] private float boosterBadgeSize = 0.9f;
+        [SerializeField] private Vector2 boosterBadgeOffset = new Vector2(0.74f, 0.66f);
+        [SerializeField] private float boosterCountFontSize = 4.4f;
+        [SerializeField] private float boosterPlusIconFraction = 0.6f;
+        [SerializeField] private float boosterLockIconSize = 0.75f;
+        [SerializeField] private float boosterLockFontSize = 4.2f;
+        [SerializeField] private float boosterLockGap = 0.05f;
+
+        [Header("Shop and coin-pack card on the kit (Module 42)")]
+        [SerializeField] private int shopColumns = 2;
+        [SerializeField] private float shopGap = 0.4f;
+        [SerializeField] private float shopCardGap = 0.4f;
+        [SerializeField] private float shopPartGap = 0.15f;
+        [SerializeField] private float shopArtFill = 0.92f;
+        [SerializeField] private float shopAmountFontSize = 6f;
+        [SerializeField] private float shopCoinIconSize = 1f;
+        [SerializeField] private float shopCoinIconGap = 0.15f;
+        [SerializeField] private float shopPriceButtonHeight = 1.5f;
+        [SerializeField] private float shopPriceFontSize = 5.5f;
+        [SerializeField] private Vector2 shopTagSize = new Vector2(2.8f, 0.9f);
+        [SerializeField] private float shopTagFontSize = 4.4f;
+        [SerializeField] private float shopNoteFontSize = 4.2f;
+        [SerializeField] private string[] coinPackPrices = { "$0.99", "$4.99", "$9.99", "$19.99", "$39.99", "$79.99" };
+        [SerializeField] private float coinCardRowHeight = 3.2f;
+        [SerializeField] private float coinCardRowGap = 0.9f;
+        [SerializeField] private float coinCardPriceWidth = 3.6f;
+        [SerializeField] private float shopRowGap = 0.9f;
+
+        [Header("Leaderboard on the kit (Module 42)")]
+        [SerializeField] private float leaderboardMedalHeightFraction = 0.9f;
+        [SerializeField] private float medalFaceCenterY = 0.34f;
+        [SerializeField] private float medalNumberFontSize = 4.6f;
+        [SerializeField] private float leaderboardRibbonWidth = 9f;
+        [SerializeField] private float leaderboardDemoGap = 0.3f;
+
+        /// <summary>Font size of the level screen's "Level N" in the display font.</summary>
+        public float LevelTitleFontSize => levelTitleFontSize;
+
+        /// <summary>The pause icon's side as a fraction of the round pause button.</summary>
+        public float PauseIconFraction => pauseIconFraction;
+
+        /// <summary>The height the booster bar image (the kit's tab bar) is drawn at, which fixes its corners and rim; it is stretched past the screen.</summary>
+        public float BoosterBarImageHeight => boosterBarImageHeight;
+
+        /// <summary>A booster icon's side as a fraction of its round button.</summary>
+        public float BoosterIconFraction => boosterIconFraction;
+
+        /// <summary>Diameter of a booster's count badge and of an empty booster's "+" badge.</summary>
+        public float BoosterBadgeSize => boosterBadgeSize;
+
+        /// <summary>The badge's centre from its button's centre: over the top right.</summary>
+        public Vector2 BoosterBadgeOffset => boosterBadgeOffset;
+
+        /// <summary>Font size of a booster's count on its badge, in the display font.</summary>
+        public float BoosterCountFontSize => boosterCountFontSize;
+
+        /// <summary>The "+" icon's side as a fraction of the green badge.</summary>
+        public float BoosterPlusIconFraction => boosterPlusIconFraction;
+
+        /// <summary>Side of the Lock over a locked booster's "Lv N".</summary>
+        public float BoosterLockIconSize => boosterLockIconSize;
+
+        /// <summary>Font size of a locked booster's "Lv N", in the display font.</summary>
+        public float BoosterLockFontSize => boosterLockFontSize;
+
+        /// <summary>Gap between the Lock and "Lv N".</summary>
+        public float BoosterLockGap => boosterLockGap;
+
+        /// <summary>Columns of the Shop's pack grid.</summary>
+        public int ShopColumns => shopColumns;
+
+        /// <summary>Gap between the Shop's ribbon, grid, note line and the frame's bottom.</summary>
+        public float ShopGap => shopGap;
+
+        /// <summary>Gap between two pack cards side by side.</summary>
+        public float ShopCardGap => shopCardGap;
+
+        /// <summary>
+        /// Gap between two rows of pack cards (Module 42 follow-up): more than half a tag's height, so a tag on a card's
+        /// top edge keeps clear of the card above.
+        /// </summary>
+        public float ShopRowGap => shopRowGap;
+
+        /// <summary>Gap between a pack's parts (picture, amount, price) inside its card or row.</summary>
+        public float ShopPartGap => shopPartGap;
+
+        /// <summary>How much of its box a pack's picture fills, its aspect kept (0 to 1).</summary>
+        public float ShopArtFill => shopArtFill;
+
+        /// <summary>Font size of a pack's amount, in the display font; it shrinks to its room.</summary>
+        public float ShopAmountFontSize => shopAmountFontSize;
+
+        /// <summary>Side of the coin before a pack's amount.</summary>
+        public float ShopCoinIconSize => shopCoinIconSize;
+
+        /// <summary>Gap between that coin and the amount.</summary>
+        public float ShopCoinIconGap => shopCoinIconGap;
+
+        /// <summary>Height of a pack's orange price button.</summary>
+        public float ShopPriceButtonHeight => shopPriceButtonHeight;
+
+        /// <summary>Font size of the price on it; it shrinks to its room.</summary>
+        public float ShopPriceFontSize => shopPriceFontSize;
+
+        /// <summary>Size of the "Popular" and "Best" tags on a card's top edge.</summary>
+        public Vector2 ShopTagSize => shopTagSize;
+
+        /// <summary>Font size of a tag's word, in the display font.</summary>
+        public float ShopTagFontSize => shopTagFontSize;
+
+        /// <summary>Font size of the note line ("Prices are for demo only...") in the body font.</summary>
+        public float ShopNoteFontSize => shopNoteFontSize;
+
+        /// <summary>Height of a coin-pack card row.</summary>
+        public float CoinCardRowHeight => coinCardRowHeight;
+
+        /// <summary>
+        /// Gap above each of the coin-pack card's rows, under the missing line and between the rows (Module 42 follow-up):
+        /// more than half a tag's height, so a tag on a row's top edge keeps clear of what is above.
+        /// </summary>
+        public float CoinCardRowGap => coinCardRowGap;
+
+        /// <summary>Where the coin-pack card's missing line, rows and note line sit (Module 42 follow-up).</summary>
+        public CoinCardPlaces CoinCardStack(int rowCount) => ShopLayout.CoinCardStack(UiLayout.CoinCardSize, dialogFrameInset, ribbonDrop, ribbonHeight,
+            dialogStackGap, UiLayout.LineHeight(UiLayout.DialogBodyFontSize), coinCardRowHeight, coinCardRowGap, rowCount,
+            UiLayout.LineHeight(shopNoteFontSize), shopGap);
+
+        /// <summary>Width of the price button on a coin-pack card row.</summary>
+        public float CoinCardPriceWidth => coinCardPriceWidth;
+
+        /// <summary>A leaderboard medal's height as a share of the row pitch.</summary>
+        public float LeaderboardMedalHeightFraction => leaderboardMedalHeightFraction;
+
+        /// <summary>The centre of a medal's round face, as a share of its height up from its bottom (the ribbon is on top).</summary>
+        public float MedalFaceCenterY => medalFaceCenterY;
+
+        /// <summary>Font size of the rank drawn on a medal, in the display font.</summary>
+        public float MedalNumberFontSize => medalNumberFontSize;
+
+        /// <summary>Width of the leaderboard header's ribbon.</summary>
+        public float LeaderboardRibbonWidth => leaderboardRibbonWidth;
+
+        /// <summary>Gap between that ribbon and the "Demo" label.</summary>
+        public float LeaderboardDemoGap => leaderboardDemoGap;
+
+        /// <summary>How many demo prices there are (one per coin pack, in pack order).</summary>
+        public int CoinPackPriceCount => coinPackPrices?.Length ?? 0;
+
+        /// <summary>
+        /// The made-up store price shown on the coin pack at <paramref name="index"/> (D76): a display string only,
+        /// nothing is charged. Empty when there is none (<see cref="ValidateCoinPacks"/> reports it).
+        /// </summary>
+        public string CoinPackPriceOf(int index) =>
+            coinPackPrices != null && index >= 0 && index < coinPackPrices.Length && coinPackPrices[index] != null ? coinPackPrices[index] : string.Empty;
+
+        /// <summary>The level screen's "Level N" colour on a level of <paramref name="tier"/>: white, or the map's tier label colour.</summary>
+        public Color LevelTitleColor(DifficultyTier tier) =>
+            tier == DifficultyTier.Hard ? hardLabelColor : tier == DifficultyTier.VeryHard ? veryHardLabelColor : Layout.TextColor;
+
+        /// <summary>The sizes a pack card or row is laid out with.</summary>
+        public PackSizes PackSizes(float rowPriceWidth) => new PackSizes(cardPadding, shopPartGap, shopTagSize.y, UiLayout.LineHeight(shopAmountFontSize),
+            shopPriceButtonHeight, rowPriceWidth);
+
+        /// <summary>
+        /// Whether the shop and the coin-pack card can show <paramref name="config"/>'s packs (Module 42): one demo price
+        /// per pack and a kit picture for every pack. Every problem, named; empty when they fit.
+        /// </summary>
+        public IReadOnlyList<string> ValidateCoinPacks(MetaConfig config)
+        {
+            var errors = new List<string>();
+            var packs = config?.CoinPacks.Count ?? 0;
+            if (CoinPackPriceCount != packs)
+            {
+                errors.Add($"{nameof(coinPackPrices)} has {CoinPackPriceCount} prices for {packs} coin packs; give one per pack.");
+            }
+
+            for (var i = 0; i < CoinPackPriceCount; i++)
+            {
+                if (string.IsNullOrWhiteSpace(coinPackPrices[i]))
+                {
+                    errors.Add($"{nameof(coinPackPrices)}[{i}] is empty.");
+                }
+            }
+
+            if (packs > UiKitSet.CoinPackArtCount)
+            {
+                errors.Add($"There are {packs} coin packs; the kit has pictures for {UiKitSet.CoinPackArtCount}.");
+            }
+
+            return errors;
+        }
 
         /// <summary>Width of the Credits page label's slot ("1/2") between Back and Next.</summary>
         public float CreditsPageLabelWidth => creditsPageLabelWidth;
@@ -916,12 +1107,6 @@ namespace LoopBlast.Runtime
         /// <summary>The slider's filled part, left of the knob.</summary>
         public Color SliderFillColor => sliderFillColor;
 
-        /// <summary>The "Popular" ribbon of a shop pack.</summary>
-        public Color RibbonPopularColor => ribbonPopularColor;
-
-        /// <summary>The "Best" ribbon of a shop pack.</summary>
-        public Color RibbonBestColor => ribbonBestColor;
-
         /// <summary>Coins in the burst that flies from a bought pack to the top bar counter (pooled at map creation).</summary>
         public int CoinBurstCount => coinBurstCount;
 
@@ -930,18 +1115,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>Delay between two burst coins leaving.</summary>
         public float CoinBurstStagger => coinBurstStagger;
-
-        /// <summary>Normal nodes on the map (in a level, Normal keeps the level UI's own colours).</summary>
-        public Color NormalTint => normalTint;
-
-        /// <summary>Hard nodes and the Hard level UI (red family, D65).</summary>
-        public Color HardTint => hardTint;
-
-        /// <summary>Very Hard nodes and the Very Hard level UI (deeper red, D65).</summary>
-        public Color VeryHardTint => veryHardTint;
-
-        /// <summary>How far a tinted level element moves from its own colour toward the tier colour, 0..1.</summary>
-        public float TierTintStrength => tierTintStrength;
 
         /// <summary>Dialog panel (outer).</summary>
         public Color PanelColor => panelColor;
@@ -982,7 +1155,7 @@ namespace LoopBlast.Runtime
         /// <summary>The heart icon.</summary>
         public Color HeartColor => heartColor;
 
-        /// <summary>The coin icon.</summary>
+        /// <summary>The gold of coins: the text of a coin pack's "Popular" and "Best" tags (Module 42 follow-up).</summary>
         public Color CoinColor => coinColor;
 
         /// <summary>How far a locked node is mixed toward the background, 0..1.</summary>
@@ -1036,36 +1209,6 @@ namespace LoopBlast.Runtime
         /// <summary>The representative ad of Heart refill's "+1".</summary>
         public float AdWaitSeconds => adWaitSeconds;
 
-        /// <summary>The colour of <paramref name="tier"/>.</summary>
-        public Color TintOf(DifficultyTier tier)
-        {
-            switch (tier)
-            {
-                case DifficultyTier.Hard:
-                    return hardTint;
-                case DifficultyTier.VeryHard:
-                    return veryHardTint;
-                default:
-                    return normalTint;
-            }
-        }
-
-        /// <summary>
-        /// A level UI colour on a level of <paramref name="tier"/>: unchanged on Normal levels, else moved by
-        /// <see cref="TierTintStrength"/> toward the tier colour; the alpha stays.
-        /// </summary>
-        public Color Tinted(Color own, DifficultyTier tier)
-        {
-            if (tier == DifficultyTier.Normal)
-            {
-                return own;
-            }
-
-            var mixed = Color.Lerp(own, TintOf(tier), tierTintStrength);
-            mixed.a = own.a;
-            return mixed;
-        }
-
         /// <summary>Upper bound of <see cref="CoinBurstCount"/>: the pool is built once, so it must stay small.</summary>
         public const int MaxCoinBurstCount = 32;
 
@@ -1079,14 +1222,11 @@ namespace LoopBlast.Runtime
         public IReadOnlyList<string> Validate()
         {
             var errors = new List<string>();
-            Opaque(errors, nameof(normalTint), normalTint);
-            Opaque(errors, nameof(hardTint), hardTint);
-            Opaque(errors, nameof(veryHardTint), veryHardTint);
-            Unit(errors, nameof(tierTintStrength), tierTintStrength);
             Opaque(errors, nameof(panelColor), panelColor);
             Opaque(errors, nameof(panelInnerColor), panelInnerColor);
             Opaque(errors, nameof(buttonColor), buttonColor);
             Opaque(errors, nameof(topBarColor), topBarColor);
+            Opaque(errors, nameof(coinColor), coinColor);
             Unit(errors, nameof(backdropColor) + ".a", backdropColor.a);
             Unit(errors, nameof(lockedNodeDim), lockedNodeDim);
             Positive(errors, nameof(currentNodeScale), currentNodeScale);
@@ -1111,8 +1251,6 @@ namespace LoopBlast.Runtime
             }
 
             Opaque(errors, nameof(sliderFillColor), sliderFillColor);
-            Opaque(errors, nameof(ribbonPopularColor), ribbonPopularColor);
-            Opaque(errors, nameof(ribbonBestColor), ribbonBestColor);
             if (coinBurstCount < 1 || coinBurstCount > MaxCoinBurstCount)
             {
                 errors.Add($"{nameof(coinBurstCount)} must be within 1..{MaxCoinBurstCount} (is {coinBurstCount}).");
@@ -1236,8 +1374,124 @@ namespace LoopBlast.Runtime
             ValidateVisualPass(errors);
             ValidateKitMap(errors);
             ValidateDialogKit(errors);
+            ValidateLevelScreen(errors);
+            ValidateShopAndLeaderboard(errors);
             return errors;
         }
+
+        // Module 42: the pause button, title and booster bar; the badge clear of the next button and under the bar's top.
+        private void ValidateLevelScreen(List<string> errors)
+        {
+            Positive(errors, nameof(levelTitleFontSize), levelTitleFontSize);
+            Within(errors, nameof(pauseIconFraction), pauseIconFraction, 0f, 1f);
+            Positive(errors, nameof(pauseIconFraction), pauseIconFraction);
+            Positive(errors, nameof(boosterBarImageHeight), boosterBarImageHeight);
+            Within(errors, nameof(boosterIconFraction), boosterIconFraction, 0f, 1f);
+            Positive(errors, nameof(boosterIconFraction), boosterIconFraction);
+            Positive(errors, nameof(boosterBadgeSize), boosterBadgeSize);
+            Positive(errors, nameof(boosterCountFontSize), boosterCountFontSize);
+            Within(errors, nameof(boosterPlusIconFraction), boosterPlusIconFraction, 0f, 1f);
+            Positive(errors, nameof(boosterPlusIconFraction), boosterPlusIconFraction);
+            Positive(errors, nameof(boosterLockIconSize), boosterLockIconSize);
+            Positive(errors, nameof(boosterLockFontSize), boosterLockFontSize);
+            NotNegative(errors, nameof(boosterLockGap), boosterLockGap);
+            if (!BoosterButtonLayout.BadgeClearsNextButton(Layout.BoosterButtonPitch, Layout.BoosterButtonSize, boosterBadgeSize, boosterBadgeOffset.x))
+            {
+                errors.Add($"{nameof(boosterBadgeOffset)}.x {boosterBadgeOffset.x} with {nameof(boosterBadgeSize)} {boosterBadgeSize} reaches the next booster button.");
+            }
+
+            if (BoosterButtonLayout.BadgeTop(Layout.BoosterBarY, boosterBadgeSize, boosterBadgeOffset.y) > Layout.BoosterBarTopY)
+            {
+                errors.Add($"{nameof(boosterBadgeOffset)}.y {boosterBadgeOffset.y} with {nameof(boosterBadgeSize)} {boosterBadgeSize} reaches above the booster bar.");
+            }
+
+            if (BoosterButtonLayout.LockStackHeight(boosterLockIconSize, UiLayout.LineHeight(boosterLockFontSize), boosterLockGap) > Layout.BoosterButtonSize)
+            {
+                errors.Add($"{nameof(boosterLockIconSize)} {boosterLockIconSize}, {nameof(boosterLockFontSize)} {boosterLockFontSize} and {nameof(boosterLockGap)} {boosterLockGap} make the Lock and \"Lv N\" taller than the button.");
+            }
+        }
+
+        // Module 42: the shop grid and its cards, the coin-pack card rows, the leaderboard medal and header.
+        private void ValidateShopAndLeaderboard(List<string> errors)
+        {
+            AtLeastOne(errors, nameof(shopColumns), shopColumns);
+            NotNegative(errors, nameof(shopGap), shopGap);
+            NotNegative(errors, nameof(shopCardGap), shopCardGap);
+            NotNegative(errors, nameof(shopPartGap), shopPartGap);
+            Within(errors, nameof(shopArtFill), shopArtFill, 0f, 1f);
+            Positive(errors, nameof(shopArtFill), shopArtFill);
+            Positive(errors, nameof(shopAmountFontSize), shopAmountFontSize);
+            Positive(errors, nameof(shopCoinIconSize), shopCoinIconSize);
+            NotNegative(errors, nameof(shopCoinIconGap), shopCoinIconGap);
+            Positive(errors, nameof(shopPriceButtonHeight), shopPriceButtonHeight);
+            Positive(errors, nameof(shopPriceFontSize), shopPriceFontSize);
+            Positive(errors, nameof(shopTagSize) + ".x", shopTagSize.x);
+            Positive(errors, nameof(shopTagSize) + ".y", shopTagSize.y);
+            Positive(errors, nameof(shopTagFontSize), shopTagFontSize);
+            Positive(errors, nameof(shopNoteFontSize), shopNoteFontSize);
+            Positive(errors, nameof(coinCardRowHeight), coinCardRowHeight);
+            NotNegative(errors, nameof(coinCardRowGap), coinCardRowGap);
+            Positive(errors, nameof(coinCardPriceWidth), coinCardPriceWidth);
+            NotNegative(errors, nameof(shopRowGap), shopRowGap);
+            if (!ShopLayout.TagClears(shopRowGap, shopTagSize.y))
+            {
+                errors.Add($"{nameof(shopRowGap)} {shopRowGap} must be more than half of {nameof(shopTagSize)}.y {shopTagSize.y}, so a tag keeps clear of the card above.");
+            }
+
+            if (!ShopLayout.TagClears(coinCardRowGap, shopTagSize.y))
+            {
+                errors.Add($"{nameof(coinCardRowGap)} {coinCardRowGap} must be more than half of {nameof(shopTagSize)}.y {shopTagSize.y}, so a tag keeps clear of the row or line above.");
+            }
+
+            if (!CoinCardStack(LoopBlast.UI.CoinPackCardPresenter.MaxOffers).Fits)
+            {
+                errors.Add($"The coin-pack card's rows reach its note line ({nameof(coinCardRowHeight)} {coinCardRowHeight}, {nameof(coinCardRowGap)} {coinCardRowGap}, {nameof(dialogStackGap)} {dialogStackGap}, {nameof(shopGap)} {shopGap}).");
+            }
+
+            if (shopColumns >= 1 && !ShopCardFits())
+            {
+                errors.Add($"The shop cards leave no room for a pack's picture, amount or price ({nameof(shopColumns)} {shopColumns}, {nameof(shopCardGap)} {shopCardGap}, {nameof(shopRowGap)} {shopRowGap}, {nameof(shopPriceButtonHeight)} {shopPriceButtonHeight}, {nameof(shopAmountFontSize)} {shopAmountFontSize}).");
+            }
+
+            var rowWidth = DialogLayout.FaceRect(UiLayout.CoinCardSize, dialogFrameInset).width - 2f * cardMargin;
+            if (!ShopLayout.RowParts(new Vector2(rowWidth, coinCardRowHeight), PackSizes(coinCardPriceWidth)).Fits)
+            {
+                errors.Add($"A coin-pack card row leaves no room for a pack's picture or amount ({nameof(coinCardRowHeight)} {coinCardRowHeight}, {nameof(coinCardPriceWidth)} {coinCardPriceWidth}).");
+            }
+
+            Positive(errors, nameof(leaderboardMedalHeightFraction), leaderboardMedalHeightFraction);
+            if (leaderboardMedalHeightFraction > 1f)
+            {
+                errors.Add($"{nameof(leaderboardMedalHeightFraction)} {leaderboardMedalHeightFraction} makes a medal taller than its row's pitch.");
+            }
+
+            Unit(errors, nameof(medalFaceCenterY), medalFaceCenterY);
+            Positive(errors, nameof(medalNumberFontSize), medalNumberFontSize);
+            Positive(errors, nameof(leaderboardRibbonWidth), leaderboardRibbonWidth);
+            NotNegative(errors, nameof(leaderboardDemoGap), leaderboardDemoGap);
+            if (leaderboardRibbonWidth > leaderboardRowWidth)
+            {
+                errors.Add($"{nameof(leaderboardRibbonWidth)} {leaderboardRibbonWidth} is wider than a row ({nameof(leaderboardRowWidth)} {leaderboardRowWidth}).");
+            }
+
+            if (ribbonHeight > leaderboardHeaderHeight)
+            {
+                errors.Add($"{nameof(ribbonHeight)} {ribbonHeight} does not fit the leaderboard header ({nameof(leaderboardHeaderHeight)} {leaderboardHeaderHeight}).");
+            }
+        }
+
+        // The tallest grid the kit can need: a card for every pack picture.
+        private bool ShopCardFits()
+        {
+            var area = ShopGridArea;
+            var rows = ShopLayout.RowsFor(UiKitSet.CoinPackArtCount, shopColumns);
+            var cell = ShopLayout.Cell(area, 0, shopColumns, rows, shopCardGap, shopRowGap);
+            return cell.width > 0f && cell.height > 0f && ShopLayout.CardParts(cell.size, PackSizes(coinCardPriceWidth)).Fits;
+        }
+
+        /// <summary>The area of the Shop page (<see cref="UiLayout.ShopSize"/>) the pack cards share.</summary>
+        public Rect ShopGridArea => ShopLayout.GridArea(UiLayout.ShopSize, dialogFrameInset, ribbonDrop, ribbonHeight, UiLayout.LineHeight(shopNoteFontSize),
+            shopGap, cardMargin);
 
         // Module 41: the dialog kit's sizes, and what must fit: the ribbon beside the close button on the narrowest
         // dialog with room for its title, an icon with its label on a button, a fill inside its bar, day boxes and event

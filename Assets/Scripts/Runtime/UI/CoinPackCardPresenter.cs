@@ -94,6 +94,9 @@ namespace LoopBlast.UI
         /// <summary>Under the packs (D66).</summary>
         public const string DemoLabel = ShopPresenter.DemoLabel;
 
+        /// <summary>The most packs the card offers (<see cref="Choose"/>: the covering pack and the next one); the view has a row for each.</summary>
+        public const int MaxOffers = 2;
+
         private readonly MetaSession session;
         private readonly int[] choice;
 
@@ -155,17 +158,19 @@ namespace LoopBlast.UI
 
     /// <summary>
     /// The demo coin shop (D24, D66), opened from the "+" next to the map's
-    /// coins: every MetaConfig pack with its ribbon and the "Free demo" label;
-    /// a tap credits the coins at once (the view flies a coin burst). A pack
-    /// that would pass MetaConfig.MaxCoins is disabled.
+    /// coins: every MetaConfig pack with its tag and the demo note; a tap
+    /// credits the coins at once (the view flies a coin burst). A pack that
+    /// would pass MetaConfig.MaxCoins is disabled. Module 42 (D76): the packs
+    /// show made-up store prices (the view's), so the note says they are for
+    /// demo only; nothing is charged.
     /// </summary>
     public sealed class ShopPresenter
     {
         /// <summary>Title.</summary>
         public const string Title = "Shop";
 
-        /// <summary>The label that marks the shop as a demo (D66).</summary>
-        public const string DemoLabel = "Free demo";
+        /// <summary>The note that marks the shop's prices as a demo (D66, D76).</summary>
+        public const string DemoLabel = "Prices are for demo only. Purchases are free.";
 
         private readonly MetaSession session;
         private readonly int[] all;

@@ -6,70 +6,6 @@ using UnityEngine;
 
 namespace LoopBlast.Runtime
 {
-    /// <summary>
-    /// A demo coin pack button (Module 32): a button with a coin, the amount,
-    /// and a "Popular" or "Best" ribbon over its top-left corner. Shared by the
-    /// shop and the coin-pack card; built once, recoloured and relabelled.
-    /// </summary>
-    public sealed class CoinPackButton
-    {
-        private const float CoinInsetFraction = 0.22f;
-        private const float CoinSizeFraction = 0.42f;
-
-        private readonly UiConfig config;
-        private readonly SpriteRenderer ribbon;
-        private readonly TextMeshPro ribbonText;
-        private readonly Vector2 size;
-
-        /// <summary>
-        /// Creates the button under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>: the kit's orange
-        /// button (Module 41), or the drawn one with <paramref name="isDrawn"/> (the Shop page, until Module 42).
-        /// </summary>
-        public CoinPackButton(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, int baseOrder, bool isDrawn)
-        {
-            this.config = config;
-            this.size = size;
-            Button = isDrawn
-                ? new UiButton(parent, name, sprites, config, size, UiLayout.ButtonFontSize, baseOrder, false)
-                : UiButton.MakeKit(parent, name, sprites, config, UiButtonKind.Special, size, baseOrder);
-            var coin = sprites.MakeSprite(Button.Root, "Coin", sprites.Icons.Coin, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
-            var coinSize = size.y * CoinSizeFraction;
-            coin.transform.localScale = SpriteLibrary.FitInside(coin.sprite, coinSize);
-            coin.transform.localPosition = new Vector2(-size.x / 2f + size.x * CoinInsetFraction / 2f + coinSize / 2f, 0f);
-            ribbon = sprites.MakeRounded(Button.Root, "Ribbon", config.RibbonPopularColor, baseOrder + UiLayout.DialogTopOffset);
-            SpriteLibrary.SetRoundedRect(ribbon, UiLayout.RibbonSize, UiLayout.RibbonSize.y / 2f);
-            var ribbonCenter = new Vector2(-size.x / 2f + UiLayout.RibbonSize.x / 2f, size.y / 2f);
-            ribbon.transform.localPosition = ribbonCenter;
-            ribbonText = sprites.MakeUiText(Button.Root, "RibbonText", UiLayout.RibbonFontSize, baseOrder + UiLayout.DialogTopOffset + 1);
-            ribbonText.color = config.ButtonTextColor;
-            ribbonText.transform.localPosition = ribbonCenter;
-        }
-
-        /// <summary>The button itself (press, enable, place).</summary>
-        public UiButton Button { get; }
-
-        /// <summary>Shows <paramref name="offer"/>: amount, ribbon, enabled state.</summary>
-        public void Show(in CoinOffer offer)
-        {
-            Button.SetLabel(offer.AmountText);
-            Button.SetEnabled(offer.IsEnabled);
-            var hasRibbon = offer.Pack.Ribbon != CoinPackRibbon.None;
-            ribbon.gameObject.SetActive(hasRibbon);
-            ribbonText.gameObject.SetActive(hasRibbon);
-            if (hasRibbon)
-            {
-                ribbon.color = offer.Pack.Ribbon == CoinPackRibbon.Best ? config.RibbonBestColor : config.RibbonPopularColor;
-                ribbonText.SetText(offer.RibbonText);
-            }
-        }
-
-        /// <summary>The button's centre in world space (where a coin burst starts).</summary>
-        public Vector2 WorldCenter => Button.Root.position;
-
-        /// <summary>Its size.</summary>
-        public Vector2 Size => size;
-    }
-
     /// <summary>What a frame of input on Booster purchase asked for.</summary>
     public enum PurchaseAction
     {
@@ -171,9 +107,11 @@ namespace LoopBlast.Runtime
 
     /// <summary>
     /// The coin-pack card (Module 32, D25): "Not enough coins", the missing
-    /// amount, one or two demo packs and the "Free demo" label. Draws a
+    /// amount, one or two demo packs and the demo note. Draws a
     /// <see cref="CoinPackCardPresenter"/>; used over Heart refill on the map and
-    /// over Booster purchase in a level.
+    /// over Booster purchase in a level. Module 42 (D76): each pack is a row of the
+    /// Shop's parts (<see cref="CoinPackParts"/>: picture, coin and amount, the
+    /// orange demo price) and the note line is the Shop's.
     /// </summary>
     public sealed class CoinPackCardView : DialogView
     {
@@ -183,29 +121,35 @@ namespace LoopBlast.Runtime
         /// <summary>Returned by <see cref="Poll"/> when nothing was tapped.</summary>
         public const int NothingPicked = -1;
 
-        private const float MissingY = 3.4f;
-        private const float FirstPackY = 0.6f;
-        private const float DemoY = -5.4f;
-
         private readonly TextMeshPro missing;
-        private readonly CoinPackButton[] packs = new CoinPackButton[2];
+        private readonly CoinPackParts[] packs = new CoinPackParts[CoinPackCardPresenter.MaxOffers];
         private readonly UiButton[] dialogButtons;
 
-        /// <summary>Creates the hidden card under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>.</summary>
+        /// <summary>
+        /// Creates the hidden card under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>. Module 42
+        /// follow-up: the lines and rows follow <see cref="UiConfig.CoinCardStack"/>, the missing line close under the
+        /// ribbon and room above every row for its tag.
+        /// </summary>
         public CoinPackCardView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder)
             : base(parent, "CoinPackCard", sprites, config, UiLayout.CoinCardSize, CoinPackCardPresenter.Title, baseOrder)
         {
-            missing = Line("Missing", MissingY, UiLayout.DialogBodyFontSize);
+            var places = config.CoinCardStack(packs.Length);
+            missing = Line("Missing", places.MissingY, UiLayout.DialogBodyFontSize);
+            var rowSize = new Vector2(CardWidth, config.CoinCardRowHeight);
+            var parts = ShopLayout.RowParts(rowSize, config.PackSizes(config.CoinCardPriceWidth));
             for (var i = 0; i < packs.Length; i++)
             {
-                packs[i] = new CoinPackButton(Root, "Pack" + i, sprites, config, UiLayout.WideButtonSize, baseOrder, false);
-                packs[i].Button.SetLocalPosition(new Vector2(0f, FirstPackY - i * UiLayout.PanelRowSpacing));
+                packs[i] = new CoinPackParts(Root, "Pack" + i, sprites, config, rowSize, parts, baseOrder, true);
+                packs[i].Button.SetLocalPosition(new Vector2(0f, places.RowY(i)));
             }
 
-            var demo = Line("Demo", DemoY, UiLayout.DialogNoteFontSize);
+            var demo = Line("Demo", places.NoteY, config.ShopNoteFontSize);
             demo.SetText(CoinPackCardPresenter.DemoLabel);
             dialogButtons = new[] { packs[0].Button, packs[1].Button, CloseButton };
         }
+
+        /// <summary>Test hook (Module 42): the row of shown offer <paramref name="index"/>.</summary>
+        internal CoinPackParts PackRow(int index) => packs[index];
 
         /// <summary>Shows <paramref name="presenter"/>'s missing amount and packs.</summary>
         public void Configure(CoinPackCardPresenter presenter)
@@ -255,11 +199,14 @@ namespace LoopBlast.Runtime
 
     /// <summary>
     /// The demo coin shop of the map (Module 32, D66): every MetaConfig pack in
-    /// two columns with its ribbon, and the "Free demo" label. Draws a
+    /// two columns with its tag, and the demo note. Draws a
     /// <see cref="ShopPresenter"/>; the app root credits and starts the burst.
     /// Module 36 (D70): the shop is the Shop tab's full-screen page, centred in
     /// the page area between the tab bar and the top bar, with no close button,
     /// no dim and no in or out motion; the tab slide moves it sideways.
+    /// Module 42 (D76): the kit's frame with the "Shop" ribbon, the packs as
+    /// cards (<see cref="CoinPackParts"/>) in a grid between the ribbon and the
+    /// note line "Prices are for demo only. Purchases are free."
     /// </summary>
     public sealed class ShopDialogView : DialogView
     {
@@ -271,36 +218,36 @@ namespace LoopBlast.Runtime
         /// <summary>Returned by <see cref="Poll"/> when nothing was tapped.</summary>
         public const int NothingPicked = -1;
 
-        private const int Columns = 2;
-        private const float ColumnX = 3.7f;
-        private const float FirstRowY = 6f;
-        private const float RowSpacing = 4.4f;
-        private const float DemoInset = 2f;
-        private static readonly Vector2 PackSize = new Vector2(6.8f, 3f);
-
-        private readonly List<CoinPackButton> packs = new List<CoinPackButton>();
+        private readonly List<CoinPackParts> packs = new List<CoinPackParts>();
         private readonly UiButton[] dialogButtons;
 
-        /// <summary>Creates the hidden shop under <paramref name="parent"/> with one button per pack of <paramref name="packCount"/>.</summary>
+        /// <summary>Creates the hidden shop under <paramref name="parent"/> with one card per pack of <paramref name="packCount"/>.</summary>
         public ShopDialogView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder, int packCount)
-            : base(parent, "Shop", sprites, config, UiLayout.ShopSize, ShopPresenter.Title, baseOrder, true)
+            : base(parent, "Shop", sprites, config, UiLayout.ShopSize, ShopPresenter.Title, baseOrder)
         {
             dialogButtons = new UiButton[packCount + 1];
+            var area = config.ShopGridArea;
+            var columns = config.ShopColumns;
+            var rows = ShopLayout.RowsFor(packCount, columns);
             for (var i = 0; i < packCount; i++)
             {
-                var pack = new CoinPackButton(Root, "Pack" + i, sprites, config, PackSize, baseOrder, true);
-                var column = i % Columns;
-                var row = i / Columns;
-                pack.Button.SetLocalPosition(new Vector2(column == 0 ? -ColumnX : ColumnX, FirstRowY - row * RowSpacing));
+                var cell = ShopLayout.Cell(area, i, columns, rows, config.ShopCardGap, config.ShopRowGap);
+                var parts = ShopLayout.CardParts(cell.size, config.PackSizes(config.CoinCardPriceWidth));
+                var pack = new CoinPackParts(Root, "Pack" + i, sprites, config, cell.size, parts, baseOrder, true);
+                pack.Button.SetLocalPosition(cell.center);
                 packs.Add(pack);
                 dialogButtons[i] = pack.Button;
             }
 
             dialogButtons[packCount] = CloseButton;
             SetCloseVisible(false);
-            var demo = Line("Demo", -UiLayout.ShopSize.y / 2f + DemoInset, UiLayout.DialogBodyFontSize);
-            demo.SetText(ShopPresenter.DemoLabel);
+            var noteHeight = UiLayout.LineHeight(config.ShopNoteFontSize);
+            var note = Line("Demo", ShopLayout.NoteCenter(UiLayout.ShopSize, config.DialogFrameInset, noteHeight, config.ShopGap).y, config.ShopNoteFontSize);
+            note.SetText(ShopPresenter.DemoLabel);
         }
+
+        /// <summary>Test hook (Module 42): the card of pack <paramref name="index"/>.</summary>
+        internal CoinPackParts Pack(int index) => packs[index];
 
         /// <summary>Centres the page in <paramref name="layout"/>'s page area (Module 36).</summary>
         public void ApplyPageLayout(in MenuLayout layout)
@@ -327,7 +274,7 @@ namespace LoopBlast.Runtime
         /// <summary>Moves the page sideways by <paramref name="offsetX"/> world units from its centre (the tab slide).</summary>
         public void SetPageOffset(float offsetX) => Root.localPosition = new Vector3(pageCenter.x + offsetX, pageCenter.y, 0f);
 
-        /// <summary>Shows every offer of <paramref name="presenter"/> (amount, ribbon, enabled).</summary>
+        /// <summary>Shows every offer of <paramref name="presenter"/> (picture, amount, demo price, tag, enabled).</summary>
         public void Refresh(ShopPresenter presenter)
         {
             var offers = presenter.Offers();
@@ -338,7 +285,7 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>World centre of pack <paramref name="index"/>'s button.</summary>
-        public Vector2 PackCenter(int index) => packs[index].WorldCenter;
+        public Vector2 PackCenter(int index) => packs[index].Button.Root.position;
 
         /// <summary>The pack tapped this frame, <see cref="ClosePicked"/>, or <see cref="NothingPicked"/>.</summary>
         public int Poll(in UiPointer input)

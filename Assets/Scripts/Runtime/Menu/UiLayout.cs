@@ -30,13 +30,7 @@ namespace LoopBlast.Runtime
         /// <summary>Font size of a dialog button.</summary>
         public const float ButtonFontSize = 7f;
 
-        /// <summary>Corner radius of panels.</summary>
-        public const float PanelCornerRadius = 0.9f;
-
-        /// <summary>Inset of a panel's darker inner panel.</summary>
-        public const float PanelInnerInset = 0.45f;
-
-        /// <summary>Corner radius of a panel's inner panel.</summary>
+        /// <summary>Corner radius of a panel's inner panel (the tutorial bubble's corners since Module 42).</summary>
         public const float PanelInnerCornerRadius = 0.6f;
 
         /// <summary>Size of the Heart refill dialog.</summary>
@@ -183,12 +177,6 @@ namespace LoopBlast.Runtime
         /// <summary>Side of the booster icon in Booster purchase.</summary>
         public const float PurchaseIconSize = 3.6f;
 
-        /// <summary>Size of a ribbon on a shop pack.</summary>
-        public static readonly Vector2 RibbonSize = new Vector2(3.4f, 1f);
-
-        /// <summary>Font size of a ribbon's label.</summary>
-        public const float RibbonFontSize = 3.6f;
-
         /// <summary>Side of a burst coin.</summary>
         public const float BurstCoinSize = 0.9f;
 
@@ -216,11 +204,14 @@ namespace LoopBlast.Runtime
             /// <summary>A leaderboard row's background (Module 36): under the bands, so rows scroll beneath them.</summary>
             public const int LeaderboardRow = 14;
 
-            /// <summary>A leaderboard row's text.</summary>
-            public const int LeaderboardRowText = 15;
+            /// <summary>A leaderboard row's medal (Module 42), on the row's card.</summary>
+            public const int LeaderboardRowMedal = 15;
+
+            /// <summary>A leaderboard row's text, also the rank on a medal.</summary>
+            public const int LeaderboardRowText = 16;
 
             /// <summary>The map's fades at its top and bottom edge, over the path and nodes and under the bars.</summary>
-            public const int EdgeFade = 16;
+            public const int EdgeFade = 17;
 
             /// <summary>The tab bar and the top bar's pills, over the scrolling path; the leaderboard's header.</summary>
             public const int Band = 20;

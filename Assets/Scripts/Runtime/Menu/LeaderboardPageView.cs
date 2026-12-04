@@ -11,6 +11,9 @@ namespace LoopBlast.Runtime
     /// is built once with the map (the roster is fixed) and only rewritten when the player's place changes. The
     /// list scrolls like the map (drag with inertia, mouse wheel) under the opaque header and tab bands; rows
     /// outside the list are switched off. Opening the tab centres the player's row (clamped to the list's ends).
+    /// Module 42 (D76): the kit's title ribbon on the header band with "Demo" beside it, rows on the kit's white card
+    /// (the player's tinted yellow), rank and levels in the display font, names in the body font, and gold, silver and
+    /// bronze medals with the rank on their face for places 1 to 3, seen by scrolling up.
     /// </summary>
     public sealed class LeaderboardPageView
     {
@@ -27,15 +30,14 @@ namespace LoopBlast.Runtime
         // The gap between two rows, as a fraction of the row pitch.
         private const float RowGapFraction = 0.12f;
 
-        // The header: the title's font, the demo label's font, and the label's offset right of the centre as a
-        // fraction of the row width.
+        // The header's "Demo" label's font.
         private const float DemoFontSize = 4f;
-        private const float DemoXFraction = 0.36f;
 
         private readonly UiConfig config;
         private readonly Transform root;
         private readonly Transform list;
         private readonly SpriteRenderer header;
+        private readonly SpriteRenderer ribbon;
         private readonly TextMeshPro title;
         private readonly TextMeshPro demo;
         private readonly Row[] rows;
@@ -65,12 +67,20 @@ namespace LoopBlast.Runtime
             list = new GameObject("Rows").transform;
             list.SetParent(root, false);
             header = sprites.MakeSquare(root, "Header", config.TopBarColor, Vector2.one, UiLayout.Sorting.Band);
-            title = sprites.MakeUiText(root, "Title", UiLayout.DialogTitleFontSize, UiLayout.Sorting.BarText);
+            ribbon = sprites.MakeSliced(root, "Ribbon", sprites.Kit.DialogTitleOf(LoopBlast.Meta.DifficultyTier.Normal), Color.white,
+                UiLayout.Sorting.BarContent);
+            SpriteLibrary.SetSlice(ribbon, KitSlice.ByHeight(ribbon.sprite.bounds.size, new Vector2(config.LeaderboardRibbonWidth, config.RibbonHeight)));
+            title = sprites.MakeDisplayText(root, "Title", config.RibbonTitleFontSize, UiLayout.Sorting.BarText);
             title.color = config.ButtonTextColor;
             title.SetText(LeaderboardPresenter.Title);
+            var titleRoom = DialogLayout.RibbonTextWidth(config.LeaderboardRibbonWidth, config.RibbonHeight, config.RibbonTextInset);
+            title.fontSize = DialogLayout.FittedFontSize(config.RibbonTitleFontSize, title.GetPreferredValues(LeaderboardPresenter.Title).x, titleRoom);
             demo = sprites.MakeUiText(root, "Demo", DemoFontSize, UiLayout.Sorting.BarText);
             demo.color = config.ButtonTextColor;
+            demo.alignment = TextAlignmentOptions.Left;
             demo.SetText(LeaderboardPresenter.DemoLabel);
+            var demoWidth = demo.GetPreferredValues(LeaderboardPresenter.DemoLabel).x;
+            demo.rectTransform.sizeDelta = new Vector2(demoWidth, Layout.TextBoxHeight);
             rows = new Row[rowCount];
             for (var i = 0; i < rows.Length; i++)
             {
@@ -90,6 +100,17 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: the row drawn as the player's, or -1.</summary>
         internal int ShownPlayerRow { get; private set; } = -1;
 
+        /// <summary>Test hook (Module 42): the medal row <paramref name="index"/> shows, or null for a plain number.</summary>
+        internal Sprite MedalOfRow(int index) => rows[index].MedalSprite;
+
+        /// <summary>Capture hook (Module 42): scrolls to the first row, so the medals are in view.</summary>
+        internal void ScrollToTop()
+        {
+            CancelPress();
+            scroll.JumpTo(0f);
+            PlaceRows();
+        }
+
         /// <summary>Test hook: whether row <paramref name="index"/> is drawn inside the list now.</summary>
         internal bool IsRowInView(int index) => index >= 0 && index < rows.Length && rows[index].IsActive && listRect.Contains(rows[index].WorldCenter);
 
@@ -104,8 +125,10 @@ namespace LoopBlast.Runtime
             var headerRect = Rect.MinMaxRect(visible.xMin, listRect.yMax, visible.xMax, page.yMax);
             header.transform.localPosition = new Vector3(headerRect.center.x - pageCenterX, headerRect.center.y, 0f);
             header.transform.localScale = new Vector3(headerRect.width, headerRect.height, 1f);
-            title.transform.localPosition = new Vector2(0f, headerRect.center.y);
-            demo.transform.localPosition = new Vector2(config.LeaderboardRowWidth * DemoXFraction, headerRect.center.y);
+            ribbon.transform.localPosition = new Vector2(0f, headerRect.center.y);
+            title.transform.localPosition = new Vector2(0f, headerRect.center.y + config.RibbonTitleLift);
+            var demoLeft = LeaderboardRowLayout.DemoLeft(config.LeaderboardRibbonWidth, config.LeaderboardDemoGap);
+            demo.transform.localPosition = new Vector2(demoLeft + demo.rectTransform.sizeDelta.x / 2f, headerRect.center.y);
             scroll.SetBounds(0f, LeaderboardPresenter.MaxScroll(rows.Length, config.LeaderboardRowHeight, listRect.height));
             ApplyOffset();
             PlaceRows();
@@ -250,15 +273,20 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // One row: a rounded bar, the place, the name and the levels completed.
+        // One row (Module 42): the kit's white card, the place (a medal with the number on it for 1 to 3), the name and
+        // the levels completed.
         private sealed class Row
         {
             private readonly UiConfig config;
+            private readonly SpriteLibrary sprites;
             private readonly Transform root;
-            private readonly SpriteRenderer bar;
+            private readonly UiCard card;
+            private readonly SpriteRenderer medal;
             private readonly TextMeshPro rank;
             private readonly TextMeshPro name;
             private readonly TextMeshPro levels;
+            private readonly Vector2 rankCenter;
+            private readonly float medalHeight;
             private int shownRank = -1;
             private string shownName;
             private int shownLevels = -1;
@@ -266,23 +294,28 @@ namespace LoopBlast.Runtime
             public Row(Transform parent, int index, SpriteLibrary sprites, UiConfig config)
             {
                 this.config = config;
+                this.sprites = sprites;
                 root = new GameObject("Row" + index).transform;
                 root.SetParent(parent, false);
                 var width = config.LeaderboardRowWidth;
                 var height = config.LeaderboardRowHeight * (1f - RowGapFraction);
-                bar = sprites.MakeRounded(root, "Bar", config.LeaderboardRowColor, UiLayout.Sorting.LeaderboardRow);
-                SpriteLibrary.SetRoundedRect(bar, new Vector2(width, height), UiLayout.ButtonCornerRadius);
+                card = new UiCard(root, "Card", sprites, config, new Vector2(width, height), UiLayout.Sorting.LeaderboardRow);
                 var left = -width / 2f;
-                rank = sprites.MakeUiText(root, "Rank", config.LeaderboardFontSize, UiLayout.Sorting.LeaderboardRowText);
-                rank.color = config.TextColor;
-                rank.transform.localPosition = new Vector2(left + width * RankXFraction, 0f);
+                rankCenter = new Vector2(LeaderboardRowLayout.RankX(width, RankXFraction), 0f);
+                medalHeight = LeaderboardRowLayout.MedalHeight(config.LeaderboardRowHeight, config.LeaderboardMedalHeightFraction);
+                medal = sprites.MakeSprite(root, "Medal", sprites.Kit.MedalOf(1), Color.white, UiLayout.Sorting.LeaderboardRowMedal);
+                medal.transform.localPosition = rankCenter;
+                medal.gameObject.SetActive(false);
+                rank = sprites.MakeDisplayText(root, "Rank", config.LeaderboardFontSize, UiLayout.Sorting.LeaderboardRowText);
+                rank.color = config.ButtonTextColor;
+                rank.transform.localPosition = rankCenter;
                 name = sprites.MakeUiText(root, "Name", config.LeaderboardFontSize, UiLayout.Sorting.LeaderboardRowText);
                 name.color = config.TextColor;
                 name.alignment = TextAlignmentOptions.Left;
                 name.rectTransform.sizeDelta = new Vector2(width * NameWidthFraction, Layout.TextBoxHeight);
                 name.transform.localPosition = new Vector2(left + width * NameXFraction + width * NameWidthFraction / 2f, 0f);
-                levels = sprites.MakeUiText(root, "Levels", config.LeaderboardFontSize, UiLayout.Sorting.LeaderboardRowText);
-                levels.color = config.TextColor;
+                levels = sprites.MakeDisplayText(root, "Levels", config.LeaderboardFontSize, UiLayout.Sorting.LeaderboardRowText);
+                levels.color = config.ButtonTextColor;
                 levels.alignment = TextAlignmentOptions.Right;
                 levels.rectTransform.sizeDelta = new Vector2(width * LevelsWidthFraction, Layout.TextBoxHeight);
                 levels.transform.localPosition = new Vector2(left + width * LevelsRightFraction - width * LevelsWidthFraction / 2f, 0f);
@@ -292,12 +325,15 @@ namespace LoopBlast.Runtime
 
             public Vector2 WorldCenter => root.position;
 
+            public Sprite MedalSprite => medal.gameObject.activeSelf ? medal.sprite : null;
+
             public void Show(in LeaderboardRow model)
             {
                 if (model.Rank != shownRank)
                 {
                     shownRank = model.Rank;
                     rank.SetText(model.RankText);
+                    ShowMedal(model.Rank);
                 }
 
                 if (!string.Equals(model.Entry.Name, shownName, StringComparison.Ordinal))
@@ -312,7 +348,28 @@ namespace LoopBlast.Runtime
                     levels.SetText(model.LevelsText);
                 }
 
-                bar.color = model.Entry.IsPlayer ? config.LeaderboardPlayerRowColor : config.LeaderboardRowColor;
+                // Multiplies on the white card: the player's row yellow, the others the row colour.
+                card.SetTint(model.Entry.IsPlayer ? config.LeaderboardPlayerRowColor : config.LeaderboardRowColor);
+            }
+
+            // Places 1 to 3: the medal fitted to its height, the number on its round face in the medal size; others the plain number.
+            private void ShowMedal(int place)
+            {
+                var hasMedal = LeaderboardRowLayout.HasMedal(place);
+                medal.gameObject.SetActive(hasMedal);
+                if (!hasMedal)
+                {
+                    rank.fontSize = config.LeaderboardFontSize;
+                    rank.transform.localPosition = rankCenter;
+                    return;
+                }
+
+                medal.sprite = sprites.Kit.MedalOf(place);
+                var natural = medal.sprite.bounds.size;
+                var scale = medalHeight / natural.y;
+                medal.transform.localScale = new Vector3(scale, scale, 1f);
+                rank.fontSize = config.MedalNumberFontSize;
+                rank.transform.localPosition = LeaderboardRowLayout.NumberCenter(rankCenter, medalHeight, config.MedalFaceCenterY);
             }
 
             public void Clear()

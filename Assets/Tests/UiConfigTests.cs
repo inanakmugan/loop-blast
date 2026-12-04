@@ -54,7 +54,6 @@ namespace LoopBlast.Tests
             serialized.FindProperty("coinBurstCount").intValue = UiConfig.MaxCoinBurstCount + 1;
             serialized.FindProperty("coinBurstSeconds").floatValue = 0f;
             serialized.FindProperty("coinBurstStagger").floatValue = -1f;
-            serialized.FindProperty("ribbonBestColor").colorValue = new Color(1f, 0f, 0f, 0.5f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var errors = string.Join(" ", config.Validate());
@@ -63,7 +62,191 @@ namespace LoopBlast.Tests
             StringAssert.Contains("coinBurstCount", errors);
             StringAssert.Contains("coinBurstSeconds", errors);
             StringAssert.Contains("coinBurstStagger", errors);
-            StringAssert.Contains("ribbonBestColor", errors);
+        }
+
+        // Module 42 (D76): the old code-drawn ribbon colours are gone with their ribbons.
+        [Test]
+        public void Module42_RibbonColoursRemoved()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            Assert.IsNull(serialized.FindProperty("ribbonPopularColor"));
+            Assert.IsNull(serialized.FindProperty("ribbonBestColor"));
+        }
+
+        // Module 42 follow-up: the booster bar is untinted on every tier, and the tier tint colours went with it.
+        [Test]
+        public void Module42FollowUp_TierTintsRemoved()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            Assert.IsNull(serialized.FindProperty("boosterBarTintStrength"));
+            Assert.IsNull(serialized.FindProperty("normalTint"));
+            Assert.IsNull(serialized.FindProperty("hardTint"));
+            Assert.IsNull(serialized.FindProperty("veryHardTint"));
+            Assert.IsNull(serialized.FindProperty("tierTintStrength"));
+        }
+
+        // Module 42 (D76): the level screen, shop and leaderboard defaults; the follow-up's gaps, medal and tag colour.
+        [Test]
+        public void Defaults_Module42Values()
+        {
+            Assert.AreEqual(11f, config.LevelTitleFontSize);
+            Assert.AreEqual(3.2f, config.BoosterBarImageHeight);
+            Assert.AreEqual(0.9f, config.BoosterBadgeSize);
+            Assert.AreEqual(new Vector2(0.74f, 0.66f), config.BoosterBadgeOffset);
+            Assert.AreEqual(2, config.ShopColumns);
+            Assert.AreEqual(6, config.CoinPackPriceCount);
+            var prices = new[] { "$0.99", "$4.99", "$9.99", "$19.99", "$39.99", "$79.99" };
+            for (var i = 0; i < prices.Length; i++)
+            {
+                Assert.AreEqual(prices[i], config.CoinPackPriceOf(i));
+            }
+
+            Assert.AreEqual(string.Empty, config.CoinPackPriceOf(prices.Length));
+            Assert.AreEqual(string.Empty, config.CoinPackPriceOf(-1));
+            Assert.AreEqual(0.34f, config.MedalFaceCenterY);
+            Assert.AreEqual(0.9f, config.LeaderboardMedalHeightFraction);
+            Assert.AreEqual(0.9f, config.CoinCardRowGap);
+            Assert.AreEqual(0.9f, config.ShopRowGap);
+            Assert.AreEqual(0.4f, config.ShopCardGap);
+            Assert.AreEqual((Color)new Color32(0xFF, 0xC9, 0x3C, 0xFF), config.CoinColor);
+        }
+
+        [Test]
+        public void Validate_BrokenModule42Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("levelTitleFontSize").floatValue = 0f;
+            serialized.FindProperty("shopArtFill").floatValue = 0f;
+            serialized.FindProperty("medalFaceCenterY").floatValue = -0.1f;
+            serialized.FindProperty("leaderboardMedalHeightFraction").floatValue = 1.2f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("levelTitleFontSize", errors);
+            StringAssert.Contains("shopArtFill", errors);
+            StringAssert.Contains("medalFaceCenterY", errors);
+            StringAssert.Contains("leaderboardMedalHeightFraction", errors);
+        }
+
+        // The badge over the top right must stay clear of the next button and under the bar's top.
+        [Test]
+        public void Validate_BadgeReachingTheNextButtonOrAboveTheBar_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("boosterBadgeOffset").vector2Value = new Vector2(Layout.BoosterButtonPitch, 3f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("next booster button", errors);
+            StringAssert.Contains("above the booster bar", errors);
+        }
+
+        // A price button so tall the shop card has no room left for the picture.
+        [Test]
+        public void Validate_ShopCardWithoutRoom_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("shopPriceButtonHeight").floatValue = 20f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("shop cards leave no room", string.Join(" ", config.Validate()));
+        }
+
+        // Module 42 follow-up: a gap no more than half a tag lets the tag touch the card above.
+        [Test]
+        public void Validate_ShopRowGapUnderHalfTag_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("shopRowGap").floatValue = config.ShopTagSize.y / 2f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("shopRowGap", string.Join(" ", config.Validate()));
+        }
+
+        // Module 42 follow-up: the same for the coin-pack card's rows (the case seen in the first captures, 0.4).
+        [Test]
+        public void Validate_CoinCardRowGapUnderHalfTag_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("coinCardRowGap").floatValue = 0.4f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("coinCardRowGap", string.Join(" ", config.Validate()));
+        }
+
+        // Module 42 follow-up: rows so tall they run into the note line.
+        [Test]
+        public void Validate_CoinCardStackTooTall_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("coinCardRowHeight").floatValue = 5f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("reach its note line", string.Join(" ", config.Validate()));
+        }
+
+        // Module 42 follow-up: the default stack fits and keeps every tag clear of what is above it.
+        [Test]
+        public void CoinCardStack_Defaults_FitWithTagsClear()
+        {
+            var places = config.CoinCardStack(LoopBlast.UI.CoinPackCardPresenter.MaxOffers);
+            Assert.IsTrue(places.Fits);
+            var tagTop = places.RowY(0) + config.CoinCardRowHeight / 2f + config.ShopTagSize.y / 2f;
+            Assert.Less(tagTop, places.MissingY - UiLayout.LineHeight(UiLayout.DialogBodyFontSize) / 2f);
+            var secondTagTop = places.RowY(1) + config.CoinCardRowHeight / 2f + config.ShopTagSize.y / 2f;
+            Assert.Less(secondTagTop, places.RowY(0) - config.CoinCardRowHeight / 2f);
+        }
+
+        [Test]
+        public void ValidateCoinPacks_DefaultPacks_OnePricePerPack()
+        {
+            CollectionAssert.IsEmpty(config.ValidateCoinPacks(MetaConfig.Default));
+        }
+
+        [Test]
+        public void ValidateCoinPacks_PriceCountDiffers_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("coinPackPrices").arraySize = 5;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("coinPackPrices", string.Join(" ", config.ValidateCoinPacks(MetaConfig.Default)));
+        }
+
+        [Test]
+        public void ValidateCoinPacks_EmptyPrice_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("coinPackPrices").GetArrayElementAtIndex(2).stringValue = " ";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("coinPackPrices[2]", string.Join(" ", config.ValidateCoinPacks(MetaConfig.Default)));
+        }
+
+        // Module 42: "Level N" white on Normal levels, the map's tier label colours on Hard and Very Hard.
+        [Test]
+        public void LevelTitleColor_PerTier_TheMapLabelColours()
+        {
+            Assert.AreEqual(Color.white, config.LevelTitleColor(DifficultyTier.Normal));
+            Assert.AreEqual(config.HardLabelColor, config.LevelTitleColor(DifficultyTier.Hard));
+            Assert.AreEqual(config.VeryHardLabelColor, config.LevelTitleColor(DifficultyTier.VeryHard));
+            Assert.AreEqual((Color)new Color32(0xFF, 0xB0, 0x3A, 0xFF), config.HardLabelColor);
+            Assert.AreEqual((Color)new Color32(0xFF, 0x6B, 0x6B, 0xFF), config.VeryHardLabelColor);
+        }
+
+        // The shop's default grid holds a card for every kit picture, every card with room for its parts.
+        [Test]
+        public void ShopGrid_DefaultsFitSixCards()
+        {
+            var area = config.ShopGridArea;
+            var rows = ShopLayout.RowsFor(UiKitSet.CoinPackArtCount, config.ShopColumns);
+            for (var i = 0; i < UiKitSet.CoinPackArtCount; i++)
+            {
+                var cell = ShopLayout.Cell(area, i, config.ShopColumns, rows, config.ShopCardGap, config.ShopRowGap);
+                Assert.IsTrue(ShopLayout.CardParts(cell.size, config.PackSizes(config.CoinCardPriceWidth)).Fits, "card " + i);
+            }
         }
 
         // Module 33: the result flow and the temporary Slot row.
@@ -201,20 +384,6 @@ namespace LoopBlast.Tests
 
             StringAssert.Contains("9 days", errors);
             StringAssert.Contains("4 rewards", errors);
-        }
-
-        [Test]
-        public void TintOf_HardAndVeryHard_RedFamilyAndDistinct()
-        {
-            var hard = config.TintOf(DifficultyTier.Hard);
-            var veryHard = config.TintOf(DifficultyTier.VeryHard);
-
-            // D65: both tints are red family.
-            Assert.Greater(hard.r, hard.g);
-            Assert.Greater(hard.r, hard.b);
-            Assert.Greater(veryHard.r, veryHard.g);
-            Assert.Greater(veryHard.r, veryHard.b);
-            Assert.AreNotEqual(hard, veryHard);
         }
 
         // Module 37: the event views' capacities hold the shipped event data.
@@ -626,25 +795,6 @@ namespace LoopBlast.Tests
             StringAssert.Contains("rewardAmountFontPerSide", errors);
             StringAssert.Contains("dailyRewardsPerRow", errors);
             StringAssert.Contains("dailyRewardGap", errors);
-        }
-
-        [Test]
-        public void Tinted_Normal_Unchanged()
-        {
-            var own = new Color(0.2f, 0.4f, 0.6f, 0.5f);
-
-            Assert.AreEqual(own, config.Tinted(own, DifficultyTier.Normal));
-        }
-
-        [Test]
-        public void Tinted_Hard_MovesTowardTheTierColourKeepingAlpha()
-        {
-            var own = new Color(0.2f, 0.4f, 0.6f, 0.5f);
-
-            var tinted = config.Tinted(own, DifficultyTier.Hard);
-
-            Assert.AreEqual(own.a, tinted.a);
-            Assert.AreEqual(Mathf.Lerp(own.r, config.HardTint.r, config.TierTintStrength), tinted.r, 0.0001f);
         }
     }
 }

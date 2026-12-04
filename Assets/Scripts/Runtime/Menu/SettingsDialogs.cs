@@ -97,7 +97,7 @@ namespace LoopBlast.Runtime
             musicIcon = RowIcon("MusicIcon", kit.IconMusic);
 
             // The effects row's icon: one sprite reference, swapped when its own image comes (Module 42).
-            effectsIcon = RowIcon("EffectsIcon", kit.IconSound);
+            effectsIcon = RowIcon("EffectsIcon", kit.IconEffects);
             music = new UiSlider(Root, "Music", sprites, config, baseOrder);
             effects = new UiSlider(Root, "Effects", sprites, config, baseOrder);
             version = Line("Version", 0f, UiLayout.DialogNoteFontSize);
@@ -284,6 +284,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook (Module 41 follow-up): the Sound row's icon, the speaker on or off.</summary>
         internal Sprite SoundIcon => soundIcon.sprite;
+
+        /// <summary>Test hook (Module 42): the Effects row's icon, the sparkle.</summary>
+        internal Sprite EffectsIcon => effectsIcon.sprite;
 
         /// <summary>Test hook (Module 41 follow-up): whether the Sound switch shows on.</summary>
         internal bool IsSoundSwitchOn => soundSwitch.IsOn;
