@@ -103,6 +103,7 @@ namespace LoopBlast.EditorTools.Capture
             public const string LevelVeryHard = "level_very_hard";
             public const string LevelBoostersLocked = "level_boosters_locked";
             public const string LevelBoostersEmpty = "level_boosters_empty";
+            public const string LevelTemporaryRow = "level_temporary_row";
             public const string LeaderboardTop = "leaderboard_top";
         }
 
@@ -205,15 +206,16 @@ namespace LoopBlast.EditorTools.Capture
             Add(Names.PauseLeaveWarning, game, PlayLevel, "Loss warning of the pause panel's Return (heart and streak rows)");
             Add(Names.HeartRefill, menu, PlayLevel, "Heart refill with one heart missing, after leaving a level");
             Add(Names.HeartRefillCoinPack, menu, PlayLevel, "Coin-pack card over Heart refill (Refill with too few coins)");
-            Add(Names.LevelHard, game, HardLevel, "The first Hard level with no dialog open (title colour and booster bar tint)");
-            Add(Names.LevelVeryHard, game, VeryHardLevel, "The first Very Hard level with no dialog open (title colour and booster bar tint)");
-            Add(Names.LevelBoostersLocked, game, BoostersLockedLevel, "An early level with locked boosters (the Lock over \"Lv N\")");
+            Add(Names.LevelHard, game, HardLevel, "The first Hard level with no dialog open (the red title plate)");
+            Add(Names.LevelVeryHard, game, VeryHardLevel, "The first Very Hard level with no dialog open (the magenta title plate)");
+            Add(Names.LevelBoostersLocked, game, BoostersLockedLevel, "An early level with locked boosters (greyed icons on their discs, a small Lock and \"Lv N\")");
             Add(Names.LevelBoostersEmpty, game, PlayLevel, "The level with Add Tray used up: the green \"+\" badge");
             Add(Names.BoosterPurchase, game, PlayLevel, "Booster purchase from the \"+\" of a used-up Add Tray");
             Add(Names.BoosterPurchaseCoinPack, game, PlayLevel, "Coin-pack card over Booster purchase (Buy with too few coins)");
             Add(Names.ContinueOffer, game, PlayLevel, "Continue offer after \"Out of space\", first continue free");
             Add(Names.GiveUpWarning, game, PlayLevel, "Give up warning after closing the continue offer");
             Add(Names.Defeated, game, PlayLevel, "Defeated card after giving up, once the lost heart has left");
+            Add(Names.LevelTemporaryRow, game, PlayLevel, "The temporary Slot row open after a free continue of \"Out of space\" (Module 44)");
             Add(Names.ContinueOfferLocked, game, PlayLevel, "Continue offer after \"Locked\"");
             Add(Names.ContinueOfferCoinPack, game, PlayLevel, "Coin-pack card over a paid continue offer (too few coins)");
             Add(Names.LoseOverlay, game, PlayLevel,

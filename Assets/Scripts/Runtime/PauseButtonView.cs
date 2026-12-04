@@ -5,12 +5,15 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// The pause button at the top left of the level HUD (Module 32). It replaces the HUD mute button of Module 23;
     /// sound is switched in the pause panel. Hidden once the level is won or lost (the result overlay takes over).
-    /// Module 42 (D76): the kit's round navy button with the white pause icon, in the same place and size, untinted
-    /// on every tier and without a press squash, as before. Shows what it is told.
+    /// Module 44 (D79): the toy kit's yellow pause button with its two white bars drawn in, its face
+    /// UiConfig.PauseFaceWidth wide at UiConfig.PauseFaceCenter (the approved draft's place), moved with the title row;
+    /// untinted on every tier and without a press squash, as before. The face is the tap area. Shows what it is told.
     /// </summary>
     public sealed class PauseButtonView
     {
         private readonly Transform root;
+        private readonly Vector2 faceCenter;
+        private readonly Vector2 faceSize;
 
         // How far the title row sits above its 9:16 place (Module 27).
         private Vector2 offset;
@@ -30,21 +33,17 @@ namespace LoopBlast.Runtime
 
             root = new GameObject("PauseButton").transform;
             root.SetParent(parent, false);
-            var center = Layout.PauseButtonPosition;
-            var size = Layout.PauseButtonSize;
-            Face = sprites.MakeSprite(root, "Face", sprites.Kit.ButtonRound, Color.white, Layout.Sorting.PauseButton);
-            Face.transform.localPosition = center;
-            Face.transform.localScale = SpriteLibrary.FitScale(Face.sprite, size, size);
-            Icon = sprites.MakeSprite(root, "Icon", sprites.Kit.IconPause, Color.white, Layout.Sorting.PauseButtonIcon);
-            Icon.transform.localPosition = center;
-            Icon.transform.localScale = SpriteLibrary.FitInside(Icon.sprite, size * config.PauseIconFraction);
+            var part = sprites.Kit.ToyButtonPause;
+            faceCenter = config.PauseFaceCenter;
+            faceSize = LevelTopLayout.FaceAtWidth(config.PauseFaceWidth, part.Face.Rect.size);
+            Face = sprites.MakeToy(root, "Face", part, faceSize, faceCenter, Layout.Sorting.PauseButton);
         }
 
-        /// <summary>Test hook (Module 42): the round button image.</summary>
+        /// <summary>Test hook (Module 42, 44): the toy pause button image.</summary>
         internal SpriteRenderer Face { get; }
 
-        /// <summary>Test hook (Module 42): the pause icon.</summary>
-        internal SpriteRenderer Icon { get; }
+        /// <summary>The face in world units at the current layout: the tap area (Module 44).</summary>
+        public Rect FaceRect => LevelTopLayout.FaceRect(faceCenter, offset, faceSize);
 
         /// <summary>Whether it shows.</summary>
         public bool IsVisible => root.gameObject.activeSelf;
@@ -69,8 +68,7 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>True when <paramref name="worldPoint"/> is on the visible button.</summary>
-        public bool HitTest(Vector2 worldPoint) =>
-            IsVisible && (worldPoint - (Layout.PauseButtonPosition + offset)).sqrMagnitude <= Layout.PauseButtonSize * Layout.PauseButtonSize / 4f;
+        /// <summary>True when <paramref name="worldPoint"/> is on the visible button's face.</summary>
+        public bool HitTest(Vector2 worldPoint) => IsVisible && FaceRect.Contains(worldPoint);
     }
 }

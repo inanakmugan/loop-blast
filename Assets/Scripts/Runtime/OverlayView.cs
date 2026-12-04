@@ -107,7 +107,7 @@ namespace LoopBlast.Runtime
             // Module 41 review fixes: a loss shows the continue offer's art and line (Slot or Lock), made here once.
             this.config = config;
             this.sprites = sprites;
-            lossIcon = sprites.MakeSprite(panelRoot, "LossIcon", sprites.Art.Slot, Color.white, Layout.Sorting.OverlayContent + UiLayout.DialogLayer.Icon);
+            lossIcon = sprites.MakeSprite(panelRoot, "LossIcon", sprites.Kit.ToySlot.Sprite, Color.white, Layout.Sorting.OverlayContent + UiLayout.DialogLayer.Icon);
             lossIcon.gameObject.SetActive(false);
             lossLine = sprites.MakeUiText(panelRoot, "LossLine", UiLayout.DialogNoteFontSize, Layout.Sorting.OverlayContent + UiLayout.DialogLayer.Text);
             lossLine.color = config.TextColor;
@@ -139,14 +139,13 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Shows the loss result with the title for <paramref name="reason"/>; Retry, and Map when <paramref name="isHosted"/>.
-        /// Module 41 review fixes: under the ribbon the continue offer's art (the Slot, or the Lock for Locked) and its
+        /// Module 41 review fixes: under the ribbon the continue offer's art (the Slot, since Module 44 the toy Slot well,
+        /// or the Lock for Locked) and its
         /// line, the panel sized to them with one even gap (<see cref="DialogLayout.Stack"/>).
         /// </summary>
         public void ShowLost(Camera camera, LossReason reason, bool isHosted)
         {
             var kind = reason == LossReason.Stall ? LoopBlast.UI.LossKind.Locked : LoopBlast.UI.LossKind.OutOfSpace;
-            lossIcon.sprite = kind == LoopBlast.UI.LossKind.Locked ? sprites.Art.Lock : sprites.Art.Slot;
-            lossIcon.transform.localScale = SpriteLibrary.FitInside(lossIcon.sprite, UiLayout.ContinueIconSize);
             lossLine.SetText(LoopBlast.UI.ContinueOfferPresenter.LineOf(kind));
             lossIcon.gameObject.SetActive(true);
             lossLine.gameObject.SetActive(true);
@@ -158,7 +157,7 @@ namespace LoopBlast.Runtime
             var height = DialogLayout.Stack(partHeights, LossParts, config.DialogStackGap, config.RibbonDrop, config.RibbonHeight,
                 config.DialogFrameInset.y, partCenters);
             frame.SetSize(new Vector2(UiLayout.ResultPanelSize.x, height));
-            lossIcon.transform.localPosition = new Vector2(0f, partCenters[0]);
+            sprites.ShowLossArt(lossIcon, kind == LoopBlast.UI.LossKind.Locked, UiLayout.ContinueIconSize, new Vector2(0f, partCenters[0]));
             lossLine.rectTransform.sizeDelta = new Vector2(lineWidth, partHeights[1]);
             lossLine.transform.localPosition = new Vector2(0f, partCenters[1]);
             PlaceButtons(DialogLayout.ButtonInStack(partCenters[2]));

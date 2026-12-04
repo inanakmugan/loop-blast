@@ -309,12 +309,29 @@ namespace LoopBlast.PlayModeTests
 
             Assert.IsTrue(driver.IsRunning, "still playing when the pause comes");
 
-            // Module 42 (D76): the level screen's top on the kit; the fps readout stays hidden by default.
-            Assert.AreSame(appRoot.Kit.ButtonRound, bootstrap.View.PauseButton.Face.sprite, "the round kit pause button");
-            Assert.AreSame(appRoot.Kit.IconPause, bootstrap.View.PauseButton.Icon.sprite, "the white pause icon");
-            Assert.AreSame(appRoot.Kit.TabBar, bootstrap.View.BoosterBar.Bar.sprite, "the booster bar is the tab bar image");
-            Assert.AreSame(appRoot.Kit.DisplayFont, bootstrap.View.Hud.LevelLabelText.font, "Level N in the display font");
-            Assert.AreEqual(Color.white, bootstrap.View.Hud.LevelLabelText.color, "white on a Normal level");
+            // Module 44 (D79): the level screen on the toy kit; the fps readout stays hidden by default.
+            var kitSet = appRoot.Kit;
+            var view = bootstrap.View;
+            Assert.AreSame(kitSet.ToyButtonPause.Sprite, view.PauseButton.Face.sprite, "the toy pause button");
+            Assert.AreSame(kitSet.ToyTitlePlateOf(DifficultyTier.Normal).Sprite, view.Hud.Plate.sprite, "the purple title plate");
+            Assert.AreSame(kitSet.DisplayFont, view.Hud.LevelLabelText.font, "Level N in the display font");
+            Assert.AreEqual(Color.white, view.Hud.LevelLabelText.color, "white text");
+            Assert.AreSame(kitSet.ToySlot.Sprite, view.Slots.FrameSpriteOf(0), "the Slots are toy wells");
+            // D79 as updated: the band and its edge shown, each booster's icon on a disc, the disc face the tap area.
+            Assert.IsTrue(view.BoosterBar.Band.gameObject.activeInHierarchy, "the dark band behind the row");
+            Assert.IsTrue(view.BoosterBar.BandEdge.gameObject.activeInHierarchy, "the band's light edge");
+            for (var i = 0; i < BoosterKinds.Count; i++)
+            {
+                var kind = (BoosterKind)i;
+                Assert.AreSame(kitSet.ToyDisc.Sprite, view.BoosterBar.DiscOf(kind).sprite, kind + " on its disc");
+                Assert.AreEqual(1f, view.BoosterBar.DiscOf(kind).color.a, 0.0001f, kind + ": the disc is opaque in every state");
+                var face = view.BoosterBar.DiscFaceRect(kind);
+                Assert.AreEqual(face.center.y, view.BoosterBar.Band.bounds.max.y, 0.001f, "the band starts at the discs' centre line");
+                Assert.AreEqual(kind, view.BoosterBar.HitTest(face.center), "the disc face is the tap area");
+                Assert.IsNull(view.BoosterBar.HitTest(face.max - new Vector2(0.01f, 0.01f)), "the corner of its square is off the disc");
+            }
+
+            Assert.IsTrue(view.PauseButton.HitTest(view.PauseButton.FaceRect.center), "the pause face is its tap area");
             Assert.IsFalse(bootstrap.IsFpsReadoutShown, "no fps readout unless the Dev panel asks");
             Assert.IsTrue(bootstrap.PressPause(), "the pause button opens the pause panel");
             yield return null;
@@ -462,6 +479,7 @@ namespace LoopBlast.PlayModeTests
 
             Assert.AreEqual(LoopBlast.UI.ScreenId.ContinueOffer, bootstrap.TopDialog, "the continue offer showed");
             Assert.AreSame(appRoot.Kit.ButtonGreen, bootstrap.ContinueView.ContinueSprite, "Module 41: a free continue is green");
+            Assert.AreSame(appRoot.Kit.ToySlot.Sprite, bootstrap.ContinueView.IconSprite, "Module 44: \"Out of space\" shows the toy Slot well");
             Assert.IsTrue(bootstrap.PressContinueOffer(), "the first continue in the game is free");
 
             // One short frame (at most two ticks: the continue and one relaunch from the row), so the row's two

@@ -4,13 +4,13 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// The Slots between the Conveyor and the Queue: the lit pad, a pale floor in a
-    /// lilac frame, its colours baked in. While the Slots-full warning is on the
-    /// frames pulse between white and the warning red (Module 22). Parked Bots are drawn by BotView at
-    /// <see cref="SlotAnchor"/>; this view only knows the frames.
+    /// The Slots between the Conveyor and the Queue. Module 44 (D79): recessed dark wells (the toy kit's toy_slot, its
+    /// face the Slot size), at the same size, pitch and row as before. While the Slots-full warning is on (Module 22) a
+    /// red rounded rect the size of each well's face pulses over it (a tint would not read on the dark well), under the
+    /// parked Bots. Parked Bots are drawn by BotView at <see cref="SlotAnchor"/>; this view only knows the frames.
     /// Module 33: the temporary Slot row a continue opens after "Out of space"
     /// (D25). Its cells are drawn over the lower part of the bottom track at
-    /// UiConfig's scale and offset, tinted apart from the normal Slots; Conveyor
+    /// UiConfig's scale and offset, toy_slot wells tinted apart from the normal Slots; Conveyor
     /// Bots pass under them while the row is open. Cells follow the simulation's
     /// events (opened, a Shooter moved in, one left, closed) by their simulation
     /// index, so a tap maps straight to LaunchFromTemporarySlot. An emptied cell
@@ -22,6 +22,7 @@ namespace LoopBlast.Runtime
     {
         private readonly Transform root;
         private readonly List<SpriteRenderer> frames = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> warnings = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> temporaryFrames = new List<SpriteRenderer>();
         private readonly List<int> temporaryOccupants = new List<int>();
         private readonly EffectsConfig config;
@@ -75,11 +76,14 @@ namespace LoopBlast.Runtime
         public void Build(int count)
         {
             slotCount = count;
+            var size = new Vector2(Layout.SlotSize, Layout.SlotSize);
             while (frames.Count < count)
             {
-                var frame = sprites.MakeSprite(root, "Slot" + frames.Count, sprites.Art.Slot, Color.white, Layout.Sorting.Slots);
-                frame.transform.localScale = SpriteLibrary.FitScale(frame.sprite, Layout.SlotSize, Layout.SlotSize);
-                frames.Add(frame);
+                frames.Add(sprites.MakeToy(root, "Slot" + frames.Count, sprites.Kit.ToySlot, size, Vector2.zero, Layout.Sorting.Slots));
+                var warning = sprites.MakeRounded(root, "SlotWarning" + warnings.Count, config.SlotWarnColor, Layout.Sorting.SlotWarning);
+                SpriteLibrary.SetRoundedRect(warning, size, uiConfig.SlotWellCornerRadius);
+                warning.gameObject.SetActive(false);
+                warnings.Add(warning);
             }
 
             for (var i = 0; i < frames.Count; i++)
@@ -98,12 +102,12 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void EnsureTemporaryCells(int capacity)
         {
-            var size = Layout.SlotSize * uiConfig.TemporaryRowScale;
+            var size = TemporaryCellSize;
             while (temporaryFrames.Count < capacity)
             {
-                var frame = sprites.MakeSprite(root, "TemporarySlot" + temporaryFrames.Count, sprites.Art.Slot, uiConfig.TemporaryRowFrameColor,
+                var frame = sprites.MakeToy(root, "TemporarySlot" + temporaryFrames.Count, sprites.Kit.ToySlot, new Vector2(size, size), Vector2.zero,
                     Layout.Sorting.TemporaryRow);
-                frame.transform.localScale = SpriteLibrary.FitScale(frame.sprite, size, size);
+                frame.color = uiConfig.TemporaryRowFrameColor;
                 frame.gameObject.SetActive(false);
                 temporaryFrames.Add(frame);
                 temporaryOccupants.Add(-1);
@@ -201,7 +205,7 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>Starts or stops the Slots-full pulse (MECHANICS section 7); stopped, the frames are white.</summary>
+        /// <summary>Starts or stops the Slots-full pulse (MECHANICS section 7); stopped, no red shows over the wells.</summary>
         public void SetWarning(bool isActive)
         {
             if (isActive)
@@ -216,7 +220,7 @@ namespace LoopBlast.Runtime
             }
 
             pulse.Stop();
-            Tint(Color.white);
+            ShowWarning(0f);
         }
 
         /// <summary>The Slot whose frame contains <paramref name="worldPoint"/>, or null.</summary>
@@ -254,39 +258,57 @@ namespace LoopBlast.Runtime
             return null;
         }
 
+        // Each well's face on its Slot, the warning over it (on a screen change and a Build, never per frame).
         private void PlaceFrames()
         {
+            var size = new Vector2(Layout.SlotSize, Layout.SlotSize);
             for (var i = 0; i < slotCount && i < frames.Count; i++)
             {
-                Vector3 position = SlotAnchor(i);
-                if (frames[i].transform.localPosition != position)
-                {
-                    frames[i].transform.localPosition = position;
-                }
+                var anchor = SlotAnchor(i);
+                SpriteLibrary.SetToyFace(frames[i], sprites.Kit.ToySlot, size, anchor);
+                warnings[i].transform.localPosition = anchor;
             }
         }
 
         private void PlaceTemporaryFrames()
         {
+            var size = new Vector2(TemporaryCellSize, TemporaryCellSize);
             for (var i = 0; i < temporaryLength && i < temporaryFrames.Count; i++)
             {
-                Vector3 position = TemporaryAnchor(i);
-                if (temporaryFrames[i].transform.localPosition != position)
+                SpriteLibrary.SetToyFace(temporaryFrames[i], sprites.Kit.ToySlot, size, TemporaryAnchor(i));
+            }
+        }
+
+        // The warning's red over every shown well, its alpha following the pulse up to UiConfig's strongest alpha.
+        private void ApplyPulse() =>
+            ShowWarning(EffectCurves.PulseMix(pulse.Value, config.SlotWarnMinMix) * uiConfig.SlotWarnFillAlpha);
+
+        // Alpha 0 hides the warnings.
+        private void ShowWarning(float alpha)
+        {
+            var isShown = alpha > 0f;
+            for (var i = 0; i < warnings.Count; i++)
+            {
+                var warning = warnings[i];
+                var isActive = isShown && i < slotCount;
+                if (warning.gameObject.activeSelf != isActive)
                 {
-                    temporaryFrames[i].transform.localPosition = position;
+                    warning.gameObject.SetActive(isActive);
+                }
+
+                if (isActive)
+                {
+                    var color = config.SlotWarnColor;
+                    color.a = alpha;
+                    warning.color = color;
                 }
             }
         }
 
-        private void ApplyPulse() =>
-            Tint(Color.Lerp(Color.white, config.SlotWarnColor, EffectCurves.PulseMix(pulse.Value, config.SlotWarnMinMix)));
+        /// <summary>Test hook (Module 44): the strongest alpha a Slot's warning shows now (0 while it is off).</summary>
+        internal float WarningAlpha => warnings.Count > 0 && warnings[0].gameObject.activeSelf ? warnings[0].color.a : 0f;
 
-        private void Tint(Color color)
-        {
-            for (var i = 0; i < slotCount; i++)
-            {
-                frames[i].color = color;
-            }
-        }
+        /// <summary>Test hook (Module 44): the well image of Slot <paramref name="index"/>.</summary>
+        internal Sprite FrameSpriteOf(int index) => frames[index].sprite;
     }
 }
