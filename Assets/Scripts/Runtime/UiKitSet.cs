@@ -13,7 +13,9 @@ namespace LoopBlast.Runtime
     /// the set to AppRoot, which hands it to <see cref="SpriteLibrary"/>; Setup Game Scene assigns it to GameBootstrap.
     /// Nothing loads it during play, and both scenes refuse to start while any entry is missing. Module 41 (D75): the
     /// dialog kit, with the frame and ribbon images of the Hard and Very Hard tiers (D67). Module 42 (D76): the coin
-    /// pack pictures, the leaderboard medals, the pause and effects icons and the booster badges.
+    /// pack pictures, the leaderboard medals, the pause and effects icons and the booster badges. Module 43 (D78): the
+    /// toy parts drawn by Tools/ToyKit/toy_kit.py, each with its face (<see cref="ToySprite"/>); the map uses them, the
+    /// other screens keep the older images until their module.
     /// </summary>
     public sealed class UiKitSet : ScriptableObject
     {
@@ -72,8 +74,85 @@ namespace LoopBlast.Runtime
         [SerializeField] private Sprite iconEffects;
         [SerializeField] private Sprite badgeBlue;
         [SerializeField] private Sprite badgeGreen;
+
+        // Module 43 (D78): the toy parts, each with the room and lip of its image.
+        [SerializeField] private ToySprite toyBackground;
+        [SerializeField] private ToySprite toyPill;
+        [SerializeField] private ToySprite toyButtonSquareOrange;
+        [SerializeField] private ToySprite toyButtonRoundNavy;
+        [SerializeField] private ToySprite toyButtonRoundBlue;
+        [SerializeField] private ToySprite toyPlate;
+        [SerializeField] private ToySprite toyBadge;
+        [SerializeField] private ToySprite toyButtonYellow;
+        [SerializeField] private ToySprite toyPathGold;
+        [SerializeField] private ToySprite toyPathCream;
+        [SerializeField] private ToySprite toyTabBar;
+        [SerializeField] private ToySprite toyTabSelected;
+        [SerializeField] private ToySprite toyGlow;
+        [SerializeField] private ToySprite toyNodeCurrent;
+        [SerializeField] private ToySprite toyNodeWon;
+        [SerializeField] private ToySprite toyNodeLocked;
+        [SerializeField] private ToySprite toyNodeHard;
+        [SerializeField] private ToySprite toyNodeVeryHard;
         [SerializeField] private TMP_FontAsset displayFont;
         [SerializeField] private Material displayMaterial;
+
+        /// <summary>The menus' gradient with its motif pattern (Module 43); opaque, outside any atlas.</summary>
+        public ToySprite ToyBackground => toyBackground;
+
+        /// <summary>The navy pill of the top bar; sliced across.</summary>
+        public ToySprite ToyPill => toyPill;
+
+        /// <summary>The square orange button of the top bar's "+".</summary>
+        public ToySprite ToyButtonSquareOrange => toyButtonSquareOrange;
+
+        /// <summary>The round navy button: Settings, Dev.</summary>
+        public ToySprite ToyButtonRoundNavy => toyButtonRoundNavy;
+
+        /// <summary>The round blue button of the side columns.</summary>
+        public ToySprite ToyButtonRoundBlue => toyButtonRoundBlue;
+
+        /// <summary>The navy label plate under side buttons and nodes; sliced across.</summary>
+        public ToySprite ToyPlate => toyPlate;
+
+        /// <summary>The red alert badge.</summary>
+        public ToySprite ToyBadge => toyBadge;
+
+        /// <summary>The yellow main button (Play); sliced across.</summary>
+        public ToySprite ToyButtonYellow => toyButtonYellow;
+
+        /// <summary>A path strip up to the current node.</summary>
+        public ToySprite ToyPathGold => toyPathGold;
+
+        /// <summary>A path strip ahead of the current node.</summary>
+        public ToySprite ToyPathCream => toyPathCream;
+
+        /// <summary>The tab bar strip with its navy top edge, stretched across the screen.</summary>
+        public ToySprite ToyTabBar => toyTabBar;
+
+        /// <summary>The raised purple selected tab; sliced across.</summary>
+        public ToySprite ToyTabSelected => toyTabSelected;
+
+        /// <summary>The soft white glow behind the current node.</summary>
+        public ToySprite ToyGlow => toyGlow;
+
+        /// <summary>The toy node of <paramref name="state"/> on a level of <paramref name="tier"/> (<see cref="MapNodeStyle.ImageOf"/>).</summary>
+        public ToySprite ToyNodeOf(MapNodeState state, DifficultyTier tier)
+        {
+            switch (MapNodeStyle.ImageOf(state, tier))
+            {
+                case MapNodeImage.Won:
+                    return toyNodeWon;
+                case MapNodeImage.Locked:
+                    return toyNodeLocked;
+                case MapNodeImage.Hard:
+                    return toyNodeHard;
+                case MapNodeImage.VeryHard:
+                    return toyNodeVeryHard;
+                default:
+                    return toyNodeCurrent;
+            }
+        }
 
         /// <summary>The opaque screen background, outside any atlas.</summary>
         public Sprite Background => background;
@@ -317,6 +396,24 @@ namespace LoopBlast.Runtime
             Check(missing, iconEffects, nameof(iconEffects));
             Check(missing, badgeBlue, nameof(badgeBlue));
             Check(missing, badgeGreen, nameof(badgeGreen));
+            Check(missing, toyBackground.Sprite, nameof(toyBackground));
+            Check(missing, toyPill.Sprite, nameof(toyPill));
+            Check(missing, toyButtonSquareOrange.Sprite, nameof(toyButtonSquareOrange));
+            Check(missing, toyButtonRoundNavy.Sprite, nameof(toyButtonRoundNavy));
+            Check(missing, toyButtonRoundBlue.Sprite, nameof(toyButtonRoundBlue));
+            Check(missing, toyPlate.Sprite, nameof(toyPlate));
+            Check(missing, toyBadge.Sprite, nameof(toyBadge));
+            Check(missing, toyButtonYellow.Sprite, nameof(toyButtonYellow));
+            Check(missing, toyPathGold.Sprite, nameof(toyPathGold));
+            Check(missing, toyPathCream.Sprite, nameof(toyPathCream));
+            Check(missing, toyTabBar.Sprite, nameof(toyTabBar));
+            Check(missing, toyTabSelected.Sprite, nameof(toyTabSelected));
+            Check(missing, toyGlow.Sprite, nameof(toyGlow));
+            Check(missing, toyNodeCurrent.Sprite, nameof(toyNodeCurrent));
+            Check(missing, toyNodeWon.Sprite, nameof(toyNodeWon));
+            Check(missing, toyNodeLocked.Sprite, nameof(toyNodeLocked));
+            Check(missing, toyNodeHard.Sprite, nameof(toyNodeHard));
+            Check(missing, toyNodeVeryHard.Sprite, nameof(toyNodeVeryHard));
             Check(missing, displayFont, nameof(displayFont));
             Check(missing, displayMaterial, nameof(displayMaterial));
             return missing;

@@ -65,5 +65,77 @@ MonoBehaviour:
   iconEffects: {fileID: 21300000, guid: fb2b090598c08964f94b89473cbe86f3, type: 3}
   badgeBlue: {fileID: 21300000, guid: b52f6060564ea944fb20f1f91f94c229, type: 3}
   badgeGreen: {fileID: 21300000, guid: 41d518df1751ae24ea1481925fb78158, type: 3}
+  toyBackground:
+    sprite: {fileID: 21300000, guid: e81f66c86b7c8de40a9ed103a3fc6f6b, type: 3}
+    room: 0
+    lip: 0
+  toyPill:
+    sprite: {fileID: 21300000, guid: 5d4bea56708d03243ab28c576e6d180b, type: 3}
+    room: 6
+    lip: 0
+  toyButtonSquareOrange:
+    sprite: {fileID: 21300000, guid: de5250b57c311604a87acec3c06a02f6, type: 3}
+    room: 28
+    lip: 6
+  toyButtonRoundNavy:
+    sprite: {fileID: 21300000, guid: 813d8abf7056a9747a8558c3fb8c5a10, type: 3}
+    room: 28
+    lip: 10
+  toyButtonRoundBlue:
+    sprite: {fileID: 21300000, guid: 2724fb38e66aa9a4f8faf15f8cfbc829, type: 3}
+    room: 28
+    lip: 10
+  toyPlate:
+    sprite: {fileID: 21300000, guid: f027d59bfdf959342b36a952b14df4ac, type: 3}
+    room: 6
+    lip: 4
+  toyBadge:
+    sprite: {fileID: 21300000, guid: 136948eef8e8c2a4caab18ace9f39699, type: 3}
+    room: 6
+    lip: 4
+  toyButtonYellow:
+    sprite: {fileID: 21300000, guid: 75b882c3808763746a09234ef03dd688, type: 3}
+    room: 28
+    lip: 14
+  toyPathGold:
+    sprite: {fileID: 21300000, guid: 50c0b7c976de06f44be46ca4c774b1d1, type: 3}
+    room: 0
+    lip: 0
+  toyPathCream:
+    sprite: {fileID: 21300000, guid: 175fe8c0214e3a24ba370ed16088766b, type: 3}
+    room: 0
+    lip: 0
+  toyTabBar:
+    sprite: {fileID: 21300000, guid: 099469f2063d7d248b6a5869fa07e02e, type: 3}
+    room: 0
+    lip: 0
+  toyTabSelected:
+    sprite: {fileID: 21300000, guid: 2ef3e6991a4f18043b4da32002c446d4, type: 3}
+    room: 28
+    lip: 10
+  toyGlow:
+    sprite: {fileID: 21300000, guid: 90f7be8a9ff11224ca57d0ba488d38af, type: 3}
+    room: 0
+    lip: 0
+  toyNodeCurrent:
+    sprite: {fileID: 21300000, guid: 6d80b0e2bcc14f84b8a77e8a6feb2446, type: 3}
+    room: 28
+    lip: 12
+  toyNodeWon:
+    sprite: {fileID: 21300000, guid: f917f5bcd2a6de949aa0aeb632fdddf9, type: 3}
+    room: 28
+    lip: 12
+  toyNodeLocked:
+    sprite: {fileID: 21300000, guid: 06987a3ebfbf5fc4095f15236e11a84b, type: 3}
+    room: 28
+    lip: 12
+  toyNodeHard:
+    sprite: {fileID: 21300000, guid: 84f0f9b5ff4d687429b56d199da12d11, type: 3}
+    room: 28
+    lip: 12
+  toyNodeVeryHard:
+    sprite: {fileID: 21300000, guid: c678db287cc96294a9fa55f8b82f5e63, type: 3}
+    room: 28
+    lip: 12
   displayFont: {fileID: 11400000, guid: 2ba7e78be1871aa4088ca9ef6442d313, type: 2}
   displayMaterial: {fileID: 2100000, guid: 81a3c3514684e434fb3afdcaff2b7d7a, type: 2}

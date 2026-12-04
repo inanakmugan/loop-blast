@@ -462,6 +462,35 @@ namespace LoopBlast.EditorTools.Art
             }
         }
 
+        /// <summary>
+        /// Sets int fields (property paths, nested ones included) of the <typeparamref name="T"/> asset at
+        /// <paramref name="assetPath"/>, which must exist; saves only when one differs (Module 43: a toy part's room and lip).
+        /// </summary>
+        public static void EnsureInts<T>(string assetPath, IReadOnlyDictionary<string, int> values, List<string> changes)
+            where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(assetPath)
+                ?? throw new InvalidOperationException($"{assetPath} does not exist.");
+            var serialized = new SerializedObject(asset);
+            foreach (var pair in values)
+            {
+                var property = serialized.FindProperty(pair.Key)
+                    ?? throw new InvalidOperationException($"{typeof(T).Name} has no serialized field '{pair.Key}'.");
+                if (property.intValue != pair.Value)
+                {
+                    property.intValue = pair.Value;
+                    changes.Add($"{typeof(T).Name}.{pair.Key} set to {pair.Value}");
+                }
+            }
+
+            if (serialized.hasModifiedProperties)
+            {
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(asset);
+                AssetDatabase.SaveAssets();
+            }
+        }
+
         /// <summary>Saves and refreshes once when anything changed.</summary>
         public static void Finish(List<string> changes)
         {

@@ -8,7 +8,8 @@ namespace LoopBlast.EditorTools.Art
     /// one becomes a kit sprite. Pixels below the alpha threshold (the generator's haze) are cleared, the image is
     /// cropped to its shape (no square padding, so a stretched part has no empty margin) and resampled so its longer
     /// side has the configured size; the threshold is applied once more after resampling. The background is opaque
-    /// and goes through unchanged.
+    /// and goes through unchanged. Module 43 (D78): toy parts go through unchanged too (<see cref="ProcessToy"/>), so
+    /// their baked soft shadow and their slice borders hold.
     /// </summary>
     public static class UiKitRecipe
     {
@@ -175,6 +176,100 @@ namespace LoopBlast.EditorTools.Art
 
             /// <summary>The ribbon of a Very Hard level's dialogs; derived.</summary>
             public const string DialogTitleVeryHard = "dialog_title_veryhard.png";
+
+            /// <summary>The menus' toy background (Module 43): opaque, outside any atlas.</summary>
+            public const string ToyMenuBg = "toy_menu_bg.png";
+
+            /// <summary>The top bar's navy pill.</summary>
+            public const string ToyPillNavy = "toy_pill_navy.png";
+
+            /// <summary>The square orange "+" button.</summary>
+            public const string ToyButtonSquareOrange = "toy_button_square_orange.png";
+
+            /// <summary>The round navy button (Settings, Dev).</summary>
+            public const string ToyButtonRoundNavy = "toy_button_round_navy.png";
+
+            /// <summary>The round blue side button.</summary>
+            public const string ToyButtonRoundBlue = "toy_button_round_blue.png";
+
+            /// <summary>The navy label plate.</summary>
+            public const string ToyPlateNavy = "toy_plate_navy.png";
+
+            /// <summary>The red alert badge.</summary>
+            public const string ToyBadgeRed = "toy_badge_red.png";
+
+            /// <summary>The yellow Play button.</summary>
+            public const string ToyButtonYellow = "toy_button_yellow.png";
+
+            /// <summary>The path strip up to the current node.</summary>
+            public const string ToyPathGold = "toy_path_gold.png";
+
+            /// <summary>The path strip ahead of the current node.</summary>
+            public const string ToyPathCream = "toy_path_cream.png";
+
+            /// <summary>The tab bar strip.</summary>
+            public const string ToyTabbar = "toy_tabbar.png";
+
+            /// <summary>The raised selected tab.</summary>
+            public const string ToyTabSelected = "toy_tab_selected.png";
+
+            /// <summary>The current node's glow.</summary>
+            public const string ToyGlow = "toy_glow.png";
+
+            /// <summary>The current node.</summary>
+            public const string ToyNodeCurrent = "toy_node_current.png";
+
+            /// <summary>A won node.</summary>
+            public const string ToyNodeWon = "toy_node_won.png";
+
+            /// <summary>A locked node.</summary>
+            public const string ToyNodeLocked = "toy_node_locked.png";
+
+            /// <summary>A Hard node.</summary>
+            public const string ToyNodeHard = "toy_node_hard.png";
+
+            /// <summary>A Very Hard node.</summary>
+            public const string ToyNodeVeryHard = "toy_node_veryhard.png";
+        }
+
+        /// <summary>The prefix of every toy part (D78); such files are imported as drawn.</summary>
+        public const string ToyPrefix = "toy_";
+
+        /// <summary>
+        /// The toy parts drawn by Tools/ToyKit/toy_kit.py (Module 43, D78), background first. Imported as drawn: no haze
+        /// clearing, crop or resample. The manifest the script writes beside them is not one of them.
+        /// </summary>
+        public static IReadOnlyList<string> ToyFiles { get; } = new[]
+        {
+            Files.ToyMenuBg, Files.ToyPillNavy, Files.ToyButtonSquareOrange, Files.ToyButtonRoundNavy, Files.ToyButtonRoundBlue,
+            Files.ToyPlateNavy, Files.ToyBadgeRed, Files.ToyButtonYellow, Files.ToyPathGold, Files.ToyPathCream, Files.ToyTabbar,
+            Files.ToyTabSelected, Files.ToyGlow, Files.ToyNodeCurrent, Files.ToyNodeWon, Files.ToyNodeLocked, Files.ToyNodeHard,
+            Files.ToyNodeVeryHard
+        };
+
+        /// <summary>The toy parts packed into the toy atlas: every one but the background.</summary>
+        public static IReadOnlyList<string> ToySpriteFiles { get; } = ToyAtlasFiles();
+
+        /// <summary>Whether <paramref name="name"/> is a toy part.</summary>
+        public static bool IsToy(string name) => name != null && name.StartsWith(ToyPrefix, StringComparison.Ordinal);
+
+        /// <summary>
+        /// A toy part as it is written: the source unchanged. Throws ArgumentException when it is not exactly
+        /// <paramref name="width"/> x <paramref name="height"/> pixels, since a toy part is never resampled.
+        /// </summary>
+        public static RgbaImage ProcessToy(RgbaImage source, int width, int height)
+        {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            if (source.Width != width || source.Height != height)
+            {
+                throw new ArgumentException($"is {source.Width} x {source.Height} px; the kit config expects {width} x {height} (toy parts are never resampled).");
+            }
+
+            return source;
         }
 
         /// <summary>The files that become sprites of the kit atlas, in the order they are reported.</summary>
@@ -439,6 +534,21 @@ namespace LoopBlast.EditorTools.Art
         {
             var names = new List<string> { Files.Background };
             names.AddRange(SpriteFiles);
+            names.AddRange(ToyFiles);
+            return names;
+        }
+
+        private static IReadOnlyList<string> ToyAtlasFiles()
+        {
+            var names = new List<string>();
+            foreach (var name in ToyFiles)
+            {
+                if (name != Files.ToyMenuBg)
+                {
+                    names.Add(name);
+                }
+            }
+
             return names;
         }
     }

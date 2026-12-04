@@ -112,14 +112,49 @@ namespace LoopBlast.Tests
             Assert.AreEqual(255, result.Alpha(0, 0), "left 2, top 3");
         }
 
-        // Module 40's eighteen, Module 41's eighteen and Module 42's thirteen.
+        // Module 40's eighteen, Module 41's eighteen, Module 42's thirteen and Module 43's eighteen toy parts.
         [Test]
-        public void FileNames_FortyNineDistinct_BackgroundNotASprite()
+        public void FileNames_SixtySevenDistinct_BackgroundNotASprite()
         {
-            Assert.AreEqual(49, UiKitRecipe.FileNames.Count);
-            Assert.AreEqual(49, UiKitRecipe.FileNames.Distinct().Count());
+            Assert.AreEqual(67, UiKitRecipe.FileNames.Count);
+            Assert.AreEqual(67, UiKitRecipe.FileNames.Distinct().Count());
             Assert.AreEqual(48, UiKitRecipe.SpriteFiles.Count);
             CollectionAssert.DoesNotContain(UiKitRecipe.SpriteFiles, UiKitRecipe.Files.Background);
+        }
+
+        // Module 43 (D78): every toy part, and only those, carries the prefix; no old kit file does.
+        [Test]
+        public void ToyFiles_AllPrefixed_NoOldKitFileIs()
+        {
+            Assert.IsTrue(UiKitRecipe.ToyFiles.All(UiKitRecipe.IsToy));
+            Assert.IsFalse(UiKitRecipe.SpriteFiles.Any(UiKitRecipe.IsToy));
+            Assert.IsFalse(UiKitRecipe.IsToy(UiKitRecipe.Files.Background));
+            Assert.IsFalse(UiKitRecipe.IsToy(null));
+            CollectionAssert.IsSubsetOf(UiKitRecipe.ToyFiles, UiKitRecipe.FileNames);
+        }
+
+        // Module 43: a toy part goes through as drawn: the soft shadow's faint pixels are kept, nothing is cropped or resampled.
+        [Test]
+        public void ProcessToy_AsDrawn_HazeKeptSizeKept()
+        {
+            var source = Box();
+
+            var result = UiKitRecipe.ProcessToy(source, 100, 60);
+
+            Assert.AreSame(source, result);
+            Assert.AreEqual(Haze, result.Alpha(0, 0), "the faint pixel stays");
+            Assert.AreEqual(100, result.Width);
+            Assert.AreEqual(60, result.Height);
+        }
+
+        // A toy part of another size than its config entry is refused: it is never resampled to fit.
+        [Test]
+        public void ProcessToy_OtherSize_ThrowsNamingBothSizes()
+        {
+            var exception = Assert.Throws<ArgumentException>(() => UiKitRecipe.ProcessToy(Box(), 128, 134));
+
+            StringAssert.Contains("100 x 60", exception.Message);
+            StringAssert.Contains("128 x 134", exception.Message);
         }
 
         // Module 42 (D76): the pack pictures, medals, pause and effects icons and booster badges are kit sprites.

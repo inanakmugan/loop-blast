@@ -492,6 +492,51 @@ namespace LoopBlast.Runtime
         /// <summary>Resizes a <see cref="MakePill"/> renderer.</summary>
         public static void SetPillSize(SpriteRenderer pill, Vector2 size) => SetSlice(pill, KitSlice.ByHeight(pill.sprite.bounds.size, size));
 
+        /// <summary>
+        /// Creates a toy part (Module 43) whose face is <paramref name="faceSize"/> world units around
+        /// <paramref name="faceCenter"/> in its parent's space: sliced across when the part has a border (its height is
+        /// the drawn one, only the width stretches), at one scale by the face's width otherwise.
+        /// </summary>
+        public SpriteRenderer MakeToy(Transform parent, string name, ToySprite part, Vector2 faceSize, Vector2 faceCenter, int sortingOrder)
+        {
+            var renderer = part.Sprite.border == Vector4.zero
+                ? MakeSprite(parent, name, part.Sprite, Color.white, sortingOrder)
+                : MakeSliced(parent, name, part.Sprite, Color.white, sortingOrder);
+            SetToyFace(renderer, part, faceSize, faceCenter);
+            return renderer;
+        }
+
+        /// <summary>Moves and resizes a <see cref="MakeToy"/> renderer, or shows another part of the same kind in it.</summary>
+        public static void SetToyFace(SpriteRenderer renderer, ToySprite part, Vector2 faceSize, Vector2 faceCenter)
+        {
+            if (renderer.sprite != part.Sprite)
+            {
+                renderer.sprite = part.Sprite;
+            }
+
+            var pixelsPerUnit = part.Sprite.pixelsPerUnit;
+            ToyPlacement placement;
+            if (renderer.drawMode == SpriteDrawMode.Sliced)
+            {
+                placement = part.Face.Stretch(faceSize, pixelsPerUnit);
+                renderer.size = placement.Size;
+            }
+            else
+            {
+                placement = part.Face.Fit(faceSize.x, pixelsPerUnit);
+            }
+
+            renderer.transform.localScale = new Vector3(placement.Scale, placement.Scale, 1f);
+            renderer.transform.localPosition = faceCenter + placement.Offset;
+        }
+
+        /// <summary>
+        /// The toy navy plate (Module 43) under side buttons and nodes, <paramref name="faceSize"/> around
+        /// <paramref name="faceCenter"/>; give it a new width with <see cref="SetToyFace"/>.
+        /// </summary>
+        public SpriteRenderer MakePlate(Transform parent, string name, Vector2 faceSize, Vector2 faceCenter, int sortingOrder) =>
+            MakeToy(parent, name, Kit.ToyPlate, faceSize, faceCenter, sortingOrder);
+
         /// <summary>Gives a <see cref="MakeSliced"/> renderer the scale and size of <paramref name="slice"/>.</summary>
         public static void SetSlice(SpriteRenderer renderer, in KitSlice slice)
         {
