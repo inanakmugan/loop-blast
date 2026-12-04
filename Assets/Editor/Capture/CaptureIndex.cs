@@ -20,9 +20,15 @@ namespace LoopBlast.EditorTools.Capture
         /// <summary>The date and time format of the run line.</summary>
         public const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
 
-        /// <summary>Every line of index.txt, in order.</summary>
+        /// <summary>
+        /// The note when the run found the Dev panel's fps option on and turned it off (Module 42): every capture is taken
+        /// without the fps readout.
+        /// </summary>
+        public const string FpsTurnedOffNote = "Note: the Dev panel's fps option was on; it was turned off for the run.";
+
+        /// <summary>Every line of index.txt, in order; <paramref name="notes"/> (none by default) follow the date line.</summary>
         public static IReadOnlyList<string> Lines(IReadOnlyList<CaptureShot> saved, IReadOnlyList<SkippedCapture> skipped, int width, int height,
-            DateTime time)
+            DateTime time, IReadOnlyList<string> notes = null)
         {
             if (saved == null)
             {
@@ -43,6 +49,11 @@ namespace LoopBlast.EditorTools.Capture
             lines.Add(string.Empty);
             lines.Add(ResolutionLine(width, height));
             lines.Add(TimeLine(time));
+            if (notes != null)
+            {
+                lines.AddRange(notes);
+            }
+
             lines.Add(string.Empty);
             lines.AddRange(SkippedLines(skipped));
             return lines;

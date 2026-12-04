@@ -11,13 +11,14 @@ namespace LoopBlast.Runtime
     /// </summary>
     public readonly struct LevelRequest
     {
-        private LevelRequest(string levelName, int level, DifficultyTier tier, bool isDevPicker, bool isDevBoosters)
+        private LevelRequest(string levelName, int level, DifficultyTier tier, bool isDevPicker, bool isDevBoosters, bool isFpsShown)
         {
             LevelName = levelName;
             Level = level;
             Tier = tier;
             IsDevPicker = isDevPicker;
             IsDevBoosters = isDevBoosters;
+            IsFpsShown = isFpsShown;
         }
 
         /// <summary>The level file to load; null for the level list.</summary>
@@ -38,12 +39,18 @@ namespace LoopBlast.Runtime
         /// </summary>
         public bool IsDevBoosters { get; }
 
+        /// <summary>
+        /// The map's Dev panel fps option was on (Module 42, D76, development builds only): the level shows the fps
+        /// readout. Off by default, so neither players nor captures see it.
+        /// </summary>
+        public bool IsFpsShown { get; }
+
         /// <summary>A campaign run of <paramref name="level"/> (an attempt MetaSession has started).</summary>
-        public static LevelRequest Campaign(int level, DifficultyTier tier, bool isDevBoosters = false) =>
-            new LevelRequest(CampaignLevels.IdOf(level), level, tier, false, isDevBoosters);
+        public static LevelRequest Campaign(int level, DifficultyTier tier, bool isDevBoosters = false, bool isFpsShown = false) =>
+            new LevelRequest(CampaignLevels.IdOf(level), level, tier, false, isDevBoosters, isFpsShown);
 
         /// <summary>The development level list.</summary>
-        public static LevelRequest DevPicker() => new LevelRequest(null, 0, DifficultyTier.Normal, true, true);
+        public static LevelRequest DevPicker(bool isFpsShown = false) => new LevelRequest(null, 0, DifficultyTier.Normal, true, true, isFpsShown);
     }
 
     /// <summary>

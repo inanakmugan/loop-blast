@@ -12,7 +12,8 @@ namespace LoopBlast.Runtime
     /// by Loop Blast > Art > Import UI Kit, the font by Loop Blast > Art > Build Display Font; Setup Menu Scene assigns
     /// the set to AppRoot, which hands it to <see cref="SpriteLibrary"/>; Setup Game Scene assigns it to GameBootstrap.
     /// Nothing loads it during play, and both scenes refuse to start while any entry is missing. Module 41 (D75): the
-    /// dialog kit, with the frame and ribbon images of the Hard and Very Hard tiers (D67).
+    /// dialog kit, with the frame and ribbon images of the Hard and Very Hard tiers (D67). Module 42 (D76): the coin
+    /// pack pictures, the leaderboard medals, the pause and effects icons and the booster badges.
     /// </summary>
     public sealed class UiKitSet : ScriptableObject
     {
@@ -56,6 +57,21 @@ namespace LoopBlast.Runtime
         [SerializeField] private Sprite iconSoundOff;
         [SerializeField] private Sprite iconMusic;
         [SerializeField] private Sprite iconVibration;
+
+        // Module 42 (D76).
+        [SerializeField] private Sprite coinPack1;
+        [SerializeField] private Sprite coinPack2;
+        [SerializeField] private Sprite coinPack3;
+        [SerializeField] private Sprite coinPack4;
+        [SerializeField] private Sprite coinPack5;
+        [SerializeField] private Sprite coinPack6;
+        [SerializeField] private Sprite medalGold;
+        [SerializeField] private Sprite medalSilver;
+        [SerializeField] private Sprite medalBronze;
+        [SerializeField] private Sprite iconPause;
+        [SerializeField] private Sprite iconEffects;
+        [SerializeField] private Sprite badgeBlue;
+        [SerializeField] private Sprite badgeGreen;
         [SerializeField] private TMP_FontAsset displayFont;
         [SerializeField] private Material displayMaterial;
 
@@ -128,8 +144,64 @@ namespace LoopBlast.Runtime
         /// <summary>The Map icon.</summary>
         public Sprite IconHome => iconHome;
 
-        /// <summary>Sound on; also the effects row's icon.</summary>
+        /// <summary>Sound on.</summary>
         public Sprite IconSound => iconSound;
+
+        /// <summary>The effects row's sparkle (Module 42).</summary>
+        public Sprite IconEffects => iconEffects;
+
+        /// <summary>The level screen's pause icon (Module 42), on the round button.</summary>
+        public Sprite IconPause => iconPause;
+
+        /// <summary>The blue badge under a booster's count (Module 42).</summary>
+        public Sprite BadgeBlue => badgeBlue;
+
+        /// <summary>The green badge under an empty booster's "+" (Module 42).</summary>
+        public Sprite BadgeGreen => badgeGreen;
+
+        /// <summary>How many coin pack pictures the kit has (Module 42): the shop shows at most this many packs.</summary>
+        public const int CoinPackArtCount = 6;
+
+        /// <summary>
+        /// The picture of the coin pack at <paramref name="index"/> by amount, smallest first (Module 42, D76): from a
+        /// small stack of coins to a full chest. Null outside 0..<see cref="CoinPackArtCount"/> - 1.
+        /// </summary>
+        public Sprite CoinPackArt(int index)
+        {
+            switch (index)
+            {
+                case 0:
+                    return coinPack1;
+                case 1:
+                    return coinPack2;
+                case 2:
+                    return coinPack3;
+                case 3:
+                    return coinPack4;
+                case 4:
+                    return coinPack5;
+                case 5:
+                    return coinPack6;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>The leaderboard medal of <paramref name="rank"/> (Module 42): gold, silver and bronze for 1 to 3, else null.</summary>
+        public Sprite MedalOf(int rank)
+        {
+            switch (rank)
+            {
+                case 1:
+                    return medalGold;
+                case 2:
+                    return medalSilver;
+                case 3:
+                    return medalBronze;
+                default:
+                    return null;
+            }
+        }
 
         /// <summary>Sound off.</summary>
         public Sprite IconSoundOff => iconSoundOff;
@@ -232,6 +304,19 @@ namespace LoopBlast.Runtime
             Check(missing, iconSoundOff, nameof(iconSoundOff));
             Check(missing, iconMusic, nameof(iconMusic));
             Check(missing, iconVibration, nameof(iconVibration));
+            Check(missing, coinPack1, nameof(coinPack1));
+            Check(missing, coinPack2, nameof(coinPack2));
+            Check(missing, coinPack3, nameof(coinPack3));
+            Check(missing, coinPack4, nameof(coinPack4));
+            Check(missing, coinPack5, nameof(coinPack5));
+            Check(missing, coinPack6, nameof(coinPack6));
+            Check(missing, medalGold, nameof(medalGold));
+            Check(missing, medalSilver, nameof(medalSilver));
+            Check(missing, medalBronze, nameof(medalBronze));
+            Check(missing, iconPause, nameof(iconPause));
+            Check(missing, iconEffects, nameof(iconEffects));
+            Check(missing, badgeBlue, nameof(badgeBlue));
+            Check(missing, badgeGreen, nameof(badgeGreen));
             Check(missing, displayFont, nameof(displayFont));
             Check(missing, displayMaterial, nameof(displayMaterial));
             return missing;

@@ -105,9 +105,17 @@ namespace LoopBlast.Runtime
         /// centred together. Disabled shows the grey button.
         /// </summary>
         public static UiButton MakeKit(Transform parent, string name, SpriteLibrary sprites, UiConfig config, UiButtonKind kind, Vector2 size,
-            int baseOrder, Sprite icon = null)
+            int baseOrder, Sprite icon = null) =>
+            MakeKitSized(parent, name, sprites, config, kind, size, config.KitButtonFontSize, baseOrder, icon);
+
+        /// <summary>
+        /// A <see cref="MakeKit"/> button whose label starts at <paramref name="fontSize"/> instead of the dialog buttons'
+        /// size (Module 42: the shop's smaller price buttons).
+        /// </summary>
+        public static UiButton MakeKitSized(Transform parent, string name, SpriteLibrary sprites, UiConfig config, UiButtonKind kind, Vector2 size,
+            float fontSize, int baseOrder, Sprite icon = null)
         {
-            var button = new UiButton(parent, name, sprites, config, sprites.Kit.ButtonOf(kind), size, config.KitButtonFontSize, baseOrder, true);
+            var button = new UiButton(parent, name, sprites, config, sprites.Kit.ButtonOf(kind), size, fontSize, baseOrder, true);
             button.SetKind(kind);
             if (icon != null)
             {
@@ -317,29 +325,6 @@ namespace LoopBlast.Runtime
             {
                 shadow.color = IsEnabled ? shadowColor : config.ButtonDisabledShadowColor;
             }
-        }
-    }
-
-    /// <summary>A D51 panel (Module 31): a rounded outer panel with a darker rounded inner panel. Since Module 41 only the Shop page draws one.</summary>
-    public sealed class UiPanel
-    {
-        private readonly SpriteRenderer outer;
-        private readonly SpriteRenderer inner;
-
-        /// <summary>Creates a panel of <paramref name="size"/> under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>.</summary>
-        public UiPanel(Transform parent, SpriteLibrary sprites, UiConfig config, Vector2 size, int baseOrder)
-        {
-            outer = sprites.MakeRounded(parent, "Panel", config.PanelColor, baseOrder + UiLayout.DialogLayer.Panel);
-            inner = sprites.MakeRounded(parent, "PanelInner", config.PanelInnerColor, baseOrder + UiLayout.DialogLayer.Inner);
-            SetSize(size);
-        }
-
-        /// <summary>Resizes both panels around the parent's origin.</summary>
-        public void SetSize(Vector2 size)
-        {
-            SpriteLibrary.SetRoundedRect(outer, size, UiLayout.PanelCornerRadius);
-            var innerSize = size - 2f * new Vector2(UiLayout.PanelInnerInset, UiLayout.PanelInnerInset);
-            SpriteLibrary.SetRoundedRect(inner, innerSize, UiLayout.PanelInnerCornerRadius);
         }
     }
 

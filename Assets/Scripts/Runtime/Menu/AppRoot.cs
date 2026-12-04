@@ -125,6 +125,9 @@ namespace LoopBlast.Runtime
         private int pendingNoticeLevel;
         private bool isDevBoosters;
 
+        // The Dev panel's fps option (Module 42): off at start, kept for the run only.
+        private bool isFpsOn;
+
         // The Dev panel's "Set current level" choice (Module 33), starting at the current level each time it opens.
         private int devLevel = 1;
 
@@ -161,6 +164,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook (Module 39): the menus' UiConfig.</summary>
         internal UiConfig UiConfig => uiConfig;
+
+        /// <summary>Test hook (Module 42 capture): the effect timings the levels share.</summary>
+        internal EffectsConfig EffectsConfig => effectsConfig;
 
         /// <summary>Test hook: true while a Game scene is loading, loaded or unloading.</summary>
         internal bool IsInLevel => isLoading || unloading != null || gameScene.IsValid();
@@ -298,6 +304,17 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 41 capture): the Dev panel's Clear Saved Data; a new player starts, settings kept.</summary>
         internal void DevClearSavedData() => ClearSavedData();
 
+        /// <summary>The Dev panel's fps option (Module 42): whether levels started from now on show the fps readout.</summary>
+        internal bool IsDevFpsOn => isFpsOn;
+
+        /// <summary>Sets the Dev panel's fps option (the panel's toggle; the capture tool turns it off).</summary>
+        internal void DevSetFps(bool isOn)
+        {
+            isFpsOn = isOn;
+            devPanel?.SetFps(isFpsOn);
+            Debug.Log($"Dev: fps readout {(isFpsOn ? "on" : "off")} for levels started from now on.");
+        }
+
         private void Awake()
         {
             try
@@ -336,6 +353,13 @@ namespace LoopBlast.Runtime
             if (calendarErrors.Count > 0)
             {
                 throw new InvalidOperationException($"The daily calendar does not fit its view: {string.Join(" ", calendarErrors)}");
+            }
+
+            // Module 42: one demo price and one kit picture per coin pack, for the Shop and the coin-pack card.
+            var packErrors = uiConfig.ValidateCoinPacks(MetaConfig.Default);
+            if (packErrors.Count > 0)
+            {
+                throw new InvalidOperationException($"The coin packs do not fit the Shop: {string.Join(" ", packErrors)}");
             }
 
             // Module 36: the map's intro cards come from the tutorial data; the leaderboard from its own file.
@@ -1192,6 +1216,7 @@ namespace LoopBlast.Runtime
                     if (devPanel != null && stack.Push(ScreenId.DevPanel))
                     {
                         devPanel.SetDevBoosters(isDevBoosters);
+                        devPanel.SetFps(isFpsOn);
                         devLevel = session.CurrentLevel;
                         devPanel.SetPendingLevel(devLevel);
                         devPanel.Open();
@@ -1254,7 +1279,7 @@ namespace LoopBlast.Runtime
                 case DevPanelAction.Levels:
                     CloseDevPanel();
                     previousCurrentLevel = session.CurrentLevel;
-                    LoadGame(LevelRequest.DevPicker());
+                    LoadGame(LevelRequest.DevPicker(PerfTools.IsFpsShown(Debug.isDebugBuild, isFpsOn)));
                     break;
                 case DevPanelAction.ClearSavedData:
                     ClearSavedData();
@@ -1265,6 +1290,10 @@ namespace LoopBlast.Runtime
                     isDevBoosters = !isDevBoosters;
                     devPanel.SetDevBoosters(isDevBoosters);
                     Debug.Log($"Dev: development booster counts {(isDevBoosters ? "on" : "off")} for campaign levels.");
+                    break;
+                case DevPanelAction.Fps:
+                    // Development only, kept for this run (Module 42): levels started from now on show the fps readout.
+                    DevSetFps(!isFpsOn);
                     break;
                 case DevPanelAction.LevelMinusTen:
                 case DevPanelAction.LevelMinus:
@@ -1615,7 +1644,8 @@ namespace LoopBlast.Runtime
                 case PlayOutcome.Started:
                     previousCurrentLevel = currentBefore;
                     lastPlayedLevel = level;
-                    LoadGame(LevelRequest.Campaign(level, session.Tiers.TierOf(level), Debug.isDebugBuild && isDevBoosters));
+                    LoadGame(LevelRequest.Campaign(level, session.Tiers.TierOf(level), Debug.isDebugBuild && isDevBoosters,
+                        PerfTools.IsFpsShown(Debug.isDebugBuild, isFpsOn)));
                     break;
                 case PlayOutcome.NeedsHearts:
                     OpenRefill(level);

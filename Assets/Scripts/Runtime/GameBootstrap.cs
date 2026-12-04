@@ -413,11 +413,31 @@ namespace LoopBlast.Runtime
 #endif
         }
 
+        // Module 42 (D76): the fps readout follows the map's Dev panel option when the map started the level, else the
+        // Editor's Show Perf Tools (Editor only); off by default either way.
+        private bool IsFpsShown()
+        {
+            if (host != null)
+            {
+                return request.IsFpsShown;
+            }
+
+#if UNITY_EDITOR
+            var editorShow = UnityEditor.EditorPrefs.GetBool(PerfTools.EditorShowKey, false);
+            return PerfTools.IsFpsShownDirect(Application.isEditor, Debug.isDebugBuild, editorShow);
+#else
+            return PerfTools.IsFpsShownDirect(Application.isEditor, Debug.isDebugBuild, false);
+#endif
+        }
+
+        /// <summary>Test hook (Module 42): whether the fps readout shows.</summary>
+        internal bool IsFpsReadoutShown => fpsReadout != null && fpsReadout.IsVisible;
+
         // The readout and the Dev menu's offers: Levels while a level runs from the list, Auto with the perf tools
         // (never on a campaign level, whose result the map records), Map while the map hosts the level list.
         private void ShowDevTools(bool arePerfToolsShown, bool isInLevel)
         {
-            fpsReadout?.Show(arePerfToolsShown);
+            fpsReadout?.Show(isInLevel && IsFpsShown());
             devMenu?.SetItems(picker != null && isInLevel, arePerfToolsShown && autoplay != null && !IsCampaign,
                 host != null && request.IsDevPicker);
         }
@@ -1437,6 +1457,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook (Module 41): the pause panel view.</summary>
         internal SettingsPanelView PauseView => dialogs.PauseView;
+
+        /// <summary>Test hook (Module 42): the level's view (pause button, title, booster bar).</summary>
+        internal GameView View => view;
 
         /// <summary>Test hook (Module 41): the continue offer view.</summary>
         internal ContinueOfferView ContinueView => dialogs.ContinueView;

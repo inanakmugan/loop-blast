@@ -13,7 +13,8 @@ namespace LoopBlast.EditorTools.Art
     /// them to Assets/Art/UI/Kit, sets their importers (slice borders included), packs the sprites into their own
     /// atlas, leaves the opaque background outside any atlas, and fills the sprite fields of the
     /// <see cref="UiKitSet"/> asset. Module 41: the dialog kit, and the tier images made from two of its sprites, which go
-    /// into a second atlas so the kit atlas keeps room. Follows Import UI Icons: every source is checked before anything is written and
+    /// into a second atlas so the kit atlas keeps room. Module 42 (D76): the coin pack pictures, the medals, the pause
+    /// and effects icons and the booster badges, none sliced, in the kit atlas. Follows Import UI Icons: every source is checked before anything is written and
     /// every write is compared first, so a second run changes nothing.
     /// </summary>
     public static class ImportUiKit
@@ -77,7 +78,20 @@ namespace LoopBlast.EditorTools.Art
             { UiKitRecipe.Files.IconSound, "iconSound" },
             { UiKitRecipe.Files.IconSoundOff, "iconSoundOff" },
             { UiKitRecipe.Files.IconMusic, "iconMusic" },
-            { UiKitRecipe.Files.IconVibration, "iconVibration" }
+            { UiKitRecipe.Files.IconVibration, "iconVibration" },
+            { UiKitRecipe.Files.CoinPack1, "coinPack1" },
+            { UiKitRecipe.Files.CoinPack2, "coinPack2" },
+            { UiKitRecipe.Files.CoinPack3, "coinPack3" },
+            { UiKitRecipe.Files.CoinPack4, "coinPack4" },
+            { UiKitRecipe.Files.CoinPack5, "coinPack5" },
+            { UiKitRecipe.Files.CoinPack6, "coinPack6" },
+            { UiKitRecipe.Files.MedalGold, "medalGold" },
+            { UiKitRecipe.Files.MedalSilver, "medalSilver" },
+            { UiKitRecipe.Files.MedalBronze, "medalBronze" },
+            { UiKitRecipe.Files.IconPause, "iconPause" },
+            { UiKitRecipe.Files.IconEffects, "iconEffects" },
+            { UiKitRecipe.Files.BadgeBlue, "badgeBlue" },
+            { UiKitRecipe.Files.BadgeGreen, "badgeGreen" }
         };
 
         [MenuItem("Loop Blast/Art/Import UI Kit")]

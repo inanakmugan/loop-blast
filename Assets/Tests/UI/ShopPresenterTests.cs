@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace LoopBlast.Tests
 {
-    // Module 32: the demo shop (D66): six packs, "Popular" on 5,000 and "Best" on 100,000, the "Free demo" label,
+    // Module 32: the demo shop (D66): six packs, "Popular" on 5,000 and "Best" on 100,000, the demo note,
     // a tap credits at once, and the MetaConfig.MaxCoins cap keeps the unlimited shop from overflowing the wallet.
     public sealed class ShopPresenterTests
     {
@@ -26,7 +26,14 @@ namespace LoopBlast.Tests
             Assert.AreEqual(CoinPackRibbon.Best, offers[5].Pack.Ribbon);
             Assert.AreEqual(CoinOffer.BestText, offers[5].RibbonText);
             Assert.AreEqual("100,000", offers[5].AmountText);
-            Assert.AreEqual("Free demo", ShopPresenter.DemoLabel);
+            Assert.AreEqual(CoinPackCardPresenter.DemoLabel, ShopPresenter.DemoLabel, "the card shares the shop's note");
+        }
+
+        // Module 42 (D76): made-up store prices, so the note says they are for demo only and nothing is charged.
+        [Test]
+        public void DemoLabel_SaysPricesAreDemoAndPurchasesFree()
+        {
+            Assert.AreEqual("Prices are for demo only. Purchases are free.", ShopPresenter.DemoLabel);
         }
 
         [Test]

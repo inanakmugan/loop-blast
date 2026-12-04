@@ -37,6 +37,28 @@ namespace LoopBlast.Tests
             Assert.AreEqual(config.EntryOf(UiKitRecipe.Files.NodeCurrent).LongestSide, config.EntryOf(UiKitRecipe.Files.NodeVeryHard).LongestSide);
         }
 
+        // Module 42 (D76): the new images are not sliced; their output sizes.
+        [Test]
+        public void Defaults_Module42Images_NotSlicedAtTheirSizes()
+        {
+            var sizes = new[]
+            {
+                (UiKitRecipe.Files.CoinPack1, 256), (UiKitRecipe.Files.CoinPack2, 256), (UiKitRecipe.Files.CoinPack3, 256),
+                (UiKitRecipe.Files.CoinPack4, 256), (UiKitRecipe.Files.CoinPack5, 256), (UiKitRecipe.Files.CoinPack6, 256),
+                (UiKitRecipe.Files.MedalGold, 192), (UiKitRecipe.Files.MedalSilver, 192), (UiKitRecipe.Files.MedalBronze, 192),
+                (UiKitRecipe.Files.IconPause, 128), (UiKitRecipe.Files.IconEffects, 128), (UiKitRecipe.Files.BadgeBlue, 96),
+                (UiKitRecipe.Files.BadgeGreen, 96)
+            };
+            foreach (var (file, side) in sizes)
+            {
+                Assert.AreEqual(Vector4.zero, config.EntryOf(file).Border, file);
+                Assert.AreEqual(side, config.EntryOf(file).LongestSide, file);
+                Assert.IsFalse(config.EntryOf(file).IsBorderCut, file);
+            }
+
+            Assert.AreEqual(config.EntryOf(UiKitRecipe.Files.BadgeAlert).LongestSide, config.EntryOf(UiKitRecipe.Files.BadgeBlue).LongestSide);
+        }
+
         // Module 41: the dialog kit's borders; every button of the family is cut like button_play.
         [Test]
         public void Defaults_DialogKitBorders()

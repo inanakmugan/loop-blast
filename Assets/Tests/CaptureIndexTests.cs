@@ -52,5 +52,17 @@ namespace LoopBlast.Tests
             CollectionAssert.Contains(lines, "Game view: 1x2");
             CollectionAssert.Contains(lines, "Captured: 2026-12-02 18:30:05");
         }
+
+        // Module 42: the fps option found on and turned off is noted right after the date.
+        [Test]
+        public void Lines_Notes_FollowTheDate()
+        {
+            var lines = CaptureIndex.Lines(Array.Empty<CaptureShot>(), Array.Empty<SkippedCapture>(), 1, 2, Time,
+                new[] { CaptureIndex.FpsTurnedOffNote });
+
+            var date = new System.Collections.Generic.List<string>(lines).IndexOf("Captured: 2026-12-02 18:30:05");
+            Assert.AreEqual(CaptureIndex.FpsTurnedOffNote, lines[date + 1]);
+            StringAssert.Contains("fps", CaptureIndex.FpsTurnedOffNote);
+        }
     }
 }
