@@ -34,6 +34,19 @@ NODE = {
     "hard": ((255, 92, 104), (226, 48, 70)),
     "veryhard": ((232, 100, 255), (184, 52, 222)),
 }
+# Level (Module 44)
+LEVEL_BG = (46, 44, 122)
+DISC_RIM = (54, 52, 138)
+DISC_FACE = (64, 62, 156)
+BADGE_NAVY = ((44, 42, 112), (36, 34, 96))
+PLATE_TIER = {
+    "purple": ((120, 96, 255), (88, 64, 226)),
+    "red": ((255, 92, 104), (226, 48, 70)),
+    "magenta": ((232, 100, 255), (184, 52, 222)),
+}
+BADGE_GREEN = ((120, 226, 120), (60, 180, 80))
+SLOT_FACE = ((20, 20, 58), (30, 30, 74))
+SLOT_INNER_EDGE = (10, 10, 30)
 BG_TOP = (40, 206, 236)
 BG_BOTTOM = (34, 110, 226)
 TABBAR = ((20, 24, 54), (14, 16, 40))
@@ -212,6 +225,67 @@ def part_menu_bg(repo):
     return c.convert("RGB"), (0, 0, 0, 0)
 
 
+def part_pause():
+    w, h, r = 112, 104, 32
+    c, pad = toy(w, h, r, *YELLOW)
+    bar_w, bar_h, gap = 16, 44, 16
+    d = ImageDraw.Draw(c)
+    cx, cy = pad + w // 2, pad + h // 2
+    for k in (-1, 1):
+        x = cx + k * (gap // 2 + bar_w // 2)
+        d.rounded_rectangle([x - bar_w // 2, cy - bar_h // 2, x + bar_w // 2 - 1, cy + bar_h // 2 - 1], radius=bar_w // 2, fill=(255, 255, 255, 255))
+    return c, (0, 0, 0, 0)
+
+
+def part_title_plate(colours):
+    r = 30
+    c, pad = toy(360, 88, r, *colours)
+    return c, h_border(pad, OUTLINE, r)
+
+
+def part_slot():
+    """Recessed well: a rim in the level background colour, a dark face, a darker inner top edge."""
+    face, rim, edge, r = 150, 6, 6, 30
+    size = face + 2 * rim
+    c = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    c.alpha_composite(flat(size, size, r + rim, LEVEL_BG), (0, 0))
+    well = vgrad(face, face, *SLOT_FACE)
+    well.putalpha(rr_mask(face, face, r))
+    c.alpha_composite(well, (rim, rim))
+    top = Image.new("RGBA", (face, face), SLOT_INNER_EDGE + (255,))
+    band = Image.new("L", (face, face), 0)
+    ImageDraw.Draw(band).rectangle([0, 0, face, edge - 1], fill=255)
+    top.putalpha(ImageChops.multiply(rr_mask(face, face, r), band))
+    c.alpha_composite(top, (rim, rim))
+    return c, (0, 0, 0, 0)
+
+
+def part_disc():
+    """Booster disc: a flat indigo disc with a thin darker rim and a soft shadow, no outline or lip."""
+    face, rim, pad, blur, off, alpha = 144, 4, 14, 5, 4, 110
+    size = face + 2 * pad
+    c = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    m = Image.new("L", (size * SUPERSAMPLE, size * SUPERSAMPLE), 0)
+    s4 = SUPERSAMPLE
+    ImageDraw.Draw(m).ellipse([pad * s4, (pad + off) * s4, (pad + face) * s4 - 1, (pad + face + off) * s4 - 1], fill=255)
+    m = m.resize((size, size), Image.LANCZOS).filter(ImageFilter.GaussianBlur(blur))
+    sh = Image.new("RGBA", (size, size), (0, 0, 20, 0))
+    sh.putalpha(m.point(lambda v: v * alpha // 255))
+    c.alpha_composite(sh)
+    disc = Image.new("RGBA", (face * s4, face * s4), (0, 0, 0, 0))
+    d = ImageDraw.Draw(disc)
+    d.ellipse([0, 0, face * s4 - 1, face * s4 - 1], fill=DISC_RIM + (255,))
+    d.ellipse([rim * s4, rim * s4, (face - rim) * s4 - 1, (face - rim) * s4 - 1], fill=DISC_FACE + (255,))
+    c.alpha_composite(disc.resize((face, face), Image.LANCZOS), (pad, pad))
+    return c, (0, 0, 0, 0)
+
+
+def part_badge_count(colours):
+    r, ow = 20, 5
+    c, pad = toy(56, 46, r, *colours, lip=5, ow=ow, gloss=False, shadow=False)
+    return c, h_border(pad, ow, r)
+
+
 def parts(repo):
     yield "toy_menu_bg", part_menu_bg(repo)
     yield "toy_pill_navy", part_pill_navy()
@@ -228,6 +302,14 @@ def parts(repo):
     yield "toy_glow", part_glow()
     for state, colours in NODE.items():
         yield "toy_node_" + state, part_simple(200, 188, 48, colours, lip=12)
+    # Level screen (Module 44)
+    yield "toy_button_pause", part_pause()
+    for name, colours in PLATE_TIER.items():
+        yield "toy_plate_" + name, part_title_plate(colours)
+    yield "toy_slot", part_slot()
+    yield "toy_disc", part_disc()
+    yield "toy_badge_count_navy", part_badge_count(BADGE_NAVY)
+    yield "toy_badge_count_green", part_badge_count(BADGE_GREEN)
 
 
 def main():

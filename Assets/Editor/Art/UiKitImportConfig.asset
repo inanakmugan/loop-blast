@@ -381,3 +381,239 @@ MonoBehaviour:
     hue: 332
     saturationFactor: 0.85
     valueFactor: 1
+  toyPixelsPerUnit: 60
+  toyParts:
+  - file: toy_menu_bg.png
+    width: 1080
+    height: 1920
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 0
+    lip: 0
+  - file: toy_pill_navy.png
+    width: 232
+    height: 96
+    left: 52
+    bottom: 0
+    right: 52
+    top: 0
+    room: 6
+    lip: 0
+  - file: toy_button_square_orange.png
+    width: 128
+    height: 134
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 28
+    lip: 6
+  - file: toy_button_round_navy.png
+    width: 156
+    height: 166
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 28
+    lip: 10
+  - file: toy_button_round_blue.png
+    width: 204
+    height: 214
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 28
+    lip: 10
+  - file: toy_plate_navy.png
+    width: 136
+    height: 62
+    left: 26
+    bottom: 0
+    right: 26
+    top: 0
+    room: 6
+    lip: 4
+  - file: toy_badge_red.png
+    width: 60
+    height: 64
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 6
+    lip: 4
+  - file: toy_button_yellow.png
+    width: 556
+    height: 198
+    left: 80
+    bottom: 0
+    right: 80
+    top: 0
+    room: 28
+    lip: 14
+  - file: toy_path_gold.png
+    width: 54
+    height: 64
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 0
+    lip: 0
+  - file: toy_path_cream.png
+    width: 54
+    height: 64
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 0
+    lip: 0
+  - file: toy_tabbar.png
+    width: 8
+    height: 126
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 0
+    lip: 0
+  - file: toy_tab_selected.png
+    width: 306
+    height: 216
+    left: 64
+    bottom: 0
+    right: 64
+    top: 0
+    room: 28
+    lip: 10
+  - file: toy_glow.png
+    width: 256
+    height: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 0
+    lip: 0
+  - file: toy_node_current.png
+    width: 256
+    height: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 28
+    lip: 12
+  - file: toy_node_won.png
+    width: 256
+    height: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 28
+    lip: 12
+  - file: toy_node_locked.png
+    width: 256
+    height: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 28
+    lip: 12
+  - file: toy_node_hard.png
+    width: 256
+    height: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 28
+    lip: 12
+  - file: toy_node_veryhard.png
+    width: 256
+    height: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 28
+    lip: 12
+  - file: toy_button_pause.png
+    width: 168
+    height: 170
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 28
+    lip: 10
+  - file: toy_plate_purple.png
+    width: 416
+    height: 154
+    left: 64
+    bottom: 0
+    right: 64
+    top: 0
+    room: 28
+    lip: 10
+  - file: toy_plate_red.png
+    width: 416
+    height: 154
+    left: 64
+    bottom: 0
+    right: 64
+    top: 0
+    room: 28
+    lip: 10
+  - file: toy_plate_magenta.png
+    width: 416
+    height: 154
+    left: 64
+    bottom: 0
+    right: 64
+    top: 0
+    room: 28
+    lip: 10
+  - file: toy_slot.png
+    width: 162
+    height: 162
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 6
+    lip: 0
+  - file: toy_disc.png
+    width: 172
+    height: 172
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 14
+    lip: 0
+  - file: toy_badge_count_navy.png
+    width: 70
+    height: 65
+    left: 32
+    bottom: 0
+    right: 32
+    top: 0
+    room: 7
+    lip: 5
+  - file: toy_badge_count_green.png
+    width: 70
+    height: 65
+    left: 32
+    bottom: 0
+    right: 32
+    top: 0
+    room: 7
+    lip: 5

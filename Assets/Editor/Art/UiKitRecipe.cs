@@ -230,6 +230,30 @@ namespace LoopBlast.EditorTools.Art
 
             /// <summary>A Very Hard node.</summary>
             public const string ToyNodeVeryHard = "toy_node_veryhard.png";
+
+            /// <summary>The level screen's yellow pause button, its bars drawn in (Module 44).</summary>
+            public const string ToyButtonPause = "toy_button_pause.png";
+
+            /// <summary>The level title plate of a normal level; sliced across (Module 44, D79).</summary>
+            public const string ToyPlatePurple = "toy_plate_purple.png";
+
+            /// <summary>The level title plate of a Hard level; sliced across.</summary>
+            public const string ToyPlateRed = "toy_plate_red.png";
+
+            /// <summary>The level title plate of a Very Hard level; sliced across.</summary>
+            public const string ToyPlateMagenta = "toy_plate_magenta.png";
+
+            /// <summary>A recessed Slot well (Module 44).</summary>
+            public const string ToySlot = "toy_slot.png";
+
+            /// <summary>The flat indigo disc under a booster's icon (Module 44, D79 as updated).</summary>
+            public const string ToyDisc = "toy_disc.png";
+
+            /// <summary>A booster's navy count badge; sliced across.</summary>
+            public const string ToyBadgeCountNavy = "toy_badge_count_navy.png";
+
+            /// <summary>An empty booster's green "+" badge; sliced across.</summary>
+            public const string ToyBadgeCountGreen = "toy_badge_count_green.png";
         }
 
         /// <summary>The prefix of every toy part (D78); such files are imported as drawn.</summary>
@@ -244,7 +268,9 @@ namespace LoopBlast.EditorTools.Art
             Files.ToyMenuBg, Files.ToyPillNavy, Files.ToyButtonSquareOrange, Files.ToyButtonRoundNavy, Files.ToyButtonRoundBlue,
             Files.ToyPlateNavy, Files.ToyBadgeRed, Files.ToyButtonYellow, Files.ToyPathGold, Files.ToyPathCream, Files.ToyTabbar,
             Files.ToyTabSelected, Files.ToyGlow, Files.ToyNodeCurrent, Files.ToyNodeWon, Files.ToyNodeLocked, Files.ToyNodeHard,
-            Files.ToyNodeVeryHard
+            Files.ToyNodeVeryHard,
+            Files.ToyButtonPause, Files.ToyPlatePurple, Files.ToyPlateRed, Files.ToyPlateMagenta, Files.ToySlot, Files.ToyDisc,
+            Files.ToyBadgeCountNavy, Files.ToyBadgeCountGreen
         };
 
         /// <summary>The toy parts packed into the toy atlas: every one but the background.</summary>

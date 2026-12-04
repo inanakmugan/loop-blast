@@ -356,6 +356,34 @@ namespace LoopBlast.Tests
                 "the face found from the sprite and its room and lip");
         }
 
+        // Module 44 (D79 as updated): the level parts reach the kit set with their room and lip, by tier and by badge state.
+        [Test]
+        public void Run_FillsTheLevelToySprites_ByTierAndBadge()
+        {
+            Run();
+
+            var kit = AssetDatabase.LoadAssetAtPath<UiKitSet>(KitSetPath);
+            AssertToy(kit.ToyButtonPause, UiKitRecipe.Files.ToyButtonPause);
+            AssertToy(kit.ToyTitlePlateOf(DifficultyTier.Normal), UiKitRecipe.Files.ToyPlatePurple);
+            AssertToy(kit.ToyTitlePlateOf(DifficultyTier.Hard), UiKitRecipe.Files.ToyPlateRed);
+            AssertToy(kit.ToyTitlePlateOf(DifficultyTier.VeryHard), UiKitRecipe.Files.ToyPlateMagenta);
+            AssertToy(kit.ToySlot, UiKitRecipe.Files.ToySlot);
+            AssertToy(kit.ToyDisc, UiKitRecipe.Files.ToyDisc);
+            AssertToy(kit.ToyBadgeCount(false), UiKitRecipe.Files.ToyBadgeCountNavy);
+            AssertToy(kit.ToyBadgeCount(true), UiKitRecipe.Files.ToyBadgeCountGreen);
+            Assert.AreEqual(new Rect(6f, 6f, 150f, 150f), kit.ToySlot.Face.Rect, "the well is the Slot");
+            Assert.AreEqual(new Rect(14f, 14f, 144f, 144f), kit.ToyDisc.Face.Rect, "the disc's face inside its shadow room");
+            Assert.IsEmpty(kit.MissingEntries().Where(name => name.StartsWith("toy", StringComparison.Ordinal)).ToArray());
+        }
+
+        [Test]
+        public void Run_MissingLevelToyPart_ErrorNamesItAndWritesNothing()
+        {
+            File.Delete(Path.Combine(sourceFolder, UiKitRecipe.Files.ToyDisc));
+
+            AssertRefused(Run(), UiKitRecipe.Files.ToyDisc);
+        }
+
         [Test]
         public void Run_MissingToyPart_ErrorNamesItAndWritesNothing()
         {

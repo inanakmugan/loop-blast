@@ -34,7 +34,10 @@ namespace LoopBlast.EditorTools.Art
         /// <summary>The sprite atlas (V2) of the tier images (Module 41).</summary>
         public const string TierAtlasPath = "Assets/Art/UI/UiKitTiers.spriteatlasv2";
 
-        /// <summary>The sprite atlas (V2) of the toy parts (Module 43): the kit atlas would pack too close to its maximum.</summary>
+        /// <summary>
+        /// The sprite atlas (V2) of the toy parts (Module 43): the kit atlas would pack too close to its maximum. Module 44
+        /// adds the level parts to it: about 1.0 Mpx of sprites against 4.19 Mpx at its 2048 maximum, so no split.
+        /// </summary>
         public const string ToyAtlasPath = "Assets/Art/UI/UiKitToy.spriteatlasv2";
 
         /// <summary>The EditorPrefs key of the last source folder.</summary>
@@ -120,7 +123,17 @@ namespace LoopBlast.EditorTools.Art
             { UiKitRecipe.Files.ToyNodeWon, "toyNodeWon" },
             { UiKitRecipe.Files.ToyNodeLocked, "toyNodeLocked" },
             { UiKitRecipe.Files.ToyNodeHard, "toyNodeHard" },
-            { UiKitRecipe.Files.ToyNodeVeryHard, "toyNodeVeryHard" }
+            { UiKitRecipe.Files.ToyNodeVeryHard, "toyNodeVeryHard" },
+
+            // Module 44 (D79): the level screen.
+            { UiKitRecipe.Files.ToyButtonPause, "toyButtonPause" },
+            { UiKitRecipe.Files.ToyPlatePurple, "toyPlatePurple" },
+            { UiKitRecipe.Files.ToyPlateRed, "toyPlateRed" },
+            { UiKitRecipe.Files.ToyPlateMagenta, "toyPlateMagenta" },
+            { UiKitRecipe.Files.ToySlot, "toySlot" },
+            { UiKitRecipe.Files.ToyDisc, "toyDisc" },
+            { UiKitRecipe.Files.ToyBadgeCountNavy, "toyBadgeCountNavy" },
+            { UiKitRecipe.Files.ToyBadgeCountGreen, "toyBadgeCountGreen" }
         };
 
         private const string SpriteProperty = ".sprite";

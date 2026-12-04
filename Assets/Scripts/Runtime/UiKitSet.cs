@@ -15,7 +15,8 @@ namespace LoopBlast.Runtime
     /// dialog kit, with the frame and ribbon images of the Hard and Very Hard tiers (D67). Module 42 (D76): the coin
     /// pack pictures, the leaderboard medals, the pause and effects icons and the booster badges. Module 43 (D78): the
     /// toy parts drawn by Tools/ToyKit/toy_kit.py, each with its face (<see cref="ToySprite"/>); the map uses them, the
-    /// other screens keep the older images until their module.
+    /// other screens keep the older images until their module. Module 44 (D79): the level screen's toy parts (pause,
+    /// tier title plates, Slot well, the booster disc and its navy and green count badges).
     /// </summary>
     public sealed class UiKitSet : ScriptableObject
     {
@@ -94,6 +95,16 @@ namespace LoopBlast.Runtime
         [SerializeField] private ToySprite toyNodeLocked;
         [SerializeField] private ToySprite toyNodeHard;
         [SerializeField] private ToySprite toyNodeVeryHard;
+
+        // Module 44 (D79): the level screen's toy parts.
+        [SerializeField] private ToySprite toyButtonPause;
+        [SerializeField] private ToySprite toyPlatePurple;
+        [SerializeField] private ToySprite toyPlateRed;
+        [SerializeField] private ToySprite toyPlateMagenta;
+        [SerializeField] private ToySprite toySlot;
+        [SerializeField] private ToySprite toyDisc;
+        [SerializeField] private ToySprite toyBadgeCountNavy;
+        [SerializeField] private ToySprite toyBadgeCountGreen;
         [SerializeField] private TMP_FontAsset displayFont;
         [SerializeField] private Material displayMaterial;
 
@@ -153,6 +164,25 @@ namespace LoopBlast.Runtime
                     return toyNodeCurrent;
             }
         }
+
+        /// <summary>The level screen's yellow pause button with its white bars drawn in (Module 44).</summary>
+        public ToySprite ToyButtonPause => toyButtonPause;
+
+        /// <summary>
+        /// The level title plate of a level of <paramref name="tier"/> (D79): purple for normal levels, red for Hard,
+        /// magenta for Very Hard; sliced across.
+        /// </summary>
+        public ToySprite ToyTitlePlateOf(DifficultyTier tier) =>
+            tier == DifficultyTier.Hard ? toyPlateRed : tier == DifficultyTier.VeryHard ? toyPlateMagenta : toyPlatePurple;
+
+        /// <summary>A recessed Slot well (Module 44); its face is the Slot.</summary>
+        public ToySprite ToySlot => toySlot;
+
+        /// <summary>The flat indigo disc under each booster's icon (D79 as updated); its face is the booster's tap area.</summary>
+        public ToySprite ToyDisc => toyDisc;
+
+        /// <summary>A booster's count badge: navy with the count, green with the "+" while <paramref name="isEmpty"/>; sliced across.</summary>
+        public ToySprite ToyBadgeCount(bool isEmpty) => isEmpty ? toyBadgeCountGreen : toyBadgeCountNavy;
 
         /// <summary>The opaque screen background, outside any atlas.</summary>
         public Sprite Background => background;
@@ -414,6 +444,14 @@ namespace LoopBlast.Runtime
             Check(missing, toyNodeLocked.Sprite, nameof(toyNodeLocked));
             Check(missing, toyNodeHard.Sprite, nameof(toyNodeHard));
             Check(missing, toyNodeVeryHard.Sprite, nameof(toyNodeVeryHard));
+            Check(missing, toyButtonPause.Sprite, nameof(toyButtonPause));
+            Check(missing, toyPlatePurple.Sprite, nameof(toyPlatePurple));
+            Check(missing, toyPlateRed.Sprite, nameof(toyPlateRed));
+            Check(missing, toyPlateMagenta.Sprite, nameof(toyPlateMagenta));
+            Check(missing, toySlot.Sprite, nameof(toySlot));
+            Check(missing, toyDisc.Sprite, nameof(toyDisc));
+            Check(missing, toyBadgeCountNavy.Sprite, nameof(toyBadgeCountNavy));
+            Check(missing, toyBadgeCountGreen.Sprite, nameof(toyBadgeCountGreen));
             Check(missing, displayFont, nameof(displayFont));
             Check(missing, displayMaterial, nameof(displayMaterial));
             return missing;

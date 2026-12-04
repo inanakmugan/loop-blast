@@ -276,7 +276,17 @@ namespace LoopBlast.EditorTools.Art
             new UiKitToyEntry(UiKitRecipe.Files.ToyNodeWon, 256, 256, 28, 12),
             new UiKitToyEntry(UiKitRecipe.Files.ToyNodeLocked, 256, 256, 28, 12),
             new UiKitToyEntry(UiKitRecipe.Files.ToyNodeHard, 256, 256, 28, 12),
-            new UiKitToyEntry(UiKitRecipe.Files.ToyNodeVeryHard, 256, 256, 28, 12)
+            new UiKitToyEntry(UiKitRecipe.Files.ToyNodeVeryHard, 256, 256, 28, 12),
+
+            // Module 44 (D79): the level screen's parts.
+            new UiKitToyEntry(UiKitRecipe.Files.ToyButtonPause, 168, 170, 28, 10),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyPlatePurple, 416, 154, 28, 10, 64, 0, 64, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyPlateRed, 416, 154, 28, 10, 64, 0, 64, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyPlateMagenta, 416, 154, 28, 10, 64, 0, 64, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToySlot, 162, 162, 6, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyDisc, 172, 172, 14, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyBadgeCountNavy, 70, 65, 7, 5, 32, 0, 32, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyBadgeCountGreen, 70, 65, 7, 5, 32, 0, 32, 0)
         };
 
         /// <summary>Pixels per world unit of every toy part (Module 43).</summary>
