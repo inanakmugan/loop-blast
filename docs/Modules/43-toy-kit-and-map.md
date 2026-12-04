@@ -184,3 +184,51 @@ modified, the toy import rules and settings, how the face rects are
 found, the map changes, new config fields with defaults, the old
 sprites left without a reader, test counts, owner steps in order with
 exact menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Kit script: Tools/ToyKit/toy_kit.py draws the 18 parts and the
+  manifest; the output is deterministic. After the first check the
+  lower tone was softened (LOWER_BLEND 0.5: drawn halfway toward the
+  upper tone) and toy_glow became a radial fall-off that reaches zero
+  before the image edge, so no box shows behind the current node.
+- Import: UiKitRecipe.ProcessToy takes every toy_ file as drawn (no
+  haze clearing, crop or resample); a wrong size is refused by name
+  before anything is written. UiKitImportConfig holds toyPixelsPerUnit
+  (60, 1:1 at the capture size) and toyParts (size, border, room and
+  lip per part). The 17 toy sprites go into a new UiKitToy atlas with
+  the kit atlas settings (the kit atlas would have been about 87
+  percent full); toy_menu_bg is in no atlas. UiKitSet carries each part
+  as a ToySprite (sprite, room, lip). UiKitImportConfig.asset keeps no
+  toy fields on disk until it is next saved; Unity loads them with the
+  code defaults, so a clean clone and CI see the same values.
+- Placement: ToyFace and ToyPlacement give the face rect without the
+  shadow room and lip; SpriteLibrary.MakeToy and SetToyFace place every
+  part by its face (unsliced parts by width, sliced parts by height so
+  only the middle widens); UiButton.MakeToy and the node hit test use
+  the face only.
+- Map: toy_menu_bg behind every menu tab. Both top bar pills carry the
+  orange plus. Side buttons keep their content on navy plates (Win
+  Streak count; Pixel Pass stars and time), with a new "Daily" plate
+  (STRINGS daily_map). Nodes 164 px, the current node x 1.22 with
+  toy_glow behind it; tier plates overlap the node's lower edge (drop
+  1.45, spacing 3.65, about six nodes on 9:16; nodeFaceHeight 2.57 for
+  the clearance rule). The PLAY pill, the node shadow and the path
+  tint fields were removed. The tab bar is 2.1 units (was 3.2), so the
+  Shop and Leaderboard pages are 1.1 units taller.
+- Play button: its place is derived, not a gap. The lip's bottom sits
+  playIconClearance (0.33, 20 px) above the selected tab's icon top
+  (TabBarLayout.SelectedIconTop, measured as drawn), with playButtonLip
+  0.23 tied to the kit by a test; playButtonGap was removed. The bottom
+  fade reaches 4.7 above the bar, past the button. The path centres
+  its focus node between the button and the top bar.
+- Faded edges: MenuLayout.PickBand and MapPath.PickLevel. A node tap
+  counts only between the Play button's face top (or the bottom fade's
+  top when the button is hidden) and the top fade's lower edge; the
+  nodes outside still show. Dragging starts anywhere.
+- Old kit sprites with no reader (menu_bg, node_*, path, badge_alert,
+  tab_selected; UiKitSet.NodeOf and the old Background, Path,
+  BadgeAlert and TabSelected properties; KitSlice.ByWidth and AtScale)
+  stay until Module 46. The Leaderboard band under the top bar keeps
+  its old colour until Module 46.
+- Edit Mode 4152 and Play Mode 16 tests green; CI green.

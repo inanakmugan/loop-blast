@@ -89,6 +89,7 @@ Format: key - TR - EN (EN missing where the video did not show it).
   "Internet baglantisi olmadan oynayin!" / "Istege bagli odullu reklamlar
   kalir." - (not shown in EN)
 - daily_rewards - "Gunluk Oduller" - "Daily Rewards"
+- daily_map - "Gunluk" - "Daily"
 - daily_tips - "Her gun giris yap ve odullerini topla." / "Serini surdur,
   daha iyi odullere ulas!" / "Daha fazla topla, bonus odulleri ac!" -
   (not shown in EN)

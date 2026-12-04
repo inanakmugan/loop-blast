@@ -57,9 +57,11 @@ Shared:
 Every UI part is built from one recipe:
 - Navy outline about 6 px all round.
 - Face in two tones: the upper tone above 58 percent of the height, the
-  lower tone below, with a hard edge (no gradient).
-- A lip under the face: 8 to 14 px, the lower tone at about 62 percent
-  brightness.
+  lower tone below, with a hard edge (no gradient). The lower tone is
+  drawn halfway between the palette's lower tone and the upper tone,
+  for a soft contrast.
+- A lip under the face: 8 to 14 px, the drawn lower tone at about 62
+  percent brightness.
 - One small white gloss dot near the top left corner.
 - A soft drop shadow under the whole shape (blur about 10 px, navy at
   about 30 percent).

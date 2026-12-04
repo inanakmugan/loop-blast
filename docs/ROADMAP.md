@@ -257,7 +257,7 @@ when its exit check passes in the Unity Editor.
   and booster bar, the Shop with pack art and demo prices, and the
   Leaderboard with medals. Its look is replaced by D77.
 - Art direction reset (D77, docs/ART-STYLE.md), in this order:
-- Module 43, toy kit and map (D78, spec:
+- Module 43 (Done), toy kit and map (D78, spec:
   docs/Modules/43-toy-kit-and-map.md): the script that draws the UI
   parts, the new menu background, top bar, side buttons, toy nodes,
   path, the returning Play button (the PLAY pill goes) and tab bar.
