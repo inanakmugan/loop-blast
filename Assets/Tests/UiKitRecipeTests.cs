@@ -112,14 +112,25 @@ namespace LoopBlast.Tests
             Assert.AreEqual(255, result.Alpha(0, 0), "left 2, top 3");
         }
 
-        // Module 40's eighteen and Module 41's eighteen.
+        // Module 40's eighteen, Module 41's eighteen and Module 42's thirteen.
         [Test]
-        public void FileNames_ThirtySixDistinct_BackgroundNotASprite()
+        public void FileNames_FortyNineDistinct_BackgroundNotASprite()
         {
-            Assert.AreEqual(36, UiKitRecipe.FileNames.Count);
-            Assert.AreEqual(36, UiKitRecipe.FileNames.Distinct().Count());
-            Assert.AreEqual(35, UiKitRecipe.SpriteFiles.Count);
+            Assert.AreEqual(49, UiKitRecipe.FileNames.Count);
+            Assert.AreEqual(49, UiKitRecipe.FileNames.Distinct().Count());
+            Assert.AreEqual(48, UiKitRecipe.SpriteFiles.Count);
             CollectionAssert.DoesNotContain(UiKitRecipe.SpriteFiles, UiKitRecipe.Files.Background);
+        }
+
+        // Module 42 (D76): the pack pictures, medals, pause and effects icons and booster badges are kit sprites.
+        [Test]
+        public void SpriteFiles_Module42Images()
+        {
+            CollectionAssert.IsSubsetOf(new[]
+            {
+                "coin_pack_1.png", "coin_pack_2.png", "coin_pack_3.png", "coin_pack_4.png", "coin_pack_5.png", "coin_pack_6.png",
+                "medal_gold.png", "medal_silver.png", "medal_bronze.png", "icon_pause.png", "icon_effects.png", "badge_blue.png", "badge_green.png"
+            }, UiKitRecipe.SpriteFiles);
         }
 
         // Module 41: the tier images are made by the import, so they are never asked for as sources.

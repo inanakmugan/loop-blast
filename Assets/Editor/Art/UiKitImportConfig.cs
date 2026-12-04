@@ -154,7 +154,22 @@ namespace LoopBlast.EditorTools.Art
             new UiKitSpriteEntry(UiKitRecipe.Files.IconSound, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconSoundOff, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconMusic, 128),
-            new UiKitSpriteEntry(UiKitRecipe.Files.IconVibration, 128)
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconVibration, 128),
+
+            // Module 42 (D76): the shop's pack art, the leaderboard medals, the pause and effects icons, the booster badges.
+            new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack1, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack2, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack3, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack4, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack5, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack6, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.MedalGold, 192),
+            new UiKitSpriteEntry(UiKitRecipe.Files.MedalSilver, 192),
+            new UiKitSpriteEntry(UiKitRecipe.Files.MedalBronze, 192),
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconPause, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconEffects, 128),
+            new UiKitSpriteEntry(UiKitRecipe.Files.BadgeBlue, 96),
+            new UiKitSpriteEntry(UiKitRecipe.Files.BadgeGreen, 96)
         };
 
         // Module 41 (D67, D74): the tier images, Hard in the red and Very Hard in the magenta of the map nodes.

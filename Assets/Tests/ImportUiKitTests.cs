@@ -198,6 +198,35 @@ namespace LoopBlast.Tests
             Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.TopbarPill, AssetDatabase.GetAssetPath(kit.Pill));
         }
 
+        // Module 42 (D76): the pack pictures by amount, the medals by place, the icons and badges.
+        [Test]
+        public void Run_FillsTheModule42Sprites()
+        {
+            Run();
+
+            var kit = AssetDatabase.LoadAssetAtPath<UiKitSet>(KitSetPath);
+            var packs = new[]
+            {
+                UiKitRecipe.Files.CoinPack1, UiKitRecipe.Files.CoinPack2, UiKitRecipe.Files.CoinPack3, UiKitRecipe.Files.CoinPack4,
+                UiKitRecipe.Files.CoinPack5, UiKitRecipe.Files.CoinPack6
+            };
+            Assert.AreEqual(packs.Length, UiKitSet.CoinPackArtCount);
+            for (var i = 0; i < packs.Length; i++)
+            {
+                Assert.AreEqual(OutputFolder + "/" + packs[i], AssetDatabase.GetAssetPath(kit.CoinPackArt(i)), packs[i]);
+            }
+
+            Assert.IsNull(kit.CoinPackArt(packs.Length));
+            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.MedalGold, AssetDatabase.GetAssetPath(kit.MedalOf(1)));
+            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.MedalSilver, AssetDatabase.GetAssetPath(kit.MedalOf(2)));
+            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.MedalBronze, AssetDatabase.GetAssetPath(kit.MedalOf(3)));
+            Assert.IsNull(kit.MedalOf(4));
+            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.IconPause, AssetDatabase.GetAssetPath(kit.IconPause));
+            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.IconEffects, AssetDatabase.GetAssetPath(kit.IconEffects));
+            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.BadgeBlue, AssetDatabase.GetAssetPath(kit.BadgeBlue));
+            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.BadgeGreen, AssetDatabase.GetAssetPath(kit.BadgeGreen));
+        }
+
         // Compare before save: a second run writes nothing and reports nothing.
         [Test]
         public void Run_Twice_SecondRunChangesNothing()

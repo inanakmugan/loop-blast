@@ -267,6 +267,97 @@ MonoBehaviour:
     right: 0
     top: 0
     isBorderCut: 0
+  - file: coin_pack_1.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: coin_pack_2.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: coin_pack_3.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: coin_pack_4.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: coin_pack_5.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: coin_pack_6.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: medal_gold.png
+    longestSide: 192
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: medal_silver.png
+    longestSide: 192
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: medal_bronze.png
+    longestSide: 192
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_pause.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: icon_effects.png
+    longestSide: 128
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: badge_blue.png
+    longestSide: 96
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
+  - file: badge_green.png
+    longestSide: 96
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    isBorderCut: 0
   tierKeptSaturation: 0.2
   tierFullSaturation: 0.35
   tiers:

@@ -125,6 +125,45 @@ namespace LoopBlast.EditorTools.Art
             /// <summary>Haptics (no row shows it yet, D54).</summary>
             public const string IconVibration = "icon_vibration.png";
 
+            /// <summary>The smallest coin pack's art (Module 42, D76): a small stack of coins.</summary>
+            public const string CoinPack1 = "coin_pack_1.png";
+
+            /// <summary>The second coin pack's art.</summary>
+            public const string CoinPack2 = "coin_pack_2.png";
+
+            /// <summary>The third coin pack's art.</summary>
+            public const string CoinPack3 = "coin_pack_3.png";
+
+            /// <summary>The fourth coin pack's art.</summary>
+            public const string CoinPack4 = "coin_pack_4.png";
+
+            /// <summary>The fifth coin pack's art.</summary>
+            public const string CoinPack5 = "coin_pack_5.png";
+
+            /// <summary>The largest coin pack's art: a full treasure chest.</summary>
+            public const string CoinPack6 = "coin_pack_6.png";
+
+            /// <summary>The leaderboard's first place.</summary>
+            public const string MedalGold = "medal_gold.png";
+
+            /// <summary>The leaderboard's second place.</summary>
+            public const string MedalSilver = "medal_silver.png";
+
+            /// <summary>The leaderboard's third place.</summary>
+            public const string MedalBronze = "medal_bronze.png";
+
+            /// <summary>The level screen's pause icon.</summary>
+            public const string IconPause = "icon_pause.png";
+
+            /// <summary>The effects row's sparkle.</summary>
+            public const string IconEffects = "icon_effects.png";
+
+            /// <summary>The blue badge of a booster's count.</summary>
+            public const string BadgeBlue = "badge_blue.png";
+
+            /// <summary>The green badge of an empty booster's "+".</summary>
+            public const string BadgeGreen = "badge_green.png";
+
             /// <summary>The frame of a Hard level's dialogs; derived from <see cref="DialogPanel"/>, not a source.</summary>
             public const string DialogPanelHard = "dialog_panel_hard.png";
 
@@ -146,7 +185,9 @@ namespace LoopBlast.EditorTools.Art
             Files.IconGear, Files.IconPlus, Files.IconCheck,
             Files.DialogPanel, Files.DialogTitle, Files.CardInner, Files.ProgressTrack, Files.ProgressFill, Files.SliderKnob,
             Files.ButtonBlue, Files.ButtonRed, Files.ButtonGrey, Files.ButtonRoundRed, Files.IconClose, Files.IconResume, Files.IconRestart,
-            Files.IconHome, Files.IconSound, Files.IconSoundOff, Files.IconMusic, Files.IconVibration
+            Files.IconHome, Files.IconSound, Files.IconSoundOff, Files.IconMusic, Files.IconVibration,
+            Files.CoinPack1, Files.CoinPack2, Files.CoinPack3, Files.CoinPack4, Files.CoinPack5, Files.CoinPack6, Files.MedalGold,
+            Files.MedalSilver, Files.MedalBronze, Files.IconPause, Files.IconEffects, Files.BadgeBlue, Files.BadgeGreen
         };
 
         /// <summary>
