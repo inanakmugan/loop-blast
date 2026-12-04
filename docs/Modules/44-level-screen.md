@@ -2,7 +2,7 @@
 
 Phase 8 (docs/ROADMAP.md, D77, D78, D79; docs/ART-STYLE.md). Moves the
 level screen to the toy style: the indigo level colours, the pause
-button, the title plate, recessed Slots and the booster tiles. Gameplay
+button, the title plate, recessed Slots and the booster discs. Gameplay
 rules, booster rules and the flow do not change.
 
 Read first: docs/ART-STYLE.md; docs/DECISIONS.md D61, D67, D76, D77,
@@ -44,15 +44,12 @@ top).
 - toy_slot: 162 x 162; face 150 x 150 (the Slot size), a 6 px rim in
   the level background colour around it; room 6, lip 0. No outline and
   no shadow: it reads as a hole.
-- toy_socket: 193 x 168; flat dark socket under a booster tile; room 0,
-  lip 0.
-- toy_tile_orange, toy_tile_blue, toy_tile_green, toy_tile_purple,
-  toy_tile_grey: 231 x 204; face 175 x 138; room 28, lip 10.
-- toy_badge_count_red, toy_badge_count_green: 70 x 65, border 32, 0,
+- toy_disc: 172 x 172; face 144 x 144, a flat indigo disc (rim 36348A,
+  face 403E9C) with a soft shadow baked in, no outline and no lip; room
+  14, lip 0.
+- toy_badge_count_navy, toy_badge_count_green: 70 x 65, border 32, 0,
   32, 0; face 56 x 46; room 7, lip 5 (no shadow). Sliced so a two-digit
   count widens the middle.
-- toy_fade_dark: 8 x 256, clear at the top to 0A081E at the bottom;
-  stretched behind the booster row; room 0, lip 0.
 
 ## 2. Level colours
 
@@ -99,29 +96,31 @@ move to config; say which in the plan):
 
 ## 5. Booster row
 
-- No bar: tabbar_bg and the round kit buttons are no longer drawn on
-  the level.
-- Each booster is a toy tile on a toy_socket: Add Tray toy_tile_orange,
-  Hand toy_tile_blue, Shuffle toy_tile_green, Super Shooter
-  toy_tile_purple (D79). Tile face about 175 x 138 px; the four tiles
-  centred across the screen at a pitch of about 260 px; the socket
-  centred under the tile, a little lower so its dark edge shows below
-  the lip.
-- The booster icon fills about 80 percent of the face, lifted a little
-  above the face centre.
-- Count: toy_badge_count_red at the tile's lower right corner with the
-  count in white display font (about 38 px). Empty (count 0):
-  toy_badge_count_green with icon_plus, as the Module 42 rule.
-- Locked: toy_tile_grey, the game's lock sprite above a large "Lv N"
-  (about 42 px) in the display font, no badge. Disabled (a booster that
-  cannot be used now): the tile dimmed as today's rule.
-- Behind the row: toy_fade_dark from about 60 px above the sockets'
-  top down to the screen bottom (and the bottom safe inset), so the
-  Queue fades out under the row.
-- A safe margin under the sockets (D61), from UiConfig.
-- The row's top (the sockets' top) is the Queue's lower limit, as the
-  bar's top was; the Queue keeps its rows and scroll rules.
-- Taps: a tile's face is its tap area; badges and sockets add nothing.
+- No bar and no tiles: tabbar_bg and the round kit buttons are no
+  longer drawn on the level (D79).
+- Each booster is its coloured icon on a toy_disc (face about 144 px),
+  the four discs centred across the screen at a pitch of about 240 px.
+  The icon fills about 78 percent of the disc, lifted a little above
+  its centre.
+- Behind the row: a dark band (16143E) from the discs' centre line down
+  to the visible screen bottom (safe inset included), with a light top
+  edge (4648AA, about 5 px). Both are code-drawn quads from config
+  colours; no art. Above the band nothing covers the Queue: the Bots of
+  the peek row show between the upper halves of the discs and are cut
+  by the band.
+- Count: toy_badge_count_navy at the disc's lower right (about 50 px
+  right and 50 px down from the centre) with the count in white display
+  font (about 30 to 34 px). Empty (count 0): toy_badge_count_green with
+  icon_plus, as the Module 42 rule.
+- Locked: the same disc with the booster's own icon greyed (a tint, no
+  new art), the game's lock sprite small at the disc's upper right, and
+  "Lv N" (about 30 px) under the disc. No badge. Disabled (a booster
+  that cannot be used now): the disc and icon dimmed as today's rule.
+- The discs' top sits on the strip top (the Queue's lower limit, as the
+  bar's top was), and the "Lv N" label stays above the safe bottom; a
+  safe margin from UiConfig.
+- Taps: the disc face (a circle or its square) is the tap area; badges
+  and the band add nothing.
 
 ## 6. Capture tool
 
@@ -140,12 +139,12 @@ all with defaults and Apply Defaults. No magic numbers.
 
 - Edit Mode: the kit import with the level parts; UiConfig defaults and
   Validate; layout tests for the title plate per tier, the pause face,
-  the Slot row on toy_slot at every Slot count, the booster tiles
-  (pitch, centring, the badge corner, the lock stack, the socket under
-  the tile, the fade behind the row and the safe margin), and the
+  the Slot row on toy_slot at every Slot count, the booster discs
+  (pitch, centring, the badge corner, the lock and "Lv N", the band
+  from the discs' centre with its edge, and the safe margin), and the
   Queue's lower limit at the row's top on the D61 layouts.
 - Play Mode: the level smoke tests still pass; the level uses the toy
-  sprites for the pause, title, Slots and booster tiles; booster taps,
+  sprites for the pause, title, Slots and booster discs; booster taps,
   counts and locks behave as before.
 
 ## Exit check (owner)
@@ -154,11 +153,13 @@ all with defaults and Apply Defaults. No magic numbers.
    CI green on the PR.
 2. Import UI Kit, Apply UI Config Defaults and the scene setup commands
    run clean; a second run changes nothing.
-3. Capture All Dialogs: the level screens match the approved draft
-   (Claude outputs/mockups/level_belt3_small.png, with the D79 choices):
+3. Capture All Dialogs: the level screens match the approved drafts
+   (Claude outputs/mockups/level_belt3_small.png for the top, Slots and
+   colours; Claude outputs/mockups/booster_d2.png for the booster row;
+   with the D79 choices):
    indigo colours, yellow pause, the tier plate, dark recessed Slots,
-   the four coloured tiles with red badges, grey locked tiles with
-   "Lv N".
+   the booster icons on indigo discs over the half-height band with
+   navy badges, greyed locked icons with "Lv N".
 4. Boosters work as before in play.
 
 ## Report format

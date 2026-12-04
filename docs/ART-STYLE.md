@@ -95,11 +95,12 @@ Level:
 - Top centre: the purple title plate with "Level N" in white; Hard and
   Very Hard keep their tier colours on the plate.
 - Slots: recessed dark wells.
-- Booster row: no bar. Each booster is a coloured toy tile (orange,
-  blue, green; locked grey) about 172 x 148 px on a dark socket, the
-  icon filling about 80 percent of it, a red count badge at its bottom
-  right, the lock and a large "Lv N" when locked. A dark gradient
-  behind the row and a safe margin above the bottom edge.
+- Booster row: kept quiet (D79). Each booster's coloured icon sits on
+  a flat indigo disc about 144 px across; a dark band with a thin light
+  top edge starts at the discs' centre line, so the Queue's Bots show
+  between the discs' upper halves. A navy count badge at the disc's
+  lower right; locked boosters show their icon greyed, a small lock
+  and "Lv N" under the disc. A safe margin above the bottom edge.
 
 Dialogs and pages follow the same recipe: a coloured panel with a navy
 outline and a header band or ribbon, cream rows, toy buttons.

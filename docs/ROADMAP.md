@@ -264,7 +264,7 @@ when its exit check passes in the Unity Editor.
 - Module 44, level screen (D79, spec:
   docs/Modules/44-level-screen.md): indigo level colours, the pause
   button and the tier-coloured title plate, recessed slots and the
-  booster tiles on sockets.
+  booster icons on discs over a half-height band.
 - Module 45, dialogs: every dialog on the toy recipe with cream rows.
 - Module 46, pages: Shop, Leaderboard, Pixel Pass, Win Streak and the
   Daily calendar, with illustrations regenerated in the shared style.
