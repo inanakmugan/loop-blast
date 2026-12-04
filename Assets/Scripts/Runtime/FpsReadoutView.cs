@@ -8,7 +8,8 @@ namespace LoopBlast.Runtime
     /// average frame rate of the last 0.5 s block and the worst frame time of
     /// the last 2 s, from <see cref="FrameStats"/>. The text is rebuilt only
     /// when a block completes, through TMP SetText with format arguments, so it
-    /// allocates no string. Created only in development builds and the Editor.
+    /// allocates no string. Created only in development builds and the Editor. Module 42 (D76): shown only while the
+    /// map's Dev panel fps option is on (<see cref="PerfTools.IsFpsShown"/>), so it is hidden by default and in captures.
     /// </summary>
     public sealed class FpsReadoutView
     {

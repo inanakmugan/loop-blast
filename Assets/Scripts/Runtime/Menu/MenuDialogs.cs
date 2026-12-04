@@ -10,14 +10,12 @@ namespace LoopBlast.Runtime
     /// rect, a title, a close button, and the in and out motion. Built hidden;
     /// <see cref="Open"/> shows it coming in, <see cref="Close"/> sends it out and
     /// hides it when done. Module 41 (D75): the kit's frame, ribbon and red close
-    /// button, the kit buttons and the white cards; only the Shop page still draws
-    /// the D51 panel.
+    /// button, the kit buttons and the white cards; Module 42 moved the Shop page,
+    /// the last D51 panel, to the kit too.
     /// </summary>
     public class DialogView
     {
         private readonly DialogMotion motion;
-        private readonly TextMeshPro drawnTitle;
-        private readonly UiPanel drawnPanel;
         private readonly UiDialogFrame frame;
         private Vector2 size;
 
@@ -29,11 +27,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Creates the hidden dialog under <paramref name="parent"/>, its parts sorted from <paramref name="baseOrder"/>
-        /// (Module 32: a stacked dialog, or a dialog of the level drawn over the level's own sprites). With
-        /// <paramref name="isDrawn"/> it keeps the code-drawn panel (the Shop page, until Module 42).
+        /// (Module 32: a stacked dialog, or a dialog of the level drawn over the level's own sprites).
         /// </summary>
-        protected DialogView(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, string titleText, int baseOrder,
-            bool isDrawn = false)
+        protected DialogView(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, string titleText, int baseOrder)
         {
             Sprites = sprites ?? throw new ArgumentNullException(nameof(sprites));
             Config = config != null ? config : throw new ArgumentNullException(nameof(config));
@@ -42,18 +38,7 @@ namespace LoopBlast.Runtime
             motion = new DialogMotion(config);
             Root = new GameObject(name).transform;
             Root.SetParent(parent, false);
-            if (isDrawn)
-            {
-                drawnPanel = new UiPanel(Root, sprites, config, size, baseOrder);
-                drawnTitle = sprites.MakeUiText(Root, "Title", UiLayout.DialogTitleFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                drawnTitle.color = config.TextColor;
-                drawnTitle.transform.localPosition = new Vector2(0f, size.y / 2f - UiLayout.DialogTitleInset);
-            }
-            else
-            {
-                frame = new UiDialogFrame(Root, sprites, config, size, baseOrder);
-            }
-
+            frame = new UiDialogFrame(Root, sprites, config, size, baseOrder);
             SetTitle(titleText);
             CloseButton = UiButton.MakeImage(Root, "Close", sprites, config, sprites.Kit.ButtonRoundRed,
                 new Vector2(config.CloseButtonSize, config.CloseButtonSize), 0f, baseOrder);
@@ -111,32 +96,22 @@ namespace LoopBlast.Runtime
         protected int BaseOrder { get; }
 
         /// <summary>Replaces the title (the pause panel and the settings panel share one view).</summary>
-        protected void SetTitle(string text)
-        {
-            if (frame != null)
-            {
-                frame.SetTitle(text);
-            }
-            else if (drawnTitle.text != text)
-            {
-                drawnTitle.SetText(text);
-            }
-        }
+        protected void SetTitle(string text) => frame.SetTitle(text);
 
         /// <summary>
         /// The level's tier (D65, the rule in <see cref="DialogTint"/>): the frame and the ribbon take the tier's images,
         /// cards, text and buttons never change. Normal restores the normal look.
         /// </summary>
-        public void ApplyTier(LoopBlast.Meta.DifficultyTier tier) => frame?.SetTier(tier);
+        public void ApplyTier(LoopBlast.Meta.DifficultyTier tier) => frame.SetTier(tier);
 
         /// <summary>Test hook (Module 41): the close button's face.</summary>
         internal Sprite CloseSprite => CloseButton.FaceSprite;
 
-        /// <summary>Test hook (Module 41): the frame's sprite; null on a drawn page.</summary>
-        internal Sprite FrameSprite => frame?.PanelSprite;
+        /// <summary>Test hook (Module 41): the frame's sprite.</summary>
+        internal Sprite FrameSprite => frame.PanelSprite;
 
-        /// <summary>Test hook (Module 41): the ribbon's sprite; null on a drawn page.</summary>
-        internal Sprite RibbonSprite => frame?.RibbonSprite;
+        /// <summary>Test hook (Module 41): the ribbon's sprite.</summary>
+        internal Sprite RibbonSprite => frame.RibbonSprite;
 
         /// <summary>
         /// Resizes the dialog (Module 37: the win screen grows for its event cards): the frame, and the ribbon and the
@@ -150,8 +125,7 @@ namespace LoopBlast.Runtime
             }
 
             size = newSize;
-            frame?.SetSize(size);
-            drawnPanel?.SetSize(size);
+            frame.SetSize(size);
             CloseButton.SetLocalPosition(DialogLayout.CloseCenter(size));
         }
 
@@ -432,7 +406,10 @@ namespace LoopBlast.Runtime
         NextSeason,
 
         /// <summary>Remove every event's progress (Module 37).</summary>
-        ResetEvents
+        ResetEvents,
+
+        /// <summary>Toggle the fps readout for levels started from now on (Module 42, kept for the run only).</summary>
+        Fps
     }
 
     /// <summary>
@@ -443,6 +420,7 @@ namespace LoopBlast.Runtime
     /// Module 36: "Reset daily" starts the daily rewards record over.
     /// Module 37: "Add streak win", "Add star", "Next season" and "Reset events"; the two resets and the four event
     /// items sit two to a row in half-width buttons.
+    /// Module 42: the "Fps" toggle (off by default, kept for the run only) shares the boosters toggle's row.
     /// </summary>
     public sealed class DevPanelView : DialogView
     {
@@ -491,11 +469,17 @@ namespace LoopBlast.Runtime
         /// <summary>The save reset item.</summary>
         public const string ClearLabel = "Clear Saved Data";
 
-        /// <summary>The development booster toggle while off.</summary>
-        public const string DevBoostersOffLabel = "Dev boosters: Off";
+        /// <summary>The development booster toggle while off (shortened in Module 42 to fit its half-width button).</summary>
+        public const string DevBoostersOffLabel = "Boosters: Off";
 
         /// <summary>The development booster toggle while on.</summary>
-        public const string DevBoostersOnLabel = "Dev boosters: On";
+        public const string DevBoostersOnLabel = "Boosters: On";
+
+        /// <summary>The fps readout toggle while off (Module 42, D76).</summary>
+        public const string FpsOffLabel = "Fps: Off";
+
+        /// <summary>The fps readout toggle while on.</summary>
+        public const string FpsOnLabel = "Fps: On";
 
         private const float LevelsY = 7.1f;
         private const float BoostersY = 4.5f;
@@ -505,6 +489,7 @@ namespace LoopBlast.Runtime
 
         private readonly UiButton levelsButton;
         private readonly UiButton boostersButton;
+        private readonly UiButton fpsButton;
         private readonly UiButton clearButton;
         private readonly UiButton resetTutorialsButton;
         private readonly UiButton resetDailyButton;
@@ -525,9 +510,8 @@ namespace LoopBlast.Runtime
             levelsButton = new UiButton(Root, "Levels", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, false);
             levelsButton.SetLabel(LevelsLabel);
             levelsButton.SetLocalPosition(new Vector2(0f, LevelsY));
-            boostersButton = new UiButton(Root, "DevBoosters", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
-            boostersButton.SetLabel(DevBoostersOffLabel);
-            boostersButton.SetLocalPosition(new Vector2(0f, BoostersY));
+            boostersButton = HalfButton(sprites, config, "DevBoosters", DevBoostersOffLabel, -HalfButtonX, BoostersY);
+            fpsButton = HalfButton(sprites, config, "Fps", FpsOffLabel, HalfButtonX, BoostersY);
             clearButton = new UiButton(Root, "Clear", sprites, config, buttonSize, UiLayout.ButtonFontSize, UiLayout.Sorting.Dialog, true);
             clearButton.SetLabel(ClearLabel);
             clearButton.SetLocalPosition(new Vector2(0f, ClearY));
@@ -551,7 +535,7 @@ namespace LoopBlast.Runtime
             setLevelButton.SetLocalPosition(new Vector2(0f, SetLevelY));
             dialogButtons = new[]
             {
-                levelsButton, boostersButton, clearButton, resetTutorialsButton, resetDailyButton, addStreakWinButton, addStarButton,
+                levelsButton, boostersButton, fpsButton, clearButton, resetTutorialsButton, resetDailyButton, addStreakWinButton, addStarButton,
                 nextSeasonButton, resetEventsButton, steppers[0], steppers[1], steppers[2], steppers[3], setLevelButton, CloseButton
             };
         }
@@ -567,6 +551,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>Shows the toggle's state.</summary>
         public void SetDevBoosters(bool isOn) => boostersButton.SetLabel(isOn ? DevBoostersOnLabel : DevBoostersOffLabel);
+
+        /// <summary>Shows the fps toggle's state (Module 42).</summary>
+        public void SetFps(bool isOn) => fpsButton.SetLabel(isOn ? FpsOnLabel : FpsOffLabel);
 
         /// <summary>Shows the level "Set current level" would set.</summary>
         public void SetPendingLevel(int level)
@@ -616,6 +603,11 @@ namespace LoopBlast.Runtime
             if (tapped == boostersButton)
             {
                 return DevPanelAction.DevBoosters;
+            }
+
+            if (tapped == fpsButton)
+            {
+                return DevPanelAction.Fps;
             }
 
             if (tapped == setLevelButton)

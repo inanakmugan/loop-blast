@@ -151,13 +151,12 @@ namespace LoopBlast.Runtime
             botRoot = new GameObject("Bots").transform;
             botRoot.SetParent(parent, false);
             superShooterBot = new BotView(botRoot, "SuperShooterBot", effectsConfig, levelId, sprites);
-            Hud = new HudView(parent, Conveyor.TrayCounterAnchor, effectsConfig, levelId, sprites);
-            BoosterBar = new BoosterBarView(parent, sprites);
+            Hud = new HudView(parent, Conveyor.TrayCounterAnchor, effectsConfig, levelId, sprites, uiConfig.LevelTitleFontSize);
+            BoosterBar = new BoosterBarView(parent, sprites, uiConfig);
             HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, true, sprites);
             PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, false, sprites);
             Overlay = new OverlayView(parent, sprites, uiConfig);
-            PauseButton = new PauseButtonView(parent, sprites);
-            BoosterBar.SetPlusColor(uiConfig.ButtonColor);
+            PauseButton = new PauseButtonView(parent, sprites, uiConfig);
         }
 
         /// <summary>
@@ -196,17 +195,14 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Sets who runs the level and its tier (Module 31): hosted by the map, the result shows Continue, or Retry
-        /// and Map; on Hard and Very Hard levels the level label, the HUD's mute button, the booster strip and the
-        /// result dialog take the tier colour from UiConfig (D65). Colours only; nothing is created.
+        /// and Map; on Hard and Very Hard levels the result dialog takes the tier colour from UiConfig (D65), and since
+        /// Module 42 "Level N" takes the map's tier label colour; the pause button and the booster bar stay as they are
+        /// on every tier (Module 42 follow-up). Colours only; nothing is created.
         /// </summary>
         public void SetLevelContext(DifficultyTier tier, bool isHostedByMap)
         {
             isHosted = isHostedByMap;
-            Hud.SetLabelColor(uiConfig.Tinted(Layout.TextColor, tier));
-            PauseButton.SetColors(uiConfig.Tinted(Layout.BoosterRimColor, tier), uiConfig.Tinted(Layout.BoosterDiscColor, tier));
-            BoosterBar.SetColors(
-                uiConfig.Tinted(Layout.BoosterBarColor, tier), uiConfig.Tinted(Layout.BoosterBarEdgeColor, tier),
-                uiConfig.Tinted(Layout.BoosterRimColor, tier), uiConfig.Tinted(Layout.BoosterDiscColor, tier));
+            Hud.SetLabelColor(uiConfig.LevelTitleColor(tier));
             Overlay.SetTier(tier);
         }
 

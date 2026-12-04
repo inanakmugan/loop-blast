@@ -278,15 +278,6 @@ namespace LoopBlast.Runtime
         /// <summary>Lock sprite size on a Locked Queue cell, as a fraction of <see cref="QueueBotSize"/>.</summary>
         public const float LockSizeFraction = 0.8f;
 
-        /// <summary>Booster icon size inside its disc, as a fraction of <see cref="BoosterButtonSize"/>.</summary>
-        public const float BoosterIconFraction = 0.7f;
-
-        /// <summary>The light blue strip across the bottom of the screen behind the booster buttons.</summary>
-        public static readonly Color BoosterBarColor = new Color32(0x78, 0xBE, 0xF5, 0xFF);
-
-        /// <summary>The strip's lighter top edge.</summary>
-        public static readonly Color BoosterBarEdgeColor = new Color32(0xA0, 0xD7, 0xFA, 0xFF);
-
         /// <summary>
         /// Top of the booster strip on a 9:16 screen; it reaches below the bottom of any screen. On taller screens
         /// <see cref="ScreenLayout"/> keeps the strip <see cref="StripSafeHeightFraction"/> of the safe height above
@@ -320,9 +311,6 @@ namespace LoopBlast.Runtime
         /// </summary>
         public const float QueueGapShareOfExtra = 0.15f;
 
-        /// <summary>Height of the strip's lighter top edge.</summary>
-        public const float BoosterBarEdgeHeight = 0.12f;
-
         /// <summary>
         /// How far below its top the strip is drawn: past the screen bottom under the safe area and the
         /// colour-pick pull-back, at every aspect up to <see cref="TallestSupportedAspect"/>.
@@ -332,24 +320,16 @@ namespace LoopBlast.Runtime
         /// <summary>Width of the booster strip: wider than the widest screen (a landscape browser window), so it always spans it.</summary>
         public const float BoosterBarWidth = 120f;
 
-        /// <summary>A booster button's light disc.</summary>
-        public static readonly Color BoosterDiscColor = new Color32(0xE1, 0xE8, 0xF8, 0xFF);
-
-        /// <summary>The slightly darker rim around a booster disc.</summary>
-        public static readonly Color BoosterRimColor = new Color32(0xB4, 0xBE, 0xDC, 0xFF);
-
-        /// <summary>Rim thickness as a fraction of <see cref="BoosterButtonSize"/>.</summary>
-        public const float BoosterRimFraction = 0.08f;
-
-        /// <summary>The circle behind a booster's count.</summary>
-        public static readonly Color BoosterBadgeColor = new Color32(0x28, 0x78, 0xE6, 0xFF);
-
-        /// <summary>Diameter of the count badge.</summary>
+        /// <summary>
+        /// Diameter of the code-drawn count badge of Modules 21 to 41. Since Module 42 the badge is UiConfig's
+        /// (boosterBadgeSize, at the top right); this value only keeps <see cref="ScreenLayout"/>'s centring of the
+        /// button group, and so <see cref="BoosterBarY"/>, where they were.
+        /// </summary>
         public const float BoosterBadgeSize = 0.79f;
 
         /// <summary>
-        /// Offset of the count badge from its button centre: on the rim at the bottom right, a little above the
-        /// 45-degree point so its lowest point stays within the bar; it stays clear of the next button.
+        /// Offset of that old badge from its button centre (bottom right); like <see cref="BoosterBadgeSize"/>, kept only
+        /// for <see cref="ScreenLayout"/>'s centring of the button group.
         /// </summary>
         public static readonly Vector2 BoosterBadgeOffset = new Vector2(0.74f, -0.66f);
 
@@ -404,9 +384,6 @@ namespace LoopBlast.Runtime
         /// <summary>Centre of the result panel (Module 31), on the board block where the old title and button sat.</summary>
         public static readonly Vector2 ResultPanelCenter = new Vector2(0f, 0.25f);
 
-        /// <summary>Font size of the level label, drawn bold so it reads on the background.</summary>
-        public const float LevelLabelFontSize = 11f;
-
         /// <summary>Font size of the gate's free/total Tray counter (bold Fredoka, white with the shared outline).</summary>
         public const float GateCounterFontSize = 6.5f;
 
@@ -457,9 +434,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>Distance between booster button centres; the four are centred on x = 0 as a group.</summary>
         public const float BoosterButtonPitch = 2.9f;
-
-        /// <summary>Font size of the count in its badge; two digits fit the <see cref="BoosterBadgeSize"/> circle.</summary>
-        public const float BoosterCountFontSize = 3.95f;
 
         /// <summary>Alpha of a booster button that cannot be used now.</summary>
         public const float BoosterDisabledAlpha = 0.35f;
@@ -686,24 +660,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>Diameter of the pause button (the size the mute button of Module 23 had).</summary>
         public const float PauseButtonSize = 1.6f;
-
-        /// <summary>Width of one of the pause icon's two bars, as a fraction of <see cref="PauseButtonSize"/>.</summary>
-        public const float PauseBarWidthFraction = 0.13f;
-
-        /// <summary>Height of the pause icon's bars, as a fraction of <see cref="PauseButtonSize"/>.</summary>
-        public const float PauseBarHeightFraction = 0.42f;
-
-        /// <summary>Distance between the centres of the two bars, as a fraction of <see cref="PauseButtonSize"/>.</summary>
-        public const float PauseBarSpacingFraction = 0.24f;
-
-        /// <summary>Icon colour on the HUD's light button disc (the pause bars; the speaker on the Sound row).</summary>
-        public static readonly Color MuteIconColor = new Color32(0x3C, 0x4A, 0x8C, 0xFF);
-
-        /// <summary>Font size of the "+" on an empty booster's badge (Module 32).</summary>
-        public const float BoosterPlusFontSize = 5f;
-
-        /// <summary>Font size of "Lv N" over a locked booster button (Module 32).</summary>
-        public const float BoosterLockFontSize = 4.2f;
 
         /// <summary>Fill of the "Auto" item and of the "Dev" button while autoplay is on; off they use <see cref="LevelsButtonColor"/>.</summary>
         public static readonly Color AutoButtonOnColor = new Color32(0x3F, 0xA3, 0x4D, 0xFF);
@@ -949,24 +905,21 @@ namespace LoopBlast.Runtime
             public const int TemporaryRowBots = 32;
 
             /// <summary>
-            /// The booster strip and its lighter top edge, above the Hand-mode Queue layers (Module 27) so it covers
-            /// the Hand-mode peek row the same way it covers the normal one.
+            /// The booster bar image (Module 42: the kit's tab bar), above the Hand-mode Queue layers (Module 27) so it
+            /// covers the Hand-mode peek row the same way it covers the normal one.
             /// </summary>
             public const int BoosterStrip = 52;
 
-            /// <summary>Booster rim discs, on the strip.</summary>
+            /// <summary>The round kit buttons of the boosters, on the bar.</summary>
             public const int BoosterBar = 53;
 
-            /// <summary>Booster light discs, inside their rims.</summary>
-            public const int BoosterDisc = 54;
-
-            /// <summary>Booster icons, on their discs.</summary>
+            /// <summary>Booster icons, and the Lock of a locked booster, on their buttons.</summary>
             public const int BoosterIcon = 55;
 
-            /// <summary>Booster count badges, over the disc's bottom right.</summary>
+            /// <summary>Booster count badges, over the button's top right.</summary>
             public const int BoosterBadge = 56;
 
-            /// <summary>Booster names and counts.</summary>
+            /// <summary>Booster counts, the "+" and "Lv N".</summary>
             public const int BoosterBarText = 57;
 
             /// <summary>The grown Queue area's dim in Hand mode, over the Slots and Conveyor Bots.</summary>
@@ -1041,13 +994,10 @@ namespace LoopBlast.Runtime
             /// <summary>The Dev panel's button labels.</summary>
             public const int DevItemText = 107;
 
-            /// <summary>The pause button's rim (Module 32): above the banners, below the overlay (it hides once the level ended).</summary>
+            /// <summary>The pause button's round kit image (Module 32, 42): above the banners, below the overlay (it hides once the level ended).</summary>
             public const int PauseButton = 61;
 
-            /// <summary>The pause button's disc.</summary>
-            public const int PauseButtonDisc = 62;
-
-            /// <summary>The pause button's bars.</summary>
+            /// <summary>The pause button's icon.</summary>
             public const int PauseButtonIcon = 63;
 
             /// <summary>

@@ -4,82 +4,84 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// The booster bar, code-drawn: a light blue strip across the bottom of the
-    /// screen with a lighter top edge, and per booster a round button (a light
-    /// disc in a darker rim) with its icon and its count in a blue badge at the
-    /// bottom right; no name, the icon says it. Shows what it is told; whether a press
-    /// does anything is decided by GameView and the simulation. Module 32 adds
-    /// the locked state ("Lv N" over a dimmed button) and the empty state (a
-    /// green "+" badge that opens Booster purchase).
+    /// The booster bar along the bottom of the screen, with per booster a round button and its icon; no name, the icon
+    /// says it. Shows what it is told; whether a press does anything is decided by GameView and the simulation. Module
+    /// 32 added the locked state and the empty state (a "+" badge that opens Booster purchase). Module 42 (D76): the
+    /// kit's tab bar image across the bar's full width, untinted on every tier (Module 42 follow-up: a multiply only
+    /// darkened the navy), the kit's round button, the count in the display font on the blue badge over the top right, the green badge with
+    /// the kit's "+" while empty, and while locked the game's Lock over "Lv N" on the dimmed button, without badge or
+    /// icon. No press squash, as before.
     /// </summary>
     public sealed class BoosterBarView
     {
+        private readonly SpriteLibrary sprites;
+        private readonly UiConfig config;
         private readonly Transform root;
-        private readonly SpriteRenderer[] rims = new SpriteRenderer[BoosterKinds.Count];
-        private readonly SpriteRenderer[] discs = new SpriteRenderer[BoosterKinds.Count];
+        private readonly SpriteRenderer bar;
+        private readonly SpriteRenderer[] faces = new SpriteRenderer[BoosterKinds.Count];
         private readonly SpriteRenderer[] icons = new SpriteRenderer[BoosterKinds.Count];
         private readonly SpriteRenderer[] badges = new SpriteRenderer[BoosterKinds.Count];
+        private readonly SpriteRenderer[] plusIcons = new SpriteRenderer[BoosterKinds.Count];
+        private readonly SpriteRenderer[] locks = new SpriteRenderer[BoosterKinds.Count];
         private readonly TextMeshPro[] countLabels = new TextMeshPro[BoosterKinds.Count];
+        private readonly TextMeshPro[] lockLabels = new TextMeshPro[BoosterKinds.Count];
         private readonly int[] shownCounts = new int[BoosterKinds.Count];
         private readonly bool[] shownEnabled = new bool[BoosterKinds.Count];
-
-        // Module 32: "Lv N" over a locked button and the green "+" badge of an empty one, built hidden.
-        private readonly TextMeshPro[] lockLabels = new TextMeshPro[BoosterKinds.Count];
-        private readonly TextMeshPro[] plusLabels = new TextMeshPro[BoosterKinds.Count];
         private readonly LoopBlast.UI.BoosterButtonState[] shownStates = new LoopBlast.UI.BoosterButtonState[BoosterKinds.Count];
         private readonly int[] shownLockLevels = new int[BoosterKinds.Count];
-        private Color plusColor = Layout.BoosterBadgeColor;
-        private readonly SpriteRenderer strip;
-        private readonly SpriteRenderer edge;
 
-        // The button colours now: the Layout colours, or their tier tint (D65).
-        private Color rimColor = Layout.BoosterRimColor;
-        private Color discColor = Layout.BoosterDiscColor;
-
-        // How far the buttons sit from their 9:16 place, and the strip's top in the root's frame.
+        // How far the buttons sit from their 9:16 place, and the bar's top in the root's frame.
         private float offsetY;
         private float stripTopLocalY = Layout.BoosterBarTopY;
 
         /// <summary>True while the bar is showing (it hides during the colour pick).</summary>
         public bool IsVisible => root.gameObject.activeSelf;
 
-        private readonly SpriteLibrary sprites;
-
         /// <summary>Creates the bar under <paramref name="parent"/> from <paramref name="sprites"/>, laid out for 9:16 until <see cref="ApplyLayout"/>.</summary>
-        public BoosterBarView(Transform parent, SpriteLibrary sprites)
+        public BoosterBarView(Transform parent, SpriteLibrary sprites, UiConfig config)
         {
             this.sprites = sprites ?? throw new System.ArgumentNullException(nameof(sprites));
+            this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
             root = new GameObject("BoosterBar").transform;
             root.SetParent(parent, false);
+            var kit = sprites.Kit;
 
-            // Built at the 9:16 positions under the root; ApplyLayout moves the root and resizes the strip.
-            strip = sprites.MakeSquare(root, "Strip", Layout.BoosterBarColor, Vector2.one, Layout.Sorting.BoosterStrip);
-            edge = sprites.MakeSquare(
-                root, "StripEdge", Layout.BoosterBarEdgeColor, new Vector2(Layout.BoosterBarWidth, Layout.BoosterBarEdgeHeight), Layout.Sorting.BoosterStrip);
-            PlaceStrip();
+            // Built at the 9:16 positions under the root; ApplyLayout moves the root and the bar's top.
+            bar = sprites.MakeSliced(root, "Bar", kit.TabBar, Color.white, Layout.Sorting.BoosterStrip);
+            PlaceBar();
 
-            var discSize = Layout.BoosterButtonSize * (1f - 2f * Layout.BoosterRimFraction);
+            var size = Layout.BoosterButtonSize;
+            var lockLabelHeight = UiLayout.LineHeight(config.BoosterLockFontSize);
+            var lockY = BoosterButtonLayout.LockY(config.BoosterLockIconSize, lockLabelHeight, config.BoosterLockGap);
+            var lockLabelY = BoosterButtonLayout.LockLabelY(config.BoosterLockIconSize, lockLabelHeight, config.BoosterLockGap);
             for (var i = 0; i < BoosterKinds.Count; i++)
             {
                 var center = Layout.BoosterButtonCenter(i, BoosterKinds.Count);
-                rims[i] = Disc("Rim" + i, center, Layout.BoosterButtonSize, Layout.BoosterRimColor, Layout.Sorting.BoosterBar);
-                discs[i] = Disc("Disc" + i, center, discSize, Layout.BoosterDiscColor, Layout.Sorting.BoosterDisc);
+                var badgeCenter = BoosterButtonLayout.BadgeCenter(center, config.BoosterBadgeOffset);
+                faces[i] = Place(sprites.MakeSprite(root, "Face" + i, kit.ButtonRound, Color.white, Layout.Sorting.BoosterBar), center);
+                faces[i].transform.localScale = SpriteLibrary.FitScale(faces[i].sprite, size, size);
 
-                icons[i] = sprites.MakeSprite(root, "Icon" + i, Icon((BoosterKind)i), Color.white, Layout.Sorting.BoosterIcon);
-                icons[i].transform.localPosition = center;
-                icons[i].transform.localScale = SpriteLibrary.FitInside(icons[i].sprite, Layout.BoosterButtonSize * Layout.BoosterIconFraction);
+                icons[i] = Place(sprites.MakeSprite(root, "Icon" + i, Icon((BoosterKind)i), Color.white, Layout.Sorting.BoosterIcon), center);
+                icons[i].transform.localScale = SpriteLibrary.FitInside(icons[i].sprite, size * config.BoosterIconFraction);
 
-                badges[i] = Disc("Badge" + i, center + Layout.BoosterBadgeOffset, Layout.BoosterBadgeSize, Layout.BoosterBadgeColor, Layout.Sorting.BoosterBadge);
+                badges[i] = Place(sprites.MakeSprite(root, "Badge" + i, kit.BadgeBlue, Color.white, Layout.Sorting.BoosterBadge), badgeCenter);
+                badges[i].transform.localScale = SpriteLibrary.FitScale(kit.BadgeBlue, config.BoosterBadgeSize, config.BoosterBadgeSize);
 
-                countLabels[i] = sprites.MakeNumberText(root, "Count" + i, Layout.BoosterCountFontSize, Layout.Sorting.BoosterBarText);
-                countLabels[i].transform.localPosition = center + Layout.BoosterBadgeOffset;
+                countLabels[i] = sprites.MakeDisplayText(root, "Count" + i, config.BoosterCountFontSize, Layout.Sorting.BoosterBarText);
+                countLabels[i].color = config.ButtonTextColor;
+                countLabels[i].transform.localPosition = badgeCenter;
 
-                plusLabels[i] = sprites.MakeUiText(root, "Plus" + i, Layout.BoosterPlusFontSize, Layout.Sorting.BoosterBarText);
-                plusLabels[i].transform.localPosition = center + Layout.BoosterBadgeOffset;
-                plusLabels[i].SetText(PlusText);
-                plusLabels[i].gameObject.SetActive(false);
-                lockLabels[i] = sprites.MakeUiText(root, "Lock" + i, Layout.BoosterLockFontSize, Layout.Sorting.BoosterBarText);
-                lockLabels[i].transform.localPosition = center;
+                plusIcons[i] = Place(sprites.MakeSprite(root, "Plus" + i, kit.IconPlus, Color.white, Layout.Sorting.BoosterBarText), badgeCenter);
+                plusIcons[i].transform.localScale = SpriteLibrary.FitInside(kit.IconPlus, config.BoosterBadgeSize * config.BoosterPlusIconFraction);
+                plusIcons[i].gameObject.SetActive(false);
+
+                locks[i] = Place(sprites.MakeSprite(root, "Lock" + i, sprites.Art.Lock, Color.white, Layout.Sorting.BoosterIcon),
+                    center + new Vector2(0f, lockY));
+                locks[i].transform.localScale = SpriteLibrary.FitInside(sprites.Art.Lock, config.BoosterLockIconSize);
+                locks[i].gameObject.SetActive(false);
+                lockLabels[i] = sprites.MakeDisplayText(root, "LockLabel" + i, config.BoosterLockFontSize, Layout.Sorting.BoosterBarText);
+                lockLabels[i].color = config.ButtonTextColor;
+                lockLabels[i].transform.localPosition = center + new Vector2(0f, lockLabelY);
                 lockLabels[i].gameObject.SetActive(false);
 
                 shownCounts[i] = int.MinValue;
@@ -89,23 +91,19 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>The label of an empty booster's badge, which opens Booster purchase.</summary>
-        public const string PlusText = "+";
+        /// <summary>Test hook (Module 42): the bar image.</summary>
+        internal SpriteRenderer Bar => bar;
 
-        /// <summary>The badge colour of an empty booster (UiConfig's main button green).</summary>
-        public void SetPlusColor(Color color)
-        {
-            plusColor = color;
-            for (var i = 0; i < BoosterKinds.Count; i++)
-            {
-                ApplyButtonColors(i);
-            }
-        }
+        /// <summary>Test hook (Module 42): the badge image of <paramref name="kind"/>'s button, or null while it is hidden.</summary>
+        internal Sprite BadgeSpriteOf(BoosterKind kind) => badges[(int)kind].gameObject.activeSelf ? badges[(int)kind].sprite : null;
+
+        /// <summary>Test hook (Module 42): whether <paramref name="kind"/>'s button shows the Lock and "Lv N".</summary>
+        internal bool IsLockShown(BoosterKind kind) => locks[(int)kind].gameObject.activeSelf && lockLabels[(int)kind].gameObject.activeSelf;
 
         /// <summary>
-        /// Shows <paramref name="button"/> on its booster's button (Module 32): the count while Available, a green
-        /// "+" badge while Empty, "Lv N" over a dimmed icon and no badge while Locked; dimmed when not
-        /// <paramref name="isEnabled"/>. Rewrites only what changed.
+        /// Shows <paramref name="button"/> on its booster's button (Module 32): the count on the blue badge while
+        /// Available, the green "+" badge while Empty, the Lock over "Lv N" with no badge and no icon while Locked; dimmed
+        /// when not <paramref name="isEnabled"/>. Rewrites only what changed.
         /// </summary>
         public void SetButton(BoosterKind kind, in LoopBlast.UI.BoosterButton button, bool isEnabled)
         {
@@ -114,10 +112,15 @@ namespace LoopBlast.Runtime
             if (state != shownStates[i])
             {
                 shownStates[i] = state;
-                countLabels[i].gameObject.SetActive(state == LoopBlast.UI.BoosterButtonState.Available);
-                plusLabels[i].gameObject.SetActive(state == LoopBlast.UI.BoosterButtonState.Empty);
-                lockLabels[i].gameObject.SetActive(state == LoopBlast.UI.BoosterButtonState.Locked);
-                badges[i].gameObject.SetActive(state != LoopBlast.UI.BoosterButtonState.Locked);
+                var isLocked = state == LoopBlast.UI.BoosterButtonState.Locked;
+                var isEmpty = state == LoopBlast.UI.BoosterButtonState.Empty;
+                SetActive(countLabels[i].gameObject, state == LoopBlast.UI.BoosterButtonState.Available);
+                SetActive(plusIcons[i].gameObject, isEmpty);
+                SetActive(badges[i].gameObject, !isLocked);
+                SetActive(icons[i].gameObject, !isLocked);
+                SetActive(locks[i].gameObject, isLocked);
+                SetActive(lockLabels[i].gameObject, isLocked);
+                badges[i].sprite = isEmpty ? sprites.Kit.BadgeGreen : sprites.Kit.BadgeBlue;
                 ApplyButtonColors(i);
             }
 
@@ -133,7 +136,7 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Moves the bar to <paramref name="layout"/>: the buttons to <see cref="ScreenLayout.BoosterBarY"/>, the
-        /// strip's top to <see cref="ScreenLayout.BoosterStripTopY"/>. Its depth still reaches past the screen bottom.
+        /// bar's top to <see cref="ScreenLayout.BoosterStripTopY"/>. Its depth still reaches past the screen bottom.
         /// </summary>
         public void ApplyLayout(in ScreenLayout layout)
         {
@@ -145,22 +148,12 @@ namespace LoopBlast.Runtime
                 root.localPosition = position;
             }
 
-            PlaceStrip();
+            PlaceBar();
         }
 
         /// <summary>World centre of the button of <paramref name="kind"/> (where an Add Tray flight starts).</summary>
         public Vector2 ButtonCenter(BoosterKind kind) =>
             Layout.BoosterButtonCenter((int)kind, BoosterKinds.Count) + new Vector2(0f, offsetY);
-
-        // In the root's frame: from the strip top down BoosterBarDepth, past the screen bottom.
-        private void PlaceStrip()
-        {
-            var top = stripTopLocalY;
-            var height = Layout.BoosterBarDepth;
-            strip.transform.localScale = new Vector3(Layout.BoosterBarWidth, height, 1f);
-            strip.transform.localPosition = new Vector2(0f, top - height / 2f);
-            edge.transform.localPosition = new Vector2(0f, top - Layout.BoosterBarEdgeHeight / 2f);
-        }
 
         /// <summary>Shows or hides the whole bar.</summary>
         public void SetVisible(bool isVisible)
@@ -190,34 +183,6 @@ namespace LoopBlast.Runtime
             ApplyButtonColors(i);
         }
 
-        /// <summary>
-        /// Colours the strip, its edge and the button rims and discs (the tier tint on Hard and Very Hard levels,
-        /// D65); disabled buttons keep their dimmed alpha.
-        /// </summary>
-        public void SetColors(Color stripColor, Color edgeColor, Color buttonRimColor, Color buttonDiscColor)
-        {
-            strip.color = stripColor;
-            edge.color = edgeColor;
-            rimColor = buttonRimColor;
-            discColor = buttonDiscColor;
-            for (var i = 0; i < BoosterKinds.Count; i++)
-            {
-                ApplyButtonColors(i);
-            }
-        }
-
-        private void ApplyButtonColors(int i)
-        {
-            var alpha = shownEnabled[i] ? 1f : Layout.BoosterDisabledAlpha;
-            SetAlpha(rims[i], rimColor, alpha);
-            SetAlpha(discs[i], discColor, alpha);
-            SetAlpha(icons[i], Color.white, alpha);
-            SetAlpha(badges[i], shownStates[i] == LoopBlast.UI.BoosterButtonState.Empty ? plusColor : Layout.BoosterBadgeColor, alpha);
-            countLabels[i].alpha = alpha;
-            plusLabels[i].alpha = alpha;
-            lockLabels[i].alpha = 1f;
-        }
-
         /// <summary>The booster whose button contains <paramref name="worldPoint"/>, or null; also null while hidden.</summary>
         public BoosterKind? HitTest(Vector2 worldPoint)
         {
@@ -239,6 +204,32 @@ namespace LoopBlast.Runtime
             return null;
         }
 
+        /// <summary>The icon of <paramref name="kind"/> (Booster purchase shows it).</summary>
+        public Sprite IconOf(BoosterKind kind) => Icon(kind);
+
+        // In the root's frame: from the bar's top down BoosterBarDepth, past the screen bottom, at the scale that draws
+        // the image BoosterBarImageHeight tall, so its rim and corners are the same on every screen.
+        private void PlaceBar()
+        {
+            var height = Layout.BoosterBarDepth;
+            var scale = config.BoosterBarImageHeight / bar.sprite.bounds.size.y;
+            SpriteLibrary.SetSlice(bar, KitSlice.AtScale(scale, new Vector2(Layout.BoosterBarWidth, height)));
+            bar.transform.localPosition = new Vector2(0f, stripTopLocalY - height / 2f);
+        }
+
+        // Disabled buttons are dimmed; the Lock and "Lv N" stay readable.
+        private void ApplyButtonColors(int i)
+        {
+            var alpha = shownEnabled[i] ? 1f : Layout.BoosterDisabledAlpha;
+            SetAlpha(faces[i], alpha);
+            SetAlpha(icons[i], alpha);
+            SetAlpha(badges[i], alpha);
+            SetAlpha(plusIcons[i], alpha);
+            countLabels[i].alpha = alpha;
+            SetAlpha(locks[i], 1f);
+            lockLabels[i].alpha = 1f;
+        }
+
         private Sprite Icon(BoosterKind kind)
         {
             var art = sprites.Art;
@@ -255,21 +246,25 @@ namespace LoopBlast.Runtime
             }
         }
 
-        private static void SetAlpha(SpriteRenderer renderer, Color color, float alpha)
+        private static SpriteRenderer Place(SpriteRenderer renderer, Vector2 position)
         {
+            renderer.transform.localPosition = position;
+            return renderer;
+        }
+
+        private static void SetActive(GameObject target, bool isActive)
+        {
+            if (target.activeSelf != isActive)
+            {
+                target.SetActive(isActive);
+            }
+        }
+
+        private static void SetAlpha(SpriteRenderer renderer, float alpha)
+        {
+            var color = renderer.color;
             color.a = alpha;
             renderer.color = color;
         }
-
-        private SpriteRenderer Disc(string name, Vector2 center, float diameter, Color color, int sortingOrder)
-        {
-            var disc = sprites.MakeSprite(root, name, sprites.Circle, color, sortingOrder);
-            disc.transform.localPosition = center;
-            disc.transform.localScale = new Vector3(diameter, diameter, 1f);
-            return disc;
-        }
-
-        /// <summary>The icon of <paramref name="kind"/> (Booster purchase shows it).</summary>
-        public Sprite IconOf(BoosterKind kind) => Icon(kind);
     }
 }
