@@ -261,7 +261,7 @@ when its exit check passes in the Unity Editor.
   docs/Modules/43-toy-kit-and-map.md): the script that draws the UI
   parts, the new menu background, top bar, side buttons, toy nodes,
   path, the returning Play button (the PLAY pill goes) and tab bar.
-- Module 44, level screen (D79, spec:
+- Module 44 (Done), level screen (D79, spec:
   docs/Modules/44-level-screen.md): indigo level colours, the pause
   button and the tier-coloured title plate, recessed slots and the
   booster icons on discs over a half-height band.

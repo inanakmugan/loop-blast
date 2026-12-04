@@ -169,3 +169,50 @@ modified, the level colours (old and new), each part of the screen and
 how it is placed, new config fields with defaults, old sprites and
 fields left without a reader, test counts, owner steps in order with
 exact menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Parts: toy_kit.py draws 8 level parts (toy_button_pause, the purple,
+  red and magenta plates, toy_slot, toy_disc, toy_badge_count_navy and
+  toy_badge_count_green), imported as drawn by the Module 43 rules. The
+  UiKitToy atlas holds 25 sprites, about a quarter of its room.
+- Colours stay Layout constants with the spec's values; the camera and
+  the WebGL page colour (Use Page Template, PAGE_COLOR) are 25226A. The
+  Tube label and link connector took values from the same mapping;
+  element colours (Door and Snake insides and the like) were left as
+  they are.
+- Top: LevelTopLayout places the pause face and the plate face centred
+  102 px from the top, moving with the title row on tall screens. The
+  FPS readout moved to the top edge; its test checks it stays inside
+  the visible top and clear of the Dev button, the pause and the plate
+  on every D61 aspect.
+- Slots: toy_slot at the Slot size and pitch. The Slots-full warning is
+  a pulsing red rounded rect over the well face, under parked Bots. The
+  temporary row keeps the FFC86E tint; it reads as darker cells and was
+  accepted as it is.
+- Booster row: first built as coloured square tiles on sockets with red
+  badges and a dark fade; after the owner's review it became the D79
+  disc row. Discs 144 px at a 240 px pitch, their top on the strip top
+  (the Queue's lower limit is unchanged); icons fit 112 x 100 px, 6 px
+  up; the band (16143E) runs from the discs' centre line to the visible
+  bottom with a 5 px edge (4648AA), sorted above every Queue and
+  Hand-mode layer so link connectors are cut too. Navy badges at +50,
+  -50 px; the empty state keeps the green plus. Taps use the disc
+  circle; the tutorial target is the face's square.
+- Locked and disabled: BoosterDiscStyle holds the rules. The disc is
+  always opaque, darkened by boosterDiscOffTint (B4B4C8) when locked or
+  disabled. A locked icon takes boosterLockedIconTint (9094B8) at alpha
+  0.5; a multiply cannot fully remove its hue, and that faint colour was
+  accepted. The lock (36 px) and "Lv N" (30 px) stay at full alpha;
+  "Lv N" sits 80 px under the disc centre, not the draft's 86, to keep
+  the 6 px safe margin on 9:16.
+- The "Out of space" picture in the continue offer and the loss overlay
+  is toy_slot (SpriteLibrary.ShowLossArt). GameplaySprites.Slot has no
+  reader left and stays until Module 46, with tabbar_bg and the round
+  kit buttons.
+- Capture: a new level_temporary_row capture replays a real "Out of
+  space" loss (the continue_offer capture does not lose the level, so
+  its continue is refused); the wait now expects the level screen.
+- New UiConfig fields that are not yet in UiConfig.asset on disk load
+  with their code defaults; the asset gets them at its next save.
+- Edit Mode 4218 and Play Mode 16 tests green; CI green.
