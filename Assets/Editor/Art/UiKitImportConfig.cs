@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LoopBlast.Runtime;
 using UnityEditor;
 using UnityEngine;
 
@@ -56,6 +57,75 @@ namespace LoopBlast.EditorTools.Art
         public string BorderError(int width, int height) => UiKitRecipe.BorderError(width, height, left, bottom, right, top);
     }
 
+    /// <summary>
+    /// One toy part (Module 43, D78): the size it is drawn at (also its output size: never resampled), its slice border
+    /// and the room and lip around its face, all in pixels, as Tools/ToyKit/toy_kit.py draws it.
+    /// </summary>
+    [Serializable]
+    public sealed class UiKitToyEntry
+    {
+        [SerializeField] private string file;
+        [SerializeField] private int width;
+        [SerializeField] private int height;
+        [SerializeField] private int left;
+        [SerializeField] private int bottom;
+        [SerializeField] private int right;
+        [SerializeField] private int top;
+        [SerializeField] private int room;
+        [SerializeField] private int lip;
+
+        // For Unity's serializer only.
+        private UiKitToyEntry()
+        {
+        }
+
+        /// <summary>Creates an entry; a border of 0 on every side is a part that is not sliced.</summary>
+        public UiKitToyEntry(string file, int width, int height, int room = 0, int lip = 0, int left = 0, int bottom = 0, int right = 0, int top = 0)
+        {
+            this.file = file;
+            this.width = width;
+            this.height = height;
+            this.room = room;
+            this.lip = lip;
+            this.left = left;
+            this.bottom = bottom;
+            this.right = right;
+            this.top = top;
+        }
+
+        /// <summary>The source and output file name.</summary>
+        public string File => file;
+
+        /// <summary>Width in pixels, of the source and the output.</summary>
+        public int Width => width;
+
+        /// <summary>Height in pixels, of the source and the output.</summary>
+        public int Height => height;
+
+        /// <summary>Sprite.border: left, bottom, right, top.</summary>
+        public Vector4 Border => new Vector4(left, bottom, right, top);
+
+        /// <summary>Room for the shadow on every side.</summary>
+        public int Room => room;
+
+        /// <summary>The lip under the face.</summary>
+        public int Lip => lip;
+
+        /// <summary>The face this entry describes.</summary>
+        public ToyFace Face => new ToyFace(width, height, room, lip);
+
+        /// <summary>Why the border or the face does not fit the entry's size, or null.</summary>
+        public string Error()
+        {
+            if (width < 1 || height < 1)
+            {
+                return $"the size {width} x {height} must be positive.";
+            }
+
+            return UiKitRecipe.BorderError(width, height, left, bottom, right, top) ?? Face.Error;
+        }
+    }
+
     /// <summary>One tier image (Module 41): the kit sprite it is made from and the colour it takes.</summary>
     [Serializable]
     public sealed class UiKitTierEntry
@@ -102,7 +172,8 @@ namespace LoopBlast.EditorTools.Art
     /// it never ships. The field initialisers are the defaults that Loop Blast > Config > Apply UI Kit Import Defaults
     /// restores; the import creates the asset with them when it is missing. Borders were measured on the sources: a
     /// horizontal part keeps its round ends (and the wide button's gloss) and stretches only its plain middle; the
-    /// path keeps nothing but a short plain middle, which the map repeats along its curve.
+    /// path keeps nothing but a short plain middle, which the map repeats along its curve. Module 43 (D78): the toy
+    /// parts' sizes, borders, room and lip, as Tools/ToyKit/toy_kit.py draws them.
     /// </summary>
     public sealed class UiKitImportConfig : ScriptableObject
     {
@@ -182,6 +253,51 @@ namespace LoopBlast.EditorTools.Art
             new UiKitTierEntry(UiKitRecipe.Files.DialogTitleHard, UiKitRecipe.Files.DialogTitle, 10f, 0.92f, 1f),
             new UiKitTierEntry(UiKitRecipe.Files.DialogTitleVeryHard, UiKitRecipe.Files.DialogTitle, 332f, 0.85f, 1f)
         };
+
+        // Module 43 (D78): the toy parts as Tools/ToyKit/toy_kit.py draws them, at 60 px per unit (1080 px across the
+        // 18-unit reference), so they draw 1:1 at the capture size with the UiConfig sizes at their defaults.
+        [SerializeField] private float toyPixelsPerUnit = 60f;
+        [SerializeField] private UiKitToyEntry[] toyParts =
+        {
+            new UiKitToyEntry(UiKitRecipe.Files.ToyMenuBg, 1080, 1920),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyPillNavy, 232, 96, 6, 0, 52, 0, 52, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyButtonSquareOrange, 128, 134, 28, 6),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyButtonRoundNavy, 156, 166, 28, 10),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyButtonRoundBlue, 204, 214, 28, 10),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyPlateNavy, 136, 62, 6, 4, 26, 0, 26, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyBadgeRed, 60, 64, 6, 4),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyButtonYellow, 556, 198, 28, 14, 80, 0, 80, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyPathGold, 54, 64),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyPathCream, 54, 64),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyTabbar, 8, 126),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyTabSelected, 306, 216, 28, 10, 64, 0, 64, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyGlow, 256, 256),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyNodeCurrent, 256, 256, 28, 12),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyNodeWon, 256, 256, 28, 12),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyNodeLocked, 256, 256, 28, 12),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyNodeHard, 256, 256, 28, 12),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyNodeVeryHard, 256, 256, 28, 12)
+        };
+
+        /// <summary>Pixels per world unit of every toy part (Module 43).</summary>
+        public float ToyPixelsPerUnit => toyPixelsPerUnit;
+
+        /// <summary>Every toy part's size, border, room and lip (Module 43).</summary>
+        public IReadOnlyList<UiKitToyEntry> ToyParts => toyParts;
+
+        /// <summary>The toy entry of <paramref name="file"/>; throws when there is none.</summary>
+        public UiKitToyEntry ToyEntryOf(string file)
+        {
+            foreach (var entry in toyParts)
+            {
+                if (entry != null && entry.File == file)
+                {
+                    return entry;
+                }
+            }
+
+            throw new ArgumentException($"{nameof(toyParts)} has no entry for {file}.", nameof(file));
+        }
 
         /// <summary>Source and output pixels with alpha below this become fully transparent (the generator's haze).</summary>
         public int AlphaThreshold => alphaThreshold;
@@ -283,7 +399,48 @@ namespace LoopBlast.EditorTools.Art
             }
 
             ValidateTiers(errors);
+            ValidateToyParts(errors);
             return errors;
+        }
+
+        // Module 43: one entry per toy part, its border and face inside its size, every atlas part inside the atlas.
+        private void ValidateToyParts(List<string> errors)
+        {
+            if (!(toyPixelsPerUnit > 0f))
+            {
+                errors.Add($"{nameof(toyPixelsPerUnit)} must be above 0 (is {toyPixelsPerUnit}).");
+            }
+
+            var seen = new HashSet<string>();
+            foreach (var entry in toyParts)
+            {
+                var name = entry?.File ?? string.Empty;
+                if (!IsKnown(name, UiKitRecipe.ToyFiles) || !seen.Add(name))
+                {
+                    errors.Add($"{nameof(toyParts)} names '{name}', which is unknown or repeated.");
+                    continue;
+                }
+
+                var error = entry.Error();
+                if (error != null)
+                {
+                    errors.Add($"{nameof(toyParts)}: {name}: {error}");
+                }
+
+                var limit = name == UiKitRecipe.Files.ToyMenuBg ? backgroundMaxSize : atlasMaxSize - 2 * atlasPadding;
+                if (Math.Max(entry.Width, entry.Height) > limit)
+                {
+                    errors.Add($"{nameof(toyParts)}: {name} of {entry.Width} x {entry.Height} px does not fit within {limit} px.");
+                }
+            }
+
+            foreach (var file in UiKitRecipe.ToyFiles)
+            {
+                if (!seen.Contains(file))
+                {
+                    errors.Add($"{nameof(toyParts)} has no entry for {file}; run Loop Blast > Config > Apply UI Kit Import Defaults.");
+                }
+            }
         }
 
         // Module 41: one entry per tier image, made from a kit sprite, in a usable colour.

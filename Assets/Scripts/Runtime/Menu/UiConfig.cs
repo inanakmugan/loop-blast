@@ -35,7 +35,7 @@ namespace LoopBlast.Runtime
 
         [Header("Map nodes")]
         [SerializeField] private float lockedNodeDim = 0.15f;
-        [SerializeField] private float currentNodeScale = 1.2f;
+        [SerializeField] private float currentNodeScale = 1.22f;
         [SerializeField] private float currentPulseScale = 1.05f;
         [SerializeField] private float currentPulseSeconds = 0.9f;
 
@@ -51,7 +51,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private float pressSquashSeconds = 0.08f;
 
         [Header("Map scroll")]
-        [SerializeField] private float mapNodeSpacing = 5.2f;
+        [SerializeField] private float mapNodeSpacing = 3.65f;
         [SerializeField] private float mapScrollWheelStep = 2f;
         [SerializeField] private float mapScrollDecay = 6f;
         [SerializeField] private float mapDragThreshold = 0.25f;
@@ -103,14 +103,14 @@ namespace LoopBlast.Runtime
         [SerializeField] private float boosterHintSeconds = 6f;
 
         [Header("Map tabs (Module 36)")]
-        [SerializeField] private float tabBarHeight = 3.2f;
-        [SerializeField] private float tabFontSize = 6f;
-        [SerializeField] private float tabRaise = 0.8f;
+        [SerializeField] private float tabBarHeight = 2.1f;
+        [SerializeField] private float tabFontSize = 7.3f;
+        [SerializeField] private float tabRaise = 0.67f;
         [SerializeField] private float tabSlideSeconds = 0.2f;
-        [SerializeField] private float tabIconSize = 2.2f;
-        [SerializeField] private float tabCurrentIconScale = 1.2f;
-        [SerializeField] private float tabIconLift = 0.8f;
-        [SerializeField] private float tabLabelDrop = 1.05f;
+        [SerializeField] private float tabIconSize = 2f;
+        [SerializeField] private float tabCurrentIconScale = 1.17f;
+        [SerializeField] private float tabIconLift = 1.33f;
+        [SerializeField] private float tabLabelDrop = 0.45f;
 
         [Header("Daily rewards (Module 36)")]
         [SerializeField] private Vector2 dailyDialogSize = new Vector2(16f, 20f);
@@ -126,8 +126,8 @@ namespace LoopBlast.Runtime
         [SerializeField] private float dailyClaimedDim = 0.45f;
         [SerializeField] private float dailyTodayPulseScale = 1.06f;
         [SerializeField] private float dailyTodayPulseSeconds = 0.9f;
-        [SerializeField] private float dailyBadgeSize = 0.9f;
-        [SerializeField] private float dailyBadgeOffset = 0.36f;
+        [SerializeField] private float dailyBadgeSize = 0.8f;
+        [SerializeField] private float dailyBadgeOffset = 0.38f;
 
         [Header("Leaderboard (Module 36)")]
         [SerializeField] private float leaderboardHeaderHeight = 3.4f;
@@ -145,8 +145,8 @@ namespace LoopBlast.Runtime
         [SerializeField] private Color passNextColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
         [SerializeField] private Color passReachedColor = new Color32(0x7E, 0xD9, 0x57, 0xFF);
         [SerializeField] private float passLockedDim = 0.45f;
-        [SerializeField] private float medallionSize = 2.9f;
-        [SerializeField] private float medallionGap = 1.2f;
+        [SerializeField] private float medallionSize = 2.47f;
+        [SerializeField] private float medallionGap = 1.37f;
         [SerializeField] private Vector2 eventScreenSize = new Vector2(17f, 26f);
         [SerializeField] private float eventScreenHeaderHeight = 7.6f;
         [SerializeField] private float passRowHeight = 2.6f;
@@ -166,8 +166,8 @@ namespace LoopBlast.Runtime
         [SerializeField] private float eventCardDelaySeconds = 0.25f;
 
         [Header("Visual pass (Module 39)")]
-        [SerializeField] private float medallionIconFraction = 0.95f;
-        [SerializeField] private float medallionIconLift = 0.05f;
+        [SerializeField] private float medallionIconFraction = 0.8f;
+        [SerializeField] private float medallionIconLift = 0.04f;
         [SerializeField] private float winCompletedFontSize = 8f;
         [SerializeField] private float winCoinFontSize = 8.5f;
         [SerializeField] private float winRewardIconSize = 2.8f;
@@ -188,68 +188,67 @@ namespace LoopBlast.Runtime
         [UnityEngine.Serialization.FormerlySerializedAs("lossHeartIconGap")]
         [SerializeField] private float lineIconGap = 0.3f;
 
-        [Header("Map nodes and path (Module 40)")]
-        [SerializeField] private float nodeSize = 3.2f;
-        [SerializeField] private float nodeCheckSize = 1.7f;
-        [SerializeField] private float nodeNumberFontSize = 13f;
-        [SerializeField] private float nodeNumberLift = 0.12f;
-        [SerializeField] private float nodeLabelFontSize = 4.6f;
-        [SerializeField] private float nodeLabelPillHeight = 0.75f;
-        [SerializeField] private float nodeLabelDrop = 1.75f;
+        [Header("Map nodes and path (Modules 40 and 43)")]
+        [SerializeField] private float nodeSize = 2.73f;
+        [SerializeField] private float nodeFaceHeight = 2.57f;
+        [SerializeField] private float nodeCheckSize = 1.5f;
+        [SerializeField] private float nodeNumberFontSize = 9.2f;
+        [SerializeField] private float nodeNumberLift = 0f;
+        [SerializeField] private float nodeLabelFontSize = 5.4f;
+        [SerializeField] private float nodeLabelPillHeight = 0.77f;
+        [SerializeField] private float nodeLabelDrop = 1.45f;
         [SerializeField] private Color hardLabelColor = new Color32(0xFF, 0xB0, 0x3A, 0xFF);
         [SerializeField] private Color veryHardLabelColor = new Color32(0xFF, 0x6B, 0x6B, 0xFF);
-        [SerializeField] private Color nodeShadowColor = new Color32(0x06, 0x2A, 0x4A, 0xA0);
-        [SerializeField] private float nodeShadowSizeFraction = 1.75f;
-        [SerializeField] private float nodeShadowDrop = 0.35f;
-        [SerializeField] private float pathWidth = 1.25f;
+        [SerializeField] private float pathWidth = 0.9f;
         [SerializeField] private int pathPiecesPerGap = 12;
         [SerializeField] private float pathPieceOverlap = 0.1f;
-        [SerializeField] private Color pathWalkedColor = new Color32(0xFF, 0xC9, 0x3C, 0xFF);
-        [SerializeField] private Color pathAheadColor = new Color32(0xFF, 0xF4, 0xDC, 0xFF);
         [SerializeField] private float pillTextPadding = 0.45f;
 
-        [Header("PLAY pill of the current node (Module 40)")]
-        [SerializeField] private float playPillHeight = 1.2f;
-        [SerializeField] private float playPillFontSize = 8.5f;
-        [SerializeField] private float playPillTextPadding = 0.6f;
-        [SerializeField] private float playPillDrop = 1.45f;
-        [SerializeField] private float playPillLabelGap = 0.04f;
-        [SerializeField] private float playPillBounce = 0.12f;
-        [SerializeField] private float playPillBounceSeconds = 1.4f;
-
-        [Header("Edge fades of the map (Module 40)")]
-        [SerializeField] private Color edgeFadeTopColor = new Color32(0x27, 0x92, 0xA2, 0xFF);
-        [SerializeField] private Color edgeFadeBottomColor = new Color32(0x2C, 0x8A, 0xB0, 0xFF);
+        [Header("Edge fades of the map (Modules 40 and 43)")]
+        [SerializeField] private Color edgeFadeTopColor = new Color32(0x28, 0xCE, 0xEC, 0xFF);
+        [SerializeField] private Color edgeFadeBottomColor = new Color32(0x22, 0x6E, 0xE2, 0xFF);
         [SerializeField] private float edgeFadeTopHeight = 1.6f;
-        [SerializeField] private float edgeFadeBottomHeight = 2f;
+        [SerializeField] private float edgeFadeBottomHeight = 4.7f;
 
-        [Header("Top bar (Module 40)")]
-        [SerializeField] private float topBarMargin = 0.5f;
-        [SerializeField] private float topBarGap = 0.55f;
-        [SerializeField] private float topBarPillHeight = 1.5f;
-        [SerializeField] private float topBarIconSize = 1.8f;
-        [SerializeField] private float topBarIconOverlap = 0.55f;
-        [SerializeField] private float topBarPlusSize = 1.25f;
-        [SerializeField] private float topBarPlusIconFraction = 0.55f;
-        [SerializeField] private float topBarSettingsSize = 1.6f;
-        [SerializeField] private float topBarSettingsIconFraction = 0.6f;
+        [Header("Top bar (Modules 40 and 43)")]
+        [SerializeField] private float topBarMargin = 1f;
+        [SerializeField] private float topBarGap = 0.7f;
+        [SerializeField] private float topBarPillHeight = 1.4f;
+        [SerializeField] private float topBarIconSize = 1.75f;
+        [SerializeField] private float topBarIconOverlap = 0.33f;
+        [SerializeField] private float topBarPlusSize = 1.2f;
+        [SerializeField] private float topBarPlusIconFraction = 0.64f;
+        [SerializeField] private float topBarPlusInset = 0.4f;
+        [SerializeField] private float topBarSettingsSize = 1.67f;
+        [SerializeField] private float topBarSettingsIconFraction = 0.7f;
         [SerializeField] private float topBarTextGap = 0.12f;
-        [SerializeField] private float topBarFontSize = 8.5f;
+        [SerializeField] private float topBarFontSize = 7.6f;
         [SerializeField] private float topBarMinFontSize = 5f;
-        [SerializeField] private float heartCountFontSize = 7.5f;
+        [SerializeField] private float heartCountFontSize = 7.6f;
 
-        [Header("Side buttons (Module 40)")]
-        [SerializeField] private float sidePillHeight = 0.85f;
-        [SerializeField] private float sidePillMinWidth = 1.5f;
+        [Header("Side buttons (Modules 40 and 43)")]
+        [SerializeField] private float sidePillHeight = 0.77f;
+        [SerializeField] private float sidePillMinWidth = 2.07f;
         [SerializeField] private float sidePillFontSize = 5f;
-        [SerializeField] private float sidePillDrop = 0.1f;
+        [SerializeField] private float sidePillDrop = 0f;
         [SerializeField] private float sidePillGap = 0.08f;
-        [SerializeField] private float badgeFontSize = 6f;
+        [SerializeField] private float badgeFontSize = 5.7f;
         [SerializeField] private float devButtonDiameter = 1.9f;
-        [SerializeField] private float devFontSize = 4.6f;
+        [SerializeField] private float devFontSize = 5f;
 
-        [Header("Tab bar (Module 40)")]
-        [SerializeField] private float tabSelectedWidth = 5.4f;
+        [Header("Tab bar (Modules 40 and 43)")]
+        [SerializeField] private float tabSelectedWidth = 4.17f;
+        [SerializeField] private float tabSelectedHeight = 2.5f;
+        [SerializeField] private Color tabBarFillColor = new Color32(0x0E, 0x10, 0x28, 0xFF);
+
+        [Header("Map Play button and glow (Module 43)")]
+        [SerializeField] private Vector2 playButtonSize = new Vector2(8.33f, 2.13f);
+        [SerializeField] private float playIconClearance = 0.33f;
+        [SerializeField] private float playButtonLip = 0.23f;
+        [SerializeField] private float playButtonFontSize = 14f;
+        [SerializeField] private float mapScrollPadding = 0.3f;
+        [SerializeField] private float nodeGlowSize = 6.6f;
+        [SerializeField] private Color nodeGlowColor = new Color(1f, 1f, 1f, 0.75f);
 
         [Header("Dialog frame and ribbon (Module 41)")]
         [SerializeField] private float dialogFrameScale = 1.95f;
@@ -652,8 +651,14 @@ namespace LoopBlast.Runtime
         /// <summary>The icon as a fraction of that disc.</summary>
         public float RowIconFraction => rowIconFraction;
 
-        /// <summary>Longer side of a map node's image, before the current node's scale (Module 40).</summary>
+        /// <summary>Width of a map node's face, before the current node's scale (Modules 40 and 43).</summary>
         public float NodeSize => nodeSize;
+
+        /// <summary>
+        /// Height of a node's face at <see cref="NodeSize"/> (Module 43: the toy node's face is 200 x 188 px), for the
+        /// rules that keep tier plates and the Play button clear of nodes; the view takes the real face from the kit.
+        /// </summary>
+        public float NodeFaceHeight => nodeFaceHeight;
 
         /// <summary>Longer side of the check on a won node.</summary>
         public float NodeCheckSize => nodeCheckSize;
@@ -667,26 +672,17 @@ namespace LoopBlast.Runtime
         /// <summary>Font size of the tier label under a node.</summary>
         public float NodeLabelFontSize => nodeLabelFontSize;
 
-        /// <summary>Height of the tier label's pill.</summary>
+        /// <summary>Face height of the tier label's plate (Module 43: the toy plate).</summary>
         public float NodeLabelPillHeight => nodeLabelPillHeight;
 
-        /// <summary>Distance from a node's centre down to its tier label.</summary>
+        /// <summary>Distance from a node's face centre down to its tier plate's; the plate overlaps the node's lower edge.</summary>
         public float NodeLabelDrop => nodeLabelDrop;
 
-        /// <summary>The "Hard" label on its navy pill.</summary>
+        /// <summary>The "Hard" label on its navy plate.</summary>
         public Color HardLabelColor => hardLabelColor;
 
-        /// <summary>The "Very Hard" label on its navy pill.</summary>
+        /// <summary>The "Very Hard" label on its navy plate.</summary>
         public Color VeryHardLabelColor => veryHardLabelColor;
-
-        /// <summary>Colour of the soft shadow under a node; its alpha is the shadow's strength.</summary>
-        public Color NodeShadowColor => nodeShadowColor;
-
-        /// <summary>The shadow's diameter as a fraction of the node's size.</summary>
-        public float NodeShadowSizeFraction => nodeShadowSizeFraction;
-
-        /// <summary>How far the shadow sits below the node's centre.</summary>
-        public float NodeShadowDrop => nodeShadowDrop;
 
         /// <summary>Short path images that follow the curve from one node to the next.</summary>
         public int PathPiecesPerGap => pathPiecesPerGap;
@@ -694,17 +690,50 @@ namespace LoopBlast.Runtime
         /// <summary>How much longer a piece is than its part of the curve.</summary>
         public float PathPieceOverlap => pathPieceOverlap;
 
-        /// <summary>Tint of the path up to the current node.</summary>
-        public Color PathWalkedColor => pathWalkedColor;
+        /// <summary>Face of the map's Play button (Module 43, D78).</summary>
+        public Vector2 PlayButtonSize => playButtonSize;
 
-        /// <summary>Tint of the path beyond the current node.</summary>
-        public Color PathAheadColor => pathAheadColor;
+        /// <summary>
+        /// Clear space between the top of the selected tab's icon and the bottom of the Play button's whole drawn shape,
+        /// its lip included (Module 43 follow-up).
+        /// </summary>
+        public float PlayIconClearance => playIconClearance;
 
-        /// <summary>How far the PLAY pill hops.</summary>
-        public float PlayPillBounce => playPillBounce;
+        /// <summary>
+        /// The lip under the Play button's face at <see cref="PlayButtonSize"/>: toy_kit.py's 14 px under a 128 px face.
+        /// The placement and its Validate rule both use it, so they always agree.
+        /// </summary>
+        public float PlayButtonLip => playButtonLip;
 
-        /// <summary>One hop of the PLAY pill, in seconds.</summary>
-        public float PlayPillBounceSeconds => playPillBounceSeconds;
+        /// <summary>
+        /// How far the Play button's face sits above the tab bar's top: the selected tab's icon top, the clearance and
+        /// the lip (<see cref="MenuLayout.PlayFaceLift"/>).
+        /// </summary>
+        public float PlayButtonFaceLift => MenuLayout.PlayFaceLift(SelectedIconTop, playIconClearance, playButtonLip);
+
+        // How far the selected tab's icon reaches above the tab bar's top.
+        private float SelectedIconTop => TabBarLayout.SelectedIconTop(tabBarHeight, tabIconLift, tabIconSize, tabCurrentIconScale);
+
+        /// <summary>Font size of "Play".</summary>
+        public float PlayButtonFontSize => playButtonFontSize;
+
+        /// <summary>Extra room above the Play button before the band the path centres its node in.</summary>
+        public float MapScrollPadding => mapScrollPadding;
+
+        /// <summary>Side of the glow behind the current node, in the node's units (before the current scale).</summary>
+        public float NodeGlowSize => nodeGlowSize;
+
+        /// <summary>Tint of the glow; its alpha is the glow's strength.</summary>
+        public Color NodeGlowColor => nodeGlowColor;
+
+        /// <summary>Face height of the raised selected tab (Module 43).</summary>
+        public float TabSelectedHeight => tabSelectedHeight;
+
+        /// <summary>The solid under the tab bar on a screen with a bottom safe inset, the bar's bottom colour.</summary>
+        public Color TabBarFillColor => tabBarFillColor;
+
+        /// <summary>How far the "+" buttons' centres sit inside their pill's right end (Module 43).</summary>
+        public float TopBarPlusInset => topBarPlusInset;
 
         /// <summary>The background's colour behind the top bar, which the map fades into.</summary>
         public Color EdgeFadeTopColor => edgeFadeTopColor;
@@ -724,34 +753,19 @@ namespace LoopBlast.Runtime
         /// <summary>Space between a small pill's ends and its text.</summary>
         public float PillTextPadding => pillTextPadding;
 
-        /// <summary>Height of the PLAY pill, before the current node's scale.</summary>
-        public float PlayPillHeight => playPillHeight;
-
-        /// <summary>Font size on the PLAY pill.</summary>
-        public float PlayPillFontSize => playPillFontSize;
-
-        /// <summary>Space between the PLAY pill's ends and its text.</summary>
-        public float PlayPillTextPadding => playPillTextPadding;
-
-        /// <summary>Distance from the current node's centre down to the PLAY pill.</summary>
-        public float PlayPillDrop => playPillDrop;
-
-        /// <summary>Distance from the current node's centre down to its tier label, below the PLAY pill.</summary>
-        public float CurrentLabelDrop => MapPath.CurrentLabelDrop(playPillDrop, playPillHeight, playPillLabelGap, nodeLabelPillHeight);
-
-        /// <summary>Height of the top bar's pills.</summary>
+        /// <summary>Face height of the top bar's pills.</summary>
         public float TopBarPillHeight => topBarPillHeight;
 
         /// <summary>Side of the top bar's heart and coin.</summary>
         public float TopBarIconSize => topBarIconSize;
 
-        /// <summary>Diameter of the top bar's "+" buttons.</summary>
+        /// <summary>Face side of the top bar's square "+" buttons.</summary>
         public float TopBarPlusSize => topBarPlusSize;
 
         /// <summary>The "+" mark as a fraction of its button.</summary>
         public float TopBarPlusIconFraction => topBarPlusIconFraction;
 
-        /// <summary>Diameter of the settings button.</summary>
+        /// <summary>Face diameter of the settings button.</summary>
         public float TopBarSettingsSize => topBarSettingsSize;
 
         /// <summary>The gear as a fraction of its button.</summary>
@@ -768,7 +782,7 @@ namespace LoopBlast.Runtime
 
         /// <summary>The sizes <see cref="TopBarLayout"/> places.</summary>
         public TopBarSizes TopBarSizes => new TopBarSizes(topBarMargin, topBarGap, topBarPillHeight, topBarIconSize, topBarIconOverlap,
-            topBarPlusSize, topBarSettingsSize, topBarTextGap);
+            topBarPlusSize, topBarSettingsSize, topBarTextGap, topBarPlusInset);
 
         /// <summary>Height of a side button's small pills.</summary>
         public float SidePillHeight => sidePillHeight;
@@ -794,7 +808,7 @@ namespace LoopBlast.Runtime
         /// <summary>Font size of the development button.</summary>
         public float DevFontSize => devFontSize;
 
-        /// <summary>Width of the selected tab.</summary>
+        /// <summary>Face width of the raised selected tab.</summary>
         public float TabSelectedWidth => tabSelectedWidth;
 
         /// <summary>A side button's icon (flame, star, gift) as a fraction of its disc (Modules 39 and 40).</summary>
@@ -1689,20 +1703,8 @@ namespace LoopBlast.Runtime
             Opaque(errors, nameof(veryHardLabelColor), veryHardLabelColor);
             Positive(errors, nameof(pathWidth), pathWidth);
             NotNegative(errors, nameof(pillTextPadding), pillTextPadding);
-            Positive(errors, nameof(playPillHeight), playPillHeight);
-            Positive(errors, nameof(playPillFontSize), playPillFontSize);
-            NotNegative(errors, nameof(playPillTextPadding), playPillTextPadding);
-            Positive(errors, nameof(playPillDrop), playPillDrop);
-            NotNegative(errors, nameof(playPillLabelGap), playPillLabelGap);
-            NotNegative(errors, nameof(playPillBounce), playPillBounce);
-            Positive(errors, nameof(playPillBounceSeconds), playPillBounceSeconds);
-            Unit(errors, nameof(nodeShadowColor) + ".a", nodeShadowColor.a);
-            Positive(errors, nameof(nodeShadowSizeFraction), nodeShadowSizeFraction);
-            NotNegative(errors, nameof(nodeShadowDrop), nodeShadowDrop);
             AtLeastOne(errors, nameof(pathPiecesPerGap), pathPiecesPerGap);
             NotNegative(errors, nameof(pathPieceOverlap), pathPieceOverlap);
-            Opaque(errors, nameof(pathWalkedColor), pathWalkedColor);
-            Opaque(errors, nameof(pathAheadColor), pathAheadColor);
             Opaque(errors, nameof(edgeFadeTopColor), edgeFadeTopColor);
             Opaque(errors, nameof(edgeFadeBottomColor), edgeFadeBottomColor);
             Positive(errors, nameof(edgeFadeTopHeight), edgeFadeTopHeight);
@@ -1712,16 +1714,13 @@ namespace LoopBlast.Runtime
                 errors.Add($"{nameof(devButtonDiameter)} {devButtonDiameter} must not exceed its slot ({nameof(medallionSize)} {medallionSize}).");
             }
 
-            if (!(playPillHeight > nodeLabelPillHeight && playPillFontSize > nodeLabelFontSize))
+            // Module 43: the tier plate of the current node, at its largest pulse, stays clear of the node below.
+            if (!MapPath.LabelClearsNodeBelow(mapNodeSpacing, nodeFaceHeight, nodeLabelDrop, nodeLabelPillHeight, currentNodeScale * currentPulseScale))
             {
-                errors.Add($"{nameof(playPillHeight)} {playPillHeight} and {nameof(playPillFontSize)} {playPillFontSize} must exceed the tier label's ({nodeLabelPillHeight}, {nodeLabelFontSize}).");
+                errors.Add($"{nameof(mapNodeSpacing)} {mapNodeSpacing} lets the current node's tier plate ({nameof(nodeLabelDrop)} {nodeLabelDrop}) reach the node below ({nameof(nodeFaceHeight)} {nodeFaceHeight}).");
             }
 
-            // The lowest label: a tier label at its usual place or, on the current node, under the PLAY pill.
-            if (!MapPath.LabelClearsNodeBelow(mapNodeSpacing, nodeSize, Mathf.Max(nodeLabelDrop, CurrentLabelDrop), nodeLabelPillHeight, currentNodeScale * currentPulseScale))
-            {
-                errors.Add($"{nameof(mapNodeSpacing)} {mapNodeSpacing} lets the current node's tier label ({nameof(nodeLabelDrop)} {nodeLabelDrop}, {nameof(playPillDrop)} {playPillDrop}) reach the node below ({nameof(nodeSize)} {nodeSize}).");
-            }
+            ValidateToyMap(errors);
 
             NotNegative(errors, nameof(topBarMargin), topBarMargin);
             NotNegative(errors, nameof(topBarGap), topBarGap);
@@ -1768,6 +1767,79 @@ namespace LoopBlast.Runtime
             if (tabSelectedWidth * LoopBlast.UI.MapTabsPresenter.TabCount > ColumnWidth)
             {
                 errors.Add($"{nameof(tabSelectedWidth)} is too wide for {LoopBlast.UI.MapTabsPresenter.TabCount} tabs in the reference column (is {tabSelectedWidth}).");
+            }
+        }
+
+        /// <summary>The smallest font size the map accepts (Module 43): 30 px at 1080 x 1920 (ART-STYLE section 5), at 6 px per font size unit.</summary>
+        public const float MinTextFontSize = 5f;
+
+        // Module 43: the Play button, the glow, the raised tab and the map's text no smaller than 30 px.
+        private void ValidateToyMap(List<string> errors)
+        {
+            Positive(errors, nameof(nodeFaceHeight), nodeFaceHeight);
+            Positive(errors, nameof(playButtonSize) + ".x", playButtonSize.x);
+            Positive(errors, nameof(playButtonSize) + ".y", playButtonSize.y);
+            Positive(errors, nameof(playButtonFontSize), playButtonFontSize);
+            NotNegative(errors, nameof(playIconClearance), playIconClearance);
+            NotNegative(errors, nameof(playButtonLip), playButtonLip);
+            NotNegative(errors, nameof(mapScrollPadding), mapScrollPadding);
+            Positive(errors, nameof(nodeGlowSize), nodeGlowSize);
+            Unit(errors, nameof(nodeGlowColor) + ".a", nodeGlowColor.a);
+            Positive(errors, nameof(tabSelectedHeight), tabSelectedHeight);
+            Opaque(errors, nameof(tabBarFillColor), tabBarFillColor);
+            NotNegative(errors, nameof(topBarPlusInset), topBarPlusInset);
+            // Module 43 follow-up: the Play button's lip clears the selected tab's icon (it overflows the plate), not only the plate.
+            if (!MenuLayout.PlayClearsSelectedIcon(PlayButtonFaceLift, playButtonLip, SelectedIconTop, playIconClearance)
+                || !(PlayButtonFaceLift - playButtonLip > tabRaise))
+            {
+                errors.Add($"{nameof(playIconClearance)} {playIconClearance} and {nameof(playButtonLip)} {playButtonLip} let the Play button reach the selected tab's icon ({nameof(tabIconLift)} {tabIconLift}, {nameof(tabIconSize)} {tabIconSize}, {nameof(tabCurrentIconScale)} {tabCurrentIconScale}).");
+            }
+
+            // The bottom fade reaches up behind the whole button.
+            if (!(edgeFadeBottomHeight >= PlayButtonFaceLift + playButtonSize.y))
+            {
+                errors.Add($"{nameof(edgeFadeBottomHeight)} {edgeFadeBottomHeight} stops below the Play button's top ({PlayButtonFaceLift + playButtonSize.y} above the tab bar).");
+            }
+
+            if (!(tabSelectedHeight > tabRaise))
+            {
+                errors.Add($"{nameof(tabSelectedHeight)} {tabSelectedHeight} must exceed {nameof(tabRaise)} {tabRaise}.");
+            }
+
+            if (!TabBarLayout.LabelOnPlate(tabBarHeight, tabLabelDrop, tabRaise, tabSelectedHeight))
+            {
+                errors.Add($"{nameof(tabLabelDrop)} {tabLabelDrop} puts the selected tab's label below its plate ({nameof(tabSelectedHeight)} {tabSelectedHeight}).");
+            }
+
+            if (playButtonSize.x > 2f * Layout.ReferenceHalfWidth)
+            {
+                errors.Add($"{nameof(playButtonSize)}.x {playButtonSize.x} is wider than the reference column.");
+            }
+
+            // The band the path centres its node in, on the 9:16 reference, holds the current node at its largest pulse.
+            var band = MenuLayout.FocusBandHeight(2f * Layout.ReferenceHalfHeight, tabBarHeight, PlayButtonFaceLift + playButtonSize.y, mapScrollPadding);
+            if (!(band >= nodeFaceHeight * currentNodeScale * currentPulseScale))
+            {
+                errors.Add($"{nameof(playButtonSize)}, {nameof(playIconClearance)} and {nameof(mapScrollPadding)} leave {band} for the current node above the Play button.");
+            }
+
+            MinText(errors, nameof(nodeNumberFontSize), nodeNumberFontSize);
+            MinText(errors, nameof(nodeLabelFontSize), nodeLabelFontSize);
+            MinText(errors, nameof(topBarFontSize), topBarFontSize);
+            MinText(errors, nameof(topBarMinFontSize), topBarMinFontSize);
+            MinText(errors, nameof(heartCountFontSize), heartCountFontSize);
+            MinText(errors, nameof(sidePillFontSize), sidePillFontSize);
+            MinText(errors, nameof(badgeFontSize), badgeFontSize);
+            MinText(errors, nameof(devFontSize), devFontSize);
+            MinText(errors, nameof(tabFontSize), tabFontSize);
+            MinText(errors, nameof(playButtonFontSize), playButtonFontSize);
+        }
+
+        private static void MinText(List<string> errors, string name, float fontSize)
+        {
+            if (!(fontSize >= MinTextFontSize))
+            {
+                errors.Add($"{name} {fontSize} is below the smallest text size {MinTextFontSize} (30 px).");
             }
         }
 

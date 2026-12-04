@@ -331,7 +331,7 @@ namespace LoopBlast.Tests
         [Test]
         public void Defaults_Module36Values()
         {
-            Assert.AreEqual(3.2f, config.TabBarHeight);
+            Assert.AreEqual(2.1f, config.TabBarHeight, "Module 43: the toy bar's 126 px");
             Assert.AreEqual(0.2f, config.TabSlideSeconds);
             Assert.AreEqual(4, config.DailyColumns);
             Assert.AreEqual(2, config.DailyRows);
@@ -619,43 +619,164 @@ namespace LoopBlast.Tests
         public void Defaults_Module39Values()
         {
             Assert.AreEqual(1.05f, config.CurrentPulseScale);
-            Assert.AreEqual(1.2f, config.TabCurrentIconScale);
+            Assert.AreEqual(1.17f, config.TabCurrentIconScale, "Module 43: 140 px over 120 px");
             Assert.AreEqual(8f, config.WinCompletedFontSize);
             Assert.AreEqual(0.9f, config.EventCardCheckSize);
         }
 
-        // Module 40: the kit map.
+        // Module 40: the kit map, at Module 43's toy sizes (60 px per unit at 1080 x 1920).
         [Test]
         public void Defaults_Module40Values()
         {
-            Assert.AreEqual(3.2f, config.NodeSize);
-            Assert.AreEqual(1.2f, config.CurrentNodeScale);
-            Assert.AreEqual(5.2f, config.MapNodeSpacing);
+            Assert.AreEqual(2.73f, config.NodeSize, "164 px face");
+            Assert.AreEqual(1.22f, config.CurrentNodeScale, "200 px face");
+            Assert.AreEqual(3.65f, config.MapNodeSpacing);
             Assert.AreEqual(0.15f, config.LockedNodeDim);
-            Assert.AreEqual(1.2f, config.PlayPillHeight);
-            Assert.AreEqual(8.5f, config.PlayPillFontSize);
-            Assert.AreEqual(0.6f, config.PlayPillTextPadding);
-            Assert.AreEqual(1.45f, config.PlayPillDrop);
-            Assert.AreEqual(1.45f + 0.6f + 0.04f + 0.375f, config.CurrentLabelDrop, 1e-4f);
-            Assert.AreEqual(0.12f, config.PlayPillBounce);
-            Assert.AreEqual(1.4f, config.PlayPillBounceSeconds);
-            Assert.AreEqual(1.25f, config.PathWidth);
+            Assert.AreEqual(0.9f, config.PathWidth, "54 px");
             Assert.AreEqual(12, config.PathPiecesPerGap);
-            Assert.AreEqual((Color)new Color32(0xFF, 0xC9, 0x3C, 0xFF), config.PathWalkedColor);
-            Assert.AreEqual((Color)new Color32(0xFF, 0xF4, 0xDC, 0xFF), config.PathAheadColor);
-            Assert.AreEqual(1.75f, config.NodeShadowSizeFraction);
             Assert.AreEqual(1.6f, config.EdgeFadeTopHeight);
-            Assert.AreEqual(2f, config.EdgeFadeBottomHeight);
-            Assert.AreEqual(2.9f, config.MedallionSize);
+            Assert.AreEqual(4.7f, config.EdgeFadeBottomHeight, "Module 43 follow-up: up behind the raised Play button");
+            Assert.AreEqual(2.47f, config.MedallionSize, "148 px face");
             Assert.AreEqual(1.9f, config.DevButtonDiameter);
-            Assert.AreEqual(0.95f, config.MedallionIconFraction);
-            Assert.AreEqual(0.05f, config.MedallionIconLift);
-            Assert.AreEqual(0.36f, config.DailyBadgeOffset);
-            Assert.AreEqual(0.8f, config.TabRaise);
-            Assert.AreEqual(2.2f, config.TabIconSize);
-            Assert.AreEqual(5.4f, config.TabSelectedWidth);
+            Assert.AreEqual(0.8f, config.MedallionIconFraction);
+            Assert.AreEqual(0.04f, config.MedallionIconLift);
+            Assert.AreEqual(0.38f, config.DailyBadgeOffset);
+            Assert.AreEqual(0.67f, config.TabRaise, "40 px");
+            Assert.AreEqual(2f, config.TabIconSize, "120 px");
+            Assert.AreEqual(4.17f, config.TabSelectedWidth, "250 px face");
             Assert.AreEqual((Color)new Color32(0xFF, 0xB0, 0x3A, 0xFF), config.HardLabelColor);
             Assert.AreEqual((Color)new Color32(0xFF, 0x6B, 0x6B, 0xFF), config.VeryHardLabelColor);
+        }
+
+        // Module 43 (D78): the Play button, the glow, the raised tab, the toy top bar, plates and node text.
+        [Test]
+        public void Defaults_Module43Values()
+        {
+            Assert.AreEqual(new Vector2(8.33f, 2.13f), config.PlayButtonSize, "500 x 128 px face");
+            Assert.AreEqual(0.33f, config.PlayIconClearance, "20 px");
+            Assert.AreEqual(0.23f, config.PlayButtonLip, "14 px");
+            Assert.AreEqual(1.45f + 0.33f + 0.23f, config.PlayButtonFaceLift, 1e-3f, "above the selected icon, its clearance and the lip");
+            Assert.AreEqual(14f, config.PlayButtonFontSize, "84 px");
+            Assert.AreEqual(0.3f, config.MapScrollPadding);
+            Assert.AreEqual(6.6f, config.NodeGlowSize);
+            Assert.AreEqual(new Color(1f, 1f, 1f, 0.75f), config.NodeGlowColor);
+            Assert.AreEqual(2.5f, config.TabSelectedHeight, "150 px face");
+            Assert.AreEqual((Color)new Color32(0x0E, 0x10, 0x28, 0xFF), config.TabBarFillColor);
+            Assert.AreEqual(0.4f, config.TopBarPlusInset);
+            Assert.AreEqual(2.57f, config.NodeFaceHeight);
+            Assert.AreEqual(1.4f, config.TopBarPillHeight, "84 px face");
+            Assert.AreEqual(1.2f, config.TopBarPlusSize, "72 px face");
+            Assert.AreEqual(1.67f, config.TopBarSettingsSize, "100 px face");
+            Assert.AreEqual(7.6f, config.TopBarFontSize, "46 px");
+            Assert.AreEqual(0.77f, config.SidePillHeight, "46 px plate face");
+            Assert.AreEqual(2.07f, config.SidePillMinWidth, "124 px plate face");
+            Assert.AreEqual(1.45f, config.NodeLabelDrop, "the plate over the node's lower edge");
+            Assert.AreEqual(9.2f, config.NodeNumberFontSize);
+            Assert.AreEqual(1.5f, config.NodeCheckSize);
+            Assert.AreEqual((Color)new Color32(0x28, 0xCE, 0xEC, 0xFF), config.EdgeFadeTopColor, "the gradient's top");
+            Assert.AreEqual((Color)new Color32(0x22, 0x6E, 0xE2, 0xFF), config.EdgeFadeBottomColor, "the gradient's bottom");
+        }
+
+        // Module 43 (D78): the PLAY pill, the code-drawn node shadow and the path tints have no reader any more.
+        [Test]
+        public void Module43_PlayPillShadowAndPathTintsRemoved()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            foreach (var name in new[]
+                     {
+                         "playPillHeight", "playPillFontSize", "playPillTextPadding", "playPillDrop", "playPillLabelGap", "playPillBounce",
+                         "playPillBounceSeconds", "nodeShadowColor", "nodeShadowSizeFraction", "nodeShadowDrop", "pathWalkedColor", "pathAheadColor"
+                     })
+            {
+                Assert.IsNull(serialized.FindProperty(name), name);
+            }
+        }
+
+        [Test]
+        public void Validate_BrokenModule43Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("playButtonSize").vector2Value = new Vector2(20f, 0f);
+            serialized.FindProperty("playIconClearance").floatValue = -0.5f;
+            serialized.FindProperty("playButtonLip").floatValue = -0.1f;
+            serialized.FindProperty("mapScrollPadding").floatValue = -1f;
+            serialized.FindProperty("nodeGlowSize").floatValue = 0f;
+            serialized.FindProperty("nodeGlowColor").colorValue = new Color(1f, 1f, 1f, 2f);
+            serialized.FindProperty("tabSelectedHeight").floatValue = 0.5f;
+            serialized.FindProperty("tabBarFillColor").colorValue = new Color(0f, 0f, 0f, 0.5f);
+            serialized.FindProperty("topBarPlusInset").floatValue = -1f;
+            serialized.FindProperty("nodeFaceHeight").floatValue = 0f;
+            serialized.FindProperty("sidePillFontSize").floatValue = 4f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join("\n", config.Validate());
+
+            StringAssert.Contains("playButtonSize", errors);
+            StringAssert.Contains("playIconClearance", errors);
+            StringAssert.Contains("playButtonLip", errors);
+            StringAssert.Contains("mapScrollPadding", errors);
+            StringAssert.Contains("nodeGlowSize", errors);
+            StringAssert.Contains("nodeGlowColor", errors);
+            StringAssert.Contains("tabSelectedHeight", errors);
+            StringAssert.Contains("tabBarFillColor", errors);
+            StringAssert.Contains("topBarPlusInset", errors);
+            StringAssert.Contains("nodeFaceHeight", errors);
+            StringAssert.Contains("sidePillFontSize", errors);
+        }
+
+        // Module 43: the selected tab's label stays on its plate; the band above the Play button holds the current node.
+        [Test]
+        public void Validate_LabelOffThePlateOrNoRoomAboveThePlayButton_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("tabLabelDrop").floatValue = 1.2f;
+            serialized.FindProperty("playIconClearance").floatValue = 22f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join("\n", config.Validate());
+
+            StringAssert.Contains("below its plate", errors);
+            StringAssert.Contains("for the current node above the Play button", errors);
+        }
+
+        // Module 43 follow-up: the Play button's face and lip clear the selected tab's icon at the defaults, and the
+        // bottom fade reaches up behind the whole button.
+        [Test]
+        public void Defaults_PlayButtonClearsTheSelectedIcon_FadeCoversIt()
+        {
+            var iconTop = TabBarLayout.SelectedIconTop(config.TabBarHeight, config.TabIconLift, config.TabIconSize, config.TabCurrentIconScale);
+
+            Assert.GreaterOrEqual(config.PlayButtonFaceLift - config.PlayButtonLip, iconTop + config.PlayIconClearance - 1e-4f);
+            Assert.GreaterOrEqual(config.EdgeFadeBottomHeight, config.PlayButtonFaceLift + config.PlayButtonSize.y);
+        }
+
+        // The bottom fade must follow the button up; a fade that stops below the button's top is named.
+        [Test]
+        public void Validate_FadeShortOfThePlayButton_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("edgeFadeBottomHeight").floatValue = 3.8f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("edgeFadeBottomHeight", string.Join("\n", config.Validate()));
+        }
+
+        // The lip the placement uses is the drawn one: toy_kit.py's 14 px under the yellow button's 128 px face, at the face's size.
+        [Test]
+        public void PlayButtonLip_MatchesTheToyKitAtTheFaceSize()
+        {
+            var kit = ScriptableObject.CreateInstance<LoopBlast.EditorTools.Art.UiKitImportConfig>();
+            try
+            {
+                var entry = kit.ToyEntryOf(LoopBlast.EditorTools.Art.UiKitRecipe.Files.ToyButtonYellow);
+                var lip = config.PlayButtonSize.y * entry.Lip / entry.Face.Rect.height;
+
+                Assert.AreEqual(lip, config.PlayButtonLip, 0.01f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(kit);
+            }
         }
 
         [Test]
@@ -665,12 +786,7 @@ namespace LoopBlast.Tests
             serialized.FindProperty("nodeSize").floatValue = 0f;
             serialized.FindProperty("pathWidth").floatValue = -1f;
             serialized.FindProperty("hardLabelColor").colorValue = new Color(1f, 0.5f, 0f, 0.5f);
-            serialized.FindProperty("playPillHeight").floatValue = 0.5f;
-            serialized.FindProperty("playPillDrop").floatValue = 0f;
-            serialized.FindProperty("playPillBounceSeconds").floatValue = 0f;
             serialized.FindProperty("pathPiecesPerGap").intValue = 0;
-            serialized.FindProperty("pathWalkedColor").colorValue = new Color(1f, 0.8f, 0.2f, 0.5f);
-            serialized.FindProperty("nodeShadowSizeFraction").floatValue = 0f;
             serialized.FindProperty("edgeFadeTopHeight").floatValue = 0f;
             serialized.FindProperty("devButtonDiameter").floatValue = 4f;
             serialized.FindProperty("topBarMinFontSize").floatValue = 20f;
@@ -686,12 +802,7 @@ namespace LoopBlast.Tests
             StringAssert.Contains("nodeSize", errors);
             StringAssert.Contains("pathWidth", errors);
             StringAssert.Contains("hardLabelColor", errors);
-            StringAssert.Contains("playPillHeight", errors);
-            StringAssert.Contains("playPillDrop", errors);
-            StringAssert.Contains("playPillBounceSeconds", errors);
             StringAssert.Contains("pathPiecesPerGap", errors);
-            StringAssert.Contains("pathWalkedColor", errors);
-            StringAssert.Contains("nodeShadowSizeFraction", errors);
             StringAssert.Contains("edgeFadeTopHeight", errors);
             StringAssert.Contains("devButtonDiameter", errors);
             StringAssert.Contains("topBarMinFontSize", errors);
@@ -702,12 +813,12 @@ namespace LoopBlast.Tests
             StringAssert.Contains("tabSelectedWidth", errors);
         }
 
-        // The current node's tier label, under the PLAY pill, may not reach the node below it.
+        // The current node's tier plate, at its largest pulse, may not reach the node below it (Module 43: 3.65 just fits).
         [Test]
         public void Validate_NodesTooClose_NamesTheSpacing()
         {
             var serialized = new UnityEditor.SerializedObject(config);
-            serialized.FindProperty("mapNodeSpacing").floatValue = 4.8f;
+            serialized.FindProperty("mapNodeSpacing").floatValue = 3.5f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             StringAssert.Contains("mapNodeSpacing", string.Join(" ", config.Validate()));
@@ -718,7 +829,8 @@ namespace LoopBlast.Tests
         {
             var serialized = new UnityEditor.SerializedObject(config);
             serialized.FindProperty("tabCurrentIconScale").floatValue = 0.5f;
-            serialized.FindProperty("tabLabelDrop").floatValue = 0f;
+            // Module 43: at the toy tab's sizes a drop of 0 still clears the icon, so a negative drop names the field.
+            serialized.FindProperty("tabLabelDrop").floatValue = -0.5f;
             serialized.FindProperty("medallionIconFraction").floatValue = 2f;
             serialized.FindProperty("winCoinFontSize").floatValue = 0f;
             serialized.FindProperty("eventCardCheckSize").floatValue = 20f;

@@ -14,7 +14,10 @@ namespace LoopBlast.EditorTools.Art
     /// atlas, leaves the opaque background outside any atlas, and fills the sprite fields of the
     /// <see cref="UiKitSet"/> asset. Module 41: the dialog kit, and the tier images made from two of its sprites, which go
     /// into a second atlas so the kit atlas keeps room. Module 42 (D76): the coin pack pictures, the medals, the pause
-    /// and effects icons and the booster badges, none sliced, in the kit atlas. Follows Import UI Icons: every source is checked before anything is written and
+    /// and effects icons and the booster badges, none sliced, in the kit atlas. Module 43 (D78): the toy_ parts drawn by
+    /// Tools/ToyKit/toy_kit.py, imported as drawn (no haze clearing, crop or resample; a source of another size than its
+    /// config entry is refused), at their own pixels per unit, with their borders, the background outside any atlas and
+    /// the rest in their own atlas; the kit set takes each with its room and lip. Follows Import UI Icons: every source is checked before anything is written and
     /// every write is compared first, so a second run changes nothing.
     /// </summary>
     public static class ImportUiKit
@@ -30,6 +33,9 @@ namespace LoopBlast.EditorTools.Art
 
         /// <summary>The sprite atlas (V2) of the tier images (Module 41).</summary>
         public const string TierAtlasPath = "Assets/Art/UI/UiKitTiers.spriteatlasv2";
+
+        /// <summary>The sprite atlas (V2) of the toy parts (Module 43): the kit atlas would pack too close to its maximum.</summary>
+        public const string ToyAtlasPath = "Assets/Art/UI/UiKitToy.spriteatlasv2";
 
         /// <summary>The EditorPrefs key of the last source folder.</summary>
         public const string SourceFolderPref = "LoopBlast.UiKitSourceFolder";
@@ -94,6 +100,33 @@ namespace LoopBlast.EditorTools.Art
             { UiKitRecipe.Files.BadgeGreen, "badgeGreen" }
         };
 
+        // Module 43: toy part -> serialized ToySprite field of UiKitSet (its sprite, room and lip).
+        private static readonly Dictionary<string, string> ToyFields = new Dictionary<string, string>
+        {
+            { UiKitRecipe.Files.ToyMenuBg, "toyBackground" },
+            { UiKitRecipe.Files.ToyPillNavy, "toyPill" },
+            { UiKitRecipe.Files.ToyButtonSquareOrange, "toyButtonSquareOrange" },
+            { UiKitRecipe.Files.ToyButtonRoundNavy, "toyButtonRoundNavy" },
+            { UiKitRecipe.Files.ToyButtonRoundBlue, "toyButtonRoundBlue" },
+            { UiKitRecipe.Files.ToyPlateNavy, "toyPlate" },
+            { UiKitRecipe.Files.ToyBadgeRed, "toyBadge" },
+            { UiKitRecipe.Files.ToyButtonYellow, "toyButtonYellow" },
+            { UiKitRecipe.Files.ToyPathGold, "toyPathGold" },
+            { UiKitRecipe.Files.ToyPathCream, "toyPathCream" },
+            { UiKitRecipe.Files.ToyTabbar, "toyTabBar" },
+            { UiKitRecipe.Files.ToyTabSelected, "toyTabSelected" },
+            { UiKitRecipe.Files.ToyGlow, "toyGlow" },
+            { UiKitRecipe.Files.ToyNodeCurrent, "toyNodeCurrent" },
+            { UiKitRecipe.Files.ToyNodeWon, "toyNodeWon" },
+            { UiKitRecipe.Files.ToyNodeLocked, "toyNodeLocked" },
+            { UiKitRecipe.Files.ToyNodeHard, "toyNodeHard" },
+            { UiKitRecipe.Files.ToyNodeVeryHard, "toyNodeVeryHard" }
+        };
+
+        private const string SpriteProperty = ".sprite";
+        private const string RoomProperty = ".room";
+        private const string LipProperty = ".lip";
+
         [MenuItem("Loop Blast/Art/Import UI Kit")]
         private static void RunFromMenu()
         {
@@ -110,19 +143,20 @@ namespace LoopBlast.EditorTools.Art
                     Debug.Log($"{CommandName}: created {UiKitImportConfig.AssetPath} with the defaults.");
                 }
 
-                return Run(folder, OutputFolder, KitSetPath, AtlasPath, TierAtlasPath, config);
+                return Run(folder, OutputFolder, KitSetPath, AtlasPath, TierAtlasPath, ToyAtlasPath, config);
             });
         }
 
         /// <summary>
         /// Imports the kit from <paramref name="sourceFolder"/> (a folder anywhere on disk) into
         /// <paramref name="outputFolder"/>, packs the sprites into <paramref name="atlasPath"/>, the tier images made from
-        /// them into <paramref name="tierAtlasPath"/> and fills the kit set at <paramref name="kitSetPath"/> (all under
-        /// Assets/). Every source is read, processed and checked against its border, and every tier image made, before
-        /// anything is written; any error stops the run with nothing changed.
+        /// them into <paramref name="tierAtlasPath"/>, the toy parts but their background into <paramref name="toyAtlasPath"/>
+        /// and fills the kit set at <paramref name="kitSetPath"/> (all under Assets/). Every source is read, processed and
+        /// checked against its border, and every tier image made, before anything is written; any error stops the run
+        /// with nothing changed.
         /// </summary>
         public static UiImportResult Run(string sourceFolder, string outputFolder, string kitSetPath, string atlasPath, string tierAtlasPath,
-            UiKitImportConfig config)
+            string toyAtlasPath, UiKitImportConfig config)
         {
             if (config == null)
             {
@@ -183,8 +217,18 @@ namespace LoopBlast.EditorTools.Art
 
             EnsureAtlas(atlasPath, UiKitRecipe.SpriteFiles, outputFolder, config, changes);
             EnsureAtlas(tierAtlasPath, UiKitRecipe.TierFiles, outputFolder, config, changes);
+            EnsureAtlas(toyAtlasPath, UiKitRecipe.ToySpriteFiles, outputFolder, config, changes);
             UiSpriteImport.EnsureReferences<UiKitSet>(kitSetPath,
-                sprites.ToDictionary(pair => Fields[pair.Key], pair => (UnityEngine.Object)pair.Value), changes);
+                sprites.ToDictionary(pair => FieldOf(pair.Key), pair => (UnityEngine.Object)pair.Value), changes);
+            var faces = new Dictionary<string, int>();
+            foreach (var file in UiKitRecipe.ToyFiles)
+            {
+                var entry = config.ToyEntryOf(file);
+                faces.Add(ToyFields[file] + RoomProperty, entry.Room);
+                faces.Add(ToyFields[file] + LipProperty, entry.Lip);
+            }
+
+            UiSpriteImport.EnsureInts<UiKitSet>(kitSetPath, faces, changes);
             UiSpriteImport.Finish(changes);
             return new UiImportResult(changes, null);
         }
@@ -204,11 +248,21 @@ namespace LoopBlast.EditorTools.Art
             return config.EntryOf(tier != null ? tier.Source : name);
         }
 
-        private static bool IsBackground(string name) => name == UiKitRecipe.Files.Background;
+        private static bool IsBackground(string name) => name == UiKitRecipe.Files.Background || name == UiKitRecipe.Files.ToyMenuBg;
+
+        private static string FieldOf(string name) => UiKitRecipe.IsToy(name) ? ToyFields[name] + SpriteProperty : Fields[name];
 
         // The processed image; a border that leaves nothing to stretch is refused here, before any write.
         private static RgbaImage Process(string name, RgbaImage source, UiKitImportConfig config)
         {
+            if (UiKitRecipe.IsToy(name))
+            {
+                // Module 43 (D78): as drawn. The entry's border and face were checked against this size by Validate.
+                var toy = config.ToyEntryOf(name);
+                var drawn = UiKitRecipe.ProcessToy(source, toy.Width, toy.Height);
+                return IsBackground(name) ? UiKitRecipe.ProcessBackground(drawn, config.BackgroundMaxSize) : drawn;
+            }
+
             if (IsBackground(name))
             {
                 return UiKitRecipe.ProcessBackground(source, config.BackgroundMaxSize);
@@ -228,13 +282,21 @@ namespace LoopBlast.EditorTools.Art
         // Atlas sprites stay uncompressed (the atlas compresses); the background carries its own compression.
         private static UiSpriteSettings SettingsOf(string name, RgbaImage image, UiKitImportConfig config)
         {
+            var isToy = UiKitRecipe.IsToy(name);
+            var pixelsPerUnit = isToy ? config.ToyPixelsPerUnit : config.PixelsPerUnit;
             if (IsBackground(name))
             {
-                return new UiSpriteSettings(config.PixelsPerUnit, Vector4.zero, config.BackgroundMaxSize, config.FilterMode,
+                return new UiSpriteSettings(pixelsPerUnit, Vector4.zero, config.BackgroundMaxSize, config.FilterMode,
                     config.BackgroundCompression, true);
             }
 
             var maxSize = UiKitRecipe.PowerOfTwoFor(Math.Max(image.Width, image.Height), UiIconImportConfig.MinTextureSize);
+            if (isToy)
+            {
+                return new UiSpriteSettings(pixelsPerUnit, config.ToyEntryOf(name).Border, maxSize, config.FilterMode,
+                    TextureImporterCompression.Uncompressed, false);
+            }
+
             return new UiSpriteSettings(config.PixelsPerUnit, EntryOf(name, config).Border, maxSize, config.FilterMode,
                 TextureImporterCompression.Uncompressed, false);
         }

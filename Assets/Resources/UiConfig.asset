@@ -12,10 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5c604895c4d66b4d9957b83d2c016d6, type: 3}
   m_Name: UiConfig
   m_EditorClassIdentifier: LoopBlast.Runtime::LoopBlast.Runtime.UiConfig
-  normalTint: {r: 0.43529412, g: 0.54509807, b: 0.9098039, a: 1}
-  hardTint: {r: 0.8862745, g: 0.3254902, b: 0.41568628, a: 1}
-  veryHardTint: {r: 0.7019608, g: 0.14117648, b: 0.23529412, a: 1}
-  tierTintStrength: 0.65
   panelColor: {r: 0.9529412, g: 0.93333334, b: 1, a: 1}
   panelInnerColor: {r: 0.8627451, g: 0.827451, b: 0.9607843, a: 1}
   buttonColor: {r: 0.49411765, g: 0.8509804, b: 0.34117648, a: 1}
@@ -31,7 +27,7 @@ MonoBehaviour:
   heartColor: {r: 1, g: 0.3529412, b: 0.43137255, a: 1}
   coinColor: {r: 1, g: 0.7882353, b: 0.23529412, a: 1}
   lockedNodeDim: 0.15
-  currentNodeScale: 1.2
+  currentNodeScale: 1.22
   currentPulseScale: 1.05
   currentPulseSeconds: 0.9
   dialogInSeconds: 0.25
@@ -41,7 +37,7 @@ MonoBehaviour:
   dialogOutEndScale: 0.9
   pressSquashScale: 0.92
   pressSquashSeconds: 0.08
-  mapNodeSpacing: 5.2
+  mapNodeSpacing: 3.65
   mapScrollWheelStep: 2
   mapScrollDecay: 6
   mapDragThreshold: 0.25
@@ -49,8 +45,6 @@ MonoBehaviour:
   adWaitSeconds: 1.5
   sliderStep: 0.05
   sliderFillColor: {r: 0.49411765, g: 0.8509804, b: 0.34117648, a: 1}
-  ribbonPopularColor: {r: 1, g: 0.5411765, b: 0.23921569, a: 1}
-  ribbonBestColor: {r: 0.8862745, g: 0.3254902, b: 0.41568628, a: 1}
   coinBurstCount: 8
   coinBurstSeconds: 0.6
   coinBurstStagger: 0.05
@@ -79,14 +73,14 @@ MonoBehaviour:
   featurePictureBox: 5
   featurePictureCapacity: 6
   boosterHintSeconds: 6
-  tabBarHeight: 3.2
-  tabFontSize: 6
-  tabRaise: 0.8
+  tabBarHeight: 2.1
+  tabFontSize: 7.3
+  tabRaise: 0.67
   tabSlideSeconds: 0.2
-  tabIconSize: 2.2
-  tabCurrentIconScale: 1.2
-  tabIconLift: 0.8
-  tabLabelDrop: 1.05
+  tabIconSize: 2
+  tabCurrentIconScale: 1.17
+  tabIconLift: 1.33
+  tabLabelDrop: 0.45
   dailyDialogSize: {x: 16, y: 20}
   dailyColumns: 4
   dailyRows: 2
@@ -100,8 +94,8 @@ MonoBehaviour:
   dailyClaimedDim: 0.45
   dailyTodayPulseScale: 1.06
   dailyTodayPulseSeconds: 0.9
-  dailyBadgeSize: 0.9
-  dailyBadgeOffset: 0.36
+  dailyBadgeSize: 0.8
+  dailyBadgeOffset: 0.38
   leaderboardHeaderHeight: 3.4
   leaderboardRowHeight: 1.7
   leaderboardRowWidth: 16
@@ -115,8 +109,8 @@ MonoBehaviour:
   passNextColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
   passReachedColor: {r: 0.49411765, g: 0.8509804, b: 0.34117648, a: 1}
   passLockedDim: 0.45
-  medallionSize: 2.9
-  medallionGap: 1.2
+  medallionSize: 2.47
+  medallionGap: 1.37
   eventScreenSize: {x: 17, y: 26}
   eventScreenHeaderHeight: 7.6
   passRowHeight: 2.6
@@ -134,8 +128,8 @@ MonoBehaviour:
   eventCardBarHeight: 0.8
   eventCardFillSeconds: 0.5
   eventCardDelaySeconds: 0.25
-  medallionIconFraction: 0.95
-  medallionIconLift: 0.05
+  medallionIconFraction: 0.8
+  medallionIconLift: 0.04
   winCompletedFontSize: 8
   winCoinFontSize: 8.5
   winRewardIconSize: 2.8
@@ -153,57 +147,56 @@ MonoBehaviour:
   streakWinsFontSize: 5.2
   lineIconSize: 1.3
   lineIconGap: 0.3
-  nodeSize: 3.2
-  nodeCheckSize: 1.7
-  nodeNumberFontSize: 13
-  nodeNumberLift: 0.12
-  nodeLabelFontSize: 4.6
-  nodeLabelPillHeight: 0.75
-  nodeLabelDrop: 1.75
+  nodeSize: 2.73
+  nodeFaceHeight: 2.57
+  nodeCheckSize: 1.5
+  nodeNumberFontSize: 9.2
+  nodeNumberLift: 0
+  nodeLabelFontSize: 5.4
+  nodeLabelPillHeight: 0.77
+  nodeLabelDrop: 1.45
   hardLabelColor: {r: 1, g: 0.6901961, b: 0.22745098, a: 1}
   veryHardLabelColor: {r: 1, g: 0.41960785, b: 0.41960785, a: 1}
-  nodeShadowColor: {r: 0.023529412, g: 0.16470589, b: 0.2901961, a: 0.627451}
-  nodeShadowSizeFraction: 1.75
-  nodeShadowDrop: 0.35
-  pathWidth: 1.25
+  pathWidth: 0.9
   pathPiecesPerGap: 12
   pathPieceOverlap: 0.1
-  pathWalkedColor: {r: 1, g: 0.7882353, b: 0.23529412, a: 1}
-  pathAheadColor: {r: 1, g: 0.95686275, b: 0.8627451, a: 1}
   pillTextPadding: 0.45
-  playPillHeight: 1.2
-  playPillFontSize: 8.5
-  playPillTextPadding: 0.6
-  playPillDrop: 1.45
-  playPillLabelGap: 0.04
-  playPillBounce: 0.12
-  playPillBounceSeconds: 1.4
-  edgeFadeTopColor: {r: 0.15294118, g: 0.57254905, b: 0.63529414, a: 1}
-  edgeFadeBottomColor: {r: 0.17254902, g: 0.5411765, b: 0.6901961, a: 1}
+  edgeFadeTopColor: {r: 0.15686275, g: 0.80784315, b: 0.9254902, a: 1}
+  edgeFadeBottomColor: {r: 0.13333334, g: 0.43137255, b: 0.8862745, a: 1}
   edgeFadeTopHeight: 1.6
-  edgeFadeBottomHeight: 2
-  topBarMargin: 0.5
-  topBarGap: 0.55
-  topBarPillHeight: 1.5
-  topBarIconSize: 1.8
-  topBarIconOverlap: 0.55
-  topBarPlusSize: 1.25
-  topBarPlusIconFraction: 0.55
-  topBarSettingsSize: 1.6
-  topBarSettingsIconFraction: 0.6
+  edgeFadeBottomHeight: 4.7
+  topBarMargin: 1
+  topBarGap: 0.7
+  topBarPillHeight: 1.4
+  topBarIconSize: 1.75
+  topBarIconOverlap: 0.33
+  topBarPlusSize: 1.2
+  topBarPlusIconFraction: 0.64
+  topBarPlusInset: 0.4
+  topBarSettingsSize: 1.67
+  topBarSettingsIconFraction: 0.7
   topBarTextGap: 0.12
-  topBarFontSize: 8.5
+  topBarFontSize: 7.6
   topBarMinFontSize: 5
-  heartCountFontSize: 7.5
-  sidePillHeight: 0.85
-  sidePillMinWidth: 1.5
+  heartCountFontSize: 7.6
+  sidePillHeight: 0.77
+  sidePillMinWidth: 2.07
   sidePillFontSize: 5
-  sidePillDrop: 0.1
+  sidePillDrop: 0
   sidePillGap: 0.08
-  badgeFontSize: 6
+  badgeFontSize: 5.7
   devButtonDiameter: 1.9
-  devFontSize: 4.6
-  tabSelectedWidth: 5.4
+  devFontSize: 5
+  tabSelectedWidth: 4.17
+  tabSelectedHeight: 2.5
+  tabBarFillColor: {r: 0.05490196, g: 0.0627451, b: 0.15686275, a: 1}
+  playButtonSize: {x: 8.33, y: 2.13}
+  playIconClearance: 0.33
+  playButtonLip: 0.23
+  playButtonFontSize: 14
+  mapScrollPadding: 0.3
+  nodeGlowSize: 6.6
+  nodeGlowColor: {r: 1, g: 1, b: 1, a: 0.75}
   dialogFrameScale: 1.95
   dialogFrameInset: {x: 0.55, y: 0.78}
   dialogFaceColor: {r: 0.9098039, g: 0.9019608, b: 0.9843137, a: 1}
@@ -250,3 +243,45 @@ MonoBehaviour:
   eventCardGoalWidth: 3.2
   eventCardNoteFontSize: 4.8
   creditsFontSize: 5
+  creditsPageLabelWidth: 2.6
+  creditsPageGap: 0.4
+  levelTitleFontSize: 11
+  pauseIconFraction: 0.55
+  boosterBarImageHeight: 3.2
+  boosterIconFraction: 0.62
+  boosterBadgeSize: 0.9
+  boosterBadgeOffset: {x: 0.74, y: 0.66}
+  boosterCountFontSize: 4.4
+  boosterPlusIconFraction: 0.6
+  boosterLockIconSize: 0.75
+  boosterLockFontSize: 4.2
+  boosterLockGap: 0.05
+  shopColumns: 2
+  shopGap: 0.4
+  shopCardGap: 0.4
+  shopPartGap: 0.15
+  shopArtFill: 0.92
+  shopAmountFontSize: 6
+  shopCoinIconSize: 1
+  shopCoinIconGap: 0.15
+  shopPriceButtonHeight: 1.5
+  shopPriceFontSize: 5.5
+  shopTagSize: {x: 2.8, y: 0.9}
+  shopTagFontSize: 4.4
+  shopNoteFontSize: 4.2
+  coinPackPrices:
+  - $0.99
+  - $4.99
+  - $9.99
+  - $19.99
+  - $39.99
+  - $79.99
+  coinCardRowHeight: 3.2
+  coinCardRowGap: 0.9
+  coinCardPriceWidth: 3.6
+  shopRowGap: 0.9
+  leaderboardMedalHeightFraction: 0.9
+  medalFaceCenterY: 0.34
+  medalNumberFontSize: 4.6
+  leaderboardRibbonWidth: 9
+  leaderboardDemoGap: 0.3

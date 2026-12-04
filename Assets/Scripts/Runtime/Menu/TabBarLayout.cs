@@ -3,8 +3,8 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// The tab bar's parts (Module 40, D74): the bar across the screen, the selected tab raised above it and reaching
-    /// the screen's bottom, and where a tab's icon and label sit relative to the bar's centre line. The selected tab
+    /// The tab bar's parts (Module 40, D74): the bar across the screen, the selected tab raised above it (Module 43: by
+    /// its toy face), and where a tab's icon and label sit relative to the bar's centre line. The selected tab
     /// shows a larger icon over its label; the others only their icon, centred. Pure functions of value types.
     /// </summary>
     public static class TabBarLayout
@@ -28,15 +28,30 @@ namespace LoopBlast.Runtime
         public static bool LabelClearsIcon(float iconSize, float currentScale, float iconLift, float labelDrop, float fontSize) =>
             LabelTop(labelDrop, fontSize) <= iconLift - iconSize * currentScale / 2f;
 
+        /// <summary>
+        /// How far the selected tab's icon reaches above the bar's top (Module 43 follow-up): its centre
+        /// <paramref name="iconLift"/> above the bar's centre line, its side <paramref name="iconSize"/> times
+        /// <paramref name="currentScale"/>. The Play button keeps clear of this, not just of the plate.
+        /// </summary>
+        public static float SelectedIconTop(float tabBarHeight, float iconLift, float iconSize, float currentScale) =>
+            -tabBarHeight / 2f + IconCenter(iconLift, true).y + IconSide(iconSize, currentScale, true) / 2f;
+
         /// <summary>Width of one tab's touch area: an even share of the bar.</summary>
         public static float TabWidth(Rect tabBar, int count) => tabBar.width / Mathf.Max(1, count);
 
         /// <summary>
-        /// The selected tab: <paramref name="width"/> wide around <paramref name="centerX"/>, from
-        /// <paramref name="overrun"/> below the band's bottom (its lower rim stays off screen) to
-        /// <paramref name="raise"/> above the band's top.
+        /// The selected tab's face (Module 43): <paramref name="faceSize"/> around <paramref name="centerX"/>, its top
+        /// <paramref name="raise"/> above the bar's top.
         /// </summary>
-        public static Rect SelectedFace(Rect band, float centerX, float width, float raise, float overrun) =>
-            Rect.MinMaxRect(centerX - width / 2f, band.yMin - overrun, centerX + width / 2f, band.yMax + raise);
+        public static Rect SelectedFace(Rect tabBar, float centerX, Vector2 faceSize, float raise) =>
+            new Rect(centerX - faceSize.x / 2f, tabBar.yMax + raise - faceSize.y, faceSize.x, faceSize.y);
+
+        /// <summary>
+        /// Whether the selected tab's label centre (<paramref name="labelDrop"/> below the centre of a bar
+        /// <paramref name="tabBarHeight"/> tall) is on its plate, which is <paramref name="faceHeight"/> tall and raised by
+        /// <paramref name="raise"/>.
+        /// </summary>
+        public static bool LabelOnPlate(float tabBarHeight, float labelDrop, float raise, float faceHeight) =>
+            -tabBarHeight / 2f - labelDrop >= raise - faceHeight;
     }
 }

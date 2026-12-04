@@ -4,20 +4,21 @@ using UnityEngine;
 
 namespace LoopBlast.Tests
 {
-    /// <summary>Module 40 (D74): the selected tab rises above the bar with a larger icon over its label; the others show their icon only.</summary>
+    /// <summary>Module 40 (D74): the selected tab rises above the bar with a larger icon over its label; the others show their icon only. Module 43: the toy plate's face.</summary>
     public sealed class TabBarLayoutTests
     {
         private const float Epsilon = 1e-4f;
 
-        // UiConfig's defaults.
-        private const float BarHeight = 3.2f;
-        private const float IconSize = 2.2f;
-        private const float CurrentScale = 1.2f;
-        private const float Lift = 0.8f;
-        private const float Drop = 1.05f;
-        private const float FontSize = 6f;
-        private const float Raise = 0.8f;
-        private const float SelectedWidth = 5.4f;
+        // UiConfig's defaults (Module 43).
+        private const float BarHeight = 2.1f;
+        private const float IconSize = 2f;
+        private const float CurrentScale = 1.17f;
+        private const float Lift = 1.33f;
+        private const float Drop = 0.45f;
+        private const float FontSize = 7.3f;
+        private const float Raise = 0.67f;
+        private const float SelectedWidth = 4.17f;
+        private const float SelectedHeight = 2.5f;
 
         [Test]
         public void IconSide_CurrentLarger()
@@ -46,13 +47,30 @@ namespace LoopBlast.Tests
             Assert.IsFalse(TabBarLayout.LabelClearsIcon(IconSize, CurrentScale, Lift, 0f, FontSize));
         }
 
-        // The icon and the label of the defaults stay inside the raised tab and above the safe edge.
+        // Module 43: the selected icon overflows the plate's top, as the draft shows; its label sits on the plate.
         [Test]
-        public void SelectedContent_InsideTheRaisedTab()
+        public void SelectedContent_IconOverflowsThePlate_LabelOnIt()
         {
-            Assert.LessOrEqual(Lift + IconSize * CurrentScale / 2f, BarHeight / 2f + Raise);
-            Assert.GreaterOrEqual(-Drop - UiLayout.LineHeight(FontSize) / 2f, -BarHeight / 2f);
+            Assert.Greater(Lift + IconSize * CurrentScale / 2f, BarHeight / 2f + Raise, "the icon reaches over the plate's top");
+            Assert.IsTrue(TabBarLayout.LabelOnPlate(BarHeight, Drop, Raise, SelectedHeight));
             Assert.LessOrEqual(IconSize, BarHeight, "a flat icon inside the bar");
+        }
+
+        // Module 43 follow-up: the selected icon reaches 1.45 above the bar's top (87 px), above the plate's 0.67.
+        [Test]
+        public void SelectedIconTop_AboveThePlate()
+        {
+            var top = TabBarLayout.SelectedIconTop(BarHeight, Lift, IconSize, CurrentScale);
+
+            Assert.AreEqual(-BarHeight / 2f + Lift + IconSize * CurrentScale / 2f, top, Epsilon);
+            Assert.AreEqual(1.45f, top, 1e-3f);
+            Assert.Greater(top, Raise, "the icon overflows the plate");
+        }
+
+        [Test]
+        public void LabelOnPlate_LabelBelowThePlate_False()
+        {
+            Assert.IsFalse(TabBarLayout.LabelOnPlate(BarHeight, 1f, Raise, SelectedHeight));
         }
 
         [Test]
@@ -62,20 +80,20 @@ namespace LoopBlast.Tests
             Assert.LessOrEqual(SelectedWidth, 6f, "the selected tab inside its share");
         }
 
-        // Raised above the bar, its lower rim below the screen's bottom, whatever the home bar adds.
+        // Module 43: the face rises the raise above the bar's top at its configured size, whatever the home bar adds below.
         [TestCase(0f)]
         [TestCase(1.4f)]
-        public void SelectedFace_RisesAboveTheBand_RimOffScreen(float homeBar)
+        public void SelectedFace_RaisedAboveTheBar_AtItsSize(float homeBar)
         {
-            const float Overrun = 0.2f;
-            var band = Rect.MinMaxRect(-9f, -16f - homeBar, 9f, -16f + BarHeight);
+            var bar = new Rect(-9f, -16f + homeBar, 18f, BarHeight);
 
-            var face = TabBarLayout.SelectedFace(band, 6f, SelectedWidth, Raise, Overrun);
+            var face = TabBarLayout.SelectedFace(bar, 6f, new Vector2(SelectedWidth, SelectedHeight), Raise);
 
-            Assert.AreEqual(band.yMax + Raise, face.yMax, Epsilon);
-            Assert.AreEqual(band.yMin - Overrun, face.yMin, Epsilon);
-            Assert.AreEqual(6f, face.center.x, Epsilon);
+            Assert.AreEqual(bar.yMax + Raise, face.yMax, Epsilon);
+            Assert.AreEqual(SelectedHeight, face.height, Epsilon);
             Assert.AreEqual(SelectedWidth, face.width, Epsilon);
+            Assert.AreEqual(6f, face.center.x, Epsilon);
+            Assert.Greater(face.yMin, bar.yMin, "the face ends inside the bar; its lip and shadow go over the bar");
         }
     }
 }

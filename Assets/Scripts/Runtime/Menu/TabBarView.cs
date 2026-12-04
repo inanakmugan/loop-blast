@@ -9,19 +9,22 @@ namespace LoopBlast.Runtime
     /// The map's bottom tab bar (Module 36, D70): Shop, Map and Leaderboard along the bottom safe edge, drawn on every
     /// tab. Module 40 (D74): the UI kit's bar across the screen; the current tab is the kit's selected tab raised above
     /// it with a larger icon over its label, the others show their icon only, without a face. A tab's touch area is an
-    /// even share of the bar. Built once; <see cref="Show"/> only moves, rescales and hides.
+    /// even share of the bar. Module 43 (D78): the toy strip across the screen with a solid below it, the raised purple
+    /// toy tab placed by its face, icons without discs. Built once; <see cref="Show"/> only moves, rescales and hides.
     /// </summary>
     public sealed class TabBarView
     {
         private readonly UiConfig config;
         private readonly SpriteRenderer bar;
+        private readonly SpriteRenderer fill;
         private readonly SpriteRenderer selected;
+        private readonly ToySprite selectedPart;
         private readonly UiButton[] buttons = new UiButton[MapTabsPresenter.TabCount];
         private readonly SpriteRenderer[] icons = new SpriteRenderer[MapTabsPresenter.TabCount];
         private readonly TextMeshPro[] labels = new TextMeshPro[MapTabsPresenter.TabCount];
         private readonly UiPress press = new UiPress();
         private readonly Vector2[] centers = new Vector2[MapTabsPresenter.TabCount];
-        private Rect band;
+        private Rect tabBar;
         private Rect selectedFace;
         private MapTab shown = (MapTab)(-1);
 
@@ -31,8 +34,10 @@ namespace LoopBlast.Runtime
             this.config = config != null ? config : throw new ArgumentNullException(nameof(config));
             var root = new GameObject("TabBar").transform;
             root.SetParent(parent, false);
-            bar = sprites.MakeSliced(root, "Bar", sprites.Kit.TabBar, Color.white, UiLayout.Sorting.Band);
-            selected = sprites.MakeSliced(root, "Selected", sprites.Kit.TabSelected, Color.white, UiLayout.Sorting.BarContent);
+            bar = sprites.MakeSprite(root, "Bar", sprites.Kit.ToyTabBar.Sprite, Color.white, UiLayout.Sorting.Band);
+            fill = sprites.MakeSquare(root, "BarFill", config.TabBarFillColor, Vector2.one, UiLayout.Sorting.Band);
+            selectedPart = sprites.Kit.ToyTabSelected;
+            selected = sprites.MakeToy(root, "Selected", selectedPart, SelectedSize, Vector2.zero, UiLayout.Sorting.BarContent);
             for (var i = 0; i < buttons.Length; i++)
             {
                 var tab = (MapTab)i;
@@ -59,19 +64,23 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 40): the selected tab's image.</summary>
         internal SpriteRenderer Selected => selected;
 
+        private Vector2 SelectedSize => new Vector2(config.TabSelectedWidth, config.TabSelectedHeight);
+
         /// <summary>The tab drawn as current.</summary>
         public MapTab Shown => shown;
 
         /// <summary>Places the bar and the tabs for <paramref name="layout"/>.</summary>
         public void ApplyLayout(in MenuLayout layout)
         {
-            band = layout.TabBand;
+            tabBar = layout.TabBar;
 
-            // At the scale that draws the image as tall as the bar, whatever the home bar adds below it, so the corners
-            // are the same on every phone.
-            var scale = layout.TabBar.height / bar.sprite.bounds.size.y;
-            bar.transform.localPosition = band.center;
-            SpriteLibrary.SetSlice(bar, KitSlice.AtScale(scale, band.size));
+            // The strip at the bar's own height, so its top edge is the same on every phone; a solid fills any home bar below.
+            var strip = layout.TabStrip;
+            bar.transform.localPosition = strip.center;
+            bar.transform.localScale = SpriteLibrary.FitScale(bar.sprite, strip.width, strip.height);
+            var below = layout.TabFill;
+            fill.transform.localPosition = below.center;
+            fill.transform.localScale = new Vector3(below.width, below.height, 1f);
             var tabSize = new Vector2(TabBarLayout.TabWidth(layout.TabBar, buttons.Length), layout.TabBar.height);
             for (var i = 0; i < buttons.Length; i++)
             {
@@ -167,15 +176,11 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // Its lower rim (the bottom slice border) stays below the screen, so it reads as rising out of the bar.
+        // Its face raised above the bar; its lip and shadow are drawn over the bar below it.
         private void PlaceSelected(float centerX)
         {
-            var sprite = selected.sprite;
-            var scale = config.TabSelectedWidth / sprite.bounds.size.x;
-            var overrun = sprite.border.y / sprite.pixelsPerUnit * scale;
-            selectedFace = TabBarLayout.SelectedFace(band, centerX, config.TabSelectedWidth, config.TabRaise, overrun);
-            selected.transform.localPosition = selectedFace.center;
-            SpriteLibrary.SetSlice(selected, KitSlice.ByWidth(sprite.bounds.size, selectedFace.size));
+            selectedFace = TabBarLayout.SelectedFace(tabBar, centerX, SelectedSize, config.TabRaise);
+            SpriteLibrary.SetToyFace(selected, selectedPart, selectedFace.size, selectedFace.center);
         }
     }
 }

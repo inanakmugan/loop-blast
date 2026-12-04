@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace LoopBlast.Tests
 {
-    /// <summary>Module 40: the UI kit import settings' defaults and validation.</summary>
+    /// <summary>Module 40: the UI kit import settings' defaults and validation (Module 43: the toy parts).</summary>
     public sealed class UiKitImportConfigTests
     {
         private UiKitImportConfig config;
@@ -130,6 +130,74 @@ namespace LoopBlast.Tests
             StringAssert.Contains("atlasPadding", errors);
             StringAssert.Contains("atlasMaxSize", errors);
             StringAssert.Contains("backgroundMaxSize", errors);
+        }
+
+        // Module 43 (D78): every toy part at the size, border, room and lip toy_kit.py draws it (the spec's section 1).
+        [TestCase(UiKitRecipe.Files.ToyMenuBg, 1080, 1920, 0, 0, 0, 0, 0)]
+        [TestCase(UiKitRecipe.Files.ToyPillNavy, 232, 96, 52, 52, 6, 0, 0)]
+        [TestCase(UiKitRecipe.Files.ToyButtonSquareOrange, 128, 134, 0, 0, 28, 6, 72)]
+        [TestCase(UiKitRecipe.Files.ToyButtonRoundNavy, 156, 166, 0, 0, 28, 10, 100)]
+        [TestCase(UiKitRecipe.Files.ToyButtonRoundBlue, 204, 214, 0, 0, 28, 10, 148)]
+        [TestCase(UiKitRecipe.Files.ToyPlateNavy, 136, 62, 26, 26, 6, 4, 46)]
+        [TestCase(UiKitRecipe.Files.ToyBadgeRed, 60, 64, 0, 0, 6, 4, 48)]
+        [TestCase(UiKitRecipe.Files.ToyButtonYellow, 556, 198, 80, 80, 28, 14, 128)]
+        [TestCase(UiKitRecipe.Files.ToyPathGold, 54, 64, 0, 0, 0, 0, 64)]
+        [TestCase(UiKitRecipe.Files.ToyPathCream, 54, 64, 0, 0, 0, 0, 64)]
+        [TestCase(UiKitRecipe.Files.ToyTabbar, 8, 126, 0, 0, 0, 0, 126)]
+        [TestCase(UiKitRecipe.Files.ToyTabSelected, 306, 216, 64, 64, 28, 10, 150)]
+        [TestCase(UiKitRecipe.Files.ToyGlow, 256, 256, 0, 0, 0, 0, 256)]
+        [TestCase(UiKitRecipe.Files.ToyNodeCurrent, 256, 256, 0, 0, 28, 12, 188)]
+        [TestCase(UiKitRecipe.Files.ToyNodeWon, 256, 256, 0, 0, 28, 12, 188)]
+        [TestCase(UiKitRecipe.Files.ToyNodeLocked, 256, 256, 0, 0, 28, 12, 188)]
+        [TestCase(UiKitRecipe.Files.ToyNodeHard, 256, 256, 0, 0, 28, 12, 188)]
+        [TestCase(UiKitRecipe.Files.ToyNodeVeryHard, 256, 256, 0, 0, 28, 12, 188)]
+        public void Defaults_ToyPart_AsDrawn(string file, int width, int height, int left, int right, int room, int lip, int faceHeight)
+        {
+            var entry = config.ToyEntryOf(file);
+
+            Assert.AreEqual(width, entry.Width);
+            Assert.AreEqual(height, entry.Height);
+            Assert.AreEqual(new Vector4(left, 0f, right, 0f), entry.Border, "sliced parts stretch across only");
+            Assert.AreEqual(room, entry.Room);
+            Assert.AreEqual(lip, entry.Lip);
+            Assert.IsNull(entry.Error());
+            if (faceHeight > 0)
+            {
+                Assert.AreEqual(faceHeight, entry.Face.Rect.height, file);
+            }
+        }
+
+        [Test]
+        public void Defaults_ToyParts_OnePerFileAt60PixelsPerUnit()
+        {
+            Assert.AreEqual(UiKitRecipe.ToyFiles.Count, config.ToyParts.Count);
+            Assert.AreEqual(18, UiKitRecipe.ToyFiles.Count);
+            Assert.AreEqual(60f, config.ToyPixelsPerUnit);
+            CollectionAssert.DoesNotContain(UiKitRecipe.ToySpriteFiles, UiKitRecipe.Files.ToyMenuBg, "the background stays out of the atlas");
+            Assert.AreEqual(17, UiKitRecipe.ToySpriteFiles.Count);
+            CollectionAssert.DoesNotContain(UiKitRecipe.FileNames, "toy_kit_manifest.txt");
+        }
+
+        [Test]
+        public void Validate_BrokenToyParts_Named()
+        {
+            var serialized = new SerializedObject(config);
+            var parts = serialized.FindProperty("toyParts");
+            parts.GetArrayElementAtIndex(2).FindPropertyRelative("file").stringValue = UiKitRecipe.Files.ToyPillNavy;
+            parts.GetArrayElementAtIndex(3).FindPropertyRelative("room").intValue = 90;
+            parts.GetArrayElementAtIndex(7).FindPropertyRelative("left").intValue = 500;
+            parts.GetArrayElementAtIndex(12).FindPropertyRelative("width").intValue = 4000;
+            serialized.FindProperty("toyPixelsPerUnit").floatValue = 0f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("repeated", errors);
+            StringAssert.Contains("no entry for " + UiKitRecipe.Files.ToyButtonSquareOrange, errors);
+            StringAssert.Contains(UiKitRecipe.Files.ToyButtonRoundNavy + ": room 90", errors);
+            StringAssert.Contains(UiKitRecipe.Files.ToyButtonYellow + ": the left and right border", errors);
+            StringAssert.Contains(UiKitRecipe.Files.ToyGlow + " of 4000", errors);
+            StringAssert.Contains("toyPixelsPerUnit", errors);
         }
 
         [Test]

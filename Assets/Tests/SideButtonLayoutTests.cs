@@ -4,36 +4,42 @@ using UnityEngine;
 
 namespace LoopBlast.Tests
 {
-    /// <summary>Module 40 (D74): the side buttons' pills, and the columns clear of the path and of each other.</summary>
+    /// <summary>Module 40 (D74): the side buttons' pills, and the columns clear of the path and of each other (Module 43: toy faces and plates).</summary>
     public sealed class SideButtonLayoutTests
     {
         private const float Epsilon = 1e-4f;
 
-        // UiConfig's defaults.
-        private const float Frame = 2.9f;
-        private const float IconFraction = 0.95f;
-        private const float IconLift = 0.05f;
-        private const float TopBarIconSize = 1.8f;
-        private const float Gap = 1.2f;
-        private const float Drop = 0.1f;
-        private const float PillHeight = 0.85f;
+        // UiConfig's defaults (Module 43: the round blue toy button's 148 px face and the navy plates).
+        private const float Frame = 2.47f;
+        private const float IconFraction = 0.8f;
+        private const float IconLift = 0.04f;
+        private const float TopBarIconSize = 1.75f;
+        private const float Gap = 1.37f;
+        private const float Drop = 0f;
+        private const float PillHeight = 0.77f;
         private const float PillGap = 0.08f;
-        private const float LargestNodeHalf = 3.2f * 1.2f * 1.05f / 2f;
+        private const float LargestNodeHalf = 2.73f * 1.22f * 1.05f / 2f;
 
         private static MenuLayout Menu(float width, float height) =>
-            MenuLayout.From(ScreenLayout.Compute(new Vector2(width, height), new Rect(0f, 0f, width, height)), 3.2f);
+            MenuLayout.From(ScreenLayout.Compute(new Vector2(width, height), new Rect(0f, 0f, width, height)), 2.1f);
 
-        // Module 40: only the very top of the icon (2.5% of the disc) sits above the disc; its sides and bottom stay inside.
+        // Module 43: the icon fills about 0.8 of the face and stays inside it on every side.
         [Test]
-        public void Icon_OnlyItsTopAboveTheDisc()
+        public void Icon_InsideTheFace()
         {
             var side = SideButtonLayout.IconSide(Frame, IconFraction);
             var center = SideButtonLayout.IconCenter(Frame, IconLift);
 
-            Assert.Less(side, Frame, "the disc shows at the sides");
-            Assert.AreEqual(0.025f * Frame, SideButtonLayout.IconOverflow(Frame, IconFraction, IconLift), Epsilon);
-            Assert.Less(center.y - side / 2f, 0f);
-            Assert.Greater(center.y - side / 2f, -Frame / 2f, "inside the disc at the bottom");
+            Assert.AreEqual(0.8f * Frame, side, Epsilon);
+            Assert.Less(SideButtonLayout.IconOverflow(Frame, IconFraction, IconLift), 0f, "under the face's top");
+            Assert.Greater(center.y - side / 2f, -Frame / 2f, "inside the face at the bottom");
+        }
+
+        // Module 43: the plate's centre on the face's lower edge, as the draft shows.
+        [Test]
+        public void Plate_CentredOnTheFacesLowerEdge()
+        {
+            Assert.AreEqual(-Frame / 2f, SideButtonLayout.NumberPill(Frame, Drop).y, Epsilon);
         }
 
         // The columns' icons clear the number pill of the button above and the top bar's line of pills.

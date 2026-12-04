@@ -17,7 +17,8 @@ namespace LoopBlast.Tests
     /// <summary>
     /// Module 40 (D74): Loop Blast > Art > Import UI Kit on a fixture folder. Synthetic sources (an opaque box in a
     /// hazy image; an opaque background) go to a temporary folder outside the project; the output goes to a temporary
-    /// folder under Assets that TearDown deletes.
+    /// folder under Assets that TearDown deletes. Module 43: the toy parts at their configured sizes, framed in faint
+    /// shadow pixels, with the background's configured size shrunk so the fixture stays small.
     /// </summary>
     public sealed class ImportUiKitTests
     {
@@ -26,8 +27,13 @@ namespace LoopBlast.Tests
         private const string KitSetPath = OutputRoot + "/UiKit.asset";
         private const string AtlasPath = OutputRoot + "/UiKit.spriteatlasv2";
         private const string TierAtlasPath = OutputRoot + "/UiKitTiers.spriteatlasv2";
+        private const string ToyAtlasPath = OutputRoot + "/UiKitToy.spriteatlasv2";
         private const int Margin = 6;
         private const byte HazeAlpha = 10;
+
+        // Module 43: the toy background's size in the fixture, so the test stays small.
+        private const int ToyBackgroundWidth = 36;
+        private const int ToyBackgroundHeight = 64;
 
         private string sourceFolder;
         private UiKitImportConfig config;
@@ -46,6 +52,18 @@ namespace LoopBlast.Tests
 
             Write(UiKitRecipe.Files.Background, OpaquePng(32, 48));
             config = ScriptableObject.CreateInstance<UiKitImportConfig>();
+
+            // Module 43: the toy parts at their configured sizes, the background shrunk for speed.
+            var serialized = new SerializedObject(config);
+            var background = serialized.FindProperty("toyParts").GetArrayElementAtIndex(0);
+            Assert.AreEqual(UiKitRecipe.Files.ToyMenuBg, background.FindPropertyRelative("file").stringValue);
+            background.FindPropertyRelative("width").intValue = ToyBackgroundWidth;
+            background.FindPropertyRelative("height").intValue = ToyBackgroundHeight;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            foreach (var entry in config.ToyParts)
+            {
+                Write(entry.File, entry.File == UiKitRecipe.Files.ToyMenuBg ? OpaquePng(entry.Width, entry.Height) : ShadowedPng(entry.Width, entry.Height));
+            }
         }
 
         [TearDown]
@@ -264,7 +282,120 @@ namespace LoopBlast.Tests
             AssertRefused(Run(), UiKitRecipe.Files.Background);
         }
 
-        private UiImportResult Run() => ImportUiKit.Run(sourceFolder, OutputFolder, KitSetPath, AtlasPath, TierAtlasPath, config);
+        // Module 43 (D78): toy parts come out exactly as drawn: same size, same pixels, the faint shadow pixels included.
+        [Test]
+        public void Run_ToyParts_WrittenAsDrawn()
+        {
+            var result = Run();
+
+            Assert.IsTrue(result.Succeeded, string.Join("\n", result.Errors));
+            foreach (var name in UiKitRecipe.ToyFiles)
+            {
+                var source = PngReader.Read(Path.Combine(sourceFolder, name));
+                var output = PngReader.Read(Path.Combine(OutputFolder, name));
+                Assert.IsTrue(output.Succeeded, name);
+                Assert.AreEqual((source.Width, source.Height), (output.Width, output.Height), name + ": no crop or resample");
+                CollectionAssert.AreEqual(source.Rgba, output.Rgba, name + ": the pixels as drawn");
+            }
+
+            var shadowed = PngReader.Read(Path.Combine(OutputFolder, UiKitRecipe.Files.ToyNodeCurrent));
+            Assert.AreEqual(HazeAlpha, shadowed.Rgba[3], "no haze clearing: the shadow's faint pixels stay");
+        }
+
+        // Module 43: the toy parts' borders, their own pixels per unit, their own atlas; the background in none.
+        [Test]
+        public void Run_ToyParts_BordersPixelsPerUnitAndTheirAtlas()
+        {
+            var result = Run();
+
+            Assert.IsTrue(result.Succeeded, string.Join("\n", result.Errors));
+            foreach (var entry in config.ToyParts)
+            {
+                var path = OutputFolder + "/" + entry.File;
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                Assert.AreEqual(config.ToyPixelsPerUnit, importer.spritePixelsPerUnit, entry.File);
+                Assert.AreEqual(entry.Border, AssetDatabase.LoadAssetAtPath<Sprite>(path).border, entry.File);
+            }
+
+            var toyPacked = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(ToyAtlasPath).GetPackables().Select(AssetDatabase.GetAssetPath).ToArray();
+            CollectionAssert.AreEquivalent(UiKitRecipe.ToySpriteFiles.Select(name => OutputFolder + "/" + name), toyPacked);
+            var kitPacked = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(AtlasPath).GetPackables().Select(AssetDatabase.GetAssetPath).ToArray();
+            CollectionAssert.DoesNotContain(kitPacked, OutputFolder + "/" + UiKitRecipe.Files.ToyMenuBg);
+            CollectionAssert.DoesNotContain(toyPacked, OutputFolder + "/" + UiKitRecipe.Files.ToyMenuBg);
+            var background = (TextureImporter)AssetImporter.GetAtPath(OutputFolder + "/" + UiKitRecipe.Files.ToyMenuBg);
+            Assert.IsFalse(background.DoesSourceTextureHaveAlpha());
+            Assert.AreEqual(config.BackgroundCompression, background.textureCompression);
+        }
+
+        // Module 43: the kit set takes every toy part with the room and lip of its config entry.
+        [Test]
+        public void Run_FillsTheToySprites_WithRoomAndLip()
+        {
+            Run();
+
+            var kit = AssetDatabase.LoadAssetAtPath<UiKitSet>(KitSetPath);
+            AssertToy(kit.ToyBackground, UiKitRecipe.Files.ToyMenuBg);
+            AssertToy(kit.ToyPill, UiKitRecipe.Files.ToyPillNavy);
+            AssertToy(kit.ToyButtonSquareOrange, UiKitRecipe.Files.ToyButtonSquareOrange);
+            AssertToy(kit.ToyButtonRoundNavy, UiKitRecipe.Files.ToyButtonRoundNavy);
+            AssertToy(kit.ToyButtonRoundBlue, UiKitRecipe.Files.ToyButtonRoundBlue);
+            AssertToy(kit.ToyPlate, UiKitRecipe.Files.ToyPlateNavy);
+            AssertToy(kit.ToyBadge, UiKitRecipe.Files.ToyBadgeRed);
+            AssertToy(kit.ToyButtonYellow, UiKitRecipe.Files.ToyButtonYellow);
+            AssertToy(kit.ToyPathGold, UiKitRecipe.Files.ToyPathGold);
+            AssertToy(kit.ToyPathCream, UiKitRecipe.Files.ToyPathCream);
+            AssertToy(kit.ToyTabBar, UiKitRecipe.Files.ToyTabbar);
+            AssertToy(kit.ToyTabSelected, UiKitRecipe.Files.ToyTabSelected);
+            AssertToy(kit.ToyGlow, UiKitRecipe.Files.ToyGlow);
+            AssertToy(kit.ToyNodeOf(MapNodeState.Current, DifficultyTier.Normal), UiKitRecipe.Files.ToyNodeCurrent);
+            AssertToy(kit.ToyNodeOf(MapNodeState.Won, DifficultyTier.Normal), UiKitRecipe.Files.ToyNodeWon);
+            AssertToy(kit.ToyNodeOf(MapNodeState.Locked, DifficultyTier.Normal), UiKitRecipe.Files.ToyNodeLocked);
+            AssertToy(kit.ToyNodeOf(MapNodeState.Won, DifficultyTier.Hard), UiKitRecipe.Files.ToyNodeHard);
+            AssertToy(kit.ToyNodeOf(MapNodeState.Current, DifficultyTier.VeryHard), UiKitRecipe.Files.ToyNodeVeryHard);
+            Assert.AreEqual(new Rect(28f, 40f, 200f, 188f), kit.ToyNodeOf(MapNodeState.Locked, DifficultyTier.Normal).Face.Rect,
+                "the face found from the sprite and its room and lip");
+        }
+
+        [Test]
+        public void Run_MissingToyPart_ErrorNamesItAndWritesNothing()
+        {
+            File.Delete(Path.Combine(sourceFolder, UiKitRecipe.Files.ToyButtonYellow));
+
+            AssertRefused(Run(), UiKitRecipe.Files.ToyButtonYellow);
+        }
+
+        [Test]
+        public void Run_ToyPartOfAnotherSize_ErrorNamesItAndWritesNothing()
+        {
+            Write(UiKitRecipe.Files.ToyPlateNavy, ShadowedPng(140, 62));
+
+            AssertRefused(Run(), UiKitRecipe.Files.ToyPlateNavy);
+        }
+
+        // The manifest the script writes beside the parts is never read.
+        [Test]
+        public void Run_ManifestBesideTheParts_Ignored()
+        {
+            File.WriteAllText(Path.Combine(sourceFolder, "toy_kit_manifest.txt"), "# name width height");
+
+            var result = Run();
+
+            Assert.IsTrue(result.Succeeded, string.Join("\n", result.Errors));
+            Assert.IsFalse(File.Exists(Path.Combine(OutputFolder, "toy_kit_manifest.txt")));
+        }
+
+        private void AssertToy(ToySprite part, string file)
+        {
+            Assert.AreEqual(OutputFolder + "/" + file, AssetDatabase.GetAssetPath(part.Sprite), file);
+            Assert.AreEqual(config.ToyEntryOf(file).Room, part.Room, file + ": room");
+            Assert.AreEqual(config.ToyEntryOf(file).Lip, part.Lip, file + ": lip");
+        }
+
+        // A toy part as the script draws it: an opaque face in a frame of faint shadow pixels.
+        private static byte[] ShadowedPng(int width, int height) => Png(width, height, (x, y) =>
+            x >= 2 && x < width - 2 && y >= 2 && y < height - 2 ? (byte)255 : HazeAlpha, TextureFormat.RGBA32);
+
+        private UiImportResult Run() => ImportUiKit.Run(sourceFolder, OutputFolder, KitSetPath, AtlasPath, TierAtlasPath, ToyAtlasPath, config);
 
         private static void AssertNode(UiKitSet kit, string file, MapNodeState state, DifficultyTier tier) =>
             Assert.AreEqual(OutputFolder + "/" + file, AssetDatabase.GetAssetPath(kit.NodeOf(state, tier)), $"{state} {tier}");

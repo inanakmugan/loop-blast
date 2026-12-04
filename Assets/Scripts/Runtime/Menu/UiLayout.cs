@@ -189,13 +189,13 @@ namespace LoopBlast.Runtime
             /// <summary>Path pieces between the nodes.</summary>
             public const int Connector = 9;
 
-            /// <summary>The soft shadow under a node, on the path.</summary>
-            public const int NodeShadow = 10;
+            /// <summary>The glow behind the current node (Module 43): above the path, below the node.</summary>
+            public const int NodeGlow = 10;
 
             /// <summary>Node images.</summary>
             public const int Node = 11;
 
-            /// <summary>Node check marks, tier pills and the PLAY pill.</summary>
+            /// <summary>Node check marks and tier plates.</summary>
             public const int NodeIcon = 12;
 
             /// <summary>Node numbers and labels.</summary>

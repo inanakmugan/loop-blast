@@ -142,12 +142,174 @@ namespace LoopBlast.Tests
             Assert.AreEqual(layout.Viewport.yMin + Height, bottom.yMax, Tolerance);
         }
 
-        // UiConfig's side buttons (Module 40).
-        private const float SideSize = 2.9f;
-        private const float SideGap = 1.2f;
+        // UiConfig's side buttons (Module 43).
+        private const float SideSize = 2.47f;
+        private const float SideGap = 1.37f;
 
-        // Module 36 (D61, D70): the tab bar on the bottom safe edge, the viewport shrinks by its height (Module 40: no Play band).
-        private const float TabBar = 3.2f;
+        // Module 36 (D61, D70): the tab bar on the bottom safe edge, the viewport shrinks by its height (Module 43: the toy bar).
+        private const float TabBar = 2.1f;
+
+        // Module 43: the Play button, the scroll padding, the raised tab and the current node at its largest.
+        private static readonly Vector2 PlaySize = new Vector2(8.33f, 2.13f);
+        private const float ScrollPadding = 0.3f;
+        private const float TabRaise = 0.67f;
+        private const float LargestFaceHeight = 2.57f * 1.22f * 1.05f;
+
+        // Module 43 follow-up: the selected tab's icon (UiConfig defaults), the clearance above it and the Play button's lip.
+        private const float TabIconSize = 2f;
+        private const float TabCurrentIconScale = 1.17f;
+        private const float TabIconLift = 1.33f;
+        private const float PlayIconClearance = 0.33f;
+        private const float PlayLip = 0.23f;
+
+        private static float SelectedIconTop => TabBarLayout.SelectedIconTop(TabBar, TabIconLift, TabIconSize, TabCurrentIconScale);
+
+        private static float PlayFaceLift => MenuLayout.PlayFaceLift(SelectedIconTop, PlayIconClearance, PlayLip);
+
+        [TestCase(1080f, 1920f)]
+        [TestCase(1080f, 2520f)]
+        [TestCase(1920f, 1080f)]
+        public void PlayButton_CentredAboveTheTabBar_ClearOfTheRaisedTab(float width, float height)
+        {
+            var layout = WithTabs(width, height);
+
+            var play = layout.PlayButton(PlaySize, PlayFaceLift);
+
+            Assert.AreEqual(layout.Column.center.x, play.center.x, Tolerance);
+            Assert.AreEqual(layout.TabBar.yMax + PlayFaceLift, play.yMin, Tolerance);
+            Assert.AreEqual(PlaySize, play.size);
+            Assert.Greater(play.yMin - PlayLip, layout.TabBar.yMax + TabRaise, "the raised plate stays under it");
+            Assert.LessOrEqual(play.width, layout.Column.width);
+        }
+
+        // Module 43 follow-up: the Play button's face and lip never reach the selected tab's icon, which overflows its
+        // plate; measured from the icon as the tab bar draws it, on the reference, tall and notched screens (D61).
+        [TestCase(1080f, 1920f, 0f, 0f)]
+        [TestCase(1080f, 2400f, 0f, 0f)]
+        [TestCase(1080f, 2520f, 0f, 0f)]
+        [TestCase(1170f, 2532f, 102f, 141f)]
+        [TestCase(1920f, 1080f, 0f, 0f)]
+        public void PlayButton_FaceAndLipClearTheSelectedTabIcon(float width, float height, float notch, float homeBar)
+        {
+            var layout = MenuLayout.From(ScreenLayout.Compute(new Vector2(width, height), new Rect(0f, homeBar, width, height - notch - homeBar)), TabBar);
+            var tab = layout.TabButton(1, 3);
+            var icon = tab + TabBarLayout.IconCenter(TabIconLift, true);
+            var iconTop = icon.y + TabBarLayout.IconSide(TabIconSize, TabCurrentIconScale, true) / 2f;
+
+            var play = layout.PlayButton(PlaySize, PlayFaceLift);
+
+            Assert.AreEqual(layout.TabBar.yMax + SelectedIconTop, iconTop, Tolerance, "the helper measures the drawn icon");
+            Assert.GreaterOrEqual(play.yMin - PlayLip, iconTop + PlayIconClearance - Tolerance, "the lip's bottom clears the icon");
+            Assert.Greater(play.yMin - PlayLip, iconTop, "no overlap");
+            Assert.IsTrue(MenuLayout.PlayClearsSelectedIcon(PlayFaceLift, PlayLip, SelectedIconTop, PlayIconClearance));
+        }
+
+        // Module 43 second follow-up: UiConfig's edge fade heights.
+        private const float TopFadeHeight = 1.6f;
+        private const float BottomFadeHeight = 4.7f;
+
+        // The pick band runs from the Play button's top to the top fade's lower edge, across the column, on every aspect.
+        [TestCase(1080f, 1920f, 0f, 0f)]
+        [TestCase(1080f, 2400f, 0f, 0f)]
+        [TestCase(1080f, 2520f, 0f, 0f)]
+        [TestCase(1170f, 2532f, 102f, 141f)]
+        public void PickBand_Defaults_FromThePlayButtonToTheTopFade(float width, float height, float notch, float homeBar)
+        {
+            var layout = MenuLayout.From(ScreenLayout.Compute(new Vector2(width, height), new Rect(0f, homeBar, width, height - notch - homeBar)), TabBar);
+            var play = layout.PlayButton(PlaySize, PlayFaceLift);
+
+            var band = layout.PickBand(true, play.yMax, BottomFadeHeight, TopFadeHeight);
+
+            Assert.AreEqual(play.yMax, band.yMin, Tolerance, "from the Play button's top");
+            Assert.AreEqual(layout.TopBar.yMin - TopFadeHeight, band.yMax, Tolerance, "to the top fade's lower edge");
+            Assert.AreEqual(layout.TopFade(TopFadeHeight).yMin, band.yMax, Tolerance);
+            Assert.AreEqual(layout.Column.xMin, band.xMin, Tolerance);
+            Assert.AreEqual(layout.Column.xMax, band.xMax, Tolerance);
+            var x = layout.Column.center.x;
+            Assert.IsFalse(band.Contains(new Vector2(x, band.yMin - 0.01f)), "just below: the bottom fade around the Play button");
+            Assert.IsFalse(band.Contains(new Vector2(x, band.yMax + 0.01f)), "just above: the top fade");
+            Assert.IsTrue(band.Contains(band.center), "the middle");
+            Assert.IsTrue(layout.Viewport.Contains(band.min) && layout.Viewport.Contains(band.max - new Vector2(Tolerance, Tolerance)), "inside the viewport");
+        }
+
+        // D61: a taller screen only adds height to the band, at its top.
+        [Test]
+        public void PickBand_TallScreen_GrowsByTheExtraHeight()
+        {
+            var reference = WithTabs(1080f, 1920f);
+            var tall = WithTabs(1080f, 2520f);
+
+            var referenceBand = reference.PickBand(true, reference.PlayButton(PlaySize, PlayFaceLift).yMax, BottomFadeHeight, TopFadeHeight);
+            var tallBand = tall.PickBand(true, tall.PlayButton(PlaySize, PlayFaceLift).yMax, BottomFadeHeight, TopFadeHeight);
+
+            Assert.AreEqual(referenceBand.yMin - reference.TabBar.yMax, tallBand.yMin - tall.TabBar.yMax, Tolerance);
+            Assert.AreEqual(tall.Viewport.height - reference.Viewport.height, tallBand.height - referenceBand.height, Tolerance);
+        }
+
+        // With the Play button hidden (every level won), the band starts at the bottom fade's top.
+        [TestCase(1080f, 1920f)]
+        [TestCase(1080f, 2520f)]
+        public void PickBand_PlayHidden_FromTheBottomFadesTop(float width, float height)
+        {
+            var layout = WithTabs(width, height);
+            var play = layout.PlayButton(PlaySize, PlayFaceLift);
+
+            var band = layout.PickBand(false, play.yMax, BottomFadeHeight, TopFadeHeight);
+
+            Assert.AreEqual(layout.TabBar.yMax + BottomFadeHeight, band.yMin, Tolerance);
+            Assert.AreEqual(layout.BottomFade(BottomFadeHeight).yMax, band.yMin, Tolerance);
+            Assert.AreEqual(layout.TopBar.yMin - TopFadeHeight, band.yMax, Tolerance);
+            Assert.IsFalse(band.Contains(new Vector2(layout.Column.center.x, band.yMin - 0.01f)));
+        }
+
+        // The old place (the face 1.1 above the bar) let the lip reach into the 140 px icon: the check catches it.
+        [Test]
+        public void PlayClearsSelectedIcon_OldGap_False()
+        {
+            Assert.IsFalse(MenuLayout.PlayClearsSelectedIcon(1.1f, PlayLip, SelectedIconTop, PlayIconClearance));
+            Assert.Greater(SelectedIconTop, 1.1f - PlayLip, "the overlap the capture showed");
+        }
+
+        // The node the path centres sits clear of the Play button, at its largest pulse, on every aspect.
+        [TestCase(1080f, 1920f)]
+        [TestCase(1080f, 2520f)]
+        [TestCase(1920f, 1080f)]
+        public void PathFocus_BetweenThePlayButtonAndTheTopBar(float width, float height)
+        {
+            var layout = WithTabs(width, height);
+            var play = layout.PlayButton(PlaySize, PlayFaceLift);
+
+            var focus = layout.PathFocusY(play.yMax, ScrollPadding);
+
+            Assert.AreEqual(layout.TopBar.yMin - focus, focus - play.yMax - ScrollPadding, Tolerance, "in the middle of the band");
+            Assert.GreaterOrEqual(focus - LargestFaceHeight / 2f, play.yMax + ScrollPadding, "clear of the button");
+            Assert.LessOrEqual(focus + LargestFaceHeight / 2f, layout.TopBar.yMin, "under the top bar");
+        }
+
+        [Test]
+        public void FocusBandHeight_ReferenceScreen_MatchesTheLayout()
+        {
+            var layout = WithTabs(1080f, 1920f);
+            var play = layout.PlayButton(PlaySize, PlayFaceLift);
+
+            var band = MenuLayout.FocusBandHeight(2f * Layout.ReferenceHalfHeight, TabBar, PlayFaceLift + PlaySize.y, ScrollPadding);
+
+            Assert.AreEqual(layout.TopBar.yMin - play.yMax - ScrollPadding, band, Tolerance);
+        }
+
+        // Module 43: the toy strip at the bar's height, the solid filling any home bar below it.
+        [Test]
+        public void TabStripAndFill_SplitTheBand()
+        {
+            var layout = MenuLayout.From(ScreenLayout.Compute(new Vector2(1170f, 2532f), new Rect(0f, 141f, 1170f, 2532f - 141f)), TabBar);
+
+            Assert.AreEqual(TabBar, layout.TabStrip.height, Tolerance);
+            Assert.AreEqual(layout.TabBar.yMax, layout.TabStrip.yMax, Tolerance);
+            Assert.AreEqual(layout.TabStrip.yMin, layout.TabFill.yMax, Tolerance);
+            Assert.AreEqual(layout.Visible.yMin, layout.TabFill.yMin, Tolerance);
+            Assert.Greater(layout.TabFill.height, 0f, "the home bar");
+            Assert.AreEqual(layout.Visible.width, layout.TabStrip.width, Tolerance);
+        }
 
         private static MenuLayout WithTabs(float width, float height) =>
             MenuLayout.From(ScreenLayout.Compute(new Vector2(width, height), new Rect(0f, 0f, width, height)), TabBar);
