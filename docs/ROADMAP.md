@@ -257,9 +257,10 @@ when its exit check passes in the Unity Editor.
   and booster bar, the Shop with pack art and demo prices, and the
   Leaderboard with medals. Its look is replaced by D77.
 - Art direction reset (D77, docs/ART-STYLE.md), in this order:
-- Module 43, toy kit and map: the script that draws the UI parts, the
-  new menu background, top bar, side buttons, path, Play button and
-  tab bar.
+- Module 43, toy kit and map (D78, spec:
+  docs/Modules/43-toy-kit-and-map.md): the script that draws the UI
+  parts, the new menu background, top bar, side buttons, toy nodes,
+  path, the returning Play button (the PLAY pill goes) and tab bar.
 - Module 44, level screen: indigo level colours, the pause button and
   title plate, recessed slots and the booster tiles.
 - Module 45, dialogs: every dialog on the toy recipe with cream rows.

@@ -1567,3 +1567,34 @@ finished look and can be produced exactly by script.
 **Rejected.** Keeping the glossy kit and only enlarging it; a light
 theme for levels; a solid booster bar; round booster buttons; copying
 another game's layouts or art.
+
+## D78: Toy kit script and the map Play button (Module 43, amends D74 and D77)
+
+**Decision.**
+- Tools/ToyKit/toy_kit.py is the only source of the toy UI parts. It
+  draws them with the ART-STYLE section 3 recipe into the owner's
+  Pictures/Loop Blast UI Kit and writes a manifest of sizes and slice
+  borders; the output is deterministic. The planning chat owns and runs
+  it; Import UI Kit imports the parts as drawn (no haze clearing, crop
+  or resample) so the baked shadow and the borders hold.
+- New parts carry a toy_ prefix and live beside the old kit images.
+  Each module moves its own screens to them; old images stay while any
+  screen uses them and are removed in Module 46.
+- Map nodes are drawn by the script too (current yellow, won blue,
+  locked grey, Hard red, Very Hard magenta), replacing the glossy node
+  images.
+- The map's large yellow Play button returns above the tab bar and
+  starts the current level; the PLAY pill on the current node is
+  removed. Tapping the current node still starts the level. This
+  reverses the Module 40 removal of the Play button.
+
+**Rationale.** One script gives every part the same outline, lip, gloss
+and shadow, and can be rerun when the recipe changes. New names keep
+the screens not yet restyled exactly as they are, so each module checks
+only its own screen. One main action per screen (ART-STYLE principle
+4): the Play button is that action on the map.
+
+**Rejected.** Overwriting the old kit files in place (would restyle
+unchecked screens and break their tuned sizes); keeping the glossy node
+images; keeping both the Play button and the PLAY pill; generating
+parts that no screen uses yet.

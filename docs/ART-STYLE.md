@@ -78,8 +78,10 @@ Map:
   navy label plate under each (timer or short label), a red badge for
   alerts.
 - The path: thick gold line with a navy outline and a light centre
-  line. Nodes stay the toy blocks; the current node has a soft white
-  glow.
+  line, cream ahead of the current node. Nodes are toy shapes drawn by
+  the script (D78): current yellow and larger, won blue with a check,
+  locked grey, Hard red, Very Hard magenta; the current node has a
+  soft white glow.
 - A large yellow Play button above the tab bar starts the current
   level.
 - Tab bar: large icons without discs; the selected tab is the raised
@@ -111,9 +113,10 @@ outline and a header band or ribbon, cream rows, toy buttons.
 ## 6. Making the art
 
 - UI parts (buttons, tiles, panels, cards, pills, badges, plates,
-  bands, sockets, slots): drawn by a Python script from section 3 into
-  Pictures/Loop Blast UI Kit, then imported by Import UI Kit. Same
-  outline, lip and gloss on every part; no clean-up needed.
+  bands, sockets, slots, map nodes): drawn by Tools/ToyKit/toy_kit.py
+  from section 3 into Pictures/Loop Blast UI Kit with a toy_ prefix,
+  then imported as drawn by Import UI Kit (D78). Same outline, lip and
+  gloss on every part; no clean-up needed.
 - Illustrations (icons, coin packs, chests, medals, booster pictures):
   generated with one shared style text at the start of every prompt:
   "Flat cartoon game icon, two-tone cel shading, thick dark navy
