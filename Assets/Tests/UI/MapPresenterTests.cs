@@ -69,7 +69,7 @@ namespace LoopBlast.Tests
             }
         }
 
-        // Module 40 follow-up: the current node starts the level, as the Play button did.
+        // Module 40 follow-up: the current node starts the level (Module 43: as the Play button does too).
         [Test]
         public void TryPick_CurrentNode_PlaysTheCurrentLevel()
         {
@@ -151,6 +151,48 @@ namespace LoopBlast.Tests
             }
 
             Assert.IsFalse(presenter.Opening(3).IsMarkerMoving);
+        }
+
+        // Module 43 (D78): the Play button starts the same level a tap on the current node starts.
+        [Test]
+        public void TryPickCurrent_SameLevelAsATapOnTheCurrentNode()
+        {
+            var t = new UiTestSession();
+            t.WinLevels(6);
+            var presenter = new MapPresenter(t.Session);
+
+            Assert.IsTrue(presenter.TryPickCurrent(out var played));
+            Assert.IsTrue(presenter.TryPick(presenter.CurrentLevel, out var tapped));
+            Assert.AreEqual(tapped, played);
+            Assert.AreEqual(7, played);
+        }
+
+        [Test]
+        public void TryPickCurrent_NewPlayer_LevelOne()
+        {
+            var presenter = new MapPresenter(new UiTestSession().Session);
+
+            Assert.IsTrue(presenter.TryPickCurrent(out var level));
+            Assert.AreEqual(1, level);
+        }
+
+        // Module 43: with every level won there is no current node, so the Play button is hidden and takes nothing.
+        [Test]
+        public void TryPickCurrent_CampaignComplete_FalseAndPlayButtonHidden()
+        {
+            var t = new UiTestSession(LevelTierTable.Build(3, new int[0], new int[0]));
+            t.WinLevels(3);
+            var presenter = new MapPresenter(t.Session);
+
+            Assert.IsFalse(presenter.TryPickCurrent(out var level));
+            Assert.AreEqual(0, level);
+        }
+
+        [Test]
+        public void Labels_PlayAndDaily()
+        {
+            Assert.AreEqual("Play", MapPresenter.PlayLabel, "STRINGS play_map");
+            Assert.AreEqual("Daily", MapPresenter.DailyLabel);
         }
     }
 }

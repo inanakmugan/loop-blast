@@ -18,7 +18,9 @@ namespace LoopBlast.Runtime
     /// there is no Play button, so the path's viewport takes everything between
     /// the tab bar and the top bar; the top bar has no band behind it, so the path
     /// shows up to the screen's edges while taps still count only in
-    /// <see cref="Viewport"/>; the top bar's parts are <see cref="TopBarLayout"/>'s.
+    /// <see cref="Viewport"/>; the top bar's parts are <see cref="TopBarLayout"/>'s. Module 43 (D78): the Play button
+    /// returns, floating over the path above the tab bar (<see cref="PlayButton"/>); the path centres its node above it
+    /// (<see cref="PathFocusY"/>) while taps still count in the whole viewport.
     /// </summary>
     public readonly struct MenuLayout
     {
@@ -40,8 +42,62 @@ namespace LoopBlast.Runtime
         /// <summary>Where a full-screen tab page (Shop, Leaderboard) lives: between the tab bar and the top bar.</summary>
         public Rect PageArea { get; }
 
-        /// <summary>What the tab bar's image covers: across the screen, from its bottom up to the bar's top.</summary>
+        /// <summary>What the tab bar covers: across the screen, from its bottom up to the bar's top.</summary>
         public Rect TabBand => Rect.MinMaxRect(Visible.xMin, Visible.yMin, Visible.xMax, TabBar.yMax);
+
+        /// <summary>The toy tab bar's strip (Module 43): across the screen at the bar's own height.</summary>
+        public Rect TabStrip => Rect.MinMaxRect(Visible.xMin, TabBar.yMin, Visible.xMax, TabBar.yMax);
+
+        /// <summary>The solid under the strip, down to the screen's bottom (empty without a bottom safe inset).</summary>
+        public Rect TabFill => Rect.MinMaxRect(Visible.xMin, Visible.yMin, Visible.xMax, TabBar.yMin);
+
+        /// <summary>
+        /// The map's Play button face (Module 43, D78): <paramref name="faceSize"/>, centred on the column, its bottom
+        /// <paramref name="faceLift"/> above the tab bar's top (<see cref="PlayFaceLift"/>).
+        /// </summary>
+        public Rect PlayButton(Vector2 faceSize, float faceLift) =>
+            new Rect(Column.center.x - faceSize.x / 2f, TabBar.yMax + faceLift, faceSize.x, faceSize.y);
+
+        /// <summary>
+        /// How far the Play button's face sits above the tab bar's top (Module 43 follow-up): its whole drawn shape,
+        /// face and <paramref name="lip"/>, starts <paramref name="clearance"/> above the selected tab's icon, which
+        /// reaches <paramref name="selectedIconTop"/> above the bar (<see cref="TabBarLayout.SelectedIconTop"/>). One
+        /// rule, the same on every screen, since both are measured from the bar.
+        /// </summary>
+        public static float PlayFaceLift(float selectedIconTop, float clearance, float lip) => selectedIconTop + clearance + lip;
+
+        /// <summary>
+        /// Whether a Play button whose face sits <paramref name="faceLift"/> above the bar, with its
+        /// <paramref name="lip"/> under it, stays at least <paramref name="clearance"/> above the selected tab's icon.
+        /// </summary>
+        public static bool PlayClearsSelectedIcon(float faceLift, float lip, float selectedIconTop, float clearance) =>
+            faceLift - lip >= selectedIconTop + clearance - ClearanceTolerance;
+
+        // Float slack for a placement derived by PlayFaceLift.
+        private const float ClearanceTolerance = 1e-4f;
+
+        /// <summary>
+        /// The height the path centres its focus node in (Module 43): the middle of the band from
+        /// <paramref name="playTop"/> plus <paramref name="padding"/> up to the top bar, so the node sits clear of the
+        /// Play button.
+        /// </summary>
+        public float PathFocusY(float playTop, float padding) => (playTop + padding + TopBar.yMin) / 2f;
+
+        /// <summary>
+        /// Where a tap may pick a map node (Module 43 second follow-up): across the column, from the Play button's top
+        /// <paramref name="playTop"/> (or, with the button hidden, the bottom fade's top, <paramref name="bottomFadeHeight"/>
+        /// above the tab bar) up to the top fade's lower edge, <paramref name="topFadeHeight"/> under the top bar. Nodes in
+        /// the faded edges still show but cannot be picked; dragging still starts anywhere in <see cref="Viewport"/>.
+        /// </summary>
+        public Rect PickBand(bool isPlayShown, float playTop, float bottomFadeHeight, float topFadeHeight) =>
+            Rect.MinMaxRect(Column.xMin, isPlayShown ? playTop : BottomFade(bottomFadeHeight).yMax, Column.xMax, TopFade(topFadeHeight).yMin);
+
+        /// <summary>
+        /// The height of that band on a column <paramref name="height"/> tall, with the Play button reaching
+        /// <paramref name="playReach"/> (gap and face) above a tab bar <paramref name="tabBarHeight"/> tall.
+        /// </summary>
+        public static float FocusBandHeight(float height, float tabBarHeight, float playReach, float padding) =>
+            height - UiLayout.TopBarHeight - tabBarHeight - playReach - padding;
 
         /// <summary>Centre of tab button <paramref name="index"/> of <paramref name="count"/>, evenly across the column.</summary>
         public Vector2 TabButton(int index, int count) =>

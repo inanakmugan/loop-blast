@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LoopBlast.Runtime
@@ -62,34 +63,44 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Distance from the current node's centre down to its tier label: right below the PLAY pill
-        /// (<paramref name="playDrop"/> below the centre, <paramref name="playHeight"/> tall) with <paramref name="gap"/> between them.
+        /// Whether a tap <paramref name="offset"/> from a node's face centre is on its face (Module 43: the toy node's
+        /// face, not its shadow room or lip), at the node's <paramref name="scale"/>.
         /// </summary>
-        public static float CurrentLabelDrop(float playDrop, float playHeight, float gap, float labelHeight) =>
-            playDrop + playHeight / 2f + gap + labelHeight / 2f;
+        public static bool IsOnNode(Vector2 offset, Vector2 faceSize, float scale) =>
+            Mathf.Abs(offset.x) <= faceSize.x * scale / 2f && Mathf.Abs(offset.y) <= faceSize.y * scale / 2f;
 
         /// <summary>
-        /// Whether a tap <paramref name="offset"/> from a node's centre is on its square or, with a
-        /// <paramref name="pillSize"/> above zero, on the pill <paramref name="pillDrop"/> below its centre; everything
-        /// at the node's <paramref name="scale"/>.
+        /// Whether the tier plate under a node stays clear of the face of the node below it, the upper node at scale
+        /// <paramref name="scale"/> (the plate scales with it) and the lower one at scale 1.
         /// </summary>
-        public static bool IsOnNode(Vector2 offset, float nodeSize, Vector2 pillSize, float pillDrop, float scale)
+        public static bool LabelClearsNodeBelow(float spacing, float faceHeight, float labelDrop, float plateHeight, float scale) =>
+            (labelDrop + plateHeight / 2f) * scale + faceHeight / 2f <= spacing;
+
+        /// <summary>
+        /// The level a tap at <paramref name="world"/> picks, or 0 (Module 43 second follow-up): only inside
+        /// <paramref name="band"/> (<see cref="MenuLayout.PickBand"/>), and only on a node's face at its scale. The path's
+        /// content has its level 1 at <paramref name="contentOrigin"/>; <paramref name="faces"/> and
+        /// <paramref name="scales"/> hold every node's face at scale 1 and its scale now.
+        /// </summary>
+        public static int PickLevel(Vector2 world, Rect band, Vector2 contentOrigin, float spacing, IReadOnlyList<Vector2> faces,
+            IReadOnlyList<float> scales)
         {
-            var half = nodeSize * scale / 2f;
-            if (Mathf.Abs(offset.x) <= half && Mathf.Abs(offset.y) <= half)
+            if (!band.Contains(world) || faces.Count == 0)
             {
-                return true;
+                return 0;
             }
 
-            return pillSize.x > 0f && Mathf.Abs(offset.x) <= pillSize.x * scale / 2f
-                                   && Mathf.Abs(offset.y + pillDrop * scale) <= pillSize.y * scale / 2f;
+            var local = world - contentOrigin;
+            var index = Mathf.RoundToInt(local.y / spacing);
+            if (index < 0 || index >= faces.Count)
+            {
+                return 0;
+            }
+
+            return IsOnNode(local - NodeCenter(index, spacing), faces[index], scales[index]) ? index + 1 : 0;
         }
 
-        /// <summary>
-        /// Whether the tier pill under a node stays clear of the node below it, the upper node at scale
-        /// <paramref name="scale"/> (the pill scales with it) and the lower one at scale 1.
-        /// </summary>
-        public static bool LabelClearsNodeBelow(float spacing, float nodeSize, float labelDrop, float pillHeight, float scale) =>
-            (labelDrop + pillHeight / 2f) * scale + nodeSize / 2f <= spacing;
+        /// <summary>The gap a path piece belongs to: 0 joins level 1 to level 2.</summary>
+        public static int GapOf(int piece, int piecesPerGap) => piece / piecesPerGap;
     }
 }

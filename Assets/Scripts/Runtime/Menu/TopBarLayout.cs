@@ -6,8 +6,10 @@ namespace LoopBlast.Runtime
     public readonly struct TopBarSizes
     {
         /// <summary>Creates the sizes.</summary>
-        public TopBarSizes(float margin, float gap, float pillHeight, float iconSize, float iconOverlap, float plusSize, float settingsSize, float textGap)
+        public TopBarSizes(float margin, float gap, float pillHeight, float iconSize, float iconOverlap, float plusSize, float settingsSize, float textGap,
+            float plusInset)
         {
+            PlusInset = plusInset;
             Margin = margin;
             Gap = gap;
             PillHeight = pillHeight;
@@ -41,12 +43,16 @@ namespace LoopBlast.Runtime
 
         /// <summary>Space between a pill's text and its icon and "+".</summary>
         public float TextGap { get; }
+
+        /// <summary>How far a "+" button's centre sits inside its pill's right end (Module 43).</summary>
+        public float PlusInset { get; }
     }
 
     /// <summary>
     /// The top bar's parts on one centre line (Module 40, D74): the heart pill, the coin pill and the settings button
     /// across the bar with one even gap, the pills sharing the width that is left. An icon overhangs its pill's left
-    /// end; the "+" sits inside its right end, as far from the end as from the pill's top. Pure functions of value types.
+    /// end; the "+" sits on its right end, its centre <see cref="TopBarSizes.PlusInset"/> inside it (Module 43). Pure
+    /// functions of value types.
     /// </summary>
     public readonly struct TopBarLayout
     {
@@ -61,9 +67,8 @@ namespace LoopBlast.Runtime
             Settings = new Vector2(bar.xMax - sizes.Margin - sizes.SettingsSize / 2f, y);
             HeartIcon = new Vector2(HeartPill.xMin + sizes.IconOverlap, y);
             CoinIcon = new Vector2(CoinPill.xMin + sizes.IconOverlap, y);
-            var plusInset = sizes.PillHeight / 2f;
-            HeartPlus = new Vector2(HeartPill.xMax - plusInset, y);
-            CoinPlus = new Vector2(CoinPill.xMax - plusInset, y);
+            HeartPlus = new Vector2(HeartPill.xMax - sizes.PlusInset, y);
+            CoinPlus = new Vector2(CoinPill.xMax - sizes.PlusInset, y);
             HeartText = TextRect(HeartPill, HeartIcon, HeartPlus, sizes);
             CoinText = TextRect(CoinPill, CoinIcon, CoinPlus, sizes);
         }

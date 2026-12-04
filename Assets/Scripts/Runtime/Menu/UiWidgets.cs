@@ -12,7 +12,8 @@ namespace LoopBlast.Runtime
     /// <see cref="UiPress"/>). Shows what it is told; disabled buttons take the
     /// disabled colours and never count a tap. Module 40 (D74): the same button
     /// with a UI kit image as its face (<see cref="MakeImage"/>). Module 41 (D75):
-    /// the wide dialog buttons of one family (<see cref="MakeKit"/>), grey while disabled.
+    /// the wide dialog buttons of one family (<see cref="MakeKit"/>), grey while disabled. Module 43 (D78): a toy part
+    /// as its face (<see cref="MakeToy"/>), sized and hit-tested by the part's face.
     /// </summary>
     public sealed class UiButton
     {
@@ -26,6 +27,8 @@ namespace LoopBlast.Runtime
         private readonly int order;
         private readonly bool isImage;
         private readonly bool isKit;
+        private readonly bool isToy;
+        private readonly ToySprite toyPart;
         private readonly Color faceColor;
         private readonly Color shadowColor;
         private UiButtonKind kind;
@@ -89,6 +92,23 @@ namespace LoopBlast.Runtime
             SetSize(size);
             ApplyColors();
         }
+
+        // The toy form (Module 43): the part's image placed by its face, which is the button's size.
+        private UiButton(Transform parent, string name, SpriteLibrary sprites, UiConfig config, ToySprite part, Vector2 size, float fontSize, int baseOrder)
+            : this(parent, name, sprites, config, null, size, fontSize, baseOrder, false)
+        {
+            isToy = true;
+            toyPart = part;
+            face = sprites.MakeToy(Root, "Face", part, size, Vector2.zero, baseOrder + UiLayout.DialogLayer.ButtonFace);
+        }
+
+        /// <summary>
+        /// Creates a button from a toy part (Module 43, D78): its <paramref name="size"/> is the part's face, so layout and
+        /// taps use the face and never the baked shadow or the lip. A <paramref name="fontSize"/> of 0 gives no label.
+        /// Squash, tap and enabled rules are the drawn button's.
+        /// </summary>
+        public static UiButton MakeToy(Transform parent, string name, SpriteLibrary sprites, UiConfig config, ToySprite part, Vector2 size,
+            float fontSize, int baseOrder) => new UiButton(parent, name, sprites, config, part, size, fontSize, baseOrder);
 
         /// <summary>
         /// Creates a button with a UI kit image as its face (Module 40): sliced across when the sprite has a border,
@@ -267,6 +287,12 @@ namespace LoopBlast.Runtime
         {
             if (face == null)
             {
+                return;
+            }
+
+            if (isToy)
+            {
+                SpriteLibrary.SetToyFace(face, toyPart, size, Vector2.zero);
                 return;
             }
 

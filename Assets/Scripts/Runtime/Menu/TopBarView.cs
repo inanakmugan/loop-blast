@@ -11,7 +11,9 @@ namespace LoopBlast.Runtime
     /// "+" (the demo shop, Module 32); the settings button (D66). Module 40
     /// (D74): the UI kit's pills, round buttons and marks on one centre line
     /// (<see cref="TopBarLayout"/>) without a band, so the background shows
-    /// through. Draws what <see cref="TopBarPresenter"/> returns and rewrites
+    /// through. Module 43 (D78): toy navy pills, square orange "+" buttons on the
+    /// pills' right ends and the round navy settings button, each placed by its
+    /// face. Draws what <see cref="TopBarPresenter"/> returns and rewrites
     /// text only when a value changed.
     /// </summary>
     public sealed class TopBarView
@@ -20,6 +22,7 @@ namespace LoopBlast.Runtime
 
         private readonly UiConfig config;
         private readonly Transform root;
+        private readonly ToySprite pillPart;
         private readonly SpriteRenderer heartPill;
         private readonly SpriteRenderer coinPill;
         private readonly SpriteRenderer heart;
@@ -36,22 +39,25 @@ namespace LoopBlast.Runtime
             this.config = config != null ? config : throw new System.ArgumentNullException(nameof(config));
             root = new GameObject("TopBar").transform;
             root.SetParent(parent, false);
+            pillPart = sprites.Kit.ToyPill;
             var pillSize = new Vector2(config.TopBarPillHeight, config.TopBarPillHeight);
-            heartPill = sprites.MakePill(root, "HeartPill", pillSize, UiLayout.Sorting.Band);
-            coinPill = sprites.MakePill(root, "CoinPill", pillSize, UiLayout.Sorting.Band);
+            heartPill = sprites.MakeToy(root, "HeartPill", pillPart, pillSize, Vector2.zero, UiLayout.Sorting.Band);
+            coinPill = sprites.MakeToy(root, "CoinPill", pillPart, pillSize, Vector2.zero, UiLayout.Sorting.Band);
 
             heart = sprites.MakeSprite(root, "Heart", sprites.Icons.Heart, Color.white, UiLayout.Sorting.BarContent);
             heart.transform.localScale = SpriteLibrary.FitInside(heart.sprite, config.TopBarIconSize);
             heartCount = sprites.MakeDisplayText(root, "HeartCount", config.HeartCountFontSize, UiLayout.Sorting.BarText);
             heartCount.color = config.ButtonTextColor;
             timer = PillText("HeartTimer", sprites);
-            Plus = Round("Plus", sprites, sprites.Kit.IconPlus, config.TopBarPlusSize, config.TopBarPlusIconFraction);
+            Plus = Button("Plus", sprites, sprites.Kit.ToyButtonSquareOrange, sprites.Kit.IconPlus, config.TopBarPlusSize, config.TopBarPlusIconFraction);
 
             coin = sprites.MakeSprite(root, "Coin", sprites.Icons.Coin, Color.white, UiLayout.Sorting.BarContent);
             coin.transform.localScale = SpriteLibrary.FitInside(coin.sprite, config.TopBarIconSize);
             coins = PillText("Coins", sprites);
-            CoinPlus = Round("CoinPlus", sprites, sprites.Kit.IconPlus, config.TopBarPlusSize, config.TopBarPlusIconFraction);
-            Settings = Round("Settings", sprites, sprites.Kit.IconGear, config.TopBarSettingsSize, config.TopBarSettingsIconFraction);
+            CoinPlus = Button("CoinPlus", sprites, sprites.Kit.ToyButtonSquareOrange, sprites.Kit.IconPlus, config.TopBarPlusSize,
+                config.TopBarPlusIconFraction);
+            Settings = Button("Settings", sprites, sprites.Kit.ToyButtonRoundNavy, sprites.Kit.IconGear, config.TopBarSettingsSize,
+                config.TopBarSettingsIconFraction);
         }
 
         /// <summary>The "+" of the hearts; hidden at the cap and while unlimited.</summary>
@@ -127,11 +133,7 @@ namespace LoopBlast.Runtime
             shownCoins = int.MinValue;
         }
 
-        private static void PlacePill(SpriteRenderer pill, Rect rect)
-        {
-            pill.transform.localPosition = rect.center;
-            SpriteLibrary.SetPillSize(pill, rect.size);
-        }
+        private void PlacePill(SpriteRenderer pill, Rect rect) => SpriteLibrary.SetToyFace(pill, pillPart, rect.size, rect.center);
 
         private static void PlaceText(TextMeshPro text, Rect rect)
         {
@@ -150,9 +152,10 @@ namespace LoopBlast.Runtime
             return text;
         }
 
-        private UiButton Round(string name, SpriteLibrary sprites, Sprite mark, float diameter, float markFraction)
+        // A toy button with its mark, the face <paramref name="diameter"/> across.
+        private UiButton Button(string name, SpriteLibrary sprites, ToySprite part, Sprite mark, float diameter, float markFraction)
         {
-            var button = UiButton.MakeImage(root, name, sprites, config, sprites.Kit.ButtonRound, new Vector2(diameter, diameter), 0f, ButtonOrder);
+            var button = UiButton.MakeToy(root, name, sprites, config, part, new Vector2(diameter, diameter), 0f, ButtonOrder);
             var icon = sprites.MakeSprite(button.Root, "Mark", mark, Color.white, ButtonOrder + UiLayout.DialogLayer.Icon);
             icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, diameter * markFraction);
             return button;

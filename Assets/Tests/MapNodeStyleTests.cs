@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace LoopBlast.Tests
 {
-    /// <summary>Module 40 (D74): won nodes show a check, the others their number; the tier's image in every state; the PLAY pill on the current node.</summary>
+    /// <summary>Module 40 (D74): won nodes show a check, the others their number; the tier's image in every state. Module 43: the glow on the current node.</summary>
     public sealed class MapNodeStyleTests
     {
         private static readonly Color Hard = new Color(1f, 0.7f, 0.2f, 1f);
@@ -45,15 +45,13 @@ namespace LoopBlast.Tests
             Assert.AreEqual(expected, MapNodeStyle.ImageOf(state, tier));
         }
 
+        // Module 43 (D78): the PLAY pill is gone; the glow marks the current node.
         [Test]
-        public void PlayPill_CurrentOnly_TierLabelMovesBelowIt()
+        public void HasGlow_CurrentOnly()
         {
-            Assert.IsTrue(MapNodeStyle.HasPlayPill(MapNodeState.Current));
-            Assert.IsFalse(MapNodeStyle.HasPlayPill(MapNodeState.Won));
-            Assert.IsFalse(MapNodeStyle.HasPlayPill(MapNodeState.Locked));
-            Assert.AreEqual(2.7f, MapNodeStyle.LabelDrop(MapNodeState.Current, 1.75f, 2.7f));
-            Assert.AreEqual(1.75f, MapNodeStyle.LabelDrop(MapNodeState.Locked, 1.75f, 2.7f));
-            Assert.AreEqual(1.75f, MapNodeStyle.LabelDrop(MapNodeState.Won, 1.75f, 2.7f));
+            Assert.IsTrue(MapNodeStyle.HasGlow(MapNodeState.Current));
+            Assert.IsFalse(MapNodeStyle.HasGlow(MapNodeState.Won));
+            Assert.IsFalse(MapNodeStyle.HasGlow(MapNodeState.Locked));
         }
 
         // Gold up to the current node, cream beyond it.

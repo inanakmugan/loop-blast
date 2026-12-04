@@ -85,8 +85,11 @@ namespace LoopBlast.UI
         /// <summary>Label under Very Hard nodes (STRINGS very_hard_level).</summary>
         public const string VeryHardLabel = "Very Hard";
 
-        /// <summary>The words on the current node's pill.</summary>
-        public const string PlayLabel = "PLAY";
+        /// <summary>The map's Play button (STRINGS play_map; Module 43, D78).</summary>
+        public const string PlayLabel = "Play";
+
+        /// <summary>The plate under the daily rewards button (Module 43).</summary>
+        public const string DailyLabel = "Daily";
 
         private readonly MetaSession session;
 
@@ -99,7 +102,7 @@ namespace LoopBlast.UI
         /// <summary>Nodes on the path: every campaign level.</summary>
         public int LevelCount => session.Tiers.LevelCount;
 
-        /// <summary>The level to play next; its node carries the PLAY pill.</summary>
+        /// <summary>The level to play next; with every level won it is the last one, already won.</summary>
         public int CurrentLevel => session.CurrentLevel;
 
         /// <summary>The node of <paramref name="level"/> (1-based); throws outside the campaign.</summary>
@@ -149,6 +152,23 @@ namespace LoopBlast.UI
             }
 
             levelToPlay = level;
+            return true;
+        }
+
+        /// <summary>
+        /// The level the Play button starts (Module 43, D78): the current node's, as a tap on it. False when no node is
+        /// current (every level won), and the button is hidden.
+        /// </summary>
+        public bool TryPickCurrent(out int level)
+        {
+            level = 0;
+            var current = CurrentLevel;
+            if (current < 1 || current > LevelCount || NodeOf(current).State != MapNodeState.Current)
+            {
+                return false;
+            }
+
+            level = current;
             return true;
         }
 

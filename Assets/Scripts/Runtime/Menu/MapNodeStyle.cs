@@ -26,8 +26,9 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// What a map node shows in each state (Module 40, D74; the node images are <see cref="UiKitSet.NodeOf"/>): a won
     /// node a check, the others their number, dimmed on a locked node. A Hard or Very Hard level has its tier's image
-    /// in every state (won too, with the check), and its label under the node. The current node carries the PLAY pill whatever its tier; its
-    /// tier label moves below that pill. Pure functions, so they test without a scene.
+    /// in every state (won too, with the check), and its label on a plate over the node's lower edge. Module 43 (D78):
+    /// the PLAY pill is gone (the Play button starts the level); the current node has the glow behind it. Pure
+    /// functions, so they test without a scene.
     /// </summary>
     public static class MapNodeStyle
     {
@@ -53,14 +54,11 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>Whether the node carries the PLAY pill (current only).</summary>
-        public static bool HasPlayPill(MapNodeState state) => state == MapNodeState.Current;
-
         /// <summary>Whether the path that leads up to a node is walked (gold): up to the current node, not beyond it.</summary>
         public static bool IsPathWalked(MapNodeState upperNode) => upperNode != MapNodeState.Locked;
 
-        /// <summary>How far below the node's centre its tier label sits: <paramref name="currentDrop"/> (under the PLAY pill) on the current node.</summary>
-        public static float LabelDrop(MapNodeState state, float drop, float currentDrop) => HasPlayPill(state) ? currentDrop : drop;
+        /// <summary>Whether the current node's glow shows behind the node (Module 43).</summary>
+        public static bool HasGlow(MapNodeState state) => state == MapNodeState.Current;
 
         /// <summary>Whether the node shows the check (won only).</summary>
         public static bool HasCheck(MapNodeState state) => state == MapNodeState.Won;

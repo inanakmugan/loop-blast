@@ -7,9 +7,9 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// The two event medallions of the Map tab (Module 37, D71) in a column under the top bar on the left: the Win
-    /// Streak and below it the Pixel Pass. Module 40 (D74): the UI kit's round disc with the flame or the star over its
-    /// top edge, the number on a small pill over the disc's lower edge and, for the Pixel Pass, the time left on a second pill
-    /// under it. Built once with the map page; a medallion that is not unlocked is hidden and the one below moves up.
+    /// Streak and below it the Pixel Pass. Module 40 (D74): the number on a small pill over the button's lower edge and,
+    /// for the Pixel Pass, the time left on a second pill under it. Module 43 (D78): the round blue toy button with the
+    /// icon inside its face, the numbers on navy toy plates. Built once with the map page; a medallion that is not unlocked is hidden and the one below moves up.
     /// Draws an <see cref="EventMedallionPresenter"/>, redrawing only when its revision moves.
     /// </summary>
     public sealed class EventMedallionsView
@@ -56,6 +56,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook (Module 39 follow-up): the Pixel Pass number's world scale (y).</summary>
         internal float StarsScale => starsPill.Text.transform.lossyScale.y;
+
+        /// <summary>Test hook (Module 43): the Win Streak number's plate.</summary>
+        internal Sprite StreakPlateSprite => streakPill.Plate.sprite;
 
         /// <summary>Test hook: the Pixel Pass stars as drawn, as text.</summary>
         internal string StarsShown => starsPill.Text.text;
@@ -120,24 +123,27 @@ namespace LoopBlast.Runtime
         private static UiButton Frame(Transform parent, string name, Sprite iconSprite, SpriteLibrary sprites, UiConfig config, int baseOrder)
         {
             var size = config.MedallionSize;
-            var button = UiButton.MakeImage(parent, name, sprites, config, sprites.Kit.MedallionDisc, new Vector2(size, size), 0f, baseOrder);
+            var button = UiButton.MakeToy(parent, name, sprites, config, sprites.Kit.ToyButtonRoundBlue, new Vector2(size, size), 0f, baseOrder);
             var icon = sprites.MakeSprite(button.Root, "Icon", iconSprite, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
             icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, SideButtonLayout.IconSide(size, config.MedallionIconFraction));
             icon.transform.localPosition = SideButtonLayout.IconCenter(size, config.MedallionIconLift);
             return button;
         }
 
-        // A small pill as wide as its text needs.
-        private sealed class PillLabel
+        // A toy plate (Module 43) at least its face's width, wider when its text needs it.
+        internal sealed class PillLabel
         {
             private readonly UiConfig config;
             private readonly SpriteRenderer pill;
+            private readonly ToySprite plate;
+            private readonly Vector2 center;
 
             public PillLabel(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 center, int order)
             {
                 this.config = config;
-                pill = sprites.MakePill(parent, name + "Pill", new Vector2(config.SidePillMinWidth, config.SidePillHeight), order);
-                pill.transform.localPosition = center;
+                this.center = center;
+                plate = sprites.Kit.ToyPlate;
+                pill = sprites.MakePlate(parent, name + "Plate", new Vector2(config.SidePillMinWidth, config.SidePillHeight), center, order);
                 Text = sprites.MakeDisplayText(parent, name, config.SidePillFontSize, order + 1);
                 Text.color = config.ButtonTextColor;
                 Text.transform.localPosition = center;
@@ -154,8 +160,11 @@ namespace LoopBlast.Runtime
 
                 Text.SetText(value);
                 var width = KitSlice.PillWidth(Text.GetPreferredValues(value).x, config.PillTextPadding, config.SidePillMinWidth);
-                SpriteLibrary.SetPillSize(pill, new Vector2(width, config.SidePillHeight));
+                SpriteLibrary.SetToyFace(pill, plate, new Vector2(width, config.SidePillHeight), center);
             }
+
+            /// <summary>Test hook (Module 43): the plate's renderer.</summary>
+            public SpriteRenderer Plate => pill;
         }
     }
 }

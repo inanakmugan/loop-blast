@@ -182,6 +182,26 @@ namespace LoopBlast.Runtime
             HandleMap(mapView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
         }
 
+        /// <summary>
+        /// Test hook (Module 43 second follow-up): centres the map on <paramref name="centerLevel"/>, then a press and
+        /// release on <paramref name="level"/>'s node through the map's own Poll, wherever that node now is.
+        /// </summary>
+        internal void TapNodeWhileCenteredOn(int level, int centerLevel)
+        {
+            mapView.CenterOn(centerLevel);
+            var world = mapView.NodeWorldCenter(level);
+            HandleMap(mapView.Poll(new UiPointer(true, world, true, true, false, 0f, false)));
+            HandleMap(mapView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
+        }
+
+        /// <summary>Test hook (Module 43): a press and release on the map's Play button, through the map's own Poll.</summary>
+        internal void PressPlayButton()
+        {
+            var world = mapView.PlayButtonWorldCenter;
+            HandleMap(mapView.Poll(new UiPointer(true, world, true, true, false, 0f, false)));
+            HandleMap(mapView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
+        }
+
         /// <summary>Test hook: the bottom tab showing (Module 36).</summary>
         internal MapTab CurrentTab => tabs.Current;
 
@@ -409,7 +429,8 @@ namespace LoopBlast.Runtime
             menuRoot = new GameObject(MenuRootName).transform;
             menuRoot.SetParent(transform, false);
             sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, uiIcons, effectsConfig, uiKit);
-            background = sprites.MakeSprite(menuRoot, "Background", uiKit.Background, Color.white, UiLayout.Sorting.Background);
+            // Module 43 (D78): the toy gradient behind every menu tab.
+            background = sprites.MakeSprite(menuRoot, "Background", uiKit.ToyBackground.Sprite, Color.white, UiLayout.Sorting.Background);
             mapView = new MapView(menuRoot, sprites, uiConfig, mapPresenter, Debug.isDebugBuild);
             backdrop = sprites.MakeSquare(menuRoot, "Backdrop", uiConfig.BackdropColor, Vector2.one, UiLayout.Sorting.Backdrop);
             backdrop.gameObject.SetActive(false);
@@ -1034,7 +1055,7 @@ namespace LoopBlast.Runtime
             var visible = layout.Visible;
             pageWidth = visible.width;
 
-            // Module 40: the kit's background covers the screen at any aspect, cropped rather than stretched.
+            // Module 40: the kit's background covers the screen at any aspect, cropped rather than stretched (Module 43: the toy one).
             var backgroundScale = KitSlice.CoverScale(background.sprite.bounds.size, visible.size);
             background.transform.localScale = new Vector3(backgroundScale, backgroundScale, 1f);
             background.transform.localPosition = visible.center;
