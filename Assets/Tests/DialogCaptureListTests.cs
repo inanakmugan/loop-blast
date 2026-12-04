@@ -114,6 +114,39 @@ namespace LoopBlast.Tests
             Assert.AreEqual(DifficultyTier.VeryHard, tiers.TierOf(list.VeryHardLevel));
         }
 
+        // Module 42: the level screen's tier and booster states and the leaderboard's top.
+        [Test]
+        public void Shots_Module42Captures_PresentWithTheirLevels()
+        {
+            var tiers = LevelTierTable.Default;
+            var schedule = UnlockSchedule.Default;
+            Assert.AreEqual(list.HardLevel, list.Get(DialogCaptureList.Names.LevelHard).Level);
+            Assert.AreEqual(list.VeryHardLevel, list.Get(DialogCaptureList.Names.LevelVeryHard).Level);
+            Assert.AreEqual(list.PlayLevel, list.Get(DialogCaptureList.Names.LevelBoostersEmpty).Level);
+            Assert.AreEqual(CaptureScene.Menu, list.Get(DialogCaptureList.Names.LeaderboardTop).Scene);
+            Assert.AreEqual(list.BoostersLockedLevel, list.Get(DialogCaptureList.Names.LevelBoostersLocked).Level);
+
+            var locked = list.BoostersLockedLevel;
+            Assert.AreEqual(DifficultyTier.Normal, tiers.TierOf(locked));
+            Assert.GreaterOrEqual(locked, schedule.LevelOf(Feature.AddTray), "one booster unlocked");
+            Assert.Less(locked, schedule.LevelOf(Feature.SuperShooter), "one booster still locked");
+        }
+
+        // Module 42: shots are listed in the order the runner takes them; the new ones sit beside their scenarios.
+        [Test]
+        public void Shots_Module42CapturesInRunOrder()
+        {
+            var names = new List<string>();
+            foreach (var shot in list.Shots)
+            {
+                names.Add(shot.Name);
+            }
+
+            Assert.AreEqual(names.IndexOf(DialogCaptureList.Names.Leaderboard) + 1, names.IndexOf(DialogCaptureList.Names.LeaderboardTop));
+            Assert.AreEqual(names.IndexOf(DialogCaptureList.Names.BoosterPurchase) - 1, names.IndexOf(DialogCaptureList.Names.LevelBoostersEmpty));
+            Assert.Less(names.IndexOf(DialogCaptureList.Names.HeartRefillCoinPack), names.IndexOf(DialogCaptureList.Names.LevelHard));
+        }
+
         [TestCase("Plank and Hammer", "plank_and_hammer")]
         [TestCase("Keys and Locks", "keys_and_locks")]
         [TestCase("  Super-Shooter!! 2 ", "super_shooter_2")]

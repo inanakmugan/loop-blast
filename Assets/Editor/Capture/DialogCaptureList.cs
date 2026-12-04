@@ -99,6 +99,11 @@ namespace LoopBlast.EditorTools.Capture
             public const string WinMultiTier = "win_multi_tier";
             public const string WinHard = "win_hard";
             public const string WinVeryHard = "win_very_hard";
+            public const string LevelHard = "level_hard";
+            public const string LevelVeryHard = "level_very_hard";
+            public const string LevelBoostersLocked = "level_boosters_locked";
+            public const string LevelBoostersEmpty = "level_boosters_empty";
+            public const string LeaderboardTop = "leaderboard_top";
         }
 
         /// <summary>Prefix of a New feature card image.</summary>
@@ -133,9 +138,12 @@ namespace LoopBlast.EditorTools.Capture
             var streakLevel = schedule.LevelOf(Feature.WinStreak);
             var passLevel = schedule.LevelOf(Feature.PixelPass);
             var boosterLevel = 0;
+            var firstBoosterLevel = int.MaxValue;
             for (var i = 0; i < BoosterIds.Count; i++)
             {
-                boosterLevel = Math.Max(boosterLevel, schedule.LevelOf(BoosterIds.FeatureOf((BoosterId)i)));
+                var unlock = schedule.LevelOf(BoosterIds.FeatureOf((BoosterId)i));
+                boosterLevel = Math.Max(boosterLevel, unlock);
+                firstBoosterLevel = Math.Min(firstBoosterLevel, unlock);
             }
 
             // A Normal level with the Win Streak on and every booster unlocked, before the Pixel Pass when one fits.
@@ -161,6 +169,9 @@ namespace LoopBlast.EditorTools.Capture
                 MultiTierLevel = PassLevel;
             }
 
+            // Module 42: a Normal level with at least one booster unlocked and at least one still locked.
+            BoostersLockedLevel = First(DifficultyTier.Normal, firstBoosterLevel, boosterLevel - 1);
+
             const CaptureScene menu = CaptureScene.Menu;
             const CaptureScene game = CaptureScene.Game;
             Add(Names.Map, menu, PlayLevel, "The map with nothing open");
@@ -169,6 +180,7 @@ namespace LoopBlast.EditorTools.Capture
             Add(Names.CreditsPage2, menu, PlayLevel, "Credits on its last page after Next: Back and the page label");
             Add(Names.Shop, menu, PlayLevel, "The Shop tab page");
             Add(Names.Leaderboard, menu, PlayLevel, "The Leaderboard tab page");
+            Add(Names.LeaderboardTop, menu, PlayLevel, "The Leaderboard scrolled to the top: the gold, silver and bronze medals");
             Add(Names.Notice, menu, PlayLevel, "The notice for a level that could not be loaded, over the map");
             Add(Names.DailyCalendar, menu, PlayLevel, "Daily rewards calendar with today's reward ready to claim");
             foreach (var card in script.MapCards)
@@ -193,6 +205,10 @@ namespace LoopBlast.EditorTools.Capture
             Add(Names.PauseLeaveWarning, game, PlayLevel, "Loss warning of the pause panel's Return (heart and streak rows)");
             Add(Names.HeartRefill, menu, PlayLevel, "Heart refill with one heart missing, after leaving a level");
             Add(Names.HeartRefillCoinPack, menu, PlayLevel, "Coin-pack card over Heart refill (Refill with too few coins)");
+            Add(Names.LevelHard, game, HardLevel, "The first Hard level with no dialog open (title colour and booster bar tint)");
+            Add(Names.LevelVeryHard, game, VeryHardLevel, "The first Very Hard level with no dialog open (title colour and booster bar tint)");
+            Add(Names.LevelBoostersLocked, game, BoostersLockedLevel, "An early level with locked boosters (the Lock over \"Lv N\")");
+            Add(Names.LevelBoostersEmpty, game, PlayLevel, "The level with Add Tray used up: the green \"+\" badge");
             Add(Names.BoosterPurchase, game, PlayLevel, "Booster purchase from the \"+\" of a used-up Add Tray");
             Add(Names.BoosterPurchaseCoinPack, game, PlayLevel, "Coin-pack card over Booster purchase (Buy with too few coins)");
             Add(Names.ContinueOffer, game, PlayLevel, "Continue offer after \"Out of space\", first continue free");
@@ -271,6 +287,12 @@ namespace LoopBlast.EditorTools.Capture
 
         /// <summary>The win that crosses two tiers: the most stars per win with the pass on.</summary>
         public int MultiTierLevel { get; }
+
+        /// <summary>
+        /// The locked boosters capture (Module 42): the first Normal level from the first booster unlock to before the
+        /// last one, so some boosters are unlocked and some locked. 0 when none.
+        /// </summary>
+        public int BoostersLockedLevel { get; }
 
         /// <summary>The shot named <paramref name="name"/>; throws when there is none.</summary>
         public CaptureShot Get(string name) =>

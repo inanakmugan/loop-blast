@@ -251,6 +251,14 @@ namespace LoopBlast.PlayModeTests
             }
 
             Assert.IsTrue(driver.IsRunning, "still playing when the pause comes");
+
+            // Module 42 (D76): the level screen's top on the kit; the fps readout stays hidden by default.
+            Assert.AreSame(appRoot.Kit.ButtonRound, bootstrap.View.PauseButton.Face.sprite, "the round kit pause button");
+            Assert.AreSame(appRoot.Kit.IconPause, bootstrap.View.PauseButton.Icon.sprite, "the white pause icon");
+            Assert.AreSame(appRoot.Kit.TabBar, bootstrap.View.BoosterBar.Bar.sprite, "the booster bar is the tab bar image");
+            Assert.AreSame(appRoot.Kit.DisplayFont, bootstrap.View.Hud.LevelLabelText.font, "Level N in the display font");
+            Assert.AreEqual(Color.white, bootstrap.View.Hud.LevelLabelText.color, "white on a Normal level");
+            Assert.IsFalse(bootstrap.IsFpsReadoutShown, "no fps readout unless the Dev panel asks");
             Assert.IsTrue(bootstrap.PressPause(), "the pause button opens the pause panel");
             yield return null;
             Assert.IsTrue(bootstrap.IsPaused, "the open panel holds the level");
@@ -265,6 +273,7 @@ namespace LoopBlast.PlayModeTests
             Assert.AreSame(kit.ButtonOf(UiButtonKind.Main), pause.ResumeSprite, "Resume is green");
             Assert.AreSame(kit.SliderKnob, pause.Music.KnobSprite, "the slider's knob");
             Assert.IsTrue(pause.SoundIcon == kit.IconSound || pause.SoundIcon == kit.IconSoundOff, "the Sound toggle shows a speaker");
+            Assert.AreSame(kit.IconEffects, pause.EffectsIcon, "Module 42: the Effects row's sparkle");
             var pausedTick = driver.Sim.State.Tick;
             for (var i = 0; i < PausedFrames; i++)
             {

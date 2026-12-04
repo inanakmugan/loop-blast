@@ -33,6 +33,7 @@ namespace LoopBlast.EditorTools.Capture
         private readonly List<CaptureShot> saved = new List<CaptureShot>();
         private readonly List<SkippedCapture> skipped = new List<SkippedCapture>();
         private readonly List<Scenario> scenarios = new List<Scenario>();
+        private readonly List<string> notes = new List<string>();
 
         private AppRoot appRoot;
         private UiConfig ui;
@@ -244,7 +245,8 @@ namespace LoopBlast.EditorTools.Capture
             try
             {
                 Directory.CreateDirectory(latestFolder);
-                var lines = CaptureIndex.Lines(saved, skipped, width > 0 ? width : Screen.width, height > 0 ? height : Screen.height, DateTime.Now);
+                var lines = CaptureIndex.Lines(saved, skipped, width > 0 ? width : Screen.width, height > 0 ? height : Screen.height, DateTime.Now,
+                    notes);
                 File.WriteAllLines(Path.Combine(latestFolder, CaptureIndex.FileName), lines, new UTF8Encoding(false));
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
@@ -276,6 +278,14 @@ namespace LoopBlast.EditorTools.Capture
             });
 
             ui = appRoot.UiConfig;
+
+            // Module 42: no capture shows the fps readout; the option is checked once, turned off and noted if it was on.
+            if (appRoot.IsDevFpsOn)
+            {
+                appRoot.DevSetFps(false);
+                notes.Add(CaptureIndex.FpsTurnedOffNote);
+            }
+
             var script = TutorialScriptLoader.Load(appRoot.Session.Schedule, ui);
             list = new DialogCaptureList(script, appRoot.Session.Schedule, appRoot.Session.Tiers);
             skipped.AddRange(list.Unreachable);
@@ -285,7 +295,7 @@ namespace LoopBlast.EditorTools.Capture
         private void BuildScenarios()
         {
             Add("map screens", MapScreens, DialogCaptureList.Names.Map, DialogCaptureList.Names.Settings, DialogCaptureList.Names.Credits,
-                DialogCaptureList.Names.Shop, DialogCaptureList.Names.Leaderboard, DialogCaptureList.Names.Notice);
+                DialogCaptureList.Names.Shop, DialogCaptureList.Names.Leaderboard, DialogCaptureList.Names.LeaderboardTop, DialogCaptureList.Names.Notice);
             Add("credits last page", CreditsLastPage, DialogCaptureList.Names.CreditsPage2);
             Add("daily calendar", DailyCalendar, DialogCaptureList.Names.DailyCalendar);
             foreach (var card in list.MapCards)
@@ -300,7 +310,10 @@ namespace LoopBlast.EditorTools.Capture
             Add("pause and hearts", PauseAndHearts, DialogCaptureList.Names.Level, DialogCaptureList.Names.Pause,
                 DialogCaptureList.Names.PauseRestartWarning, DialogCaptureList.Names.PauseLeaveWarning, DialogCaptureList.Names.HeartRefill,
                 DialogCaptureList.Names.HeartRefillCoinPack);
-            Add("booster purchase", BoosterPurchase, DialogCaptureList.Names.BoosterPurchase, DialogCaptureList.Names.BoosterPurchaseCoinPack);
+            Add("level tiers", LevelTiers, DialogCaptureList.Names.LevelHard, DialogCaptureList.Names.LevelVeryHard);
+            Add("locked boosters", LockedBoosters, DialogCaptureList.Names.LevelBoostersLocked);
+            Add("booster purchase", BoosterPurchase, DialogCaptureList.Names.LevelBoostersEmpty, DialogCaptureList.Names.BoosterPurchase,
+                DialogCaptureList.Names.BoosterPurchaseCoinPack);
             Add("loss flow", LossFlow, DialogCaptureList.Names.ContinueOffer, DialogCaptureList.Names.GiveUpWarning, DialogCaptureList.Names.Defeated);
             Add("locked offer", LockedOffer, DialogCaptureList.Names.ContinueOfferLocked);
             Add("paid continue", PaidContinue, DialogCaptureList.Names.ContinueOfferCoinPack);
@@ -348,6 +361,9 @@ namespace LoopBlast.EditorTools.Capture
             yield return Capture(DialogCaptureList.Names.Shop);
             yield return Tab(MapTab.Leaderboard, ScreenId.Leaderboard);
             yield return Capture(DialogCaptureList.Names.Leaderboard);
+            appRoot.Leaderboard.ScrollToTop();
+            yield return Frames(config.SettleFrames);
+            yield return Capture(DialogCaptureList.Names.LeaderboardTop);
             yield return Tab(MapTab.Map, ScreenId.Map);
 
             appRoot.ShowLevelFailedNotice(list.PlayLevel);
@@ -481,6 +497,26 @@ namespace LoopBlast.EditorTools.Capture
             yield return Capture(DialogCaptureList.Names.HeartRefillCoinPack);
         }
 
+        // Module 42: the first Hard and Very Hard levels with no dialog: the title's tier colour and the bar's tint.
+        private IEnumerator LevelTiers()
+        {
+            yield return LevelShot(list.HardLevel, DialogCaptureList.Names.LevelHard);
+            yield return LevelShot(list.VeryHardLevel, DialogCaptureList.Names.LevelVeryHard);
+        }
+
+        // Module 42: an early level whose later boosters are still locked.
+        private IEnumerator LockedBoosters()
+        {
+            yield return LevelShot(list.BoostersLockedLevel, DialogCaptureList.Names.LevelBoostersLocked);
+        }
+
+        private IEnumerator LevelShot(int level, string name)
+        {
+            yield return NewPlayer(level, true, true);
+            yield return StartLevel(level);
+            yield return Capture(name);
+        }
+
         // Add Tray is used once, as a tap does; at 0 its "+" opens Booster purchase.
         private IEnumerator BoosterPurchase()
         {
@@ -492,6 +528,10 @@ namespace LoopBlast.EditorTools.Capture
             }
 
             yield return Until("Add Tray at 0", () => Game().CanOfferBoosterPurchase(BoosterKind.AddTray));
+
+            // Module 42: the green "+" badge, once the Add Tray flight has landed.
+            yield return Motion(appRoot.EffectsConfig.AddTrayFlySeconds + appRoot.EffectsConfig.AddTrayLandSeconds);
+            yield return Capture(DialogCaptureList.Names.LevelBoostersEmpty);
             Game().OpenBoosterPurchase(BoosterKind.AddTray);
             yield return GameDialog(ScreenId.BoosterPurchase);
             yield return Capture(DialogCaptureList.Names.BoosterPurchase);
