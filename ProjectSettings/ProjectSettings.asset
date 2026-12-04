@@ -410,7 +410,7 @@ PlayerSettings:
   openGLRequireES32: 0
   m_TemplateCustomTags:
     BAR_COLOR: '#7ED957'
-    PAGE_COLOR: '#4E5482'
+    PAGE_COLOR: '#25226A'
   mobileMTRendering:
     Android: 1
     iPhone: 1
