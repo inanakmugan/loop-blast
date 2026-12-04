@@ -138,3 +138,37 @@ Plain text, also written to Claude outputs/report.md: files created
 and modified, the import additions, each screen's changes, new config
 fields with defaults, test counts, owner steps in order with exact
 menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Kit: the 13 new images are imported unsliced into the kit atlas;
+  UiKitSet gives the pack art by index, the medal by rank, the pause
+  and effects icons and the two count badges.
+- Level title: the display font; Hard and Very Hard use the map tier
+  label colours (hardLabelColor FFB03A, veryHardLabelColor FF6B6B).
+- Fps readout: a Dev panel "Fps: Off/On" option (off at start) for
+  campaign and level-list runs; Loop Blast > Dev > Show Perf Tools for
+  direct Editor runs; never in a release build or a capture.
+- Booster bar: the tab bar image, white on every tier. The old tier
+  tint fields (normalTint, hardTint, veryHardTint, tierTintStrength)
+  had no reader and were removed. Round kit buttons with no squash and
+  no tint; the count on badge_blue, badge_green with the plus when
+  empty, the game's lock sprite above "Lv N" when locked.
+- Shop: a kit panel with six cards in two columns (ShopLayout, separate
+  column and row gaps), pack art, amount, an orange demo price button
+  (UiConfig coinPackPrices, one per pack, checked by
+  ValidateCoinPacks) and Popular and Best tags on the navy pill in gold
+  text. The note reads "Prices are for demo only. Purchases are free."
+- "Not enough coins": rows share CoinPackParts with the Shop; their
+  places come from ShopLayout.CoinCardStack so tags clear the row
+  above; CoinPackCardPresenter.MaxOffers is 2.
+- Leaderboard: the ribbon header with the Demo label, cream rows,
+  medals for ranks 1 to 3 at 0.9 of the row pitch with the rank number
+  on the medal face; names in the body font.
+- Settings and Pause use icon_effects.
+- Captures added: level_hard, level_very_hard, level_boosters_locked,
+  level_boosters_empty, leaderboard_top.
+- The Play Mode test assembly references Unity.TextMeshPro.
+- Edit Mode 4074 and Play Mode 14 tests green; CI green.
+- The look of these screens is replaced by D77 (Modules 43 to 46); the
+  structure, layouts and config stay.

@@ -151,7 +151,7 @@ when its exit check passes in the Unity Editor.
   and Editor findings below plus a world-size floor for projectiles on
   big Boards. The level 3 Slots-full
   tutorial comes with the tutorial system; levels with fewer Slots just
-  draw fewer Slots. Modules 28 to 41 are Done.
+  draw fewer Slots. Modules 28 to 42 are Done.
 - Module 30 (Done), Runtime and Editor cleanup (spec:
   docs/Modules/30-runtime-and-editor-cleanup.md, D64). Additions: a
   ceiling on count size (an element count never taller than it is on a
@@ -252,11 +252,20 @@ when its exit check passes in the Unity Editor.
   docs/Modules/41-dialog-kit.md): every dialog on the image kit,
   content-sized, with the Capture All Dialogs and Run Tests And Save
   Results review tools.
-- Module 42, level screen and pages (D76, spec:
-  docs/Modules/42-level-screen-and-pages.md): the level screen's pause
-  button, title and booster bar, the Shop and the Leaderboard; the
-  Board frame and Slots keep their look.
-- Module 43, profile: Bot avatars, the player name through the
+- Module 42 (Done), level screen and pages (D76, spec:
+  docs/Modules/42-level-screen-and-pages.md): kit pause button, title
+  and booster bar, the Shop with pack art and demo prices, and the
+  Leaderboard with medals. Its look is replaced by D77.
+- Art direction reset (D77, docs/ART-STYLE.md), in this order:
+- Module 43, toy kit and map: the script that draws the UI parts, the
+  new menu background, top bar, side buttons, path, Play button and
+  tab bar.
+- Module 44, level screen: indigo level colours, the pause button and
+  title plate, recessed slots and the booster tiles.
+- Module 45, dialogs: every dialog on the toy recipe with cream rows.
+- Module 46, pages: Shop, Leaderboard, Pixel Pass, Win Streak and the
+  Daily calendar, with illustrations regenerated in the shared style.
+- Module 47, profile: Bot avatars, the player name through the
   browser's prompt, a profile page and avatars on the leaderboard.
 
 ## Phase 9 - Content and release
