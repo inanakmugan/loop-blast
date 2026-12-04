@@ -54,7 +54,7 @@ MonoBehaviour:
   heartLeaveRise: 1.2
   temporaryRowScale: 0.8
   temporaryRowYOffset: 2.3
-  temporaryRowFrameColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
+  temporaryRowFrameColor: {r: 1, g: 0.78431374, b: 0.43137255, a: 1}
   tutorialDimColor: {r: 0, g: 0, b: 0, a: 0.6}
   tutorialHoleMargin: 0.25
   tutorialRingColor: {r: 1, g: 1, b: 1, a: 0.9}
@@ -245,17 +245,35 @@ MonoBehaviour:
   creditsFontSize: 5
   creditsPageLabelWidth: 2.6
   creditsPageGap: 0.4
-  levelTitleFontSize: 11
-  pauseIconFraction: 0.55
-  boosterBarImageHeight: 3.2
-  boosterIconFraction: 0.62
-  boosterBadgeSize: 0.9
-  boosterBadgeOffset: {x: 0.74, y: 0.66}
-  boosterCountFontSize: 4.4
+  levelTitleFontSize: 10
+  boosterCountFontSize: 5.3
   boosterPlusIconFraction: 0.6
-  boosterLockIconSize: 0.75
-  boosterLockFontSize: 4.2
-  boosterLockGap: 0.05
+  boosterLockIconSize: 0.6
+  boosterLockFontSize: 5
+  pauseFaceWidth: 1.867
+  pauseFaceCenter: {x: -7.2, y: 14.3}
+  titlePlateCenter: {x: 0, y: 14.3}
+  titlePlateFaceHeight: 1.467
+  titlePlateMinWidth: 6
+  titlePlatePadding: 0.5
+  titleLabelLift: 0
+  slotWellCornerRadius: 0.5
+  slotWarnFillAlpha: 0.6
+  boosterDiscPitch: 4
+  boosterDiscFaceSize: 2.4
+  boosterIconBox: {x: 1.867, y: 1.667}
+  boosterIconLift: 0.1
+  boosterBadgeFaceHeight: 0.767
+  boosterBadgeMinWidth: 0.933
+  boosterBadgeDigitWidth: 0.4
+  boosterBadgeCenterOffset: {x: 0.833, y: -0.833}
+  boosterLockOffset: {x: 0.7, y: 0.767}
+  boosterLockLabelDrop: 1.333
+  boosterLockedIconTint: {r: 0.5647059, g: 0.5803922, b: 0.72156864, a: 1}
+  boosterBandColor: {r: 0.08627451, g: 0.078431375, b: 0.24313726, a: 1}
+  boosterBandEdgeColor: {r: 0.27450982, g: 0.28235295, b: 0.6666667, a: 1}
+  boosterBandEdgeHeight: 0.083
+  boosterSafeMargin: 0.1
   shopColumns: 2
   shopGap: 0.4
   shopCardGap: 0.4

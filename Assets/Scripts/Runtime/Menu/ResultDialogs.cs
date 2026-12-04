@@ -298,7 +298,7 @@ namespace LoopBlast.Runtime
 
     /// <summary>
     /// The continue offer (Module 33, D25, D67): title and line per loss reason, a
-    /// placeholder icon (the Slot or the Lock image), Continue with its price, the
+    /// placeholder icon (the Slot or the Lock image; since Module 44 the toy Slot well), Continue with its price, the
     /// coin balance, "Show the game" and close (decline). While "Show the game" is
     /// held the dialog hides, and with it the backdrop, so the Board shows;
     /// releasing brings it back.
@@ -329,8 +329,8 @@ namespace LoopBlast.Runtime
             : base(parent, "ContinueOffer", sprites, config, UiLayout.ContinueOfferSize, string.Empty, baseOrder)
         {
             Card("ReasonCard", CardY, CardWidth, CardHeight);
-            icon = sprites.MakeSprite(Root, "Icon", sprites.Art.Slot, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
-            icon.transform.localPosition = new Vector2(0f, IconY);
+            icon = sprites.MakeSprite(Root, "Icon", sprites.Kit.ToySlot.Sprite, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
+            sprites.ShowLossArt(icon, false, UiLayout.ContinueIconSize, new Vector2(0f, IconY));
             line = Line("Line", LineY, UiLayout.DialogNoteFontSize);
             continueButton = Button("Continue", UiLayout.WideButtonSize, string.Empty, UiButtonKind.Special);
             continueButton.SetLocalPosition(new Vector2(0f, ContinueY));
@@ -343,6 +343,9 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 41): the Continue button's face.</summary>
         internal Sprite ContinueSprite => continueButton.FaceSprite;
 
+        /// <summary>Test hook (Module 44 follow-up): the loss picture shown (the toy Slot well or the Lock).</summary>
+        internal Sprite IconSprite => icon.sprite;
+
         /// <summary>Whether "Show the game" is held now: the dialog is hidden.</summary>
         public bool IsShowingGame { get; private set; }
 
@@ -351,8 +354,7 @@ namespace LoopBlast.Runtime
         {
             SetTitle(presenter.Title);
             line.SetText(presenter.Line);
-            icon.sprite = presenter.Kind == LossKind.Locked ? Sprites.Art.Lock : Sprites.Art.Slot;
-            icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, UiLayout.ContinueIconSize);
+            Sprites.ShowLossArt(icon, presenter.Kind == LossKind.Locked, UiLayout.ContinueIconSize, new Vector2(0f, IconY));
             shownCoins = int.MinValue;
             shownPrice = null;
             SetShowingGame(false);

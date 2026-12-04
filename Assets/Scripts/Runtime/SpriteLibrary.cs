@@ -537,6 +537,25 @@ namespace LoopBlast.Runtime
         public SpriteRenderer MakePlate(Transform parent, string name, Vector2 faceSize, Vector2 faceCenter, int sortingOrder) =>
             MakeToy(parent, name, Kit.ToyPlate, faceSize, faceCenter, sortingOrder);
 
+        /// <summary>
+        /// Shows a loss's picture in <paramref name="renderer"/> (a simple renderer), in a square box of
+        /// <paramref name="side"/> centred at <paramref name="center"/>: the Lock fitted inside the box for "Locked", or
+        /// for "Out of space" the empty toy Slot well (Module 44 follow-up, the level's own Slot) placed by its face at
+        /// the box's width, its aspect kept. Used by the continue offer and the loss overlay.
+        /// </summary>
+        public void ShowLossArt(SpriteRenderer renderer, bool isLocked, float side, Vector2 center)
+        {
+            if (isLocked)
+            {
+                renderer.sprite = Art.Lock;
+                renderer.transform.localScale = FitInside(renderer.sprite, side);
+                renderer.transform.localPosition = center;
+                return;
+            }
+
+            SetToyFace(renderer, Kit.ToySlot, new Vector2(side, side), center);
+        }
+
         /// <summary>Gives a <see cref="MakeSliced"/> renderer the scale and size of <paramref name="slice"/>.</summary>
         public static void SetSlice(SpriteRenderer renderer, in KitSlice slice)
         {
@@ -562,6 +581,17 @@ namespace LoopBlast.Runtime
             var scale = side / Mathf.Max(bounds.x, bounds.y);
             return new Vector3(scale, scale, 1f);
         }
+
+        /// <summary>The local scale that fits <paramref name="sprite"/> inside a <paramref name="box"/>, keeping its aspect (Module 44).</summary>
+        public static Vector3 FitInside(Sprite sprite, Vector2 box)
+        {
+            var scale = FitInsideScale(sprite.bounds.size, box);
+            return new Vector3(scale, scale, 1f);
+        }
+
+        /// <summary>The uniform scale that fits a <paramref name="size"/> inside a <paramref name="box"/>: the tighter of its two sides.</summary>
+        public static float FitInsideScale(Vector2 size, Vector2 box) =>
+            Mathf.Min(box.x / Mathf.Max(size.x, 1e-6f), box.y / Mathf.Max(size.y, 1e-6f));
 
         /// <summary>
         /// Creates a MeshRenderer with an empty dynamic Mesh under

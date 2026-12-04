@@ -78,7 +78,7 @@ namespace LoopBlast.Runtime
         [Header("Temporary Slot row (Module 33)")]
         [SerializeField] private float temporaryRowScale = 0.8f;
         [SerializeField] private float temporaryRowYOffset = 2.3f;
-        [SerializeField] private Color temporaryRowFrameColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
+        [SerializeField] private Color temporaryRowFrameColor = new Color32(0xFF, 0xC8, 0x6E, 0xFF);
 
         [Header("Tutorial steps (Module 35)")]
         [SerializeField] private Color tutorialDimColor = new Color(0f, 0f, 0f, 0.6f);
@@ -306,18 +306,40 @@ namespace LoopBlast.Runtime
         [SerializeField] private float creditsPageLabelWidth = 2.6f;
         [SerializeField] private float creditsPageGap = 0.4f;
 
-        [Header("Level screen on the kit (Module 42)")]
-        [SerializeField] private float levelTitleFontSize = 11f;
-        [SerializeField] private float pauseIconFraction = 0.55f;
-        [SerializeField] private float boosterBarImageHeight = 3.2f;
-        [SerializeField] private float boosterIconFraction = 0.62f;
-        [SerializeField] private float boosterBadgeSize = 0.9f;
-        [SerializeField] private Vector2 boosterBadgeOffset = new Vector2(0.74f, 0.66f);
-        [SerializeField] private float boosterCountFontSize = 4.4f;
+        [Header("Level screen on the toy kit (Modules 42 and 44)")]
+        [SerializeField] private float levelTitleFontSize = 10f;
+        [SerializeField] private float boosterCountFontSize = 5.3f;
         [SerializeField] private float boosterPlusIconFraction = 0.6f;
-        [SerializeField] private float boosterLockIconSize = 0.75f;
-        [SerializeField] private float boosterLockFontSize = 4.2f;
-        [SerializeField] private float boosterLockGap = 0.05f;
+        [SerializeField] private float boosterLockIconSize = 0.6f;
+        [SerializeField] private float boosterLockFontSize = 5f;
+
+        [Header("Level top, Slots and booster row (Module 44, D79)")]
+        [SerializeField] private float pauseFaceWidth = 1.867f;
+        [SerializeField] private Vector2 pauseFaceCenter = new Vector2(-7.2f, 14.3f);
+        [SerializeField] private Vector2 titlePlateCenter = new Vector2(0f, 14.3f);
+        [SerializeField] private float titlePlateFaceHeight = 1.467f;
+        [SerializeField] private float titlePlateMinWidth = 6f;
+        [SerializeField] private float titlePlatePadding = 0.5f;
+        [SerializeField] private float titleLabelLift = 0f;
+        [SerializeField] private float slotWellCornerRadius = 0.5f;
+        [SerializeField] private float slotWarnFillAlpha = 0.6f;
+        [SerializeField] private float boosterDiscPitch = 4f;
+        [SerializeField] private float boosterDiscFaceSize = 2.4f;
+        [SerializeField] private Vector2 boosterIconBox = new Vector2(1.867f, 1.667f);
+        [SerializeField] private float boosterIconLift = 0.1f;
+        [SerializeField] private float boosterBadgeFaceHeight = 0.767f;
+        [SerializeField] private float boosterBadgeMinWidth = 0.933f;
+        [SerializeField] private float boosterBadgeDigitWidth = 0.4f;
+        [SerializeField] private Vector2 boosterBadgeCenterOffset = new Vector2(0.833f, -0.833f);
+        [SerializeField] private Vector2 boosterLockOffset = new Vector2(0.7f, 0.767f);
+        [SerializeField] private float boosterLockLabelDrop = 1.333f;
+        [SerializeField] private Color boosterLockedIconTint = new Color32(0x90, 0x94, 0xB8, 0xFF);
+        [SerializeField] private float boosterLockedIconAlpha = 0.5f;
+        [SerializeField] private Color boosterDiscOffTint = new Color32(0xB4, 0xB4, 0xC8, 0xFF);
+        [SerializeField] private Color boosterBandColor = new Color32(0x16, 0x14, 0x3E, 0xFF);
+        [SerializeField] private Color boosterBandEdgeColor = new Color32(0x46, 0x48, 0xAA, 0xFF);
+        [SerializeField] private float boosterBandEdgeHeight = 0.083f;
+        [SerializeField] private float boosterSafeMargin = 0.1f;
 
         [Header("Shop and coin-pack card on the kit (Module 42)")]
         [SerializeField] private int shopColumns = 2;
@@ -346,38 +368,77 @@ namespace LoopBlast.Runtime
         [SerializeField] private float leaderboardRibbonWidth = 9f;
         [SerializeField] private float leaderboardDemoGap = 0.3f;
 
-        /// <summary>Font size of the level screen's "Level N" in the display font.</summary>
+        /// <summary>Font size of the level screen's "Level N" in the display font (Module 44: 60 px, white on every tier).</summary>
         public float LevelTitleFontSize => levelTitleFontSize;
-
-        /// <summary>The pause icon's side as a fraction of the round pause button.</summary>
-        public float PauseIconFraction => pauseIconFraction;
-
-        /// <summary>The height the booster bar image (the kit's tab bar) is drawn at, which fixes its corners and rim; it is stretched past the screen.</summary>
-        public float BoosterBarImageHeight => boosterBarImageHeight;
-
-        /// <summary>A booster icon's side as a fraction of its round button.</summary>
-        public float BoosterIconFraction => boosterIconFraction;
-
-        /// <summary>Diameter of a booster's count badge and of an empty booster's "+" badge.</summary>
-        public float BoosterBadgeSize => boosterBadgeSize;
-
-        /// <summary>The badge's centre from its button's centre: over the top right.</summary>
-        public Vector2 BoosterBadgeOffset => boosterBadgeOffset;
 
         /// <summary>Font size of a booster's count on its badge, in the display font.</summary>
         public float BoosterCountFontSize => boosterCountFontSize;
 
-        /// <summary>The "+" icon's side as a fraction of the green badge.</summary>
+        /// <summary>The "+" icon's side as a fraction of the green badge's face height.</summary>
         public float BoosterPlusIconFraction => boosterPlusIconFraction;
 
-        /// <summary>Side of the Lock over a locked booster's "Lv N".</summary>
+        /// <summary>Width of the toy pause button's face (Module 44: 112 px); its height follows the drawing.</summary>
+        public float PauseFaceWidth => pauseFaceWidth;
+
+        /// <summary>Centre of the pause button's face on a 9:16 screen; it moves with the title row (Module 44: the draft's place).</summary>
+        public Vector2 PauseFaceCenter => pauseFaceCenter;
+
+        /// <summary>Centre of the title plate's face on a 9:16 screen; it moves with the title row.</summary>
+        public Vector2 TitlePlateCenter => titlePlateCenter;
+
+        /// <summary>Height of the title plate's face (88 px); the plate's height is always the drawn one.</summary>
+        public float TitlePlateFaceHeight => titlePlateFaceHeight;
+
+        /// <summary>The title plate's narrowest face (360 px); a longer "Level N" widens it through its slice.</summary>
+        public float TitlePlateMinWidth => titlePlateMinWidth;
+
+        /// <summary>Room on each side of "Level N" inside the plate's face.</summary>
+        public float TitlePlatePadding => titlePlatePadding;
+
+        /// <summary>How far "Level N" sits above the plate face's centre.</summary>
+        public float TitleLabelLift => titleLabelLift;
+
+        /// <summary>Corner radius of a Slot well's face (toy_slot: 30 px), for the Slots-full warning drawn over it.</summary>
+        public float SlotWellCornerRadius => slotWellCornerRadius;
+
+        /// <summary>Strongest alpha of the Slots-full warning's red over a well, at the top of its pulse.</summary>
+        public float SlotWarnFillAlpha => slotWarnFillAlpha;
+
+        /// <summary>
+        /// Least margin between the lowest part of the booster row ("Lv N" under a locked disc) and the bottom safe edge
+        /// (D61): the discs' top sits on the strip top, so this holds on 9:16 (checked by <see cref="Validate"/>) and grows
+        /// on taller screens.
+        /// </summary>
+        public float BoosterSafeMargin => boosterSafeMargin;
+
+        /// <summary>The tint that greys a locked booster's own icon (D79 as updated; no new art).</summary>
+        public Color BoosterLockedIconTint => boosterLockedIconTint;
+
+        /// <summary>The alpha a locked booster's greyed icon is drawn at over its opaque disc, so it reads pale (third follow-up).</summary>
+        public float BoosterLockedIconAlpha => boosterLockedIconAlpha;
+
+        /// <summary>
+        /// The multiply that darkens a locked or disabled booster's disc (third follow-up): the disc stays opaque, so the
+        /// Queue never shows through it.
+        /// </summary>
+        public Color BoosterDiscOffTint => boosterDiscOffTint;
+
+        /// <summary>The dark band behind the booster row, from the discs' centre line to the screen bottom.</summary>
+        public Color BoosterBandColor => boosterBandColor;
+
+        /// <summary>The band's thin light top edge.</summary>
+        public Color BoosterBandEdgeColor => boosterBandEdgeColor;
+
+        /// <summary>The booster row's sizes (Module 44, D79 as updated).</summary>
+        public BoosterRowSizes BoosterRow => new BoosterRowSizes(boosterDiscPitch, boosterDiscFaceSize, boosterIconBox, boosterIconLift,
+            boosterBadgeFaceHeight, boosterBadgeMinWidth, boosterBadgeDigitWidth, boosterBadgeCenterOffset, boosterLockIconSize, boosterLockOffset,
+            boosterLockLabelDrop, boosterLockFontSize * BoosterButtonLayout.EmPerFontSize, boosterBandEdgeHeight);
+
+        /// <summary>Side of a locked booster's small Lock at the disc's upper right.</summary>
         public float BoosterLockIconSize => boosterLockIconSize;
 
         /// <summary>Font size of a locked booster's "Lv N", in the display font.</summary>
         public float BoosterLockFontSize => boosterLockFontSize;
-
-        /// <summary>Gap between the Lock and "Lv N".</summary>
-        public float BoosterLockGap => boosterLockGap;
 
         /// <summary>Columns of the Shop's pack grid.</summary>
         public int ShopColumns => shopColumns;
@@ -465,10 +526,6 @@ namespace LoopBlast.Runtime
         /// </summary>
         public string CoinPackPriceOf(int index) =>
             coinPackPrices != null && index >= 0 && index < coinPackPrices.Length && coinPackPrices[index] != null ? coinPackPrices[index] : string.Empty;
-
-        /// <summary>The level screen's "Level N" colour on a level of <paramref name="tier"/>: white, or the map's tier label colour.</summary>
-        public Color LevelTitleColor(DifficultyTier tier) =>
-            tier == DifficultyTier.Hard ? hardLabelColor : tier == DifficultyTier.VeryHard ? veryHardLabelColor : Layout.TextColor;
 
         /// <summary>The sizes a pack card or row is laid out with.</summary>
         public PackSizes PackSizes(float rowPriceWidth) => new PackSizes(cardPadding, shopPartGap, shopTagSize.y, UiLayout.LineHeight(shopAmountFontSize),
@@ -1112,7 +1169,10 @@ namespace LoopBlast.Runtime
         /// <summary>How far above the normal Slot row's centre the temporary row's centre sits (over the bottom track).</summary>
         public float TemporaryRowYOffset => temporaryRowYOffset;
 
-        /// <summary>Tint of the temporary row's frames, so they read apart from the normal Slots.</summary>
+        /// <summary>
+        /// Tint of the temporary row's wells (Module 44: toy_slot tinted warm amber), so they read apart from the normal
+        /// Slots on the indigo night.
+        /// </summary>
         public Color TemporaryRowFrameColor => temporaryRowFrameColor;
 
         /// <summary>Volume slider step: values snap to multiples of it (0.05, Module 32).</summary>
@@ -1393,35 +1453,104 @@ namespace LoopBlast.Runtime
             return errors;
         }
 
-        // Module 42: the pause button, title and booster bar; the badge clear of the next button and under the bar's top.
+        /// <summary>The widest count the badge check of <see cref="Validate"/> allows for: two digits (counts up to 99).</summary>
+        public const int BoosterBadgeCheckedDigits = 2;
+
+        // Module 44 (D79 as updated): the pause, title plate, Slot wells and the booster row; the discs fit the reference
+        // width without overlapping, a badge stays clear of the next disc, the icon fits the disc, "Lv N" stays above the
+        // 9:16 safe bottom with the safe margin, the band's colours are opaque, and the plate fits between the pause and
+        // Dev buttons.
         private void ValidateLevelScreen(List<string> errors)
         {
             Positive(errors, nameof(levelTitleFontSize), levelTitleFontSize);
-            Within(errors, nameof(pauseIconFraction), pauseIconFraction, 0f, 1f);
-            Positive(errors, nameof(pauseIconFraction), pauseIconFraction);
-            Positive(errors, nameof(boosterBarImageHeight), boosterBarImageHeight);
-            Within(errors, nameof(boosterIconFraction), boosterIconFraction, 0f, 1f);
-            Positive(errors, nameof(boosterIconFraction), boosterIconFraction);
-            Positive(errors, nameof(boosterBadgeSize), boosterBadgeSize);
+            MinText(errors, nameof(levelTitleFontSize), levelTitleFontSize);
             Positive(errors, nameof(boosterCountFontSize), boosterCountFontSize);
+            MinText(errors, nameof(boosterCountFontSize), boosterCountFontSize);
             Within(errors, nameof(boosterPlusIconFraction), boosterPlusIconFraction, 0f, 1f);
             Positive(errors, nameof(boosterPlusIconFraction), boosterPlusIconFraction);
             Positive(errors, nameof(boosterLockIconSize), boosterLockIconSize);
             Positive(errors, nameof(boosterLockFontSize), boosterLockFontSize);
-            NotNegative(errors, nameof(boosterLockGap), boosterLockGap);
-            if (!BoosterButtonLayout.BadgeClearsNextButton(Layout.BoosterButtonPitch, Layout.BoosterButtonSize, boosterBadgeSize, boosterBadgeOffset.x))
+            MinText(errors, nameof(boosterLockFontSize), boosterLockFontSize);
+
+            Positive(errors, nameof(pauseFaceWidth), pauseFaceWidth);
+            Positive(errors, nameof(titlePlateFaceHeight), titlePlateFaceHeight);
+            Positive(errors, nameof(titlePlateMinWidth), titlePlateMinWidth);
+            NotNegative(errors, nameof(titlePlatePadding), titlePlatePadding);
+            NotNegative(errors, nameof(slotWellCornerRadius), slotWellCornerRadius);
+            if (!(slotWellCornerRadius <= Layout.SlotSize / 2f))
             {
-                errors.Add($"{nameof(boosterBadgeOffset)}.x {boosterBadgeOffset.x} with {nameof(boosterBadgeSize)} {boosterBadgeSize} reaches the next booster button.");
+                errors.Add($"{nameof(slotWellCornerRadius)} {slotWellCornerRadius} is more than half the Slot ({Layout.SlotSize}).");
             }
 
-            if (BoosterButtonLayout.BadgeTop(Layout.BoosterBarY, boosterBadgeSize, boosterBadgeOffset.y) > Layout.BoosterBarTopY)
+            Unit(errors, nameof(slotWarnFillAlpha), slotWarnFillAlpha);
+            Positive(errors, nameof(slotWarnFillAlpha), slotWarnFillAlpha);
+            Positive(errors, nameof(boosterDiscPitch), boosterDiscPitch);
+            Positive(errors, nameof(boosterDiscFaceSize), boosterDiscFaceSize);
+            Positive(errors, nameof(boosterIconBox) + ".x", boosterIconBox.x);
+            Positive(errors, nameof(boosterIconBox) + ".y", boosterIconBox.y);
+            Positive(errors, nameof(boosterBadgeFaceHeight), boosterBadgeFaceHeight);
+            Positive(errors, nameof(boosterBadgeMinWidth), boosterBadgeMinWidth);
+            NotNegative(errors, nameof(boosterBadgeDigitWidth), boosterBadgeDigitWidth);
+            NotNegative(errors, nameof(boosterLockLabelDrop), boosterLockLabelDrop);
+            NotNegative(errors, nameof(boosterBandEdgeHeight), boosterBandEdgeHeight);
+            Opaque(errors, nameof(boosterLockedIconTint), boosterLockedIconTint);
+            Unit(errors, nameof(boosterLockedIconAlpha), boosterLockedIconAlpha);
+            Positive(errors, nameof(boosterLockedIconAlpha), boosterLockedIconAlpha);
+            Opaque(errors, nameof(boosterDiscOffTint), boosterDiscOffTint);
+            Opaque(errors, nameof(boosterBandColor), boosterBandColor);
+            Opaque(errors, nameof(boosterBandEdgeColor), boosterBandEdgeColor);
+            NotNegative(errors, nameof(boosterSafeMargin), boosterSafeMargin);
+
+            var row = BoosterRow;
+            if (BoosterButtonLayout.RowWidth(BoosterKinds.Count, row) > 2f * Layout.ReferenceHalfWidth)
             {
-                errors.Add($"{nameof(boosterBadgeOffset)}.y {boosterBadgeOffset.y} with {nameof(boosterBadgeSize)} {boosterBadgeSize} reaches above the booster bar.");
+                errors.Add($"{nameof(boosterDiscPitch)} {boosterDiscPitch} with {nameof(boosterDiscFaceSize)} {boosterDiscFaceSize} makes the booster row wider than the reference width.");
             }
 
-            if (BoosterButtonLayout.LockStackHeight(boosterLockIconSize, UiLayout.LineHeight(boosterLockFontSize), boosterLockGap) > Layout.BoosterButtonSize)
+            if (!(boosterDiscPitch > boosterDiscFaceSize))
             {
-                errors.Add($"{nameof(boosterLockIconSize)} {boosterLockIconSize}, {nameof(boosterLockFontSize)} {boosterLockFontSize} and {nameof(boosterLockGap)} {boosterLockGap} make the Lock and \"Lv N\" taller than the button.");
+                errors.Add($"{nameof(boosterDiscPitch)} {boosterDiscPitch} lets the discs ({nameof(boosterDiscFaceSize)} {boosterDiscFaceSize}) overlap.");
+            }
+
+            var badgeWidth = BoosterButtonLayout.BadgeFaceWidth(BoosterBadgeCheckedDigits, row);
+            if (!BoosterButtonLayout.BadgeClearsNextDisc(row, badgeWidth))
+            {
+                errors.Add($"{nameof(boosterBadgeCenterOffset)}.x {boosterBadgeCenterOffset.x} with a two-digit badge {badgeWidth} wide reaches the next booster disc.");
+            }
+
+            // The icon box inside the disc's square, lifted, so it never pokes past the face.
+            if (!(boosterIconBox.x <= boosterDiscFaceSize && boosterIconBox.y / 2f + Mathf.Abs(boosterIconLift) <= boosterDiscFaceSize / 2f))
+            {
+                errors.Add($"{nameof(boosterIconBox)} {boosterIconBox} with {nameof(boosterIconLift)} {boosterIconLift} puts the icon outside the disc.");
+            }
+
+            // On 9:16 the strip is the reference strip: "Lv N" under a locked disc must keep the safe margin above the safe
+            // bottom, and the count badge's face must stay above it. Taller screens only add room.
+            var center = BoosterButtonLayout.DiscCenter(0, BoosterKinds.Count, Layout.BoosterBarTopY, row);
+            if (BoosterButtonLayout.MarginUnderLabel(Layout.BoosterBarTopY, -Layout.ReferenceHalfHeight, row) < boosterSafeMargin - 1e-4f)
+            {
+                errors.Add($"{nameof(boosterLockLabelDrop)} {boosterLockLabelDrop} with {nameof(boosterLockFontSize)} {boosterLockFontSize} puts \"Lv N\" closer to the 9:16 safe bottom than {nameof(boosterSafeMargin)} {boosterSafeMargin}.");
+            }
+
+            var badgeBottom = BoosterButtonLayout.BadgeCenter(center, row).y - boosterBadgeFaceHeight / 2f;
+            if (badgeBottom < -Layout.ReferenceHalfHeight)
+            {
+                errors.Add($"{nameof(boosterBadgeCenterOffset)}.y {boosterBadgeCenterOffset.y} puts the count badge below the 9:16 safe bottom.");
+            }
+
+            // The plate at its narrowest stays clear of the pause face and of the Dev button on the title row.
+            var plateHalf = titlePlateMinWidth / 2f;
+            var pauseRight = pauseFaceCenter.x + pauseFaceWidth / 2f;
+            var devLeft = Layout.DevButtonPosition.x - Layout.DevButtonSize.x / 2f;
+            if (!(titlePlateCenter.x - plateHalf > pauseRight && titlePlateCenter.x + plateHalf < devLeft))
+            {
+                errors.Add($"{nameof(titlePlateMinWidth)} {titlePlateMinWidth} at {nameof(titlePlateCenter)} {titlePlateCenter} reaches the pause or Dev button.");
+            }
+
+            if (!(Mathf.Abs(pauseFaceCenter.x) + pauseFaceWidth / 2f <= Layout.ReferenceHalfWidth
+                  && titlePlateCenter.y + titlePlateFaceHeight / 2f <= Layout.ReferenceHalfHeight))
+            {
+                errors.Add($"{nameof(pauseFaceCenter)} {pauseFaceCenter} or {nameof(titlePlateCenter)} {titlePlateCenter} puts a face outside the reference area.");
             }
         }
 

@@ -89,10 +89,6 @@ namespace LoopBlast.Tests
         [Test]
         public void Defaults_Module42Values()
         {
-            Assert.AreEqual(11f, config.LevelTitleFontSize);
-            Assert.AreEqual(3.2f, config.BoosterBarImageHeight);
-            Assert.AreEqual(0.9f, config.BoosterBadgeSize);
-            Assert.AreEqual(new Vector2(0.74f, 0.66f), config.BoosterBadgeOffset);
             Assert.AreEqual(2, config.ShopColumns);
             Assert.AreEqual(6, config.CoinPackPriceCount);
             var prices = new[] { "$0.99", "$4.99", "$9.99", "$19.99", "$39.99", "$79.99" };
@@ -129,18 +125,150 @@ namespace LoopBlast.Tests
             StringAssert.Contains("leaderboardMedalHeightFraction", errors);
         }
 
-        // The badge over the top right must stay clear of the next button and under the bar's top.
+        // Module 44 (D79): the level screen on the toy kit, at the approved draft's sizes (60 px per unit).
         [Test]
-        public void Validate_BadgeReachingTheNextButtonOrAboveTheBar_Named()
+        public void Defaults_Module44Values()
+        {
+            Assert.AreEqual(10f, config.LevelTitleFontSize);
+            Assert.AreEqual(5.3f, config.BoosterCountFontSize);
+            Assert.AreEqual(0.6f, config.BoosterLockIconSize);
+            Assert.AreEqual(5f, config.BoosterLockFontSize);
+            Assert.AreEqual(1.867f, config.PauseFaceWidth);
+            Assert.AreEqual(new Vector2(-7.2f, 14.3f), config.PauseFaceCenter);
+            Assert.AreEqual(new Vector2(0f, 14.3f), config.TitlePlateCenter);
+            Assert.AreEqual(1.467f, config.TitlePlateFaceHeight);
+            Assert.AreEqual(6f, config.TitlePlateMinWidth);
+            Assert.AreEqual(0.5f, config.TitlePlatePadding);
+            Assert.AreEqual(0f, config.TitleLabelLift);
+            Assert.AreEqual(0.5f, config.SlotWellCornerRadius);
+            Assert.AreEqual(0.6f, config.SlotWarnFillAlpha);
+            Assert.AreEqual(0.1f, config.BoosterSafeMargin);
+            Assert.AreEqual((Color)new Color32(0xFF, 0xC8, 0x6E, 0xFF), config.TemporaryRowFrameColor);
+            Assert.AreEqual((Color)new Color32(0x90, 0x94, 0xB8, 0xFF), config.BoosterLockedIconTint);
+            Assert.AreEqual(0.5f, config.BoosterLockedIconAlpha);
+            Assert.AreEqual((Color)new Color32(0xB4, 0xB4, 0xC8, 0xFF), config.BoosterDiscOffTint);
+            Assert.AreEqual((Color)new Color32(0x16, 0x14, 0x3E, 0xFF), config.BoosterBandColor);
+            Assert.AreEqual((Color)new Color32(0x46, 0x48, 0xAA, 0xFF), config.BoosterBandEdgeColor);
+            var row = config.BoosterRow;
+            Assert.AreEqual(4f, row.DiscPitch);
+            Assert.AreEqual(2.4f, row.DiscFaceSize);
+            Assert.AreEqual(new Vector2(1.867f, 1.667f), row.IconBox);
+            Assert.AreEqual(0.1f, row.IconLift);
+            Assert.AreEqual(0.767f, row.BadgeFaceHeight);
+            Assert.AreEqual(0.933f, row.BadgeMinWidth);
+            Assert.AreEqual(0.4f, row.BadgeDigitWidth);
+            Assert.AreEqual(new Vector2(0.833f, -0.833f), row.BadgeCenterOffset);
+            Assert.AreEqual(new Vector2(0.7f, 0.767f), row.LockOffset);
+            Assert.AreEqual(1.333f, row.LockLabelDrop);
+            Assert.AreEqual(0.5f, row.LockLabelEm, 0.0001f, "30 px");
+            Assert.AreEqual(0.083f, row.BandEdgeHeight);
+            Assert.IsEmpty(config.Validate(), "the defaults pass");
+        }
+
+        // Module 44: the fields only the round buttons, the bar image, the tiles, sockets and fade read are gone.
+        [Test]
+        public void Defaults_OldBarAndTileFieldsRemoved()
         {
             var serialized = new UnityEditor.SerializedObject(config);
-            serialized.FindProperty("boosterBadgeOffset").vector2Value = new Vector2(Layout.BoosterButtonPitch, 3f);
+            foreach (var name in new[]
+                     {
+                         "boosterBarImageHeight", "boosterBadgeSize", "boosterBadgeOffset", "pauseIconFraction", "boosterTilePitch",
+                         "boosterTileFaceSize", "boosterSocketSize", "boosterTileDrop", "boosterBadgeCornerOffset", "boosterIconFraction",
+                         "boosterLockGap", "boosterFadeRise", "boosterFadeColor"
+                     })
+            {
+                Assert.IsNull(serialized.FindProperty(name), name);
+            }
+        }
+
+        // A badge pushed past the disc reaches the next disc; one pushed down leaves the 9:16 safe area.
+        [Test]
+        public void Validate_BadgeReachingTheNextDiscOrBelowTheSafeBottom_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("boosterBadgeCenterOffset").vector2Value = new Vector2(3f, -2.5f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var errors = string.Join(" ", config.Validate());
 
-            StringAssert.Contains("next booster button", errors);
-            StringAssert.Contains("above the booster bar", errors);
+            StringAssert.Contains("next booster disc", errors);
+            StringAssert.Contains("below the 9:16 safe bottom", errors);
+        }
+
+        [Test]
+        public void Validate_RowWiderThanTheScreenOrDiscsOverlapping_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("boosterDiscPitch").floatValue = 6f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            StringAssert.Contains("wider than the reference width", string.Join(" ", config.Validate()));
+
+            serialized.FindProperty("boosterDiscPitch").floatValue = 2f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            StringAssert.Contains("overlap", string.Join(" ", config.Validate()));
+        }
+
+        // "Lv N" must keep the safe margin above the 9:16 safe bottom (80 px under the disc centre keeps 7 px).
+        [Test]
+        public void Validate_LockLabelBelowTheSafeMargin_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("boosterLockLabelDrop").floatValue = 1.433f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("closer to the 9:16 safe bottom", string.Join(" ", config.Validate()));
+        }
+
+        // Third follow-up: the locked icon's alpha in (0, 1]; the disc's off tint opaque.
+        [TestCase(0f)]
+        [TestCase(1.2f)]
+        public void Validate_LockedIconAlphaOutOfRange_Named(float alpha)
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("boosterLockedIconAlpha").floatValue = alpha;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("boosterLockedIconAlpha", string.Join(" ", config.Validate()));
+        }
+
+        [Test]
+        public void Validate_DiscOffTintNotOpaque_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("boosterDiscOffTint").colorValue = new Color(0.7f, 0.7f, 0.8f, 0.5f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("boosterDiscOffTint", string.Join(" ", config.Validate()));
+        }
+
+        [Test]
+        public void Validate_IconOutsideTheDiscOrBandNotOpaque_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("boosterIconLift").floatValue = 1f;
+            serialized.FindProperty("boosterBandColor").colorValue = new Color(0f, 0f, 0f, 0.5f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("outside the disc", errors);
+            StringAssert.Contains("boosterBandColor", errors);
+        }
+
+        [Test]
+        public void Validate_PlateReachingThePauseButtonOrTextTooSmall_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("titlePlateMinWidth").floatValue = 13f;
+            serialized.FindProperty("boosterCountFontSize").floatValue = 4f;
+            serialized.FindProperty("slotWarnFillAlpha").floatValue = 0f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("reaches the pause or Dev button", errors);
+            StringAssert.Contains("boosterCountFontSize", errors);
+            StringAssert.Contains("slotWarnFillAlpha", errors);
         }
 
         // A price button so tall the shop card has no room left for the picture.
@@ -225,13 +353,10 @@ namespace LoopBlast.Tests
             StringAssert.Contains("coinPackPrices[2]", string.Join(" ", config.ValidateCoinPacks(MetaConfig.Default)));
         }
 
-        // Module 42: "Level N" white on Normal levels, the map's tier label colours on Hard and Very Hard.
+        // The map's tier label colours (Module 42); since Module 44 the level title is white on every tier, its plate tinted.
         [Test]
-        public void LevelTitleColor_PerTier_TheMapLabelColours()
+        public void TierLabelColours_TheMapLabelColours()
         {
-            Assert.AreEqual(Color.white, config.LevelTitleColor(DifficultyTier.Normal));
-            Assert.AreEqual(config.HardLabelColor, config.LevelTitleColor(DifficultyTier.Hard));
-            Assert.AreEqual(config.VeryHardLabelColor, config.LevelTitleColor(DifficultyTier.VeryHard));
             Assert.AreEqual((Color)new Color32(0xFF, 0xB0, 0x3A, 0xFF), config.HardLabelColor);
             Assert.AreEqual((Color)new Color32(0xFF, 0x6B, 0x6B, 0xFF), config.VeryHardLabelColor);
         }

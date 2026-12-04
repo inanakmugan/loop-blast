@@ -27,6 +27,10 @@ namespace LoopBlast.EditorTools.Capture
     {
         private const string Startup = "startup";
 
+        // The longest headless run the temporary row capture plays looking for "Out of space" (Module 44), as the
+        // Module 33 Play Mode test does; a level that has not overflowed by then is skipped.
+        private const int TemporaryRowRecordSeconds = 600;
+
         private readonly DialogCaptureConfig config;
         private readonly string latestFolder;
         private readonly Stack<IEnumerator> stack = new Stack<IEnumerator>();
@@ -315,6 +319,7 @@ namespace LoopBlast.EditorTools.Capture
             Add("booster purchase", BoosterPurchase, DialogCaptureList.Names.LevelBoostersEmpty, DialogCaptureList.Names.BoosterPurchase,
                 DialogCaptureList.Names.BoosterPurchaseCoinPack);
             Add("loss flow", LossFlow, DialogCaptureList.Names.ContinueOffer, DialogCaptureList.Names.GiveUpWarning, DialogCaptureList.Names.Defeated);
+            Add("temporary row", TemporaryRow, DialogCaptureList.Names.LevelTemporaryRow);
             Add("locked offer", LockedOffer, DialogCaptureList.Names.ContinueOfferLocked);
             Add("paid continue", PaidContinue, DialogCaptureList.Names.ContinueOfferCoinPack);
             Add("loss overlay", LossOverlay, DialogCaptureList.Names.LoseOverlay);
@@ -558,6 +563,89 @@ namespace LoopBlast.EditorTools.Capture
             yield return GameDialog(ScreenId.Defeated);
             yield return Motion(ui.HeartLeaveSeconds);
             yield return Capture(DialogCaptureList.Names.Defeated);
+        }
+
+        // Module 44: the temporary Slot row on toy_slot. A headless run of the level launching from the Queue only finds the
+        // "Out of space" tick; the level replays that script faster than real time, the free continue is accepted and the
+        // row is captured while its Shooters wait in it (nothing relaunches them).
+        private IEnumerator TemporaryRow()
+        {
+            yield return NewPlayer(list.PlayLevel, true, true);
+            yield return StartLevel(list.PlayLevel);
+            var game = Game();
+            var script = RecordOverflow(game.Level, game.Config, out var lossTick);
+            game.Restart();
+            game.Driver.SetScript(script);
+            Time.captureDeltaTime = (float)SimConfig.DefaultMaxStepsPerFrame / game.Config.TicksPerSecond;
+            try
+            {
+                // At worst the replay runs in real time: the loss's play time on top of the usual timeout.
+                var deadline = Now + (double)lossTick / game.Config.TicksPerSecond + config.TimeoutSeconds;
+                yield return new Wait("\"Out of space\" and the continue offer",
+                    () => FindGame() != null && FindGame().TopDialog == ScreenId.ContinueOffer, deadline);
+            }
+            finally
+            {
+                Time.captureDeltaTime = 0f;
+            }
+
+            // Only a real "Out of space" opens the row: the continue_offer capture's offer leaves the simulation running,
+            // and a continue sent to a level that is not lost is refused (NotLost), so that path cannot reach this state.
+            var reason = Game().Driver.Sim.State.LossReason;
+            if (reason != LossReason.SlotOverflow)
+            {
+                throw new CaptureSkip($"the replay ended in {reason}, not \"Out of space\"");
+            }
+
+            yield return Motion(ui.DialogInSeconds);
+            if (!Game().PressContinueOffer())
+            {
+                throw new CaptureSkip("the continue offer did not accept a free continue");
+            }
+
+            // With no dialog open the level's dialog stack reports the level itself (ScreenId.Level), not None.
+            yield return Until("the temporary row", () => Game().TemporaryCellsShown > 0 && Game().TopDialog == ScreenId.Level);
+            yield return Motion(ui.DialogOutSeconds);
+            if (Game().TopDialog != ScreenId.Level || Game().TemporaryCellsShown == 0)
+            {
+                throw new CaptureSkip($"the row did not stay open with nothing over it (top {Game().TopDialog})");
+            }
+
+            yield return Capture(DialogCaptureList.Names.LevelTemporaryRow);
+        }
+
+        // Every launch from the Queue a headless Sim of level accepts, never a relaunch, up to its "Out of space" loss.
+        private static List<(int Tick, SimInput Input)> RecordOverflow(LoopBlast.Core.LevelData level, SimConfigData simConfig, out int lossTick)
+        {
+            var sim = new Sim(level, simConfig);
+            var script = new List<(int Tick, SimInput Input)>();
+            var inputs = new List<SimInput>();
+            var maxTicks = simConfig.TicksPerSecond * TemporaryRowRecordSeconds;
+            while (sim.State.Phase != SimPhase.Lost && sim.State.Phase != SimPhase.Won && sim.State.Tick < maxTicks)
+            {
+                inputs.Clear();
+                var state = sim.State;
+                for (var column = 0; state.FreeTrays > 0 && column < state.Queue.ColumnCount; column++)
+                {
+                    if (state.Queue.IsFrontGroupLaunchable(column) && state.Queue.FrontGroup(column).Count <= state.FreeTrays)
+                    {
+                        var input = SimInput.LaunchFromQueue(column);
+                        script.Add((state.Tick, input));
+                        inputs.Add(input);
+                        break;
+                    }
+                }
+
+                sim.Step(inputs);
+            }
+
+            if (sim.State.Phase != SimPhase.Lost || sim.State.LossReason != LossReason.SlotOverflow)
+            {
+                throw new CaptureSkip($"level {level.Id} does not run out of space when launched from the Queue only");
+            }
+
+            lossTick = sim.State.Tick;
+            return script;
         }
 
         private IEnumerator LockedOffer()

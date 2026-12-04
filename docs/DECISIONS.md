@@ -1605,10 +1605,12 @@ parts that no screen uses yet.
 - The level title is a toy plate in the tier colour: purple for normal
   levels, red for Hard, magenta for Very Hard (the map node colours),
   with white text on every tier.
-- The booster bar is replaced by coloured toy tiles on dark sockets:
-  Add Tray orange, Hand blue, Shuffle green, Super Shooter purple;
-  locked tiles grey with the lock and "Lv N". Counts sit on red badges,
-  an empty booster on a green badge with a plus.
+- The booster bar is replaced by a quiet row: each booster's coloured
+  icon on a flat indigo disc, the discs over a dark band that starts at
+  their centre line with a thin light top edge, so the Queue's Bots
+  show between the discs' upper halves. Counts sit on navy badges, an
+  empty booster on a green badge with a plus; a locked booster shows
+  its own icon greyed with a small lock and "Lv N" under the disc.
 - Slots are recessed dark wells drawn by the kit script, replacing the
   lit Slot pad; the Slot size, pitch and row rules stay.
 - The level colours move to the indigo night of ART-STYLE: background,
@@ -1616,11 +1618,13 @@ parts that no screen uses yet.
   mapping. Cubes, Bots and elements keep their look.
 
 **Rationale.** A tier-coloured plate reads at a glance and matches the
-map; purple keeps the four boosters in four colour families (red is
-taken by badges and leave actions, turquoise sits too close to the blue
-Hand tile, pink too close to Very Hard magenta). Dark wells and a dark
-night let the board, cubes and Bots be the brightest things on screen.
+map. Large coloured booster tiles competed with the board and read as
+main actions; a minimal row of icons on discs keeps the boosters clear
+and tappable while the board, cubes and Bots stay the brightest things
+on screen. Dark wells and a dark night serve the same aim.
 
 **Rejected.** A purple plate with tier-coloured text (red text on
-purple reads poorly); a pink or turquoise Super Shooter tile; keeping
-the light Slot pads; a solid booster bar.
+purple reads poorly); coloured square booster tiles on sockets (built
+first, too loud); one-colour tiles, muted tiles, recessed booster
+wells, a single tray, floating icons and white one-colour icons;
+keeping the light Slot pads; a solid booster bar.

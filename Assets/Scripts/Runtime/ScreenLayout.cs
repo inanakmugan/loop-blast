@@ -95,13 +95,10 @@ namespace LoopBlast.Runtime
         public float BoosterStripTopY { get; }
 
         /// <summary>
-        /// Vertical centre of the booster buttons: the group from a button's top to its badge's lowest point is
-        /// centred between the strip top and the bottom safe edge (on 9:16 that is <see cref="Layout.BoosterBarY"/>).
+        /// Vertical centre of the "Pick a color" banner: the middle of the strip, where the hidden booster row is
+        /// (Module 44; the booster row itself is placed from the strip top by <see cref="BoosterButtonLayout"/>).
         /// </summary>
-        public float BoosterBarY { get; }
-
-        /// <summary>Vertical centre of the "Pick a color" banner: where the hidden booster bar is.</summary>
-        public float PickBannerY => BoosterBarY;
+        public float PickBannerY => BoosterStripTopY - BoosterStripHeight / 2f;
 
         /// <summary>Queue rows whose centre is below this are not drawn outside Hand mode (the strip covers them).</summary>
         public float NormalQueueBottomY { get; }
@@ -163,7 +160,6 @@ namespace LoopBlast.Runtime
             float queueGap,
             float boosterStripHeight,
             float boosterStripTopY,
-            float boosterBarY,
             float normalQueueBottomY,
             int normalFullRows,
             float peekVisibleHeight,
@@ -182,7 +178,6 @@ namespace LoopBlast.Runtime
             BoardBlock = BoardBlockRect;
             BoosterStripHeight = boosterStripHeight;
             BoosterStripTopY = boosterStripTopY;
-            BoosterBarY = boosterBarY;
             NormalQueueBottomY = normalQueueBottomY;
             NormalFullRows = normalFullRows;
             PeekVisibleHeight = peekVisibleHeight;
@@ -263,11 +258,6 @@ namespace LoopBlast.Runtime
                 safeArea.width * unitsPerPixel,
                 safeHeight);
 
-            // The button-and-badge group centred between the strip top and the bottom safe edge.
-            var groupTop = Layout.BoosterButtonSize / 2f;
-            var groupBottom = Mathf.Min(Layout.BoosterBadgeOffset.y - Layout.BoosterBadgeSize / 2f, -Layout.BoosterButtonSize / 2f);
-            var barY = (stripTop + safe.yMin) / 2f - (groupTop + groupBottom) / 2f;
-
             // Hand mode: rows placed up from the strip, the last one peeking; the panel tall enough for HandFullRows,
             // never below the top of the moved Slot row (it covers the Slots) and never above the 9:16 need.
             var slotRowTop = Layout.SlotRowY - slotGap + Layout.SlotSize / 2f;
@@ -288,7 +278,6 @@ namespace LoopBlast.Runtime
                 queueGap,
                 stripHeight,
                 stripTop,
-                barY,
                 normalBottom,
                 normalFullRows,
                 peekVisible,
@@ -296,10 +285,6 @@ namespace LoopBlast.Runtime
                 handFrontRowY,
                 handFullRows);
         }
-
-        /// <summary>Centre of booster button <paramref name="index"/> of <paramref name="count"/>, centred on x = 0.</summary>
-        public Vector2 BoosterButtonCenter(int index, int count) =>
-            new Vector2((index - (count - 1) / 2f) * Layout.BoosterButtonPitch, BoosterBarY);
 
         /// <summary>Centre of Slot <paramref name="index"/> of <paramref name="count"/> in the moved Slot row, centred on x = 0.</summary>
         public Vector2 SlotCenter(int index, int count) =>

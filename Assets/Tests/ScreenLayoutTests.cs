@@ -22,6 +22,9 @@ namespace LoopBlast.Tests
         private const float PhoneTopInset = 132f;
         private const float PhoneBottomInset = 102f;
 
+        // Module 44: the toy pause button's face as toy_kit.py draws it (112 x 104 px).
+        private static readonly Vector2 PauseDrawnFace = new Vector2(112f, 104f);
+
         // Every tested aspect, without and with an inset: width, height, inset left, bottom, right, top.
         private static readonly object[] Screens =
         {
@@ -71,10 +74,6 @@ namespace LoopBlast.Tests
         private static ScreenLayout Compute(float width, float height, float left, float bottom, float right, float top) =>
             ScreenLayout.Compute(new Vector2(width, height), new Rect(left, bottom, width - left - right, height - bottom - top));
 
-        // Lowest point of the booster bar at its 9:16 place: the badge's bottom or the button's bottom, whichever is lower.
-        private static float BoosterLowestOffset =>
-            Mathf.Min(Layout.BoosterBadgeOffset.y - Layout.BoosterBadgeSize / 2f, -Layout.BoosterButtonSize / 2f);
-
         private static float ConveyorTop => Layout.ConveyorCenter.y + Layout.ConveyorOuterSize / 2f;
 
         // ---- 9:16 equals today's layout ----
@@ -92,8 +91,7 @@ namespace LoopBlast.Tests
             Assert.That(layout.TopRowY, Is.EqualTo(Layout.LevelLabelPosition.y).Within(Tolerance));
             Assert.That(layout.BoosterStripTopY, Is.EqualTo(Layout.BoosterBarTopY).Within(Tolerance));
             Assert.That(layout.BoosterStripHeight, Is.EqualTo(Layout.BoosterBarTopY + Layout.ReferenceHalfHeight).Within(Tolerance));
-            Assert.That(layout.BoosterBarY, Is.EqualTo(Layout.BoosterBarY).Within(Tolerance));
-            Assert.That(layout.PickBannerY, Is.EqualTo(Layout.BoosterBarY).Within(Tolerance));
+            Assert.That(layout.PickBannerY, Is.EqualTo((Layout.BoosterBarTopY - Layout.ReferenceHalfHeight) / 2f).Within(Tolerance), "the strip's middle");
             Assert.That(layout.NormalFullRows, Is.EqualTo(Layout.QueuePeekRow));
             Assert.That(layout.PeekVisibleFraction, Is.EqualTo(Layout.QueuePeekFraction).Within(Tolerance));
             Assert.That(layout.HandPanelTopY, Is.EqualTo(Layout.HandPanelMaxTopY).Within(Tolerance));
@@ -110,10 +108,6 @@ namespace LoopBlast.Tests
             Vector2 expectedCell = Layout.QueueCellCenter(1, 2, 4);
             Assert.That(cell.x, Is.EqualTo(expectedCell.x).Within(Tolerance));
             Assert.That(cell.y, Is.EqualTo(expectedCell.y).Within(Tolerance));
-            Vector2 button = layout.BoosterButtonCenter(1, 4);
-            Vector2 expectedButton = Layout.BoosterButtonCenter(1, 4);
-            Assert.That(button.x, Is.EqualTo(expectedButton.x).Within(Tolerance));
-            Assert.That(button.y, Is.EqualTo(expectedButton.y).Within(Tolerance));
         }
 
         [Test]
@@ -160,18 +154,6 @@ namespace LoopBlast.Tests
             Assert.That(behind, Is.LessThan(layout.NormalQueueBottomY), "row behind it not drawn");
         }
 
-        // Moved from CameraFramingTests: on 9:16 the buttons are centred in the strip with margins of exactly the bottom margin.
-        [Test]
-        public void Compute_9By16_BoosterButtonsCentredInTheStripWithTheBottomMargin()
-        {
-            var layout = Compute(1080f, 1920f, 0f, 0f, 0f, 0f);
-            var aboveButtons = layout.BoosterStripTopY - (layout.BoosterBarY + Layout.BoosterButtonSize / 2f);
-            var belowBadges = layout.BoosterBarY + BoosterLowestOffset - layout.SafeRect.yMin;
-
-            Assert.That(aboveButtons, Is.EqualTo(belowBadges).Within(0.001f));
-            Assert.That(belowBadges, Is.EqualTo(Layout.BoosterBarBottomMargin).Within(0.001f));
-        }
-
         // Moved from CameraFramingTests: row 1 clears the strip, rows do not overlap, the Slots sit between the Conveyor and the Queue.
         [Test]
         public void Compute_9By16_QueueRowOneClearsTheStripAndTheSlotsSitBetweenTheConveyorAndTheQueue()
@@ -201,7 +183,6 @@ namespace LoopBlast.Tests
             Assert.That(buttonTop, Is.LessThanOrEqualTo(layout.SafeRect.yMax), "inside the safe area");
             Assert.That(Layout.LevelLabelPosition.y, Is.EqualTo(layout.TopRowY), "label on the title row");
             Assert.That(Layout.DevButtonPosition.y, Is.EqualTo(layout.TopRowY), "Dev on the title row");
-            Assert.That(Layout.PauseButtonPosition.y, Is.EqualTo(layout.TopRowY), "pause on the title row (Module 32)");
         }
 
         // Moved from QueueScrollTests (was three rows before Module 27): on 9:16 five Hand rows fit without scrolling, six scroll.
@@ -274,34 +255,29 @@ namespace LoopBlast.Tests
             Assert.That(layout.BoosterStripHeight / layout.SafeRect.height, Is.EqualTo(Layout.StripSafeHeightFraction).Within(Tolerance), name);
         }
 
-        // The Module 27 follow-up: the button group is centred in the strip, so both margins are equal and at least the 9:16 one.
+        // Module 44: the "Pick a color" banner sits in the middle of the strip, where the hidden booster row is.
         [TestCaseSource(nameof(Screens))]
-        public void Compute_AnyScreen_BoosterButtonsCentredInTheStripWithEqualMargins(
+        public void Compute_AnyScreen_PickBannerInTheStripsMiddle(
             string name, float width, float height, float left, float bottom, float right, float top)
         {
             var layout = Compute(width, height, left, bottom, right, top);
-            var aboveButtons = layout.BoosterStripTopY - (layout.BoosterBarY + Layout.BoosterButtonSize / 2f);
-            var belowBadges = layout.BoosterBarY + BoosterLowestOffset - layout.SafeRect.yMin;
 
-            Assert.That(aboveButtons, Is.EqualTo(belowBadges).Within(0.001f), name);
-            Assert.That(belowBadges, Is.GreaterThanOrEqualTo(Layout.BoosterBarBottomMargin - 0.001f), name);
-            var outer = layout.BoosterButtonCenter(0, BoosterKinds.Count).x - Layout.BoosterButtonSize / 2f;
-            Assert.That(outer, Is.GreaterThanOrEqualTo(layout.SafeRect.xMin), name);
+            Assert.That(layout.PickBannerY, Is.EqualTo((layout.BoosterStripTopY + layout.SafeRect.yMin) / 2f).Within(0.001f), name);
         }
 
+        // The background reaches past the screen at every aspect, even pulled back; the booster row's fade spans the width
+        // (the row hides during the colour pick, so it needs to reach only the visible bottom, Module 44).
         [TestCaseSource(nameof(Screens))]
-        public void Compute_AnyScreen_StripAndBackgroundReachTheScreenBottomEvenPulledBack(
+        public void Compute_AnyScreen_FadeAndBackgroundReachTheScreenEdgesEvenPulledBack(
             string name, float width, float height, float left, float bottom, float right, float top)
         {
             var layout = Compute(width, height, left, bottom, right, top);
 
             // The colour pick pulls the camera back around its centre.
             var pulledBottom = layout.CameraPosition.y - layout.OrthographicSize * Layout.ColorPickZoom;
-            var stripBottom = layout.BoosterStripTopY - Layout.BoosterBarDepth;
             var backgroundHalf = Layout.BackgroundGradientHeight * layout.VisibleRect.height / (4f * Layout.ReferenceHalfHeight);
             var pulledHalfWidth = layout.VisibleRect.width / 2f * Layout.ColorPickZoom;
 
-            Assert.That(stripBottom, Is.LessThan(pulledBottom), name);
             Assert.That(layout.VisibleRect.center.y - backgroundHalf, Is.LessThan(pulledBottom), name);
             Assert.That(layout.VisibleRect.center.y + backgroundHalf, Is.GreaterThan(layout.CameraPosition.y + layout.OrthographicSize * Layout.ColorPickZoom), name);
             Assert.That(Layout.BackgroundGradientWidth / 2f, Is.GreaterThan(Mathf.Abs(layout.CameraPosition.x) + pulledHalfWidth), name);
@@ -419,22 +395,38 @@ namespace LoopBlast.Tests
             Assert.That(layout.TitleRowOffset.y, Is.EqualTo(layout.TopGap).Within(Tolerance), name);
         }
 
-        // The open Dev panel is a development drop-down drawn above the board; the button and the readout stay clear.
+        // The open Dev panel is a development drop-down drawn above the board; the button clears the Conveyor. Module 44: the
+        // FPS readout sits above the toy pause button and the title plate, inside the visible top (safe inset included),
+        // clear of the Dev button, the pause face and the plate's face; all of them move with the title row.
         [TestCaseSource(nameof(Screens))]
-        public void Compute_AnyScreen_DevButtonAndFpsReadoutClearTheConveyorTop(
+        public void Compute_AnyScreen_DevButtonClearsTheConveyorTopAndFpsReadoutClearsTheTitleRow(
             string name, float width, float height, float left, float bottom, float right, float top)
         {
             var layout = Compute(width, height, left, bottom, right, top);
-            var offset = layout.TitleRowOffset.y;
-            var devBottom = Layout.DevButtonPosition.y - Layout.DevButtonSize.y / 2f + offset;
-            var devTop = Layout.DevButtonPosition.y + Layout.DevButtonSize.y / 2f + offset;
-            var readoutBottom = Layout.PerfReadoutY - Layout.PerfReadoutBoxSize.y / 2f + offset;
-            var readoutTop = Layout.PerfReadoutY + Layout.PerfReadoutBoxSize.y / 2f + offset;
+            var config = ScriptableObject.CreateInstance<UiConfig>();
+            try
+            {
+                var offset = layout.TitleRowOffset;
+                var dev = new Rect(Layout.DevButtonPosition + offset - Layout.DevButtonSize / 2f, Layout.DevButtonSize);
+                var readout = new Rect(
+                    new Vector2(Layout.PerfReadoutLeftX, Layout.PerfReadoutY - Layout.PerfReadoutBoxSize.y / 2f) + offset,
+                    Layout.PerfReadoutBoxSize);
+                var pause = LevelTopLayout.FaceRect(config.PauseFaceCenter, offset, LevelTopLayout.FaceAtWidth(config.PauseFaceWidth, PauseDrawnFace));
+                var plate = LevelTopLayout.FaceRect(config.TitlePlateCenter, offset, new Vector2(config.TitlePlateMinWidth, config.TitlePlateFaceHeight));
 
-            Assert.That(devBottom, Is.GreaterThan(ConveyorTop), name + ": Dev button");
-            Assert.That(devTop, Is.LessThanOrEqualTo(layout.SafeRect.yMax + Tolerance), name + ": Dev button in the safe area");
-            Assert.That(readoutBottom, Is.GreaterThan(ConveyorTop), name + ": readout");
-            Assert.That(readoutTop, Is.LessThanOrEqualTo(devBottom + Tolerance), name + ": readout under Dev");
+                Assert.That(dev.yMin, Is.GreaterThan(ConveyorTop), name + ": Dev button");
+                Assert.That(dev.yMax, Is.LessThanOrEqualTo(layout.SafeRect.yMax + Tolerance), name + ": Dev button in the safe area");
+                Assert.That(readout.yMax, Is.LessThanOrEqualTo(layout.SafeRect.yMax + Tolerance), name + ": readout inside the visible top");
+                Assert.That(readout.yMax, Is.LessThanOrEqualTo(layout.VisibleRect.yMax + Tolerance), name + ": readout on screen");
+                Assert.That(readout.xMin, Is.GreaterThanOrEqualTo(layout.SafeRect.xMin - Tolerance), name + ": readout inside the safe width");
+                Assert.IsFalse(readout.Overlaps(dev), name + ": readout clear of Dev");
+                Assert.IsFalse(readout.Overlaps(pause), name + ": readout clear of the pause face");
+                Assert.IsFalse(readout.Overlaps(plate), name + ": readout clear of the title plate");
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
         }
 
         [TestCaseSource(nameof(Screens))]
@@ -568,7 +560,7 @@ namespace LoopBlast.Tests
             Assert.That(layout.SlotGap, Is.EqualTo(0f).Within(Tolerance), name);
             Assert.That(layout.QueueGap, Is.EqualTo(0f).Within(Tolerance), name);
             Assert.That(layout.BoosterStripTopY, Is.EqualTo(reference.BoosterStripTopY).Within(Tolerance), name);
-            Assert.That(layout.BoosterBarY, Is.EqualTo(reference.BoosterBarY).Within(Tolerance), name);
+            Assert.That(layout.PickBannerY, Is.EqualTo(reference.PickBannerY).Within(Tolerance), name);
             Assert.That(layout.HandPanelTopY, Is.EqualTo(reference.HandPanelTopY).Within(Tolerance), name);
             Assert.That(layout.NormalFullRows, Is.EqualTo(reference.NormalFullRows), name);
         }

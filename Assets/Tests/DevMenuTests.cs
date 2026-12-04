@@ -25,6 +25,21 @@ namespace LoopBlast.Tests
 
         private static Rect RectAround(Vector2 center, Vector2 size) => new Rect(center - size / 2f, size);
 
+        // Module 44: the toy pause button's face (112 x 104 px as drawn) and the title plate's narrowest face, from UiConfig.
+        private static readonly Vector2 PauseDrawnFace = new Vector2(112f, 104f);
+
+        private UiConfig config;
+
+        private Rect PauseFace => RectAround(config.PauseFaceCenter, LevelTopLayout.FaceAtWidth(config.PauseFaceWidth, PauseDrawnFace));
+
+        private Rect PlateFace => RectAround(config.TitlePlateCenter, new Vector2(config.TitlePlateMinWidth, config.TitlePlateFaceHeight));
+
+        [SetUp]
+        public void SetUp() => config = ScriptableObject.CreateInstance<UiConfig>();
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(config);
+
         [TestCase(false, false, false)]
         [TestCase(true, false, true)]
         [TestCase(false, true, true)]
@@ -83,36 +98,34 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void DevButton_IsOnTheTitleRowClearOfTheLevelLabelAndPause()
+        public void DevButton_IsOnTheTitleRowClearOfTheLevelLabelPauseAndPlate()
         {
-            var pause = RectAround(Layout.PauseButtonPosition, Vector2.one * Layout.PauseButtonSize);
-
             Assert.That(Layout.DevButtonPosition.y, Is.EqualTo(Layout.LevelLabelPosition.y));
             Assert.IsFalse(DevButtonRect.Overlaps(LevelLabelBox), "clear of Level N");
-            Assert.IsFalse(DevButtonRect.Overlaps(pause), "clear of pause");
+            Assert.IsFalse(DevButtonRect.Overlaps(PauseFace), "clear of pause");
+            Assert.IsFalse(DevButtonRect.Overlaps(PlateFace), "clear of the title plate (Module 44)");
             Assert.That(DevButtonRect.xMax, Is.LessThanOrEqualTo(Layout.ReferenceHalfWidth));
             Assert.That(DevButtonRect.yMax, Is.LessThanOrEqualTo(Layout.ReferenceHalfHeight), "under the top safe edge");
-            Assert.That(Layout.DevButtonPosition.x, Is.EqualTo(-Layout.PauseButtonPosition.x).Within(Tolerance), "mirrors pause (Module 32)");
         }
 
+        // Module 44 (D79): the toy pause button at the approved draft's place, clear of the plate, inside the reference area.
         [Test]
-        public void PauseButton_IsOnTheTitleRowClearOfTheLevelLabel()
+        public void PauseButton_ClearOfThePlateAboveTheConveyor()
         {
-            var pause = RectAround(Layout.PauseButtonPosition, Vector2.one * Layout.PauseButtonSize);
-
-            Assert.That(Layout.PauseButtonPosition.y, Is.EqualTo(Layout.LevelLabelPosition.y));
-            Assert.IsFalse(pause.Overlaps(LevelLabelBox), "clear of Level N");
-            Assert.That(pause.xMin, Is.GreaterThanOrEqualTo(-Layout.ReferenceHalfWidth));
-            Assert.That(pause.yMin, Is.GreaterThan(ConveyorTop), "above the Conveyor");
+            Assert.IsFalse(PauseFace.Overlaps(PlateFace), "clear of the title plate");
+            Assert.That(PauseFace.xMin, Is.GreaterThanOrEqualTo(-Layout.ReferenceHalfWidth));
+            Assert.That(PauseFace.yMax, Is.LessThanOrEqualTo(Layout.ReferenceHalfHeight));
+            Assert.That(PauseFace.yMin, Is.GreaterThan(ConveyorTop), "the face above the Conveyor");
+            Assert.That(PlateFace.yMin, Is.GreaterThan(ConveyorTop), "the plate's face above the Conveyor");
         }
 
+        // Module 44: the toy pause button reaches lower than the round one did, so the readout moved above it.
         [Test]
-        public void FpsReadout_SitsUnderThePauseButtonClearOfTheTitleRowAndTheBoard()
+        public void FpsReadout_SitsAboveThePauseButtonAndPlateClearOfDevAndUnderTheTop()
         {
-            var pause = RectAround(Layout.PauseButtonPosition, Vector2.one * Layout.PauseButtonSize);
-
-            Assert.That(ReadoutRect.yMax, Is.LessThanOrEqualTo(pause.yMin + Tolerance), "under the pause button");
-            Assert.That(ReadoutRect.yMin, Is.GreaterThan(ConveyorTop), "above the Conveyor and Board");
+            Assert.IsFalse(ReadoutRect.Overlaps(PauseFace), "clear of the pause button");
+            Assert.IsFalse(ReadoutRect.Overlaps(PlateFace), "clear of the title plate");
+            Assert.That(ReadoutRect.yMax, Is.LessThanOrEqualTo(Layout.ReferenceHalfHeight), "under the top edge");
             Assert.That(ReadoutRect.xMin, Is.GreaterThanOrEqualTo(-Layout.ReferenceHalfWidth), "inside the reference width");
             Assert.IsFalse(ReadoutRect.Overlaps(DevButtonRect), "clear of Dev");
         }

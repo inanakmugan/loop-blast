@@ -151,7 +151,7 @@ namespace LoopBlast.Runtime
             botRoot = new GameObject("Bots").transform;
             botRoot.SetParent(parent, false);
             superShooterBot = new BotView(botRoot, "SuperShooterBot", effectsConfig, levelId, sprites);
-            Hud = new HudView(parent, Conveyor.TrayCounterAnchor, effectsConfig, levelId, sprites, uiConfig.LevelTitleFontSize);
+            Hud = new HudView(parent, Conveyor.TrayCounterAnchor, effectsConfig, levelId, sprites, uiConfig);
             BoosterBar = new BoosterBarView(parent, sprites, uiConfig);
             HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, true, sprites);
             PickBanner = new ModeBannerView(parent, "PickBanner", ModeBannerView.PickTitle, false, sprites);
@@ -196,13 +196,13 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Sets who runs the level and its tier (Module 31): hosted by the map, the result shows Continue, or Retry
         /// and Map; on Hard and Very Hard levels the result dialog takes the tier colour from UiConfig (D65), and since
-        /// Module 42 "Level N" takes the map's tier label colour; the pause button and the booster bar stay as they are
-        /// on every tier (Module 42 follow-up). Colours only; nothing is created.
+        /// Module 44 (D79) the title plate takes the tier's colour with "Level N" white; the pause button and the booster
+        /// row stay as they are on every tier. Images and colours only; nothing is created.
         /// </summary>
         public void SetLevelContext(DifficultyTier tier, bool isHostedByMap)
         {
             isHosted = isHostedByMap;
-            Hud.SetLabelColor(uiConfig.LevelTitleColor(tier));
+            Hud.SetTier(tier);
             Overlay.SetTier(tier);
         }
 

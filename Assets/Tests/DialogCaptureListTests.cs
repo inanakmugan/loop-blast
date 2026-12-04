@@ -147,6 +147,23 @@ namespace LoopBlast.Tests
             Assert.Less(names.IndexOf(DialogCaptureList.Names.HeartRefillCoinPack), names.IndexOf(DialogCaptureList.Names.LevelHard));
         }
 
+        // Module 44: the temporary row, taken on the play level right after the loss flow, before the "Locked" offer.
+        [Test]
+        public void Shots_TemporaryRow_OnThePlayLevelAfterTheLossFlow()
+        {
+            var names = new List<string>();
+            foreach (var shot in list.Shots)
+            {
+                names.Add(shot.Name);
+            }
+
+            var temporaryRow = list.Get(DialogCaptureList.Names.LevelTemporaryRow);
+            Assert.AreEqual(list.PlayLevel, temporaryRow.Level);
+            Assert.AreEqual(CaptureScene.Game, temporaryRow.Scene);
+            Assert.AreEqual(names.IndexOf(DialogCaptureList.Names.Defeated) + 1, names.IndexOf(DialogCaptureList.Names.LevelTemporaryRow));
+            Assert.AreEqual(names.IndexOf(DialogCaptureList.Names.LevelTemporaryRow) + 1, names.IndexOf(DialogCaptureList.Names.ContinueOfferLocked));
+        }
+
         [TestCase("Plank and Hammer", "plank_and_hammer")]
         [TestCase("Keys and Locks", "keys_and_locks")]
         [TestCase("  Super-Shooter!! 2 ", "super_shooter_2")]

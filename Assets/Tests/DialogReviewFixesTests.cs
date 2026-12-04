@@ -315,7 +315,15 @@ namespace LoopBlast.Tests
             var panel = root.transform.Find("Overlay/Panel");
             Assert.AreEqual(line, Text(panel, "LossLine").text);
             Assert.IsTrue(panel.Find("LossIcon").gameObject.activeSelf);
-            Assert.AreSame(reason == LossReason.Stall ? sprites.Art.Lock : sprites.Art.Slot, panel.Find("LossIcon").GetComponent<SpriteRenderer>().sprite);
+            var icon = panel.Find("LossIcon");
+            Assert.AreSame(reason == LossReason.Stall ? sprites.Art.Lock : sprites.Kit.ToySlot.Sprite, icon.GetComponent<SpriteRenderer>().sprite,
+                "Module 44: the toy Slot well for \"Out of space\"");
+            if (reason != LossReason.Stall)
+            {
+                var face = sprites.Kit.ToySlot.Face.WorldSize(icon.localScale.x, sprites.Kit.ToySlot.Sprite.pixelsPerUnit);
+                Assert.AreEqual(UiLayout.ContinueIconSize, face.x, 0.0001f, "the well's face fills the art box's width");
+                Assert.AreEqual(face.x, face.y, 0.0001f, "its aspect kept");
+            }
             Assert.Greater(panel.Find("LossLine").localPosition.y, panel.Find("Primary").localPosition.y, "the line above Retry");
         }
 

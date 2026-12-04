@@ -1164,7 +1164,7 @@ namespace LoopBlast.Runtime
                 case StepTargetKind.Slot:
                     return Square(view.Slots.SlotAnchor(target.Index), Layout.SlotSize);
                 case StepTargetKind.Booster:
-                    return Square(view.BoosterBar.ButtonCenter(BoosterKinds.KindOf((BoosterId)target.Index)), Layout.BoosterButtonSize);
+                    return view.BoosterBar.DiscFaceRect(BoosterKinds.KindOf((BoosterId)target.Index));
                 case StepTargetKind.SlotRow:
                     var first = Square(view.Slots.SlotAnchor(0), Layout.SlotSize);
                     var last = Square(view.Slots.SlotAnchor(Mathf.Max(0, view.Slots.SlotCount - 1)), Layout.SlotSize);

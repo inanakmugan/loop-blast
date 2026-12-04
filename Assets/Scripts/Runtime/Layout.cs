@@ -171,25 +171,29 @@ namespace LoopBlast.Runtime
         public const int GateTrayStackCount = 3;
 
         /// <summary>
-        /// Tint of every Tray, at the Gate and under Conveyor Bots alike, toward the Slot steel so the Gate stack
-        /// does not pull the eye; a Tray keeps its colour when it leaves the Gate.
+        /// Tint of every Tray, at the Gate and under Conveyor Bots alike, a light periwinkle with the Conveyor so the Gate
+        /// stack does not pull the eye; a Tray keeps its colour when it leaves the Gate. Module 44 (D79): the indigo
+        /// night's mapping (was A8AEC0).
         /// </summary>
-        public static readonly Color TrayTint = new Color32(0xA8, 0xAE, 0xC0, 0xFF);
+        public static readonly Color TrayTint = new Color32(0xB4, 0xC2, 0xF9, 0xFF);
 
         /// <summary>Offset from one gate Tray to the next one up the stack.</summary>
         public static readonly Vector2 GateTrayStackStep = new Vector2(0f, 0.12f);
 
-        /// <summary>Background panel behind the Board, filling the track's inner edge; its corner radius follows the track's.</summary>
-        public static readonly Color BoardPanelColor = new Color32(0x3A, 0x3E, 0x68, 0xFF);
+        // Module 44 (D79): the level colours below take the indigo night of docs/ART-STYLE.md (the approved draft's
+        // mapping); Hard and Very Hard levels use the same ones. Cubes, Bots and elements keep their look.
 
-        /// <summary>The code-drawn track's thin rims, outside and inside the lane.</summary>
-        public static readonly Color TrackColor = new Color32(0x96, 0x9C, 0xCD, 0xFF);
+        /// <summary>The Board well behind the Board, filling the track's inner edge; its corner radius follows the track's (was 3A3E68).</summary>
+        public static readonly Color BoardPanelColor = new Color32(0x24, 0x29, 0x63, 0xFF);
 
-        /// <summary>The track's lane, where Bots ride.</summary>
-        public static readonly Color TrackLaneColor = new Color32(0x62, 0x68, 0xA0, 0xFF);
+        /// <summary>The code-drawn track's thin rims, outside and inside the lane (was 969CCD).</summary>
+        public static readonly Color TrackColor = new Color32(0xA7, 0xB7, 0xF8, 0xFF);
 
-        /// <summary>The chevrons on the lane, pointing the way Bots travel.</summary>
-        public static readonly Color ChevronColor = new Color32(0x78, 0x7E, 0xB9, 0xFF);
+        /// <summary>The track's lane, where Bots ride (was 6268A0).</summary>
+        public static readonly Color TrackLaneColor = new Color32(0x6A, 0x7A, 0xDA, 0xFF);
+
+        /// <summary>The chevrons on the lane, pointing the way Bots travel (was 787EB9); the finale wave colour is unchanged.</summary>
+        public static readonly Color ChevronColor = new Color32(0x86, 0x97, 0xEC, 0xFF);
 
         /// <summary>
         /// Outer corner radius of the track in world units. The inner edge's radius is this minus
@@ -236,11 +240,11 @@ namespace LoopBlast.Runtime
         /// <summary>The Snake body's thickness at the hole, as a fraction of its full thickness.</summary>
         public const float SnakeTaperMinFraction = 0.5f;
 
-        /// <summary>Top of the background gradient (over the reference area's top edge and above), slightly lighter than <see cref="BackgroundColor"/>.</summary>
-        public static readonly Color BackgroundTopColor = new Color32(0x5A, 0x60, 0x9A, 0xFF);
+        /// <summary>Top of the background gradient (over the reference area's top edge and above), lighter than <see cref="BackgroundColor"/> (Module 44; was 5A609A).</summary>
+        public static readonly Color BackgroundTopColor = new Color32(0x2E, 0x2C, 0x7A, 0xFF);
 
-        /// <summary>Bottom of the background gradient (at the reference area's bottom edge and below), slightly darker.</summary>
-        public static readonly Color BackgroundBottomColor = new Color32(0x42, 0x46, 0x6F, 0xFF);
+        /// <summary>Bottom of the background gradient (at the reference area's bottom edge and below), darker (Module 44; was 42466F).</summary>
+        public static readonly Color BackgroundBottomColor = new Color32(0x1C, 0x18, 0x50, 0xFF);
 
         /// <summary>Width of the background gradient sprite, in world units: wider than any screen.</summary>
         public const float BackgroundGradientWidth = 200f;
@@ -263,14 +267,14 @@ namespace LoopBlast.Runtime
         /// <summary>Width of the connector's darker rim around its fill.</summary>
         public const float LinkConnectorRimWidth = 0.07f;
 
-        /// <summary>Fill of the connector bar.</summary>
-        public static readonly Color LinkConnectorFillColor = new Color32(0xD8, 0xDC, 0xE8, 0xFF);
+        /// <summary>Fill of the connector bar (Module 44: the indigo mapping; was D8DCE8).</summary>
+        public static readonly Color LinkConnectorFillColor = new Color32(0xDC, 0xE4, 0xFF, 0xFF);
 
-        /// <summary>Rim of the connector bar.</summary>
-        public static readonly Color LinkConnectorRimColor = new Color32(0x9A, 0xA0, 0xB8, 0xFF);
+        /// <summary>Rim of the connector bar (Module 44; was 9AA0B8).</summary>
+        public static readonly Color LinkConnectorRimColor = new Color32(0x9C, 0xAC, 0xF4, 0xFF);
 
-        /// <summary>The bolt circle near each end of the connector, just outside the Bot it holds.</summary>
-        public static readonly Color LinkConnectorBoltColor = new Color32(0x7A, 0x80, 0x98, 0xFF);
+        /// <summary>The bolt circle near each end of the connector, just outside the Bot it holds (Module 44: the lane colour; was 7A8098).</summary>
+        public static readonly Color LinkConnectorBoltColor = new Color32(0x6A, 0x7A, 0xDA, 0xFF);
 
         /// <summary>Diameter of a connector bolt.</summary>
         public const float LinkConnectorBoltSize = 0.24f;
@@ -312,33 +316,10 @@ namespace LoopBlast.Runtime
         public const float QueueGapShareOfExtra = 0.15f;
 
         /// <summary>
-        /// How far below its top the strip is drawn: past the screen bottom under the safe area and the
-        /// colour-pick pull-back, at every aspect up to <see cref="TallestSupportedAspect"/>.
+        /// Width of the dark fade behind the booster row (Module 44; the strip before it): wider than the widest screen
+        /// (a landscape browser window), so it always spans it.
         /// </summary>
-        public const float BoosterBarDepth = 20f;
-
-        /// <summary>Width of the booster strip: wider than the widest screen (a landscape browser window), so it always spans it.</summary>
         public const float BoosterBarWidth = 120f;
-
-        /// <summary>
-        /// Diameter of the code-drawn count badge of Modules 21 to 41. Since Module 42 the badge is UiConfig's
-        /// (boosterBadgeSize, at the top right); this value only keeps <see cref="ScreenLayout"/>'s centring of the
-        /// button group, and so <see cref="BoosterBarY"/>, where they were.
-        /// </summary>
-        public const float BoosterBadgeSize = 0.79f;
-
-        /// <summary>
-        /// Offset of that old badge from its button centre (bottom right); like <see cref="BoosterBadgeSize"/>, kept only
-        /// for <see cref="ScreenLayout"/>'s centring of the button group.
-        /// </summary>
-        public static readonly Vector2 BoosterBadgeOffset = new Vector2(0.74f, -0.66f);
-
-        /// <summary>
-        /// Gap on a 9:16 screen between the lowest point of a booster button or badge and the bottom of the safe
-        /// visible area, and between the strip top and the button tops; taller screens centre the buttons in a
-        /// taller strip, so both gaps are equal and at least this.
-        /// </summary>
-        public const float BoosterBarBottomMargin = 0.4f;
 
         /// <summary>Offset of the tray counter text from the gate.</summary>
         public static readonly Vector2 TrayCounterOffset = new Vector2(-0.29f, -1.3f);
@@ -399,8 +380,8 @@ namespace LoopBlast.Runtime
         /// <summary>Outline width of the shared text outline material, in TMP's 0..1 units.</summary>
         public const float TextOutlineWidth = 0.25f;
 
-        /// <summary>Camera background.</summary>
-        public static readonly Color BackgroundColor = new Color32(0x4E, 0x54, 0x82, 0xFF);
+        /// <summary>Camera background, and what Queue back rows mix toward (Module 44: the indigo night; was 4E5482).</summary>
+        public static readonly Color BackgroundColor = new Color32(0x25, 0x22, 0x6A, 0xFF);
 
 
         /// <summary>All text.</summary>
@@ -421,21 +402,7 @@ namespace LoopBlast.Runtime
         /// </summary>
         public const float QueueBackRowDarken = 0.35f;
 
-        /// <summary>
-        /// Vertical centre of the booster buttons on a 9:16 screen (taller screens centre the same group in their
-        /// taller strip, <see cref="ScreenLayout.BoosterBarY"/>): centred in the strip, with
-        /// <see cref="BoosterBarBottomMargin"/> both between the strip top and the button tops and between the badges'
-        /// lowest point and the bottom of the reference area.
-        /// </summary>
-        public const float BoosterBarY = -14.545f;
-
-        /// <summary>Diameter of one booster button; as large as fits between the strip's top and the bottom margin.</summary>
-        public const float BoosterButtonSize = 2.1f;
-
-        /// <summary>Distance between booster button centres; the four are centred on x = 0 as a group.</summary>
-        public const float BoosterButtonPitch = 2.9f;
-
-        /// <summary>Alpha of a booster button that cannot be used now.</summary>
+        /// <summary>Alpha of a booster (disc, icon, badge) that cannot be used now.</summary>
         public const float BoosterDisabledAlpha = 0.35f;
 
         /// <summary>
@@ -505,11 +472,11 @@ namespace LoopBlast.Runtime
         public static readonly Color CloseButtonColor = new Color32(0xD9, 0x4F, 0x4F, 0xFF);
 
 
-        /// <summary>A Shooter Tube's dark pocket behind its shown Bot (as in the reference).</summary>
-        public static readonly Color TubePocketColor = new Color32(0x2E, 0x32, 0x56, 0xFF);
+        /// <summary>A Shooter Tube's dark pocket behind its shown Bot (as in the reference; Module 44: the indigo mapping, was 2E3256).</summary>
+        public static readonly Color TubePocketColor = new Color32(0x12, 0x14, 0x3A, 0xFF);
 
-        /// <summary>The pocket's lighter rim.</summary>
-        public static readonly Color TubePocketRimColor = new Color32(0x8C, 0x92, 0xC4, 0xFF);
+        /// <summary>The pocket's lighter rim (Module 44; was 8C92C4).</summary>
+        public static readonly Color TubePocketRimColor = new Color32(0x9C, 0xAC, 0xF4, 0xFF);
 
         /// <summary>Width of the pocket's rim, in world units.</summary>
         public const float TubePocketRimWidth = 0.08f;
@@ -529,8 +496,8 @@ namespace LoopBlast.Runtime
         /// <summary>The light pill on a Tube pocket's lower edge that carries the "x{n}" count.</summary>
         public static readonly Color TubeLabelColor = new Color32(0xF2, 0xF4, 0xFF, 0xFF);
 
-        /// <summary>The pill's thin darker rim.</summary>
-        public static readonly Color TubeLabelRimColor = new Color32(0x9A, 0xA0, 0xC8, 0xFF);
+        /// <summary>The pill's thin darker rim (Module 44: the pocket's rim; was 9AA0C8).</summary>
+        public static readonly Color TubeLabelRimColor = new Color32(0x9C, 0xAC, 0xF4, 0xFF);
 
         /// <summary>Width of the pill's rim, in world units.</summary>
         public const float TubeLabelRimWidth = 0.05f;
@@ -547,8 +514,8 @@ namespace LoopBlast.Runtime
         /// <summary>Font size of the "x{n}" on the pill (Fredoka).</summary>
         public const float TubeLabelFontSize = 5f;
 
-        /// <summary>Colour of the "x{n}" on the pill: dark, like the pocket.</summary>
-        public static readonly Color TubeLabelTextColor = new Color32(0x2E, 0x32, 0x56, 0xFF);
+        /// <summary>Colour of the "x{n}" on the pill: dark, like the pocket (Module 44; was 2E3256).</summary>
+        public static readonly Color TubeLabelTextColor = new Color32(0x12, 0x14, 0x3A, 0xFF);
 
 
         /// <summary>How far below its place the rising Shooter starts, as a fraction of <see cref="QueueBotSize"/>.</summary>
@@ -651,30 +618,21 @@ namespace LoopBlast.Runtime
         /// <summary>Fill of the development buttons ("Dev", "Levels", "Auto" while off).</summary>
         public static readonly Color LevelsButtonColor = new Color32(0x5B, 0x6C, 0xD9, 0xFF);
 
-        /// <summary>
-        /// Centre of the pause button (Module 32): top left on the title row, mirroring the "Dev" button, clear of
-        /// the centred level label, the Conveyor top (y 13.17) and the reference area's edges (x 9, y 16). A 9:16
-        /// world position; it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>).
-        /// </summary>
-        public static readonly Vector2 PauseButtonPosition = new Vector2(-7.6f, 14.9f);
-
-        /// <summary>Diameter of the pause button (the size the mute button of Module 23 had).</summary>
-        public const float PauseButtonSize = 1.6f;
-
         /// <summary>Fill of the "Auto" item and of the "Dev" button while autoplay is on; off they use <see cref="LevelsButtonColor"/>.</summary>
         public static readonly Color AutoButtonOnColor = new Color32(0x3F, 0xA3, 0x4D, 0xFF);
 
         /// <summary>
-        /// Left edge of the development FPS readout (Module 24), at the left of the reference area, under the pause
+        /// Left edge of the development FPS readout (Module 24), at the left of the reference area, by the pause
         /// button since Module 32 (the "Dev" button moved to the top right).
         /// </summary>
         public const float PerfReadoutLeftX = -8.6f;
 
         /// <summary>
-        /// Vertical centre of the FPS readout at 9:16: under the pause button, in the strip between its bottom
-        /// (y 14.1) and the Conveyor's outer top (y 13.17); it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>).
+        /// Vertical centre of the FPS readout at 9:16. Module 44: above the toy pause button and the title plate, which
+        /// now reach down to the Conveyor's outer top (y 13.17), under the top edge (it was 13.7, under the old round
+        /// pause button); it moves with the title row (<see cref="ScreenLayout.TitleRowOffset"/>). Development only.
         /// </summary>
-        public const float PerfReadoutY = 13.7f;
+        public const float PerfReadoutY = 15.58f;
 
         /// <summary>Text box of the FPS readout; the text is left-aligned inside it.</summary>
         public static readonly Vector2 PerfReadoutBoxSize = new Vector2(7f, 0.8f);
@@ -690,10 +648,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>Where the Super Shooter Bot appears: the bottom centre of the Conveyor.</summary>
         public static Vector2 SuperShooterBotPosition => new Vector2(ConveyorCenterline.center.x, ConveyorCenterline.yMin);
-
-        /// <summary>Centre of booster button <paramref name="index"/> of <paramref name="count"/>, centred on x = 0.</summary>
-        public static Vector2 BoosterButtonCenter(int index, int count) =>
-            new Vector2((index - (count - 1) / 2f) * BoosterButtonPitch, BoosterBarY);
 
         /// <summary>Distance between Queue row centres.</summary>
         public const float QueueRowPitch = QueueBotSize * (1f + QueueRowGapFraction);
@@ -799,7 +753,7 @@ namespace LoopBlast.Runtime
             /// </summary>
             public const int PopCube = 16;
 
-            /// <summary>A Key in its Board Cell or waiting there; shares the Slots' order, never over a Slot. In flight it moves to <see cref="Keys"/>.</summary>
+            /// <summary>A Key in its Board Cell or waiting there; shares the Slot warning's order, never over a Slot. In flight it moves to <see cref="Keys"/>.</summary>
             public const int BoardKey = 17;
 
             /// <summary>
@@ -822,8 +776,14 @@ namespace LoopBlast.Runtime
             /// <summary>The Tray under each Conveyor Bot, above the belt and the Board.</summary>
             public const int BeltTray = 16;
 
-            /// <summary>Slots (the tinted Tray sprite).</summary>
-            public const int Slots = 17;
+            /// <summary>
+            /// The Slot wells (Module 44: toy_slot; 16 since then, under the warning). Shares PopCube's and BeltTray's
+            /// value: Pop Cubes stay on the Board and Trays inside Bot sorting groups, neither over the Slot row.
+            /// </summary>
+            public const int Slots = 16;
+
+            /// <summary>The Slots-full warning's pulsing red over each well face (Module 44), under parked Bots and their shadows.</summary>
+            public const int SlotWarning = 17;
 
             /// <summary>A link connector's rim bar, under the Bots it joins.</summary>
             public const int LinkConnectorRim = 18;
@@ -905,18 +865,31 @@ namespace LoopBlast.Runtime
             public const int TemporaryRowBots = 32;
 
             /// <summary>
-            /// The booster bar image (Module 42: the kit's tab bar), above the Hand-mode Queue layers (Module 27) so it
-            /// covers the Hand-mode peek row the same way it covers the normal one.
+            /// The level title plate (Module 44, D79): above the HUD text and the temporary row (never near it), below
+            /// the Hand layers and the tutorial dim, which covers it as it covered the label.
+            /// </summary>
+            public const int TitlePlate = 33;
+
+            /// <summary>"Level N" on its plate.</summary>
+            public const int TitleText = 34;
+
+            /// <summary>
+            /// The dark band behind the booster row (Module 44, D79 as updated; the bar image before it), from the discs'
+            /// centre line down: above every Queue layer, link connectors included, and the Hand-mode Queue layers
+            /// (Module 27), so the peek row's Bots are cut at the band in both modes.
             /// </summary>
             public const int BoosterStrip = 52;
 
-            /// <summary>The round kit buttons of the boosters, on the bar.</summary>
+            /// <summary>The band's thin light top edge, over the band.</summary>
             public const int BoosterBar = 53;
 
-            /// <summary>Booster icons, and the Lock of a locked booster, on their buttons.</summary>
+            /// <summary>The indigo discs under the booster icons, over the band.</summary>
+            public const int BoosterDisc = 54;
+
+            /// <summary>Booster icons on their discs.</summary>
             public const int BoosterIcon = 55;
 
-            /// <summary>Booster count badges, over the button's top right.</summary>
+            /// <summary>Booster count badges at the disc's lower right, and a locked booster's Lock at its upper right (never both).</summary>
             public const int BoosterBadge = 56;
 
             /// <summary>Booster counts, the "+" and "Lv N".</summary>
@@ -994,11 +967,11 @@ namespace LoopBlast.Runtime
             /// <summary>The Dev panel's button labels.</summary>
             public const int DevItemText = 107;
 
-            /// <summary>The pause button's round kit image (Module 32, 42): above the banners, below the overlay (it hides once the level ended).</summary>
+            /// <summary>
+            /// The toy pause button with its bars drawn in (Module 32, 42, 44): above the banners, below the overlay (it
+            /// hides once the level ended).
+            /// </summary>
             public const int PauseButton = 61;
-
-            /// <summary>The pause button's icon.</summary>
-            public const int PauseButtonIcon = 63;
 
             /// <summary>
             /// The tutorial dim around a step's target (Module 35): over the booster bar, under the pause button, which
