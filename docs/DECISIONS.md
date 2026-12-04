@@ -1598,3 +1598,29 @@ only its own screen. One main action per screen (ART-STYLE principle
 unchecked screens and break their tuned sizes); keeping the glossy node
 images; keeping both the Play button and the PLAY pill; generating
 parts that no screen uses yet.
+
+## D79: Level screen on the toy kit (Module 44, amends D76 and D77)
+
+**Decision.**
+- The level title is a toy plate in the tier colour: purple for normal
+  levels, red for Hard, magenta for Very Hard (the map node colours),
+  with white text on every tier.
+- The booster bar is replaced by coloured toy tiles on dark sockets:
+  Add Tray orange, Hand blue, Shuffle green, Super Shooter purple;
+  locked tiles grey with the lock and "Lv N". Counts sit on red badges,
+  an empty booster on a green badge with a plus.
+- Slots are recessed dark wells drawn by the kit script, replacing the
+  lit Slot pad; the Slot size, pitch and row rules stay.
+- The level colours move to the indigo night of ART-STYLE: background,
+  Board well, Conveyor, Trays and the Tube pocket take the draft's
+  mapping. Cubes, Bots and elements keep their look.
+
+**Rationale.** A tier-coloured plate reads at a glance and matches the
+map; purple keeps the four boosters in four colour families (red is
+taken by badges and leave actions, turquoise sits too close to the blue
+Hand tile, pink too close to Very Hard magenta). Dark wells and a dark
+night let the board, cubes and Bots be the brightest things on screen.
+
+**Rejected.** A purple plate with tier-coloured text (red text on
+purple reads poorly); a pink or turquoise Super Shooter tile; keeping
+the light Slot pads; a solid booster bar.

@@ -261,8 +261,10 @@ when its exit check passes in the Unity Editor.
   docs/Modules/43-toy-kit-and-map.md): the script that draws the UI
   parts, the new menu background, top bar, side buttons, toy nodes,
   path, the returning Play button (the PLAY pill goes) and tab bar.
-- Module 44, level screen: indigo level colours, the pause button and
-  title plate, recessed slots and the booster tiles.
+- Module 44, level screen (D79, spec:
+  docs/Modules/44-level-screen.md): indigo level colours, the pause
+  button and the tier-coloured title plate, recessed slots and the
+  booster tiles on sockets.
 - Module 45, dialogs: every dialog on the toy recipe with cream rows.
 - Module 46, pages: Shop, Leaderboard, Pixel Pass, Win Streak and the
   Daily calendar, with illustrations regenerated in the shared style.
