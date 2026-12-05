@@ -148,3 +148,52 @@ each dialog's changes, what changed on the Module 46 screens through
 shared pieces, new config fields with defaults, old sprites and fields
 left without a reader, test counts, owner steps in order with exact
 menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Parts: toy_kit.py draws 11 dialog parts, imported as drawn; the
+  UiKitToy atlas holds 36 sprites. Panels and the cream card are placed
+  by ToyFace.StretchBoth at a fixed part scale, so corners, outline,
+  lip, the lower tone band and the gloss dot keep their drawn size and
+  only the plain middle stretches.
+- A dialog's size is the panel's face; content sits inside
+  dialogPadding (0.6, 0.6), which replaced the old frame inset in every
+  reader (cards, stacks, the confirm card, the coin-pack card, the Shop
+  grid, Pixel Pass, Win Streak and Validate).
+- Title plate: the tier's plate centred on the face's top edge, its
+  width the title plus padding between 360 px and dialogTitleMaxWidth,
+  clear of the close; a longer title shrinks its font. The close
+  straddles the top right corner and stays inside the screen width,
+  checked by Validate.
+- Buttons: DialogButtonStyle maps Main and Special to yellow, Second to
+  blue, Leave to red and any disabled button to grey. The tap area
+  stays the face plus the drop under it, so taps behave as before.
+- Even gaps: the title plate (10 px) and cream cards (6 px) reserve
+  their lip in every stack and in the confirm card, so every visible
+  gap is the one gap. FixedDialogRows holds the fixed dialogs' rows;
+  Validate checks each text box, button and card fits its column.
+- Text, after the owner's review of the first captures: headlines
+  56 px; panel lines 40 px in white Lilita One with a thicker navy
+  outline and a hard navy drop (one shared panel text material, made at
+  scene start); card text 38 px; notes 34 px; the Credits body 32 px;
+  Validate names any size below its kind's minimum. Text on cream then
+  moved to plain navy Fredoka Bold, using the font asset's own plain
+  material, because Lilita One with its navy outline filled the letters
+  in; the loss "-1" keeps its red, and the counts on the heart image
+  stay white display text. The event card gain was raised to 38 px.
+- The Pause and Settings row icons are navy on cream without discs;
+  the Credits body sits on a cream card; "1 free" is a white panel
+  line.
+- The Daily calendar, Pixel Pass, Win Streak and Shop already take the
+  panel, plate, close, buttons, cream cards and the cream text style
+  through the shared pieces. Left for Module 46: Daily day numbers and
+  amounts, Pixel Pass purple labels and row stars, Win Streak tick
+  labels and chest counts, Leaderboard rows and its ribbon header.
+- Two older shrink-to-fit rules (three or more event card rewards, an
+  over-wide coin-pack amount) can still draw text below a minimum in
+  rare cases; kept so text never overlaps.
+- Old dialog images and fields with no reader (dialog_panel and its
+  tier images, the old buttons, card_inner, the old track, fill, knob
+  and close, and the frame, ribbon and close config fields) stay until
+  Module 46.
+- Edit Mode 4289 and Play Mode 16 tests green; CI green.
