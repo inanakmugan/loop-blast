@@ -268,10 +268,19 @@ when its exit check passes in the Unity Editor.
 - Module 45 (Done), dialogs (D80, spec: docs/Modules/45-dialogs.md): every
   dialog on a blue toy panel with the title plate, cream cards and the
   toy buttons with a yellow main action.
-- Module 46, pages: Shop, Leaderboard, Pixel Pass, Win Streak and the
-  Daily calendar, with illustrations regenerated in the shared style.
-- Module 47, profile: Bot avatars, the player name through the
-  browser's prompt, a profile page and avatars on the leaderboard.
+- Module 46, pages and cleanup: Shop, Leaderboard, Pixel Pass, Win
+  Streak and the Daily calendar on the toy kit; the Leaderboard on a
+  blue panel like the Shop, with cream rows and an avatar slot that
+  shows an initial disc until Module 48; old kit images and unused
+  fields removed through a menu command.
+- Module 47, illustrations and icons: coins, chests, gifts, booster
+  pictures, button icons and the bot avatars regenerated in one shared
+  style.
+- Module 48, profile: the player name through the browser's prompt, a
+  profile page and the avatars on the leaderboard.
+- Module 49, Super bot effect: the Super bot flies over the board and
+  fires at the cubes it clears. View only: it follows the simulation
+  events and never changes the outcome.
 
 ## Phase 9 - Content and release
 
