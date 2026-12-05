@@ -45,6 +45,21 @@ PLATE_TIER = {
     "magenta": ((232, 100, 255), (184, 52, 222)),
 }
 BADGE_GREEN = ((120, 226, 120), (60, 180, 80))
+# Dialogs (Module 45)
+PANEL = {
+    "blue": ((86, 176, 255), (48, 128, 236)),
+    "red": ((255, 110, 120), (228, 60, 80)),
+    "magenta": ((226, 110, 255), (182, 60, 222)),
+}
+BUTTON = {
+    "blue": ((86, 206, 255), (40, 150, 236)),
+    "red": ((255, 92, 104), (226, 48, 70)),
+    "grey": ((150, 154, 180), (118, 122, 150)),
+}
+CARD_CREAM = ((255, 248, 232), (244, 230, 204))
+TRACK = ((60, 56, 110), (50, 46, 96))
+FILL_WHITE = ((255, 255, 255), (226, 230, 240))
+KNOB = ((255, 255, 255), (220, 224, 240))
 SLOT_FACE = ((20, 20, 58), (30, 30, 74))
 SLOT_INNER_EDGE = (10, 10, 30)
 BG_TOP = (40, 206, 236)
@@ -286,6 +301,88 @@ def part_badge_count(colours):
     return c, h_border(pad, ow, r)
 
 
+def panel_shape(w, h, r, top, bottom, lip, ow, low_band, shadow=True, gloss=True):
+    """A sliceable toy panel: the upper tone fills the face and the lower tone is only a band at the bottom, inside the
+    bottom border, so the panel can stretch both ways without moving the tone edge. Returns (image, border)."""
+    pad = PAD if shadow else ow + 2
+    cw, ch = w + 2 * pad, h + lip + 2 * pad
+    c = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    x, y = pad, pad
+    if shadow:
+        m = Image.new("L", (cw, ch), 0)
+        m.paste(rr_mask(w, h + lip, r), (x, y + SHADOW_OFFSET))
+        m = m.filter(ImageFilter.GaussianBlur(SHADOW_BLUR))
+        sh = Image.new("RGBA", (cw, ch), (0, 0, 20, 0))
+        sh.putalpha(m.point(lambda v: v * SHADOW_ALPHA // 255))
+        c.alpha_composite(sh)
+    bottom = tuple(int(b + (t - b) * LOWER_BLEND) for t, b in zip(top, bottom))
+    c.alpha_composite(flat(w + 2 * ow, h + lip + 2 * ow, r + ow, NAVY), (x - ow, y - ow))
+    c.alpha_composite(flat(w, h + lip, r, tuple(int(v * LIP_DARK) for v in bottom)), (x, y))
+    face = flat(w, h, r, top)
+    low = flat(w, h, r, bottom)
+    band = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(band).rectangle([0, h - low_band, w, h], fill=255)
+    low.putalpha(ImageChops.multiply(low.getchannel("A"), band))
+    face.alpha_composite(low)
+    c.alpha_composite(face, (x, y))
+    if gloss:
+        gw, gh = 26, 14
+        g = Image.new("RGBA", (gw * 4, gh * 4), (0, 0, 0, 0))
+        ImageDraw.Draw(g).ellipse([0, 0, gw * 4 - 1, gh * 4 - 1], fill=(255, 255, 255, 235))
+        g = g.resize((gw, gh), Image.LANCZOS).rotate(18, expand=True, resample=Image.BICUBIC)
+        c.alpha_composite(g, (x + int(r * 0.45), y + 10))
+    side = pad + ow + r
+    return c, (side, pad + ow + lip + max(r, low_band), side, side)
+
+
+def part_panel(colours):
+    return panel_shape(440, 400, 52, *colours, lip=14, ow=OUTLINE, low_band=24)
+
+
+def part_card():
+    return panel_shape(300, 200, 32, *CARD_CREAM, lip=6, ow=5, low_band=14, shadow=False, gloss=False)
+
+
+def part_button(colours):
+    r = 46
+    c, pad = toy(500, 128, r, *colours, lip=14)
+    return c, h_border(pad, OUTLINE, r)
+
+
+def part_close():
+    w, h, r = 88, 84, 42
+    c, pad = toy(w, h, r, *RED, lip=8)
+    s4 = SUPERSAMPLE
+    bar_len, bar_w = 44, 13
+    x = Image.new("RGBA", (64 * s4, 64 * s4), (0, 0, 0, 0))
+    d = ImageDraw.Draw(x)
+    cx = cy = 32 * s4
+    d.rounded_rectangle([cx - bar_len * s4 // 2, cy - bar_w * s4 // 2, cx + bar_len * s4 // 2, cy + bar_w * s4 // 2], radius=bar_w * s4 // 2, fill=(255, 255, 255, 255))
+    x1 = x.rotate(45, resample=Image.BICUBIC)
+    x2 = x.rotate(-45, resample=Image.BICUBIC)
+    x1.alpha_composite(x2)
+    x1 = x1.resize((64, 64), Image.LANCZOS)
+    c.alpha_composite(x1, (pad + w // 2 - 32, pad + h // 2 - 32 - 2))
+    return c, (0, 0, 0, 0)
+
+
+def part_track():
+    r, ow = 17, 4
+    c, pad = toy(300, 34, r, *TRACK, lip=0, ow=ow, gloss=False, shadow=False)
+    return c, h_border(pad, ow, r)
+
+
+def part_fill():
+    r = 13
+    c, pad = toy(300, 26, r, *FILL_WHITE, lip=0, ow=0, gloss=False, shadow=False)
+    return c, h_border(pad, 0, r)
+
+
+def part_knob():
+    c, _ = toy(56, 56, 28, *KNOB, lip=4, ow=5, gloss=False, shadow=False)
+    return c, (0, 0, 0, 0)
+
+
 def parts(repo):
     yield "toy_menu_bg", part_menu_bg(repo)
     yield "toy_pill_navy", part_pill_navy()
@@ -310,6 +407,16 @@ def parts(repo):
     yield "toy_disc", part_disc()
     yield "toy_badge_count_navy", part_badge_count(BADGE_NAVY)
     yield "toy_badge_count_green", part_badge_count(BADGE_GREEN)
+    # Dialogs (Module 45)
+    for name, colours in PANEL.items():
+        yield "toy_panel_" + name, part_panel(colours)
+    yield "toy_card_cream", part_card()
+    for name, colours in BUTTON.items():
+        yield "toy_button_" + name, part_button(colours)
+    yield "toy_button_close", part_close()
+    yield "toy_track", part_track()
+    yield "toy_fill", part_fill()
+    yield "toy_knob", part_knob()
 
 
 def main():

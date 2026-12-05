@@ -100,7 +100,7 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(ScreenId.WinStreak, appRoot.TopScreen);
             Assert.AreEqual(3, appRoot.WinStreakView.ChestsShown, "checkpoints 3, 6 and 10");
             Assert.AreEqual("Streak 0", appRoot.WinStreakView.StreakShown);
-            Assert.AreSame(appRoot.Kit.DialogPanelOf(DifficultyTier.Normal), appRoot.WinStreakView.FrameSprite, "Module 41: the kit's frame");
+            Assert.AreSame(appRoot.Kit.ToyPanelOf(DifficultyTier.Normal).Sprite, appRoot.WinStreakView.FrameSprite, "Module 45: the blue toy panel");
             Assert.AreSame(appRoot.Icons.Streak, appRoot.WinStreakView.StreakIcon.sprite, "Module 39 follow-up: the flame on the streak line");
             yield return WaitFor(() => !appRoot.WinStreakView.IsBusy);
             appRoot.PressBack();
@@ -149,9 +149,11 @@ namespace LoopBlast.PlayModeTests
             Assert.AreSame(appRoot.Icons.Streak, view.EventCard(0).TitleIcon.sprite, "the Win Streak card shows the flame");
             Assert.AreSame(appRoot.Icons.Star, view.EventCard(1).TitleIcon.sprite, "the Pixel Pass card shows the star");
 
-            // Module 41 (D75): the event cards on the kit's card, their bars in the event's colour.
-            Assert.AreSame(appRoot.Kit.CardInner, view.EventCard(0).CardSprite, "the Win Streak card");
-            Assert.AreSame(appRoot.Kit.ProgressFill, view.EventCard(1).BarFill.sprite, "the Pixel Pass bar");
+            // Module 45 (D80): the event cards cream with navy text, their toy bars in the event's colour.
+            Assert.AreSame(appRoot.Kit.ToyCardCream.Sprite, view.EventCard(0).CardSprite, "the Win Streak card");
+            Assert.AreSame(appRoot.Kit.ToyFill.Sprite, view.EventCard(1).BarFill.sprite, "the Pixel Pass bar");
+            Assert.AreEqual(appRoot.UiConfig.CardTextColor, view.EventCard(0).TitleColor, "the title navy on cream");
+            Assert.AreEqual(appRoot.UiConfig.CardTextColor, view.EventCard(1).GainColor, "the gain navy on cream");
             Assert.AreEqual(appRoot.UiConfig.StreakColor, view.EventCard(0).BarFill.color, "orange");
             Assert.AreEqual(appRoot.UiConfig.PassColor, view.EventCard(1).BarFill.color, "purple");
 
@@ -206,8 +208,9 @@ namespace LoopBlast.PlayModeTests
             var view = won[0].WinView;
             yield return WaitFor(() => view.EventCardsShown > 0);
 
-            Assert.AreSame(appRoot.Kit.DialogPanelOf(DifficultyTier.Hard), view.FrameSprite, "Module 41: the Hard frame (D67)");
-            Assert.AreSame(appRoot.Kit.DialogTitleOf(DifficultyTier.Hard), view.RibbonSprite, "Module 41: the Hard ribbon");
+            Assert.AreSame(appRoot.Kit.ToyPanelOf(DifficultyTier.Hard).Sprite, view.FrameSprite, "Module 45: the red Hard panel (D67, D80)");
+            Assert.AreSame(appRoot.Kit.ToyTitlePlateOf(DifficultyTier.Hard).Sprite, view.TitlePlateSprite, "Module 45: the red Hard title plate");
+            Assert.AreSame(appRoot.Kit.ToyButtonYellow.Sprite, view.ContinueSprite, "Module 45: Continue stays yellow on Hard");
             Assert.AreEqual(2, view.EventCardsShown, "both events count on a replay below their unlock levels");
             Assert.AreEqual(EventTexts.PixelPassName, view.EventCardTitle(1));
             Assert.AreEqual("+2", view.EventCardGain(1), "a Hard level: +2 stars");

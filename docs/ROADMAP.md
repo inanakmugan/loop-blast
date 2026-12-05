@@ -265,7 +265,9 @@ when its exit check passes in the Unity Editor.
   docs/Modules/44-level-screen.md): indigo level colours, the pause
   button and the tier-coloured title plate, recessed slots and the
   booster icons on discs over a half-height band.
-- Module 45, dialogs: every dialog on the toy recipe with cream rows.
+- Module 45, dialogs (D80, spec: docs/Modules/45-dialogs.md): every
+  dialog on a blue toy panel with the title plate, cream cards and the
+  toy buttons with a yellow main action.
 - Module 46, pages: Shop, Leaderboard, Pixel Pass, Win Streak and the
   Daily calendar, with illustrations regenerated in the shared style.
 - Module 47, profile: Bot avatars, the player name through the

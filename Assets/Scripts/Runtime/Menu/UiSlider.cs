@@ -14,17 +14,29 @@ namespace LoopBlast.Runtime
     {
         private readonly UiProgressBar bar;
         private readonly SpriteRenderer knob;
+        private readonly ToySprite knobPart;
+        private readonly Vector2 knobFace;
         private bool isHeld;
         private float shown = -1f;
 
-        /// <summary>Creates the slider under <paramref name="parent"/>, its parts sorted from <paramref name="baseOrder"/>.</summary>
+        /// <summary>
+        /// Creates the slider under <paramref name="parent"/>, its parts sorted from <paramref name="baseOrder"/>. Module 45
+        /// (D80): the toy track and green fill, and the toy knob placed by its face.
+        /// </summary>
         public UiSlider(Transform parent, string name, SpriteLibrary sprites, UiConfig config, int baseOrder)
         {
             bar = new UiProgressBar(parent, name, sprites, config, new Vector2(UiLayout.SliderWidth, config.SliderBarHeight), config.SliderFillColor, baseOrder);
-            knob = sprites.MakeSprite(Root, "Knob", sprites.Kit.SliderKnob, Color.white, baseOrder + UiLayout.DialogTopOffset);
-            knob.transform.localScale = SpriteLibrary.FitInside(knob.sprite, config.SliderKnobDrawSize);
+            knobPart = sprites.Kit.ToyKnob;
+            knobFace = new Vector2(config.SliderKnobFaceSize, config.SliderKnobFaceSize);
+            knob = sprites.MakeToy(Root, "Knob", knobPart, knobFace, Vector2.zero, baseOrder + UiLayout.DialogTopOffset);
             SetValue(1f);
         }
+
+        /// <summary>Test hook (Module 45): the knob face's centre x on the track.</summary>
+        internal float KnobX => KnobXOf(shown);
+
+        /// <summary>The knob face's centre x on the track for <paramref name="value"/> (0..1): the track's left end to its right end.</summary>
+        public static float KnobXOf(float value) => (Mathf.Clamp01(value) - 0.5f) * UiLayout.SliderWidth;
 
         /// <summary>The slider's root; its centre is the track's centre.</summary>
         public Transform Root => bar.Root;
@@ -49,7 +61,7 @@ namespace LoopBlast.Runtime
 
             shown = v;
             bar.SetFraction(v);
-            knob.transform.localPosition = new Vector3((v - 0.5f) * UiLayout.SliderWidth, 0f, 0f);
+            SpriteLibrary.SetToyFace(knob, knobPart, knobFace, new Vector2(KnobXOf(v), 0f));
         }
 
         /// <summary>Drops a hold without a release (the dialog closed or moved).</summary>

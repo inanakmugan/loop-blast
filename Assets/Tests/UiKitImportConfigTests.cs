@@ -159,6 +159,13 @@ namespace LoopBlast.Tests
         [TestCase(UiKitRecipe.Files.ToyDisc, 172, 172, 0, 0, 14, 0, 144)]
         [TestCase(UiKitRecipe.Files.ToyBadgeCountNavy, 70, 65, 32, 32, 7, 5, 46)]
         [TestCase(UiKitRecipe.Files.ToyBadgeCountGreen, 70, 65, 32, 32, 7, 5, 46)]
+        [TestCase(UiKitRecipe.Files.ToyButtonBlue, 556, 198, 80, 80, 28, 14, 128)]
+        [TestCase(UiKitRecipe.Files.ToyButtonRed, 556, 198, 80, 80, 28, 14, 128)]
+        [TestCase(UiKitRecipe.Files.ToyButtonGrey, 556, 198, 80, 80, 28, 14, 128)]
+        [TestCase(UiKitRecipe.Files.ToyButtonClose, 144, 148, 0, 0, 28, 8, 84)]
+        [TestCase(UiKitRecipe.Files.ToyTrack, 312, 46, 27, 27, 6, 0, 34)]
+        [TestCase(UiKitRecipe.Files.ToyFill, 304, 30, 15, 15, 2, 0, 26)]
+        [TestCase(UiKitRecipe.Files.ToyKnob, 70, 74, 0, 0, 7, 4, 56)]
         public void Defaults_ToyPart_AsDrawn(string file, int width, int height, int left, int right, int room, int lip, int faceHeight)
         {
             var entry = config.ToyEntryOf(file);
@@ -175,14 +182,35 @@ namespace LoopBlast.Tests
             }
         }
 
+        // Module 45 (D80): the panels and the card are sliced both ways, at the borders toy_kit.py writes in the manifest;
+        // their faces are as drawn (panel 440 x 400, card 300 x 200).
+        [TestCase(UiKitRecipe.Files.ToyPanelBlue, 496, 470, 86, 100, 86, 86, 28, 14, 440, 400)]
+        [TestCase(UiKitRecipe.Files.ToyPanelRed, 496, 470, 86, 100, 86, 86, 28, 14, 440, 400)]
+        [TestCase(UiKitRecipe.Files.ToyPanelMagenta, 496, 470, 86, 100, 86, 86, 28, 14, 440, 400)]
+        [TestCase(UiKitRecipe.Files.ToyCardCream, 314, 220, 44, 50, 44, 44, 7, 6, 300, 200)]
+        public void Defaults_ToyPartSlicedBothWays_AsDrawn(string file, int width, int height, int left, int bottom, int right, int top, int room,
+            int lip, int faceWidth, int faceHeight)
+        {
+            var entry = config.ToyEntryOf(file);
+
+            Assert.AreEqual(width, entry.Width);
+            Assert.AreEqual(height, entry.Height);
+            Assert.AreEqual(new Vector4(left, bottom, right, top), entry.Border);
+            Assert.IsTrue(LoopBlast.Runtime.ToyFace.IsSlicedBothWays(entry.Border));
+            Assert.AreEqual(room, entry.Room);
+            Assert.AreEqual(lip, entry.Lip);
+            Assert.IsNull(entry.Error());
+            Assert.AreEqual(new Rect(room, room + lip, faceWidth, faceHeight), entry.Face.Rect, "the face excludes the room and the lip");
+        }
+
         [Test]
         public void Defaults_ToyParts_OnePerFileAt60PixelsPerUnit()
         {
             Assert.AreEqual(UiKitRecipe.ToyFiles.Count, config.ToyParts.Count);
-            Assert.AreEqual(26, UiKitRecipe.ToyFiles.Count, "Module 43's 18 and Module 44's 8");
+            Assert.AreEqual(37, UiKitRecipe.ToyFiles.Count, "Module 43's 18, Module 44's 8 and Module 45's 11");
             Assert.AreEqual(60f, config.ToyPixelsPerUnit);
             CollectionAssert.DoesNotContain(UiKitRecipe.ToySpriteFiles, UiKitRecipe.Files.ToyMenuBg, "the background stays out of the atlas");
-            Assert.AreEqual(25, UiKitRecipe.ToySpriteFiles.Count);
+            Assert.AreEqual(36, UiKitRecipe.ToySpriteFiles.Count);
             CollectionAssert.DoesNotContain(UiKitRecipe.FileNames, "toy_kit_manifest.txt");
         }
 

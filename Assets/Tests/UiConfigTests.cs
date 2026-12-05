@@ -557,7 +557,7 @@ namespace LoopBlast.Tests
         public void Defaults_WinScreenEventsHeight_HoldsTwoCards()
         {
             Assert.LessOrEqual(EventCardLayout.NeededHeight(2, config.EventCardSize.y), config.WinScreenEventsHeight);
-            Assert.LessOrEqual(config.EventCardSize.x, DialogLayout.FaceRect(UiLayout.WinScreenSize, config.DialogFrameInset).width);
+            Assert.LessOrEqual(config.EventCardSize.x, DialogLayout.FaceRect(UiLayout.WinScreenSize, config.DialogPadding).width);
         }
 
         // Module 41: the dialog kit.
@@ -575,36 +575,290 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0.26f, config.RibbonTitleLift);
             Assert.AreEqual(9f, config.RibbonTitleFontSize);
             Assert.AreEqual(1.6f, config.CloseButtonSize);
-            Assert.AreEqual(7f, config.KitButtonFontSize);
+            Assert.AreEqual(8.67f, config.KitButtonFontSize, "Module 45: 52 px");
             Assert.AreEqual(1.1f, config.KitButtonIconSize);
             Assert.AreEqual(1.66f, config.CardScale);
-            Assert.AreEqual(0.21f, config.BarFillInsetFraction);
+            Assert.AreEqual(0.12f, config.BarFillInsetFraction, "Module 45: the toy track's 4 px rim of 34");
             Assert.AreEqual(0.8f, config.SliderBarHeight);
             Assert.AreEqual(1.5f, config.RowIconDiscSize);
             Assert.AreEqual(0.8f, config.EventCardBarHeight, "room for the track's rim");
             Assert.AreEqual(1.1f, config.StreakBarSize.y);
         }
 
-        // The whole frame image fits the smallest dialog's corners: 125 px borders at the frame's scale.
+        // Module 45: the toy panel's fixed corners (its border less the room and the lip) fit the smallest dialogs at the
+        // panel's scale, so it is never shrunk below its drawn look.
         [Test]
-        public void Defaults_FrameCorners_FitTheSmallestDialogs()
+        public void Defaults_PanelCorners_FitTheSmallestDialogs()
         {
-            const float BorderUnits = 125f / 128f;
-            var corners = 2f * BorderUnits * config.DialogFrameScale;
+            var kitConfig = ScriptableObject.CreateInstance<LoopBlast.EditorTools.Art.UiKitImportConfig>();
+            try
+            {
+                var panel = kitConfig.ToyEntryOf(LoopBlast.EditorTools.Art.UiKitRecipe.Files.ToyPanelBlue);
+                var ppu = kitConfig.ToyPixelsPerUnit;
+                var across = (panel.Border.x + panel.Border.z - 2f * panel.Room) / ppu * config.DialogPanelScale;
+                var upDown = (panel.Border.y + panel.Border.w - 2f * panel.Room - panel.Lip) / ppu * config.DialogPanelScale;
 
-            Assert.Less(corners, UiLayout.ResultPanelSize.y);
-            Assert.Less(corners, UiLayout.NoticeSize.y);
-            Assert.Less(corners, config.FeatureCardSize.x);
+                Assert.Less(upDown, UiLayout.ResultPanelSize.y);
+                Assert.Less(upDown, UiLayout.NoticeSize.y);
+                Assert.Less(across, config.FeatureCardSize.x);
+            }
+            finally
+            {
+                Object.DestroyImmediate(kitConfig);
+            }
         }
 
-        // The card's borders (44 and 50 px up and down) fit the lowest card, a Pixel Pass row.
+        // Module 45: the cream card's fixed corners fit the lowest cards (a one-row warning card, a Win Streak chest row, a
+        // leaderboard row) at the card's scale.
         [Test]
-        public void Defaults_CardBorders_FitTheLowestCard()
+        public void Defaults_CardCorners_FitTheLowestCard()
         {
-            const float BorderUnits = 94f / 128f;
+            var kitConfig = ScriptableObject.CreateInstance<LoopBlast.EditorTools.Art.UiKitImportConfig>();
+            try
+            {
+                var card = kitConfig.ToyEntryOf(LoopBlast.EditorTools.Art.UiKitRecipe.Files.ToyCardCream);
+                var upDown = (card.Border.y + card.Border.w - 2f * card.Room - card.Lip) / kitConfig.ToyPixelsPerUnit * config.CardPartScale;
 
-            Assert.Less(BorderUnits * config.CardScale, DialogLayout.ConfirmCardHeight(1, config.ConfirmSizes));
-            Assert.Less(BorderUnits * config.CardScale, config.StreakChestSize);
+                Assert.Less(upDown, DialogLayout.ConfirmCardHeight(1, config.ConfirmSizes));
+                Assert.Less(upDown, config.StreakChestSize);
+                Assert.Less(upDown, config.LeaderboardRowHeight);
+            }
+            finally
+            {
+                Object.DestroyImmediate(kitConfig);
+            }
+        }
+
+        // Module 45 (D80): the toy dialog values, in the 60 px per unit of the capture size.
+        [Test]
+        public void Defaults_Module45Values()
+        {
+            Assert.AreEqual(1f, config.DialogPanelScale);
+            Assert.AreEqual(new Vector2(0.6f, 0.6f), config.DialogPadding);
+            Assert.AreEqual((Color)new Color32(0x56, 0xB0, 0xFF, 0xFF), config.DialogPanelFaceColor, "toy_panel_blue's face");
+            Assert.AreEqual(1.467f, config.DialogTitleFaceHeight, "88 px, as drawn");
+            Assert.AreEqual(0f, config.DialogTitleDrop, "on the top edge");
+            Assert.AreEqual(6f, config.DialogTitleMinWidth, "360 px, as drawn");
+            Assert.AreEqual(11f, config.DialogTitleMaxWidth);
+            Assert.AreEqual(0.5f, config.DialogTitlePadding);
+            Assert.AreEqual(0.3f, config.DialogTitleSideGap);
+            Assert.AreEqual(10f, config.DialogTitleFontSize, "60 px");
+            Assert.AreEqual(1.467f, config.CloseFaceWidth, "88 px, as drawn");
+            Assert.AreEqual(new Vector2(-0.3f, -0.25f), config.CloseFaceOffset);
+            Assert.AreEqual(new Vector2(5.6f, 2.133f), config.DialogButtonSize, "widths as before, the face 128 px");
+            Assert.AreEqual(new Vector2(10f, 2.133f), config.WideButtonSize);
+            Assert.AreEqual(1f, config.CardPartScale);
+            Assert.AreEqual((Color)new Color32(0x16, 0x1C, 0x3A, 0xFF), config.CardTextColor, "navy");
+            Assert.AreEqual((Color)new Color32(0x16, 0x1C, 0x3A, 0xFF), config.CardIconColor, "navy");
+            Assert.AreEqual(1f, config.RowIconSize);
+            Assert.AreEqual(1.067f, config.SliderKnobFaceSize, "64 px");
+            Assert.AreEqual(0f, config.KitButtonLabelLift, "centred on the toy face");
+            Assert.AreEqual(config.DialogTitleDrop + config.DialogTitleFaceHeight / 2f, config.DialogTitleReach, 1e-5f);
+            Assert.AreEqual(config.DialogTitleStackDrop, config.ConfirmSizes.RibbonDrop, 1e-5f, "the confirm card starts under the plate's lip");
+            Assert.AreEqual(config.DialogTitleFaceHeight, config.ConfirmSizes.RibbonHeight);
+            Assert.AreEqual(config.DialogButtonSize.y, config.ConfirmSizes.ButtonHeight);
+            CollectionAssert.IsEmpty(config.Validate());
+        }
+
+        // Module 45 follow-up: the dialog text minimums in px (1 font unit is 6 px) and the sizes that meet them.
+        [Test]
+        public void Defaults_Module45FollowUpTextSizes()
+        {
+            const float PixelsPerFontUnit = 6f;
+            Assert.AreEqual(56f, config.MinHeadlineFontSize * PixelsPerFontUnit, 0.1f);
+            Assert.AreEqual(40f, config.MinPanelLineFontSize * PixelsPerFontUnit, 0.1f);
+            Assert.AreEqual(38f, config.MinCardTextFontSize * PixelsPerFontUnit, 0.1f);
+            Assert.AreEqual(34f, config.MinNoteFontSize * PixelsPerFontUnit, 0.1f);
+            Assert.AreEqual(9.33f, config.PanelHeadlineFontSize);
+            Assert.AreEqual(6.67f, config.PanelLineFontSize);
+            Assert.AreEqual(6.33f, config.CardTextFontSize);
+            Assert.AreEqual(5.67f, config.DialogNoteFontSize);
+            Assert.AreEqual(32f, config.CreditsFontSize * PixelsPerFontUnit, 0.1f, "the long Credits text on its card");
+            Assert.AreEqual(52f, config.KitButtonFontSize * PixelsPerFontUnit, 0.1f, "button labels stay 52 px");
+            foreach (var headline in new[] { config.WinCompletedFontSize, config.IntroTitleFontSize, config.PanelHeadlineFontSize })
+            {
+                Assert.GreaterOrEqual(headline, config.MinHeadlineFontSize);
+            }
+
+            foreach (var card in new[]
+                     {
+                         config.CardTextFontSize, config.LossCaptionFontSize, config.EventCardTitleFontSize, config.EventCardGoalFontSize,
+                         config.EventCardNoteFontSize, config.EventCardRewardFontSize, config.EventCardGainFontSize
+                     })
+            {
+                Assert.GreaterOrEqual(card, config.MinCardTextFontSize);
+            }
+
+            Assert.GreaterOrEqual(config.LossAmountFontSize, config.MinCardTextFontSize, "the red -1 keeps its larger size");
+            Assert.AreEqual(0.167f, config.DialogTitleLip, "10 px, as drawn");
+            Assert.AreEqual(0.1f, config.CardLip, "6 px, as drawn");
+            Assert.AreEqual(config.DialogTitleDrop + config.DialogTitleLip, config.DialogTitleStackDrop, 1e-5f);
+            Assert.AreEqual(config.CardLip, config.ConfirmSizes.CardLip);
+            Assert.AreEqual(config.DialogTitleStackDrop, config.ConfirmSizes.RibbonDrop, 1e-5f);
+            CollectionAssert.IsEmpty(config.Validate(), "every fixed-size dialog takes its text at the defaults");
+        }
+
+        // The lips the stacks reserve are the drawn ones of the title plate and the cream card.
+        [Test]
+        public void Defaults_Lips_MatchTheDrawnParts()
+        {
+            var kitConfig = ScriptableObject.CreateInstance<LoopBlast.EditorTools.Art.UiKitImportConfig>();
+            try
+            {
+                var ppu = kitConfig.ToyPixelsPerUnit;
+                var plate = kitConfig.ToyEntryOf(LoopBlast.EditorTools.Art.UiKitRecipe.Files.ToyPlatePurple);
+                var card = kitConfig.ToyEntryOf(LoopBlast.EditorTools.Art.UiKitRecipe.Files.ToyCardCream);
+                Assert.AreEqual(plate.Lip / ppu * config.DialogTitleFaceHeight * ppu / plate.Face.Rect.height, config.DialogTitleLip, 1e-3f);
+                Assert.AreEqual(card.Lip / ppu * config.CardPartScale, config.CardLip, 1e-3f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(kitConfig);
+            }
+        }
+
+        // A text size below its kind's minimum is named with the minimum.
+        [TestCase("panelHeadlineFontSize", "minHeadlineFontSize")]
+        [TestCase("winCompletedFontSize", "minHeadlineFontSize")]
+        [TestCase("introTitleFontSize", "minHeadlineFontSize")]
+        [TestCase("panelLineFontSize", "minPanelLineFontSize")]
+        [TestCase("cardTextFontSize", "minCardTextFontSize")]
+        [TestCase("lossCaptionFontSize", "minCardTextFontSize")]
+        [TestCase("eventCardTitleFontSize", "minCardTextFontSize")]
+        [TestCase("eventCardGoalFontSize", "minCardTextFontSize")]
+        [TestCase("eventCardNoteFontSize", "minCardTextFontSize")]
+        [TestCase("eventCardRewardFontSize", "minCardTextFontSize")]
+        [TestCase("eventCardGainFontSize", "minCardTextFontSize")]
+        [TestCase("dialogNoteFontSize", "minNoteFontSize")]
+        public void Validate_TextBelowItsMinimum_Named(string field, string minimum)
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty(field).floatValue = 4f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains(field + " 4 is below " + minimum, errors);
+        }
+
+        // A fixed-size dialog whose text no longer fits is named with the part that does not fit.
+        [TestCase("cardTextFontSize", 12f, "Heart refill: the timer value overlaps the timer label")]
+        [TestCase("panelHeadlineFontSize", 20f, "Booster purchase: \"x3\" overlaps")]
+        [TestCase("dialogNoteFontSize", 14f, "the coin note overlaps")]
+        [TestCase("panelLineFontSize", 40f, "The notice: the notice line reaches the title plate")]
+        public void Validate_FixedDialogTextTooLarge_NamesThePart(string field, float value, string part)
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty(field).floatValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains(part, string.Join(" ", config.Validate()));
+        }
+
+        [Test]
+        public void Validate_BrokenPanelTextStyle_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("panelTextOutlineWidth").floatValue = 2f;
+            serialized.FindProperty("panelTextDropOffset").vector2Value = new Vector2(0f, -3f);
+            serialized.FindProperty("panelTextDropColor").colorValue = new Color(0f, 0f, 0f, 0.5f);
+            serialized.FindProperty("cardLip").floatValue = -1f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("panelTextOutlineWidth", errors);
+            StringAssert.Contains("panelTextDropOffset", errors);
+            StringAssert.Contains("panelTextDropColor", errors);
+            StringAssert.Contains("cardLip", errors);
+        }
+
+        // The face height of a dialog button and of the title plate match the drawn toy parts at the panel's 1:1 scale.
+        [Test]
+        public void Defaults_ToyFaceHeights_MatchTheDrawnParts()
+        {
+            var kitConfig = ScriptableObject.CreateInstance<LoopBlast.EditorTools.Art.UiKitImportConfig>();
+            try
+            {
+                var ppu = kitConfig.ToyPixelsPerUnit;
+                var button = kitConfig.ToyEntryOf(LoopBlast.EditorTools.Art.UiKitRecipe.Files.ToyButtonBlue).Face.Rect;
+                var plate = kitConfig.ToyEntryOf(LoopBlast.EditorTools.Art.UiKitRecipe.Files.ToyPlatePurple).Face.Rect;
+                var close = kitConfig.ToyEntryOf(LoopBlast.EditorTools.Art.UiKitRecipe.Files.ToyButtonClose).Face.Rect;
+                Assert.AreEqual(button.height / ppu, config.DialogButtonSize.y, 1e-3f);
+                Assert.AreEqual(plate.height / ppu, config.DialogTitleFaceHeight, 1e-3f);
+                Assert.AreEqual(plate.width / ppu, config.DialogTitleMinWidth, 1e-3f);
+                Assert.AreEqual(close.width / ppu, config.CloseFaceWidth, 1e-3f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(kitConfig);
+            }
+        }
+
+        [Test]
+        public void Validate_BrokenModule45Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("dialogPanelScale").floatValue = 0f;
+            serialized.FindProperty("dialogPadding").vector2Value = new Vector2(-1f, 0.6f);
+            serialized.FindProperty("dialogTitleFaceHeight").floatValue = 0f;
+            serialized.FindProperty("dialogTitleFontSize").floatValue = 0f;
+            serialized.FindProperty("cardPartScale").floatValue = 0f;
+            serialized.FindProperty("sliderKnobFaceSize").floatValue = 0f;
+            serialized.FindProperty("cardTextColor").colorValue = new Color(0f, 0f, 0f, 0.5f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("dialogPanelScale", errors);
+            StringAssert.Contains("dialogPadding", errors);
+            StringAssert.Contains("dialogTitleFaceHeight", errors);
+            StringAssert.Contains("dialogTitleFontSize", errors);
+            StringAssert.Contains("cardPartScale", errors);
+            StringAssert.Contains("sliderKnobFaceSize", errors);
+            StringAssert.Contains("cardTextColor", errors);
+        }
+
+        // The close button past the screen's edge on the widest dialog with a close.
+        [Test]
+        public void Validate_CloseOffScreen_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("closeFaceOffset").vector2Value = new Vector2(0.5f, -0.25f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("past the screen's edge", string.Join(" ", config.Validate()));
+        }
+
+        // A close so wide that the title plate has less room than the drawn plate on the narrowest dialog.
+        [Test]
+        public void Validate_PlateCrowdedByTheClose_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("closeFaceWidth").floatValue = 6f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("leave the title plate", string.Join(" ", config.Validate()));
+        }
+
+        [Test]
+        public void Validate_TitleMaxBelowMin_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("dialogTitleMaxWidth").floatValue = 4f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("dialogTitleMaxWidth", string.Join(" ", config.Validate()));
+        }
+
+        [Test]
+        public void Validate_RowIconReachesTheLabel_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("rowIconSize").floatValue = 4f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("rowIconSize", string.Join(" ", config.Validate()));
         }
 
         // Module 41 follow-up: the confirm card, the loss rows, the settings rows and switch, the rewards on an event card.
@@ -614,13 +868,13 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0.6f, config.ConfirmGap);
             Assert.AreEqual(2.2f, config.LossRowIconSize);
             Assert.AreEqual(9f, config.LossAmountFontSize);
-            Assert.AreEqual(5f, config.LossCaptionFontSize);
+            Assert.AreEqual(6.33f, config.LossCaptionFontSize, "Module 45 follow-up: 38 px on the cream card");
             Assert.AreEqual(0.4f, config.LossRowGap);
             Assert.AreEqual(new Vector2(2.6f, 0.9f), config.SoundSwitchSize);
             Assert.AreEqual(0.9f, config.EventCardRewardIconSize);
-            Assert.AreEqual(5.4f, config.EventCardRewardFontSize, "raised by the review fixes");
+            Assert.AreEqual(6.33f, config.EventCardRewardFontSize, "Module 45 follow-up: 38 px on the cream card");
             Assert.AreEqual(config.ConfirmGap, config.ConfirmSizes.Gap);
-            Assert.AreEqual(config.DialogFrameInset.y, config.ConfirmSizes.FrameBottom);
+            Assert.AreEqual(config.DialogPadding.y, config.ConfirmSizes.FrameBottom, "Module 45: the panel's padding");
             Assert.Less(DialogLayout.ConfirmHeight(2, config.ConfirmSizes), UiLayout.LossWarningSize.y + 1f, "a two-row warning about as tall as before");
         }
 
@@ -649,15 +903,15 @@ namespace LoopBlast.Tests
         public void Defaults_Module41ReviewFixValues()
         {
             Assert.AreEqual(0.6f, config.DialogStackGap);
-            Assert.AreEqual(8f, config.IntroTitleFontSize);
+            Assert.AreEqual(9.33f, config.IntroTitleFontSize, "Module 45 follow-up: a 56 px headline");
             Assert.Greater(config.IntroTitleFontSize, UiLayout.DialogBodyFontSize, "the title clearly larger than the body");
             Assert.AreEqual(0.9f, config.IntroArtFill);
             Assert.AreEqual(6.5f, config.StreakRewardFontSize);
-            Assert.AreEqual(5.4f, config.EventCardTitleFontSize);
-            Assert.AreEqual(5.2f, config.EventCardGoalFontSize);
+            Assert.AreEqual(6.33f, config.EventCardTitleFontSize, "Module 45 follow-up: 38 px");
+            Assert.AreEqual(6.33f, config.EventCardGoalFontSize, "Module 45 follow-up: 38 px");
             Assert.AreEqual(3.2f, config.EventCardGoalWidth);
-            Assert.AreEqual(4.8f, config.EventCardNoteFontSize);
-            Assert.AreEqual(5f, config.CreditsFontSize);
+            Assert.AreEqual(6.33f, config.EventCardNoteFontSize, "Module 45 follow-up: 38 px");
+            Assert.AreEqual(5.33f, config.CreditsFontSize, "Module 45 follow-up: 32 px on its cream card");
             Assert.AreEqual(2.6f, config.CreditsPageLabelWidth);
             Assert.AreEqual(0.4f, config.CreditsPageGap);
             Assert.AreEqual(new Vector2(13.2f, 4.2f), config.EventCardSize);
@@ -702,34 +956,35 @@ namespace LoopBlast.Tests
         [Test]
         public void Validate_BrokenModule41Values_NamesTheFields()
         {
+            // Module 45: the toy panel, title plate, close and button checks stand where the frame and ribbon checks were.
             var serialized = new UnityEditor.SerializedObject(config);
-            serialized.FindProperty("dialogFrameScale").floatValue = 0f;
-            serialized.FindProperty("dialogFaceColor").colorValue = new Color(1f, 1f, 1f, 0.5f);
-            serialized.FindProperty("ribbonTextInset").floatValue = 5f;
-            serialized.FindProperty("closeIconFraction").floatValue = 2f;
+            serialized.FindProperty("dialogPanelScale").floatValue = 0f;
+            serialized.FindProperty("dialogPanelFaceColor").colorValue = new Color(1f, 1f, 1f, 0.5f);
+            serialized.FindProperty("dialogTitleSideGap").floatValue = 5f;
+            serialized.FindProperty("closeFaceOffset").vector2Value = new Vector2(1f, -0.25f);
             serialized.FindProperty("kitButtonPadding").floatValue = 3f;
-            serialized.FindProperty("cardScale").floatValue = -1f;
+            serialized.FindProperty("cardPartScale").floatValue = -1f;
             serialized.FindProperty("barFillInsetFraction").floatValue = 0.5f;
-            serialized.FindProperty("rowIconDiscSize").floatValue = 4f;
+            serialized.FindProperty("rowIconSize").floatValue = 4f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var errors = string.Join(" ", config.Validate());
 
-            StringAssert.Contains("dialogFrameScale", errors);
-            StringAssert.Contains("dialogFaceColor", errors);
-            StringAssert.Contains("ribbonTextInset", errors);
-            StringAssert.Contains("closeIconFraction", errors);
+            StringAssert.Contains("dialogPanelScale", errors);
+            StringAssert.Contains("dialogPanelFaceColor", errors);
+            StringAssert.Contains("dialogTitleSideGap", errors, "the plate no longer fits beside the close");
+            StringAssert.Contains("closeFaceOffset", errors, "the close off the screen");
             StringAssert.Contains("kitButtonPadding", errors);
-            StringAssert.Contains("cardScale", errors);
+            StringAssert.Contains("cardPartScale", errors);
             StringAssert.Contains("barFillInsetFraction", errors);
-            StringAssert.Contains("rowIconDiscSize", errors);
+            StringAssert.Contains("rowIconSize", errors);
         }
 
         [Test]
-        public void Validate_Module41ThickerFrame_NamesWhatNoLongerFits()
+        public void Validate_Module45WiderPadding_NamesWhatNoLongerFits()
         {
             var serialized = new UnityEditor.SerializedObject(config);
-            serialized.FindProperty("dialogFrameInset").vector2Value = new Vector2(2f, 0.78f);
+            serialized.FindProperty("dialogPadding").vector2Value = new Vector2(2f, 0.6f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var errors = string.Join(" ", config.Validate());
@@ -745,7 +1000,7 @@ namespace LoopBlast.Tests
         {
             Assert.AreEqual(1.05f, config.CurrentPulseScale);
             Assert.AreEqual(1.17f, config.TabCurrentIconScale, "Module 43: 140 px over 120 px");
-            Assert.AreEqual(8f, config.WinCompletedFontSize);
+            Assert.AreEqual(9.33f, config.WinCompletedFontSize, "Module 45 follow-up: a 56 px headline");
             Assert.AreEqual(0.9f, config.EventCardCheckSize);
         }
 

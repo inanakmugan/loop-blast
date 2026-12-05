@@ -66,6 +66,36 @@ namespace LoopBlast.Runtime
             return new ToyPlacement(scale, size, ImageOffset / pixelsPerUnit * scale);
         }
 
+        /// <summary>
+        /// A part sliced both ways (Module 45: the dialog panels and the cream card): drawn at <paramref name="scale"/>
+        /// (1 keeps its corners, outline, lip and lower tone band at their drawn pixels at the capture size) and stretched
+        /// in its plain middle across and up and down, so its face is <paramref name="faceSize"/>. The renderer's size is
+        /// the face over the scale plus the room on both sides across, and plus the room on both sides and the lip up and
+        /// down. When the face is smaller than the fixed corners of <paramref name="border"/> (Unity order: left, bottom,
+        /// right, top) allow, the scale drops just enough that the slices never overlap.
+        /// </summary>
+        public ToyPlacement StretchBoth(Vector2 faceSize, float pixelsPerUnit, float scale, Vector4 border)
+        {
+            var fixedWidth = border.x + border.z - 2f * Room;
+            var fixedHeight = border.y + border.w - 2f * Room - Lip;
+            if (fixedWidth > 0f)
+            {
+                scale = Mathf.Min(scale, faceSize.x * pixelsPerUnit / fixedWidth);
+            }
+
+            if (fixedHeight > 0f)
+            {
+                scale = Mathf.Min(scale, faceSize.y * pixelsPerUnit / fixedHeight);
+            }
+
+            scale = Mathf.Max(scale, 1e-4f);
+            var size = new Vector2(faceSize.x / scale + 2f * Room / pixelsPerUnit, faceSize.y / scale + (2f * Room + Lip) / pixelsPerUnit);
+            return new ToyPlacement(scale, size, ImageOffset / pixelsPerUnit * scale);
+        }
+
+        /// <summary>Whether a part with <paramref name="border"/> is sliced up and down as well as across (Module 45).</summary>
+        public static bool IsSlicedBothWays(Vector4 border) => border.y > 0f || border.w > 0f;
+
         /// <summary>The face's size in world units when the image is drawn at <paramref name="scale"/>.</summary>
         public Vector2 WorldSize(float scale, float pixelsPerUnit) => Rect.size / pixelsPerUnit * scale;
     }

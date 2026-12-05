@@ -1628,3 +1628,37 @@ purple reads poorly); coloured square booster tiles on sockets (built
 first, too loud); one-colour tiles, muted tiles, recessed booster
 wells, a single tray, floating icons and white one-colour icons;
 keeping the light Slot pads; a solid booster bar.
+
+## D80: Dialogs on the toy kit (Module 45, amends D67 and D75)
+
+**Decision.**
+- Every dialog and overlay uses a blue toy panel drawn by the kit
+  script; on Hard and Very Hard levels the panel is red and magenta.
+  The panel stretches both ways: one face tone with the lower tone only
+  as a band at its bottom.
+- The title is the toy title plate on the panel's top edge (purple, or
+  red and magenta on the tiers), replacing the ribbon.
+- Buttons: the main action is yellow, and paid or special actions are
+  yellow too, keeping their price or coin; the second action is blue,
+  leaving or giving up red, disabled grey.
+- Rows, reward boxes and event cards sit on warm cream cards with navy
+  text and navy icons; headlines on the panel are white with the navy
+  outline. Text on cream is Fredoka Bold in navy without a stroke or
+  drop, numbers included: Lilita One with its navy stroke filled the
+  letters in and read poorly ("1,000", "Music"). Lilita One stays for
+  white outlined text on colour.
+- The close button, bars, sliders and the sound switch use toy parts.
+- The Daily calendar, the Pixel Pass and Win Streak screens and the
+  pages follow in Module 46.
+
+**Rationale.** The same toy recipe on the map, the level and the
+dialogs makes the game read as one set of toys. Blue keeps the panel
+apart from the purple title plate and from the indigo level behind it,
+and ties the dialogs to the menu world. One yellow main action per
+screen (ART-STYLE principle 4); a paid action is usually that main
+action, and orange would sit too close to yellow.
+
+**Rejected.** A purple panel (the title plate blends into it); a cream
+panel with a coloured header band (cream cards and white icons are lost
+in it); keeping the ribbon; a green main button; orange for paid
+actions.

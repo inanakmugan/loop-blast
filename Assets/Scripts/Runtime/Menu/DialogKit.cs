@@ -4,10 +4,13 @@ using UnityEngine;
 
 namespace LoopBlast.Runtime
 {
-    /// <summary>The wide dialog buttons of the kit (Module 41, D75); a disabled one of any kind is grey.</summary>
+    /// <summary>
+    /// The wide dialog buttons (Module 41, D75; Module 45 on the toy kit, D80): each kind's toy image is
+    /// <see cref="DialogButtonStyle.ImageOf"/>'s; a disabled one of any kind is grey.
+    /// </summary>
     public enum UiButtonKind
     {
-        /// <summary>The main action, green.</summary>
+        /// <summary>The main action, yellow.</summary>
         Main,
 
         /// <summary>The second action, blue.</summary>
@@ -16,54 +19,70 @@ namespace LoopBlast.Runtime
         /// <summary>Leaving or giving up, red.</summary>
         Leave,
 
-        /// <summary>What costs coins, or the demo pass: orange.</summary>
+        /// <summary>What costs coins, or the demo pass: yellow too (D80), keeping its price or coin.</summary>
         Special
     }
 
     /// <summary>
-    /// The frame and the title ribbon of every kit dialog (Module 41, D75): the panel image sliced to the dialog's size
-    /// at one scale, so its corners never stretch, and the ribbon over its top edge with the title in the display font,
-    /// shrunk when it would not fit. On Hard and Very Hard levels both take the tier's images (D67, <see cref="DialogTint"/>).
+    /// The panel and the title of every dialog (Module 41; Module 45 on the toy kit, D80): the toy panel placed by its face
+    /// on the dialog's size and sliced both ways at one scale (<see cref="ToyFace.StretchBoth"/>), so its corners, lip and
+    /// lower tone band never stretch, and the toy title plate centred on the panel's top edge with the title in white
+    /// display font, the plate widening through its slice for a long title (<see cref="DialogLayout.TitlePlateWidth"/>)
+    /// and the font shrinking when even the widest plate is too short. On Hard and Very Hard levels both take the tier's
+    /// parts (D67, <see cref="DialogTint"/>). The close button is the dialog's (<see cref="DialogView"/>).
     /// </summary>
     public sealed class UiDialogFrame
     {
         private readonly UiConfig config;
         private readonly UiKitSet kit;
         private readonly SpriteRenderer panel;
-        private readonly SpriteRenderer ribbon;
+        private readonly SpriteRenderer plate;
         private readonly TextMeshPro title;
+        private Vector2 size;
+        private DifficultyTier panelTier;
+        private DifficultyTier plateTier;
+        private Vector2 plateFace;
+        private Vector2 plateCenter;
 
         /// <summary>Creates the frame under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>.</summary>
         public UiDialogFrame(Transform parent, SpriteLibrary sprites, UiConfig config, Vector2 size, int baseOrder)
         {
             this.config = config;
             kit = sprites.Kit;
-            panel = sprites.MakeSliced(parent, "Frame", kit.DialogPanelOf(DifficultyTier.Normal), Color.white, baseOrder + UiLayout.DialogLayer.Panel);
-            ribbon = sprites.MakeSliced(parent, "Ribbon", kit.DialogTitleOf(DifficultyTier.Normal), Color.white, baseOrder + UiLayout.DialogLayer.Ribbon);
-            title = sprites.MakeDisplayText(parent, "Title", config.RibbonTitleFontSize, baseOrder + UiLayout.DialogLayer.Text);
+            panel = sprites.MakeToy(parent, "Frame", kit.ToyPanelOf(DifficultyTier.Normal), size, Vector2.zero, baseOrder + UiLayout.DialogLayer.Panel,
+                config.DialogPanelScale);
+            plateFace = new Vector2(config.DialogTitleMinWidth, config.DialogTitleFaceHeight);
+            plate = sprites.MakeToy(parent, "TitlePlate", kit.ToyTitlePlateOf(DifficultyTier.Normal), plateFace, Vector2.zero,
+                baseOrder + UiLayout.DialogLayer.Ribbon);
+            title = sprites.MakeDisplayText(parent, "Title", config.DialogTitleFontSize, baseOrder + UiLayout.DialogLayer.Text);
             title.color = config.ButtonTextColor;
             SetSize(size);
         }
 
-        /// <summary>Test hook: the frame's sprite.</summary>
+        /// <summary>Test hook: the panel's sprite.</summary>
         internal Sprite PanelSprite => panel.sprite;
 
-        /// <summary>Test hook: the ribbon's sprite.</summary>
-        internal Sprite RibbonSprite => ribbon.sprite;
+        /// <summary>Test hook (Module 45): the title plate's sprite.</summary>
+        internal Sprite TitlePlateSprite => plate.sprite;
 
-        /// <summary>Resizes the frame around the parent's origin and moves the ribbon to its top edge.</summary>
-        public void SetSize(Vector2 size)
+        /// <summary>Test hook (Module 45): the title plate's face width now.</summary>
+        internal float TitlePlateWidth => plateFace.x;
+
+        /// <summary>Test hook (Module 45): the title plate's face centre.</summary>
+        internal Vector2 TitlePlateCenter => plateCenter;
+
+        /// <summary>Test hook (Module 45): the title's font size now.</summary>
+        internal float TitleFontSize => title.fontSize;
+
+        /// <summary>Resizes the panel around the parent's origin and moves the title plate to its top edge.</summary>
+        public void SetSize(Vector2 value)
         {
-            SpriteLibrary.SetSlice(panel, KitSlice.AtScale(config.DialogFrameScale, size));
-            var width = DialogLayout.RibbonWidth(size, config.CloseButtonSize, config.RibbonSideGap, config.RibbonMaxWidth);
-            SpriteLibrary.SetSlice(ribbon, KitSlice.ByHeight(ribbon.sprite.bounds.size, new Vector2(width, config.RibbonHeight)));
-            var center = DialogLayout.RibbonCenter(size, config.RibbonDrop);
-            ribbon.transform.localPosition = center;
-            title.transform.localPosition = center + new Vector2(0f, config.RibbonTitleLift);
-            FitTitle(width);
+            size = value;
+            SpriteLibrary.SetToyFace(panel, kit.ToyPanelOf(panelTier), size, Vector2.zero, config.DialogPanelScale);
+            LayOutTitle();
         }
 
-        /// <summary>Sets the title (rewrites only on change).</summary>
+        /// <summary>Sets the title (rewrites only on change); the plate follows its width.</summary>
         public void SetTitle(string text)
         {
             if (title.text == text)
@@ -72,73 +91,98 @@ namespace LoopBlast.Runtime
             }
 
             title.SetText(text);
-            FitTitle(ribbon.size.x * ribbon.transform.localScale.x);
+            LayOutTitle();
         }
 
-        /// <summary>Shows the images of a level of <paramref name="tier"/> (<see cref="DialogTint"/>); Normal restores the normal look.</summary>
+        /// <summary>Shows the parts of a level of <paramref name="tier"/> (<see cref="DialogTint"/>); Normal restores the normal look.</summary>
         public void SetTier(DifficultyTier tier)
         {
-            panel.sprite = kit.DialogPanelOf(DialogTint.TierOf(DialogElement.Frame, tier));
-            ribbon.sprite = kit.DialogTitleOf(DialogTint.TierOf(DialogElement.Ribbon, tier));
+            panelTier = DialogTint.TierOf(DialogElement.Frame, tier);
+            plateTier = DialogTint.TierOf(DialogElement.TitlePlate, tier);
+            SpriteLibrary.SetToyFace(panel, kit.ToyPanelOf(panelTier), size, Vector2.zero, config.DialogPanelScale);
+            SpriteLibrary.SetToyFace(plate, kit.ToyTitlePlateOf(plateTier), plateFace, plateCenter);
         }
 
-        private void FitTitle(float ribbonWidth)
+        // The plate as wide as the title with its padding, between the drawn plate and the room beside the close button;
+        // a title wider than that shrinks.
+        private void LayOutTitle()
         {
-            title.fontSize = config.RibbonTitleFontSize;
-            if (string.IsNullOrEmpty(title.text))
-            {
-                return;
-            }
-
-            var width = title.GetPreferredValues(title.text).x;
-            var available = DialogLayout.RibbonTextWidth(ribbonWidth, config.RibbonHeight, config.RibbonTextInset);
-            title.fontSize = DialogLayout.FittedFontSize(config.RibbonTitleFontSize, width, available);
+            var maxWidth = DialogLayout.TitlePlateMaxWidth(size, config.CloseFaceWidth, config.CloseFaceOffset, config.DialogTitleSideGap,
+                config.DialogTitleMaxWidth);
+            title.fontSize = config.DialogTitleFontSize;
+            var textWidth = string.IsNullOrEmpty(title.text) ? 0f : title.GetPreferredValues(title.text).x;
+            var width = DialogLayout.TitlePlateWidth(textWidth, config.DialogTitlePadding, config.DialogTitleMinWidth, maxWidth);
+            title.fontSize = DialogLayout.FittedFontSize(config.DialogTitleFontSize, textWidth, width - 2f * config.DialogTitlePadding);
+            plateFace = new Vector2(width, config.DialogTitleFaceHeight);
+            plateCenter = DialogLayout.TitlePlateCenter(size, config.DialogTitleDrop);
+            SpriteLibrary.SetToyFace(plate, kit.ToyTitlePlateOf(plateTier), plateFace, plateCenter);
+            title.transform.localPosition = plateCenter + new Vector2(0f, config.DialogTitleLift);
         }
     }
 
-    /// <summary>A white card of the kit (Module 41, D75): rows, boxes and event cards. Sliced at one scale; tinted to highlight.</summary>
+    /// <summary>
+    /// A cream card (Module 41; Module 45 on the toy kit, D80): rows, boxes and event cards. The toy card placed by its face
+    /// and sliced both ways at one scale, so its corners and outline never stretch; tinted to highlight.
+    /// </summary>
     public sealed class UiCard
     {
         private readonly UiConfig config;
+        private readonly ToySprite part;
         private readonly SpriteRenderer card;
+        private Vector2 size;
+        private Vector2 center;
 
         /// <summary>Creates a card of <paramref name="size"/> under <paramref name="parent"/> at sorting order <paramref name="order"/>.</summary>
         public UiCard(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, int order)
         {
             this.config = config;
-            card = sprites.MakeSliced(parent, name, sprites.Kit.CardInner, Color.white, order);
-            SetSize(size);
+            part = sprites.Kit.ToyCardCream;
+            this.size = size;
+            card = sprites.MakeToy(parent, name, part, size, Vector2.zero, order, config.CardPartScale);
         }
 
         /// <summary>Test hook: the card's sprite.</summary>
         internal Sprite Sprite => card.sprite;
 
         /// <summary>Resizes the card around its centre.</summary>
-        public void SetSize(Vector2 size) => SpriteLibrary.SetSlice(card, KitSlice.AtScale(config.CardScale, size));
+        public void SetSize(Vector2 value)
+        {
+            size = value;
+            Place();
+        }
 
         /// <summary>Places the card's centre at <paramref name="position"/> in its parent.</summary>
-        public void SetLocalPosition(Vector2 position) => card.transform.localPosition = position;
+        public void SetLocalPosition(Vector2 position)
+        {
+            center = position;
+            Place();
+        }
 
         /// <summary>Makes the card cover <paramref name="rect"/> of its parent.</summary>
         public void SetRect(Rect rect)
         {
-            SetSize(rect.size);
-            SetLocalPosition(rect.center);
+            size = rect.size;
+            center = rect.center;
+            Place();
         }
 
         /// <summary>Tints the card; white is its own look.</summary>
         public void SetTint(Color color) => card.color = color;
+
+        private void Place() => SpriteLibrary.SetToyFace(card, part, size, center, config.CardPartScale);
     }
 
     /// <summary>
-    /// The Sound row's on/off switch (Module 41 follow-up), drawn from kit parts: a short track, filled green while on,
-    /// with the knob at its right end when on and its left end when off. Only a picture: the tap goes to the button it
+    /// The Sound row's on/off switch (Module 41 follow-up; Module 45 on the toy kit): the toy track, filled green while on,
+    /// with the toy knob at its right end when on and its left end when off. Only a picture: the tap goes to the button it
     /// is built under, so the press squash and the hit test are the buttons'.
     /// </summary>
     public sealed class UiSwitch
     {
         private readonly UiProgressBar bar;
         private readonly SpriteRenderer knob;
+        private readonly ToySprite knobPart;
+        private readonly Vector2 knobFace;
         private readonly Vector2 size;
 
         /// <summary>Creates the switch, off, under <paramref name="parent"/>, its parts sorted from <paramref name="baseOrder"/>.</summary>
@@ -146,8 +190,9 @@ namespace LoopBlast.Runtime
         {
             size = config.SoundSwitchSize;
             bar = new UiProgressBar(parent, "Switch", sprites, config, size, config.SliderFillColor, baseOrder);
-            knob = sprites.MakeSprite(bar.Root, "Knob", sprites.Kit.SliderKnob, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
-            knob.transform.localScale = SpriteLibrary.FitInside(knob.sprite, config.SliderKnobDrawSize);
+            knobPart = sprites.Kit.ToyKnob;
+            knobFace = new Vector2(config.SliderKnobFaceSize, config.SliderKnobFaceSize);
+            knob = sprites.MakeToy(bar.Root, "Knob", knobPart, knobFace, Vector2.zero, baseOrder + UiLayout.DialogLayer.Icon);
             SetOn(false);
         }
 
@@ -157,23 +202,29 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: the knob's x in the switch.</summary>
         internal float KnobX => knob.transform.localPosition.x;
 
+        /// <summary>Test hook (Module 45): the knob's sprite.</summary>
+        internal Sprite KnobSprite => knob.sprite;
+
         /// <summary>Shows on (filled, knob right) or off (empty, knob left).</summary>
         public void SetOn(bool isOn)
         {
             IsOn = isOn;
             bar.SetFraction(isOn ? 1f : 0f);
             var end = (size.x - size.y) / 2f;
-            knob.transform.localPosition = new Vector3(isOn ? end : -end, 0f, 0f);
+            SpriteLibrary.SetToyFace(knob, knobPart, knobFace, new Vector2(isOn ? end : -end, 0f));
         }
     }
 
     /// <summary>
-    /// A progress bar of the kit (Module 41, D75): the navy track, sliced across, and the fill inside its rim, tinted per
-    /// use. Nothing shows filled until the fill is as long as it is tall, so its round ends keep their shape.
+    /// A progress bar (Module 41; Module 45 on the toy kit, D80): the dark toy track placed by its face at the bar's size,
+    /// and the white toy fill inside its rim, tinted per use. Nothing shows filled until the fill is as long as it is tall,
+    /// so its round ends keep their shape.
     /// </summary>
     public sealed class UiProgressBar
     {
         private readonly UiConfig config;
+        private readonly ToySprite fillPart;
+        private readonly SpriteRenderer track;
         private readonly SpriteRenderer fill;
         private readonly Vector2 size;
 
@@ -187,9 +238,11 @@ namespace LoopBlast.Runtime
             this.size = size;
             Root = new GameObject(name).transform;
             Root.SetParent(parent, false);
-            var track = sprites.MakeSliced(Root, "Track", sprites.Kit.ProgressTrack, Color.white, baseOrder + UiLayout.DialogLayer.ButtonShadow);
-            SpriteLibrary.SetSlice(track, KitSlice.ByHeight(track.sprite.bounds.size, size));
-            fill = sprites.MakeSliced(Root, "Fill", sprites.Kit.ProgressFill, tint, baseOrder + UiLayout.DialogLayer.ButtonFace);
+            track = sprites.MakeToy(Root, "Track", sprites.Kit.ToyTrack, size, Vector2.zero, baseOrder + UiLayout.DialogLayer.ButtonShadow);
+            fillPart = sprites.Kit.ToyFill;
+            var full = DialogLayout.BarFill(size, 1f, config.BarFillInsetFraction);
+            fill = sprites.MakeToy(Root, "Fill", fillPart, full.size, full.center, baseOrder + UiLayout.DialogLayer.ButtonFace);
+            fill.color = tint;
             SetFraction(0f);
         }
 
@@ -198,6 +251,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook: the fill's renderer.</summary>
         internal SpriteRenderer Fill => fill;
+
+        /// <summary>Test hook (Module 45): the track's sprite.</summary>
+        internal Sprite TrackSprite => track.sprite;
 
         /// <summary>Tints the fill.</summary>
         public void SetTint(Color color) => fill.color = color;
@@ -214,8 +270,7 @@ namespace LoopBlast.Runtime
 
             if (isFilled)
             {
-                SpriteLibrary.SetSlice(fill, KitSlice.ByHeight(fill.sprite.bounds.size, rect.size));
-                fill.transform.localPosition = rect.center;
+                SpriteLibrary.SetToyFace(fill, fillPart, rect.size, rect.center);
             }
         }
     }

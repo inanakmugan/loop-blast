@@ -617,3 +617,102 @@ MonoBehaviour:
     top: 0
     room: 7
     lip: 5
+  - file: toy_panel_blue.png
+    width: 496
+    height: 470
+    left: 86
+    bottom: 100
+    right: 86
+    top: 86
+    room: 28
+    lip: 14
+  - file: toy_panel_red.png
+    width: 496
+    height: 470
+    left: 86
+    bottom: 100
+    right: 86
+    top: 86
+    room: 28
+    lip: 14
+  - file: toy_panel_magenta.png
+    width: 496
+    height: 470
+    left: 86
+    bottom: 100
+    right: 86
+    top: 86
+    room: 28
+    lip: 14
+  - file: toy_card_cream.png
+    width: 314
+    height: 220
+    left: 44
+    bottom: 50
+    right: 44
+    top: 44
+    room: 7
+    lip: 6
+  - file: toy_button_blue.png
+    width: 556
+    height: 198
+    left: 80
+    bottom: 0
+    right: 80
+    top: 0
+    room: 28
+    lip: 14
+  - file: toy_button_red.png
+    width: 556
+    height: 198
+    left: 80
+    bottom: 0
+    right: 80
+    top: 0
+    room: 28
+    lip: 14
+  - file: toy_button_grey.png
+    width: 556
+    height: 198
+    left: 80
+    bottom: 0
+    right: 80
+    top: 0
+    room: 28
+    lip: 14
+  - file: toy_button_close.png
+    width: 144
+    height: 148
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 28
+    lip: 8
+  - file: toy_track.png
+    width: 312
+    height: 46
+    left: 27
+    bottom: 0
+    right: 27
+    top: 0
+    room: 6
+    lip: 0
+  - file: toy_fill.png
+    width: 304
+    height: 30
+    left: 15
+    bottom: 0
+    right: 15
+    top: 0
+    room: 2
+    lip: 0
+  - file: toy_knob.png
+    width: 70
+    height: 74
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 7
+    lip: 4

@@ -36,7 +36,8 @@ namespace LoopBlast.EditorTools.Art
 
         /// <summary>
         /// The sprite atlas (V2) of the toy parts (Module 43): the kit atlas would pack too close to its maximum. Module 44
-        /// adds the level parts to it: about 1.0 Mpx of sprites against 4.19 Mpx at its 2048 maximum, so no split.
+        /// adds the level parts to it: about 1.0 Mpx of sprites against 4.19 Mpx at its 2048 maximum, so no split. Module 45
+        /// adds the 11 dialog parts: about 2.2 Mpx, still one atlas.
         /// </summary>
         public const string ToyAtlasPath = "Assets/Art/UI/UiKitToy.spriteatlasv2";
 
@@ -133,7 +134,20 @@ namespace LoopBlast.EditorTools.Art
             { UiKitRecipe.Files.ToySlot, "toySlot" },
             { UiKitRecipe.Files.ToyDisc, "toyDisc" },
             { UiKitRecipe.Files.ToyBadgeCountNavy, "toyBadgeCountNavy" },
-            { UiKitRecipe.Files.ToyBadgeCountGreen, "toyBadgeCountGreen" }
+            { UiKitRecipe.Files.ToyBadgeCountGreen, "toyBadgeCountGreen" },
+
+            // Module 45 (D80): the dialogs.
+            { UiKitRecipe.Files.ToyPanelBlue, "toyPanelBlue" },
+            { UiKitRecipe.Files.ToyPanelRed, "toyPanelRed" },
+            { UiKitRecipe.Files.ToyPanelMagenta, "toyPanelMagenta" },
+            { UiKitRecipe.Files.ToyCardCream, "toyCardCream" },
+            { UiKitRecipe.Files.ToyButtonBlue, "toyButtonBlue" },
+            { UiKitRecipe.Files.ToyButtonRed, "toyButtonRed" },
+            { UiKitRecipe.Files.ToyButtonGrey, "toyButtonGrey" },
+            { UiKitRecipe.Files.ToyButtonClose, "toyButtonClose" },
+            { UiKitRecipe.Files.ToyTrack, "toyTrack" },
+            { UiKitRecipe.Files.ToyFill, "toyFill" },
+            { UiKitRecipe.Files.ToyKnob, "toyKnob" }
         };
 
         private const string SpriteProperty = ".sprite";

@@ -49,8 +49,10 @@ Shared:
 - Blue: 56CEFF / 2896EC. Green: 78E278 / 3CB450. Orange: FFD246 /
   F8A024. Red badge: FF5C68 / E23046. Locked: 5C6080 / 464A68.
 - Cards and rows: warm cream FFF8E8 / F4E6CC (not cold white or lilac).
-- Text: white with a navy stroke and a navy drop below on colour; navy
-  on cream.
+- Text: on colour, Lilita One in white with a navy stroke and a navy
+  drop below; on cream, Fredoka Bold in navy with no stroke or drop
+  (labels, numbers, timers and amounts alike), since a navy stroke on
+  navy text fills the letters in.
 
 ## 3. The toy shape
 
@@ -102,8 +104,11 @@ Level:
   lower right; locked boosters show their icon greyed, a small lock
   and "Lv N" under the disc. A safe margin above the bottom edge.
 
-Dialogs and pages follow the same recipe: a coloured panel with a navy
-outline and a header band or ribbon, cream rows, toy buttons.
+Dialogs (D80): a blue toy panel (red or magenta on Hard and Very Hard)
+with the title plate on its top edge, cream cards with navy text and
+icons, white headlines on the panel, the toy buttons (yellow main and
+paid, blue second, red leave, grey disabled) and a red toy close.
+Pages follow the same recipe.
 
 ## 5. Sizes (at 1080 x 1920)
 

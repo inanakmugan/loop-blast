@@ -37,8 +37,10 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < capacity; i++)
             {
                 icons[i] = sprites.MakeSprite(Root, "Icon" + i, sprites.Circle, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
-                amounts[i] = sprites.MakeDisplayText(Root, "Amount" + i, UiLayout.DialogNoteFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                amounts[i].color = config.ButtonTextColor;
+                // Module 45 (D80): every strip sits on a cream card, so its amounts are in the cream card style (second
+                // follow-up: Fredoka Bold in navy, no outline or drop).
+                amounts[i] = sprites.MakeCardText(Root, "Amount" + i, UiLayout.DialogNoteFontSize, baseOrder + UiLayout.DialogLayer.Text,
+                    config.CardTextColor);
                 icons[i].gameObject.SetActive(false);
                 amounts[i].gameObject.SetActive(false);
             }
@@ -106,6 +108,9 @@ namespace LoopBlast.Runtime
         public float StackHeight(float side, float amountFontSize = 0f) =>
             RewardIconLayout.StackHeight(side, AmountFontPerSide(side, amountFontSize), config.RewardAmountGapFraction);
 
+        /// <summary>Test hook (Module 45): the first amount's colour (navy on the card).</summary>
+        internal Color FirstAmountColor => amounts[0].color;
+
         /// <summary>Test hook (Module 41 review fixes): the first amount's font size as drawn.</summary>
         internal float FirstAmountFontSize => amounts[0].fontSize;
 
@@ -152,12 +157,12 @@ namespace LoopBlast.Runtime
         {
             SetCloseVisible(false);
             var size = config.EventRewardsDialogSize;
-            var line = Line("Line", size.y * LineYFraction, UiLayout.DialogNoteFontSize);
+            var line = Line("Line", size.y * LineYFraction, config.PanelLineFontSize);
             line.SetText(EventRewardsPresenter.UnlockLine);
             Card("RewardsCard", size.y * CardYFraction, CardWidth, CardHeight);
             strip = new RewardStrip(Root, "Rewards", sprites, config, EventRewardsPresenter.MaxCards, baseOrder);
             strip.Root.localPosition = new Vector2(0f, size.y * RewardsYFraction);
-            collectButton = Button("Collect", UiLayout.DialogButtonSize, EventRewardsPresenter.CollectLabel, UiButtonKind.Main);
+            collectButton = Button("Collect", config.DialogButtonSize, EventRewardsPresenter.CollectLabel, UiButtonKind.Main);
             collectButton.SetLocalPosition(new Vector2(0f, size.y * ButtonYFraction));
             dialogButtons = new[] { collectButton };
         }
@@ -170,7 +175,8 @@ namespace LoopBlast.Runtime
         {
             var count = Math.Max(1, rewards?.Count ?? 0);
             var spacing = Math.Min(MaxSpacing,(Config.EventRewardsDialogSize.x - 2f * SideMargin) / count);
-            strip.Show(rewards, Math.Min(IconSide, spacing * IconSlotFraction), spacing, 1f);
+            // Module 45 follow-up: the amounts on the cream card in the card text size.
+            strip.Show(rewards, Math.Min(IconSide, spacing * IconSlotFraction), spacing, 1f, -1, Config.CardTextFontSize);
         }
 
         /// <summary>Collect was tapped (Back closes it too).</summary>

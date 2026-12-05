@@ -111,10 +111,10 @@ namespace LoopBlast.Runtime
 
             // Module 41 review fixes: sized to its chests, no empty area under them.
             var rulesHeight = UiLayout.LineHeight(UiLayout.DialogNoteFontSize);
-            var height = HeightFor(ChestsShown, Config.StreakChestSize, Config.DialogStackGap, rulesHeight, Config.DialogFrameInset.y);
+            var height = HeightFor(ChestsShown, Config.StreakChestSize, Config.DialogStackGap, rulesHeight, Config.DialogPadding.y);
             Resize(new Vector2(Config.EventScreenSize.x, height));
             var top = height / 2f;
-            rules.transform.localPosition = new Vector2(0f, -top + Config.DialogFrameInset.y + Config.DialogStackGap + rulesHeight / 2f);
+            rules.transform.localPosition = new Vector2(0f, -top + Config.DialogPadding.y + Config.DialogStackGap + rulesHeight / 2f);
             streakText.transform.localPosition = new Vector2(0f, top - StreakDrop);
             var barCenter = new Vector2(0f, top - BarDrop);
             bar.Root.localPosition = barCenter;
