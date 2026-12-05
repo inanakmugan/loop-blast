@@ -177,6 +177,7 @@
     <Compile Include="$(AssetsDir)Tests/Meta/TutorialScriptTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/UnlockScheduleTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/WalletTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/AvatarBadgeTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/BoosterPurchasePresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/BoosterStripPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/CampaignLevelsTests.cs" />
