@@ -268,8 +268,9 @@ when its exit check passes in the Unity Editor.
 - Module 45 (Done), dialogs (D80, spec: docs/Modules/45-dialogs.md): every
   dialog on a blue toy panel with the title plate, cream cards and the
   toy buttons with a yellow main action.
-- Module 46, pages and cleanup: Shop, Leaderboard, Pixel Pass, Win
-  Streak and the Daily calendar on the toy kit; the Leaderboard on a
+- Module 46 (Done), pages and cleanup (D81, spec:
+  docs/Modules/46-pages-and-cleanup.md): Shop, Leaderboard, Pixel Pass,
+  Win Streak and the Daily calendar on the toy kit; the Leaderboard on a
   blue panel like the Shop, with cream rows and an avatar slot that
   shows an initial disc until Module 48; old kit images and unused
   fields removed through a menu command.

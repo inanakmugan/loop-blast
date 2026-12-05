@@ -173,3 +173,45 @@ modified and removed, the parts and import, each page's changes, the
 avatar slot, removed fields and images (and the Pictures source files
 left for the owner), new config fields with defaults, test counts,
 owner steps in order with exact menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Parts: toy_card_yellow and toy_avatar_disc are drawn by toy_kit.py and
+  imported as drawn; the UiKitToy atlas holds 38 sprites. Import UI Kit
+  loads only the names its config lists (22 kit sprites, 39 toy parts).
+- Text: every page label uses the panel or the cream text style at its
+  kind's minimum, checked by PageTextTests and Validate. Numbers on
+  pictures (tier star, chest, medal, avatar initial) are white display
+  text with the panel outline.
+- Daily: today on toy_card_yellow, claimed days faded to 0.45 with the
+  check, the Claim button at the standard 128 px face. Single-reward
+  icons are 120 px; Day 7 keeps its three smaller icons. Boxes grew to
+  5.5 units high so icons and 38 px amounts fit.
+- Pixel Pass: the rows scroll, so the screen is sized to whole rows
+  (6 at the defaults) with dialogPadding under the last; header gaps
+  follow the stack gap rule and eventScreenHeaderHeight was removed. A
+  float tolerance in the whole-row test fixed a dropped last row.
+- Win Streak: no tick on the last step; labels and fill share the bar's
+  inner range. The orange pill went; reward icons are 111 px, the chest
+  cards 3.4 units high, every gap the stack gap. More than 4 chests
+  would exceed eventScreenSize; the shipped event has 3.
+- Shop: tags on toy_plate_navy; amount and price text raised to the
+  minimums; tag width 3.4 units.
+- Leaderboard: a UiDialogFrame the size of the Shop with the purple
+  plate and no close; 150 px cream rows, the player's row yellow,
+  medals with outlined numbers for the top three, the avatar slot
+  tinted by 32-bit FNV-1a over the name from seven colours. Covers were
+  dropped: a row is drawn only while its whole card is inside the list
+  area and the list settles on whole rows, so rows appear and vanish at
+  the edges while dragging. A scroll mask was not added.
+- DialogLayout Ribbon names became TitlePlate; the Ribbon geometry
+  helpers went.
+- Cleanup: Remove Unused Kit Images moved 31 kit images, Sprites/slot.png
+  and the empty UiKitTiers atlas to the trash, with their atlas and
+  config entries. Removed with them: 31 UiKitSet fields and their
+  methods, GameplaySprites.Slot and the slot pad shapes, the tier
+  import, the old pill and slice helpers and the old frame, ribbon,
+  close, row, Leaderboard header and Daily colour config fields. Icons,
+  coin packs, medals and booster pictures stay for Module 47.
+- The new engine-free test file is listed in the CI test project.
+- Edit Mode 4353 and Play Mode 16 tests green; CI green.
