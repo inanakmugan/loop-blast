@@ -29,16 +29,16 @@ namespace LoopBlast.Runtime
         /// <summary>Title.</summary>
         public const string TitleText = "More boosters";
 
-        private const float IconY = 3.6f;
-        private const float NameY = 0.9f;
-        private const float DescriptionY = -0.6f;
-        private const float PackY = -2.3f;
-        private const float BuyY = -4.4f;
-        private const float CoinsY = -6.35f;
+        private const float IconY = FixedDialogRows.Purchase.IconY;
+        private const float NameY = FixedDialogRows.Purchase.NameY;
+        private const float DescriptionY = FixedDialogRows.Purchase.DescriptionY;
+        private const float PackY = FixedDialogRows.Purchase.PackY;
+        private const float BuyY = FixedDialogRows.Purchase.BuyY;
+        private const float CoinsY = FixedDialogRows.Purchase.CoinsY;
 
         // The card under the icon, the name and the line (Module 41).
-        private const float CardY = 2.15f;
-        private const float CardHeight = 6.8f;
+        private const float CardY = FixedDialogRows.Purchase.CardY;
+        private const float CardHeight = FixedDialogRows.Purchase.CardHeight;
 
         private readonly SpriteRenderer icon;
         private readonly TextMeshPro boosterName;
@@ -56,12 +56,13 @@ namespace LoopBlast.Runtime
             Card("BoosterCard", CardY, CardWidth, CardHeight);
             icon = sprites.MakeSprite(Root, "Icon", sprites.Art.BoosterAddTray, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
             icon.transform.localPosition = new Vector2(0f, IconY);
-            boosterName = Display("Name", new Vector2(0f, NameY), UiLayout.DialogBodyFontSize);
-            description = Line("Description", DescriptionY, UiLayout.DialogNoteFontSize);
-            pack = Display("Pack", new Vector2(0f, PackY), UiLayout.DialogTitleFontSize);
-            buy = Button("Buy", UiLayout.DialogButtonSize, string.Empty, UiButtonKind.Special);
+            // Module 45 (D80): the name and the line on the cream card in navy; "x3" and the coins white on the panel.
+            boosterName = CardDisplay("Name", new Vector2(0f, NameY), config.CardTextFontSize);
+            description = CardLine("Description", DescriptionY, config.CardTextFontSize);
+            pack = Headline("Pack", new Vector2(0f, PackY), config.PanelHeadlineFontSize);
+            buy = Button("Buy", config.DialogButtonSize, string.Empty, UiButtonKind.Special);
             buy.SetLocalPosition(new Vector2(0f, BuyY));
-            coins = Line("Coins", CoinsY, UiLayout.DialogNoteFontSize);
+            coins = Line("Coins", CoinsY, config.DialogNoteFontSize);
             dialogButtons = new[] { buy, CloseButton };
         }
 
@@ -134,16 +135,18 @@ namespace LoopBlast.Runtime
             : base(parent, "CoinPackCard", sprites, config, UiLayout.CoinCardSize, CoinPackCardPresenter.Title, baseOrder)
         {
             var places = config.CoinCardStack(packs.Length);
-            missing = Line("Missing", places.MissingY, UiLayout.DialogBodyFontSize);
+            // Module 45 follow-up: the missing line in the panel line size, the amounts in the card text size, the demo
+            // note in the note size (the Shop page keeps its own sizes until Module 46).
+            missing = Line("Missing", places.MissingY, config.PanelLineFontSize);
             var rowSize = new Vector2(CardWidth, config.CoinCardRowHeight);
             var parts = ShopLayout.RowParts(rowSize, config.PackSizes(config.CoinCardPriceWidth));
             for (var i = 0; i < packs.Length; i++)
             {
-                packs[i] = new CoinPackParts(Root, "Pack" + i, sprites, config, rowSize, parts, baseOrder, true);
+                packs[i] = new CoinPackParts(Root, "Pack" + i, sprites, config, rowSize, parts, baseOrder, true, config.CardTextFontSize);
                 packs[i].Button.SetLocalPosition(new Vector2(0f, places.RowY(i)));
             }
 
-            var demo = Line("Demo", places.NoteY, config.ShopNoteFontSize);
+            var demo = Line("Demo", places.NoteY, config.DialogNoteFontSize);
             demo.SetText(CoinPackCardPresenter.DemoLabel);
             dialogButtons = new[] { packs[0].Button, packs[1].Button, CloseButton };
         }
@@ -242,7 +245,7 @@ namespace LoopBlast.Runtime
             dialogButtons[packCount] = CloseButton;
             SetCloseVisible(false);
             var noteHeight = UiLayout.LineHeight(config.ShopNoteFontSize);
-            var note = Line("Demo", ShopLayout.NoteCenter(UiLayout.ShopSize, config.DialogFrameInset, noteHeight, config.ShopGap).y, config.ShopNoteFontSize);
+            var note = Line("Demo", ShopLayout.NoteCenter(UiLayout.ShopSize, config.DialogPadding, noteHeight, config.ShopGap).y, config.ShopNoteFontSize);
             note.SetText(ShopPresenter.DemoLabel);
         }
 
@@ -329,8 +332,8 @@ namespace LoopBlast.Runtime
         /// <summary>The failed level line; {0} is the level number.</summary>
         public const string LevelFailedFormat = "Level {0} could not be loaded.";
 
-        private const float LineY = 0.4f;
-        private const float OkY = -2.2f;
+        private const float LineY = FixedDialogRows.Notice.LineY;
+        private const float OkY = FixedDialogRows.Notice.OkY;
 
         private readonly TextMeshPro line;
         private readonly UiButton ok;
@@ -340,8 +343,8 @@ namespace LoopBlast.Runtime
         public NoticeDialogView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder)
             : base(parent, "Notice", sprites, config, UiLayout.NoticeSize, TitleText, baseOrder)
         {
-            line = Line("Line", LineY, UiLayout.DialogBodyFontSize);
-            ok = Button("Ok", UiLayout.DialogButtonSize, OkLabel, UiButtonKind.Main);
+            line = Line("Line", LineY, config.PanelLineFontSize);
+            ok = Button("Ok", config.DialogButtonSize, OkLabel, UiButtonKind.Main);
             ok.SetLocalPosition(new Vector2(0f, OkY));
             dialogButtons = new[] { ok, CloseButton };
         }

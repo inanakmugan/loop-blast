@@ -184,10 +184,12 @@ namespace LoopBlast.PlayModeTests
             Assert.AreSame(icons.Coin, bootstrap.WinView.CoinCardIcon.sprite, "Module 39: the coin image on the win screen's coin card");
             Assert.IsTrue(bootstrap.WinView.CoinCardGlow.gameObject.activeInHierarchy, "Module 39 follow-up: the coin sits on its glow");
 
-            // Module 41 (D75): the win screen on the dialog kit.
-            Assert.AreSame(kit.DialogPanelOf(DifficultyTier.Normal), bootstrap.WinView.FrameSprite, "Module 41: the frame");
-            Assert.AreSame(kit.DialogTitleOf(DifficultyTier.Normal), bootstrap.WinView.RibbonSprite, "Module 41: the ribbon");
-            Assert.AreSame(kit.ButtonOf(UiButtonKind.Main), bootstrap.WinView.ContinueSprite, "Module 41: Continue is green");
+            // Module 45 (D80): the win screen on the toy kit.
+            Assert.AreSame(kit.ToyPanelOf(DifficultyTier.Normal).Sprite, bootstrap.WinView.FrameSprite, "Module 45: the blue toy panel");
+            Assert.AreSame(kit.ToyTitlePlateOf(DifficultyTier.Normal).Sprite, bootstrap.WinView.TitlePlateSprite, "Module 45: the purple title plate");
+            Assert.AreSame(kit.ToyButtonYellow.Sprite, bootstrap.WinView.ContinueSprite, "Module 45: Continue is yellow");
+            Assert.AreSame(kit.ToyCardCream.Sprite, bootstrap.WinView.EventCard(0).CardSprite, "Module 45: the event card is cream");
+            Assert.AreSame(kit.ToyTrack.Sprite, bootstrap.WinView.EventCard(0).BarTrackSprite, "Module 45: the toy bar");
             bootstrap.PressResultButton();
             while (appRoot.IsInLevel && frames < MaxFrames)
             {
@@ -338,14 +340,15 @@ namespace LoopBlast.PlayModeTests
             Assert.IsTrue(bootstrap.IsPaused, "the open panel holds the level");
             Assert.AreEqual(LoopBlast.UI.ScreenId.Pause, bootstrap.TopDialog);
 
-            // Module 41 (D75): the pause panel on the dialog kit, with the kit the Game scene was given.
+            // Module 45 (D80): the pause panel on the toy kit, with the kit the Game scene was given.
             var kit = appRoot.Kit;
             var pause = bootstrap.PauseView;
-            Assert.AreSame(kit.DialogPanelOf(DifficultyTier.Normal), pause.FrameSprite, "the frame");
-            Assert.AreSame(kit.DialogTitleOf(DifficultyTier.Normal), pause.RibbonSprite, "the ribbon");
-            Assert.AreSame(kit.ButtonRoundRed, pause.CloseSprite, "the close button");
-            Assert.AreSame(kit.ButtonOf(UiButtonKind.Main), pause.ResumeSprite, "Resume is green");
-            Assert.AreSame(kit.SliderKnob, pause.Music.KnobSprite, "the slider's knob");
+            Assert.AreSame(kit.ToyPanelOf(DifficultyTier.Normal).Sprite, pause.FrameSprite, "the blue toy panel");
+            Assert.AreSame(kit.ToyTitlePlateOf(DifficultyTier.Normal).Sprite, pause.TitlePlateSprite, "the purple title plate");
+            Assert.AreSame(kit.ToyButtonClose.Sprite, pause.CloseSprite, "the toy close button");
+            Assert.AreSame(kit.ToyButtonYellow.Sprite, pause.ResumeSprite, "Resume is yellow");
+            Assert.AreSame(kit.ToyKnob.Sprite, pause.Music.KnobSprite, "the slider's toy knob");
+            Assert.AreEqual(appRoot.UiConfig.CardIconColor, pause.MusicIconRenderer.color, "a row icon is navy on the cream card");
             Assert.IsTrue(pause.SoundIcon == kit.IconSound || pause.SoundIcon == kit.IconSoundOff, "the Sound toggle shows a speaker");
             Assert.AreSame(kit.IconEffects, pause.EffectsIcon, "Module 42: the Effects row's sparkle");
             var pausedTick = driver.Sim.State.Tick;
@@ -478,7 +481,7 @@ namespace LoopBlast.PlayModeTests
             }
 
             Assert.AreEqual(LoopBlast.UI.ScreenId.ContinueOffer, bootstrap.TopDialog, "the continue offer showed");
-            Assert.AreSame(appRoot.Kit.ButtonGreen, bootstrap.ContinueView.ContinueSprite, "Module 41: a free continue is green");
+            Assert.AreSame(appRoot.Kit.ToyButtonYellow.Sprite, bootstrap.ContinueView.ContinueSprite, "Module 45: a free continue is yellow");
             Assert.AreSame(appRoot.Kit.ToySlot.Sprite, bootstrap.ContinueView.IconSprite, "Module 44: \"Out of space\" shows the toy Slot well");
             Assert.IsTrue(bootstrap.PressContinueOffer(), "the first continue in the game is free");
 

@@ -45,6 +45,8 @@ namespace LoopBlast.Runtime
     /// version line in both; Credits on the map. Every part is built once and
     /// shown or hidden; rows close up when a button is hidden. Module 41 (D75): kit
     /// buttons with their icons, the sound rows on a card, the round Sound toggle.
+    /// Module 45 (D80): the toy buttons, the rows on a cream card with navy labels
+    /// and navy icons, the toy sliders and switch, the version line white.
     /// </summary>
     public sealed class SettingsPanelView : DialogView
     {
@@ -79,15 +81,15 @@ namespace LoopBlast.Runtime
             : base(parent, "SettingsPanel", sprites, config, UiLayout.PausePanelSize, PausePresenter.PauseTitle, baseOrder)
         {
             var kit = sprites.Kit;
-            resume = Button("Resume", UiLayout.WideButtonSize, PausePresenter.ResumeLabel, UiButtonKind.Main, kit.IconResume);
-            restart = Button("Restart", UiLayout.WideButtonSize, PausePresenter.RestartLabel, UiButtonKind.Second, kit.IconRestart);
-            leave = Button("Return", UiLayout.WideButtonSize, PausePresenter.MapLabel, UiButtonKind.Second, kit.IconHome);
-            credits = Button("Credits", UiLayout.WideButtonSize, PausePresenter.CreditsLabel, UiButtonKind.Second);
+            resume = Button("Resume", config.WideButtonSize, PausePresenter.ResumeLabel, UiButtonKind.Main, kit.IconResume);
+            restart = Button("Restart", config.WideButtonSize, PausePresenter.RestartLabel, UiButtonKind.Second, kit.IconRestart);
+            leave = Button("Return", config.WideButtonSize, PausePresenter.MapLabel, UiButtonKind.Second, kit.IconHome);
+            credits = Button("Credits", config.WideButtonSize, PausePresenter.CreditsLabel, UiButtonKind.Second);
             rowsCard = Card("RowsCard", 0f, UiLayout.RowsCardSize.x, UiLayout.PanelRowSpacing);
             // Module 41 follow-up: the switch is a picture under an invisible button (the tap and the squash), as wide
             // as the switch with its knob and as tall as a slider's reach.
             var switchSize = config.SoundSwitchSize;
-            var hitSize = new Vector2(switchSize.x + config.SliderKnobDrawSize - switchSize.y, UiLayout.SliderKnobSize + 2f * UiLayout.SliderHitPadding);
+            var hitSize = new Vector2(switchSize.x + config.SliderKnobFaceSize - switchSize.y, UiLayout.SliderKnobSize + 2f * UiLayout.SliderHitPadding);
             sound = UiButton.MakeImage(Root, "Sound", sprites, config, null, hitSize, 0f, baseOrder);
             soundSwitch = new UiSwitch(sound.Root, sprites, config, baseOrder);
             soundLabel = RowLabel("SoundLabel", PausePresenter.SoundLabel);
@@ -100,7 +102,7 @@ namespace LoopBlast.Runtime
             effectsIcon = RowIcon("EffectsIcon", kit.IconEffects);
             music = new UiSlider(Root, "Music", sprites, config, baseOrder);
             effects = new UiSlider(Root, "Effects", sprites, config, baseOrder);
-            version = Line("Version", 0f, UiLayout.DialogNoteFontSize);
+            version = Line("Version", 0f, config.DialogNoteFontSize);
             dialogButtons = new[] { resume, restart, leave, sound, credits, CloseButton };
         }
 
@@ -118,16 +120,18 @@ namespace LoopBlast.Runtime
             // the card of three rows, Credits (settings only) and the version line.
             var reach = UiLayout.RowsCardSize.y;
             var rowsHeight = (SoundRows - 1) * UiLayout.PanelRowSpacing + 2f * reach;
-            var buttonPart = DialogLayout.ButtonPart(UiLayout.WideButtonSize.y);
+            var buttonPart = DialogLayout.ButtonPart(Config.WideButtonSize.y);
             var count = 0;
             var resumePart = AddPart(presenter.HasResume, buttonPart, ref count);
             var restartPart = AddPart(presenter.HasRestart, buttonPart, ref count);
             var leavePart = AddPart(presenter.HasReturn, buttonPart, ref count);
-            var rowsPart = AddPart(true, rowsHeight, ref count);
+
+            // Module 45 follow-up: the rows card's part holds its lip, the stack starts under the plate's lip.
+            var rowsPart = AddPart(true, DialogLayout.CardPart(rowsHeight, Config.CardLip), ref count);
             var creditsPart = AddPart(presenter.HasCredits, buttonPart, ref count);
-            var versionPart = AddPart(true, UiLayout.LineHeight(UiLayout.DialogNoteFontSize), ref count);
-            var height = DialogLayout.Stack(partHeights, count, Config.DialogStackGap, Config.RibbonDrop, Config.RibbonHeight, Config.DialogFrameInset.y,
-                partCenters);
+            var versionPart = AddPart(true, UiLayout.LineHeight(Config.DialogNoteFontSize), ref count);
+            var height = DialogLayout.Stack(partHeights, count, Config.DialogStackGap, Config.DialogTitleStackDrop, Config.DialogTitleFaceHeight,
+                Config.DialogPadding.y, partCenters);
             Resize(new Vector2(UiLayout.PausePanelSize.x, height));
             PlaceButton(resume, resumePart);
             PlaceButton(restart, restartPart);
@@ -136,7 +140,7 @@ namespace LoopBlast.Runtime
             version.transform.localPosition = new Vector2(0f, partCenters[versionPart]);
 
             // Module 41 follow-up: three rows of one layout: icon, label, control.
-            var y = partCenters[rowsPart] + rowsHeight / 2f - reach;
+            var y = DialogLayout.CardInStack(partCenters[rowsPart], Config.CardLip) + rowsHeight / 2f - reach;
             var width = UiLayout.RowsCardSize.x;
             rowsCard.SetRect(Rect.MinMaxRect(-width / 2f, y - (SoundRows - 1) * UiLayout.PanelRowSpacing - reach, width / 2f, y + reach));
             PlaceRow(soundLabel, soundIcon, y);
@@ -255,29 +259,27 @@ namespace LoopBlast.Runtime
             icon.transform.parent.localPosition = new Vector2(UiLayout.RowIconX, y);
         }
 
+        // Module 45 (D80): a row's label on the cream card, navy in the display font.
         private TextMeshPro RowLabel(string name, string text)
         {
-            var label = Line(name, 0f, UiLayout.DialogBodyFontSize);
+            var label = CardDisplay(name, Vector2.zero, Config.CardTextFontSize);
             label.alignment = TextAlignmentOptions.Left;
             label.rectTransform.sizeDelta = new Vector2(UiLayout.RowLabelWidth, Layout.TextBoxHeight);
             label.SetText(text);
             return label;
         }
 
-        // The kit's icons are white, so a row's icon sits on the navy disc.
+        // Module 45 (D80): the kit's white icons are tinted navy on the cream card; the navy disc under them is gone.
         private SpriteRenderer RowIcon(string name, Sprite icon)
         {
             var root = new GameObject(name).transform;
             root.SetParent(Root, false);
-            var disc = Sprites.MakeSprite(root, "Disc", Sprites.Kit.MedallionDisc, Color.white, BaseOrder + UiLayout.DialogLayer.ButtonFace);
-            disc.transform.localScale = SpriteLibrary.FitInside(disc.sprite, Config.RowIconDiscSize);
-            var picture = Sprites.MakeSprite(root, "Icon", icon, Color.white, BaseOrder + UiLayout.DialogLayer.Icon);
+            var picture = Sprites.MakeSprite(root, "Icon", icon, Config.CardIconColor, BaseOrder + UiLayout.DialogLayer.Icon);
             FitRowIcon(picture);
             return picture;
         }
 
-        private void FitRowIcon(SpriteRenderer icon) =>
-            icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, Config.RowIconDiscSize * Config.RowIconFraction);
+        private void FitRowIcon(SpriteRenderer icon) => icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, Config.RowIconSize);
 
         /// <summary>Test hook (Module 41): the Resume button's face.</summary>
         internal Sprite ResumeSprite => resume.FaceSprite;
@@ -287,6 +289,12 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook (Module 42): the Effects row's icon, the sparkle.</summary>
         internal Sprite EffectsIcon => effectsIcon.sprite;
+
+        /// <summary>Test hook (Module 45): the Music row's icon renderer (navy on the card).</summary>
+        internal SpriteRenderer MusicIconRenderer => musicIcon;
+
+        /// <summary>Test hook (Module 45): the Sound switch.</summary>
+        internal UiSwitch SoundSwitch => soundSwitch;
 
         /// <summary>Test hook (Module 41 follow-up): whether the Sound switch shows on.</summary>
         internal bool IsSoundSwitchOn => soundSwitch.IsOn;
@@ -327,6 +335,7 @@ namespace LoopBlast.Runtime
         private const float TextTop = 1f;
 
         private readonly TextMeshPro body;
+        private readonly UiCard textCard;
         private readonly TextMeshPro pageLine;
         private readonly UiButton back;
         private readonly UiButton next;
@@ -341,21 +350,25 @@ namespace LoopBlast.Runtime
             : base(parent, "Credits", sprites, config, UiLayout.CreditsSize, TitleText, baseOrder)
         {
             var size = UiLayout.CreditsSize;
-            var buttonsY = -size.y / 2f + config.DialogFrameInset.y + config.DialogStackGap + UiLayout.ButtonShadowDrop + UiLayout.DialogButtonSize.y / 2f;
+            var buttonSize = config.DialogButtonSize;
+            var buttonsY = -size.y / 2f + config.DialogPadding.y + config.DialogStackGap + UiLayout.ButtonShadowDrop + buttonSize.y / 2f;
             // Three fixed slots (Module 41 review fixes): Back, the page label centred, Next; hidden buttons keep their slots.
-            var buttonX = DialogLayout.PageRowButtonX(UiLayout.DialogButtonSize.x, config.CreditsPageLabelWidth, config.CreditsPageGap);
-            back = Button("Back", UiLayout.DialogButtonSize, BackLabel, UiButtonKind.Second);
+            var buttonX = DialogLayout.PageRowButtonX(buttonSize.x, config.CreditsPageLabelWidth, config.CreditsPageGap);
+            back = Button("Back", buttonSize, BackLabel, UiButtonKind.Second);
             back.SetLocalPosition(new Vector2(-buttonX, buttonsY));
-            next = Button("Next", UiLayout.DialogButtonSize, NextLabel, UiButtonKind.Second);
+            next = Button("Next", buttonSize, NextLabel, UiButtonKind.Second);
             next.SetLocalPosition(new Vector2(buttonX, buttonsY));
-            pageLine = Line("Page", buttonsY, UiLayout.DialogNoteFontSize);
-            pageLine.rectTransform.sizeDelta = new Vector2(config.CreditsPageLabelWidth, UiLayout.LineHeight(UiLayout.DialogNoteFontSize));
+            pageLine = Line("Page", buttonsY, config.DialogNoteFontSize);
+            pageLine.rectTransform.sizeDelta = new Vector2(config.CreditsPageLabelWidth, UiLayout.LineHeight(config.DialogNoteFontSize));
 
-            body = Line("Body", 0f, config.CreditsFontSize);
+            // Module 45 (D80): the long text on a cream card in navy, the card its text box with the card padding round it.
+            body = CardLine("Body", 0f, config.CreditsFontSize);
             var width = size.x - 2f * TextInset;
             var top = size.y / 2f - UiLayout.DialogTitleInset - TextTop;
-            var bottom = buttonsY + UiLayout.DialogButtonSize.y / 2f + config.DialogStackGap;
+            var bottom = buttonsY + buttonSize.y / 2f + config.DialogStackGap;
             var height = top - bottom;
+            var pad = config.CardPadding;
+            textCard = Card("TextCard", Rect.MinMaxRect(-width / 2f - pad, bottom - pad, width / 2f + pad, top + pad));
             body.textWrappingMode = TextWrappingModes.Normal;
             body.overflowMode = TextOverflowModes.Page;
             body.alignment = TextAlignmentOptions.TopLeft;
@@ -386,6 +399,12 @@ namespace LoopBlast.Runtime
 
         /// <summary>The page shown, from 1.</summary>
         public int Page { get; private set; }
+
+        /// <summary>Test hook (Module 45): the cream card under the text.</summary>
+        internal UiCard TextCard => textCard;
+
+        /// <summary>Test hook (Module 45): the body's colour (navy on the card).</summary>
+        internal Color BodyColor => body.color;
 
         /// <summary>Test hook (Module 41 review fixes): the body's font size.</summary>
         internal float BodyFontSize => body.fontSize;

@@ -87,15 +87,15 @@ namespace LoopBlast.Runtime
 
             // Module 41 (D75): the picture on a card, the name and "1 free" in the display font. Places are set on
             // Configure, when the card knows its content.
-            cardName = Display("Name", Vector2.zero, config.IntroTitleFontSize);
+            cardName = Headline("Name", Vector2.zero, config.IntroTitleFontSize);
             pictureCard = Card("PictureCard", 0f, CardWidth, config.FeaturePictureBox + 2f * config.CardPadding);
-            line = Line("Line", 0f, UiLayout.DialogNoteFontSize);
+            line = Line("Line", 0f, config.PanelLineFontSize);
             line.textWrappingMode = TextWrappingModes.Normal;
             lineWidth = config.FeatureCardSize.x - 2f * UiLayout.DialogButtonInset;
             line.rectTransform.sizeDelta = new Vector2(lineWidth, Layout.TextBoxHeight);
-            free = Display("Free", Vector2.zero, UiLayout.DialogBodyFontSize);
-            free.color = config.ButtonColor;
-            gotIt = Button("GotIt", UiLayout.DialogButtonSize, IntroCard.GotItLabel, UiButtonKind.Main);
+            // Module 45 (D80): the line and "1 free" white on the panel (green read poorly on the blue panel).
+            free = Line("Free", 0f, config.PanelLineFontSize);
+            gotIt = Button("GotIt", config.DialogButtonSize, IntroCard.GotItLabel, UiButtonKind.Main);
             dialogButtons = new[] { gotIt };
 
             // Every part of the art under one root, scaled and centred as one picture.
@@ -226,6 +226,9 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: the line's font size.</summary>
         internal float LineFontSize => line.fontSize;
 
+        /// <summary>Test hook (Module 45): the "1 free" line's colour (white on the panel).</summary>
+        internal Color FreeColor => free.color;
+
         /// <summary>Test hook: the "Got it" button (shown on every card).</summary>
         internal UiButton GotIt => gotIt;
 
@@ -253,25 +256,28 @@ namespace LoopBlast.Runtime
         private void LayOut(bool hasFree)
         {
             var count = 0;
+            // Module 45 follow-up: the picture card's part holds its lip, the stack starts under the plate's lip, so every
+            // visible gap is the stack's one gap; the line in the panel line size wraps and the card grows with it.
+            var cardFace = Config.FeaturePictureBox + 2f * Config.CardPadding;
             partHeights[count++] = UiLayout.LineHeight(Config.IntroTitleFontSize);
-            partHeights[count++] = Config.FeaturePictureBox + 2f * Config.CardPadding;
+            partHeights[count++] = DialogLayout.CardPart(cardFace, Config.CardLip);
             var lineHeight = line.GetPreferredValues(line.text, lineWidth, float.PositiveInfinity).y;
-            partHeights[count++] = Mathf.Max(lineHeight, UiLayout.LineHeight(UiLayout.DialogNoteFontSize));
+            partHeights[count++] = Mathf.Max(lineHeight, UiLayout.LineHeight(Config.PanelLineFontSize));
             var freePart = -1;
             if (hasFree)
             {
                 freePart = count;
-                partHeights[count++] = UiLayout.LineHeight(UiLayout.DialogBodyFontSize);
+                partHeights[count++] = UiLayout.LineHeight(Config.PanelLineFontSize);
             }
 
             var buttonPart = count;
-            partHeights[count++] = DialogLayout.ButtonPart(UiLayout.DialogButtonSize.y);
-            var height = DialogLayout.Stack(partHeights, count, Config.DialogStackGap, Config.RibbonDrop, Config.RibbonHeight, Config.DialogFrameInset.y,
-                partCenters);
+            partHeights[count++] = DialogLayout.ButtonPart(Config.DialogButtonSize.y);
+            var height = DialogLayout.Stack(partHeights, count, Config.DialogStackGap, Config.DialogTitleStackDrop, Config.DialogTitleFaceHeight,
+                Config.DialogPadding.y, partCenters);
             Resize(new Vector2(Config.FeatureCardSize.x, height));
 
             cardName.transform.localPosition = new Vector2(0f, partCenters[TitleIndex]);
-            var pictureY = partCenters[PictureIndex];
+            var pictureY = DialogLayout.CardInStack(partCenters[PictureIndex], Config.CardLip);
             pictureCard.SetLocalPosition(new Vector2(0f, pictureY));
             picture.localPosition += new Vector3(0f, pictureY, 0f);
             line.rectTransform.sizeDelta = new Vector2(lineWidth, partHeights[LineIndex]);

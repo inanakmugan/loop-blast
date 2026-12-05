@@ -24,6 +24,7 @@ namespace LoopBlast.Runtime
     /// own, the Game scene keeps one button that restarts the level; hosted by the
     /// Menu scene, a win shows Continue and a loss shows Retry and Map. On Hard and
     /// Very Hard levels the frame and the ribbon take the tier's images (D65, <see cref="DialogTint"/>).
+    /// Module 45 (D80): the toy panel and title plate (tier coloured), the toy buttons, the loss line white.
     /// </summary>
     public sealed class OverlayView
     {
@@ -95,9 +96,9 @@ namespace LoopBlast.Runtime
             frame = new UiDialogFrame(panelRoot, sprites, config, size, Layout.Sorting.OverlayContent);
 
             var buttonY = -size.y / 2f + UiLayout.DialogButtonInset;
-            primary = UiButton.MakeKit(panelRoot, "Primary", sprites, config, UiButtonKind.Main, UiLayout.DialogButtonSize, Layout.Sorting.OverlayContent);
+            primary = UiButton.MakeKit(panelRoot, "Primary", sprites, config, UiButtonKind.Main, config.DialogButtonSize, Layout.Sorting.OverlayContent);
             primary.SetLocalPosition(new Vector2(0f, buttonY));
-            secondary = UiButton.MakeKit(panelRoot, "Secondary", sprites, config, UiButtonKind.Second, UiLayout.DialogButtonSize,
+            secondary = UiButton.MakeKit(panelRoot, "Secondary", sprites, config, UiButtonKind.Second, config.DialogButtonSize,
                 Layout.Sorting.OverlayContent, sprites.Kit.IconHome);
             secondary.SetLabel(MapButton);
             secondary.SetLocalPosition(new Vector2(-UiLayout.DialogButtonSpacing / 2f, buttonY));
@@ -109,8 +110,10 @@ namespace LoopBlast.Runtime
             this.sprites = sprites;
             lossIcon = sprites.MakeSprite(panelRoot, "LossIcon", sprites.Kit.ToySlot.Sprite, Color.white, Layout.Sorting.OverlayContent + UiLayout.DialogLayer.Icon);
             lossIcon.gameObject.SetActive(false);
-            lossLine = sprites.MakeUiText(panelRoot, "LossLine", UiLayout.DialogNoteFontSize, Layout.Sorting.OverlayContent + UiLayout.DialogLayer.Text);
-            lossLine.color = config.TextColor;
+            // Module 45 (D80): a short line on the panel, white display font with its outline.
+            // Module 45 follow-up: the panel line size in the shared panel text style; it wraps and the panel grows with it.
+            lossLine = sprites.MakePanelText(panelRoot, "LossLine", config.PanelLineFontSize, Layout.Sorting.OverlayContent + UiLayout.DialogLayer.Text,
+                config);
             lossLine.textWrappingMode = TMPro.TextWrappingModes.Normal;
             lineWidth = size.x - 2f * UiLayout.DialogButtonInset;
             lossLine.rectTransform.sizeDelta = new Vector2(lineWidth, Layout.TextBoxHeight);
@@ -123,6 +126,12 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook: the loss art shown, or null on a win.</summary>
         internal Sprite LossIconShown => lossIcon.gameObject.activeSelf ? lossIcon.sprite : null;
+
+        /// <summary>Test hook (Module 45): the panel's sprite.</summary>
+        internal Sprite FrameSprite => frame.PanelSprite;
+
+        /// <summary>Test hook (Module 45): the main button's face sprite.</summary>
+        internal Sprite PrimarySprite => primary.FaceSprite;
 
         /// <summary>Test hook: the main button's centre.</summary>
         internal Vector2 PrimaryPosition => primary.Root.localPosition;
@@ -152,10 +161,10 @@ namespace LoopBlast.Runtime
 
             partHeights[0] = UiLayout.ContinueIconSize;
             partHeights[1] = Mathf.Max(lossLine.GetPreferredValues(lossLine.text, lineWidth, float.PositiveInfinity).y,
-                UiLayout.LineHeight(UiLayout.DialogNoteFontSize));
-            partHeights[2] = DialogLayout.ButtonPart(UiLayout.DialogButtonSize.y);
-            var height = DialogLayout.Stack(partHeights, LossParts, config.DialogStackGap, config.RibbonDrop, config.RibbonHeight,
-                config.DialogFrameInset.y, partCenters);
+                UiLayout.LineHeight(config.PanelLineFontSize));
+            partHeights[2] = DialogLayout.ButtonPart(config.DialogButtonSize.y);
+            var height = DialogLayout.Stack(partHeights, LossParts, config.DialogStackGap, config.DialogTitleStackDrop, config.DialogTitleFaceHeight,
+                config.DialogPadding.y, partCenters);
             frame.SetSize(new Vector2(UiLayout.ResultPanelSize.x, height));
             sprites.ShowLossArt(lossIcon, kind == LoopBlast.UI.LossKind.Locked, UiLayout.ContinueIconSize, new Vector2(0f, partCenters[0]));
             lossLine.rectTransform.sizeDelta = new Vector2(lineWidth, partHeights[1]);

@@ -168,7 +168,7 @@ namespace LoopBlast.Runtime
         [Header("Visual pass (Module 39)")]
         [SerializeField] private float medallionIconFraction = 0.8f;
         [SerializeField] private float medallionIconLift = 0.04f;
-        [SerializeField] private float winCompletedFontSize = 8f;
+        [SerializeField] private float winCompletedFontSize = 9.33f;
         [SerializeField] private float winCoinFontSize = 8.5f;
         [SerializeField] private float winRewardIconSize = 2.8f;
         [SerializeField] private Color rewardGlowColor = new Color32(0xFF, 0xD8, 0x2E, 0xFF);
@@ -250,7 +250,9 @@ namespace LoopBlast.Runtime
         [SerializeField] private float nodeGlowSize = 6.6f;
         [SerializeField] private Color nodeGlowColor = new Color(1f, 1f, 1f, 0.75f);
 
-        [Header("Dialog frame and ribbon (Module 41)")]
+        // Module 45: the toy panel, title plate and close replaced these; only ribbonHeight and ribbonTextInset are still
+        // read (the Leaderboard header's ribbon). The rest stay, unread, until Module 46 removes the old kit.
+        [Header("Dialog frame and ribbon (Module 41; mostly unread since Module 45)")]
         [SerializeField] private float dialogFrameScale = 1.95f;
         [SerializeField] private Vector2 dialogFrameInset = new Vector2(0.55f, 0.78f);
         [SerializeField] private Color dialogFaceColor = new Color32(0xE8, 0xE6, 0xFB, 0xFF);
@@ -265,15 +267,15 @@ namespace LoopBlast.Runtime
         [SerializeField] private float closeIconFraction = 0.5f;
 
         [Header("Kit buttons, cards, bars and rows (Module 41)")]
-        [SerializeField] private float kitButtonFontSize = 7f;
+        [SerializeField] private float kitButtonFontSize = 8.67f;
         [SerializeField] private float kitButtonPadding = 0.55f;
-        [SerializeField] private float kitButtonLabelLift = -0.05f;
+        [SerializeField] private float kitButtonLabelLift = 0f;
         [SerializeField] private float kitButtonIconSize = 1.1f;
         [SerializeField] private float kitButtonIconGap = 0.3f;
         [SerializeField] private float cardScale = 1.66f;
         [SerializeField] private float cardMargin = 0.4f;
         [SerializeField] private float cardPadding = 0.3f;
-        [SerializeField] private float barFillInsetFraction = 0.21f;
+        [SerializeField] private float barFillInsetFraction = 0.12f;
         [SerializeField] private float sliderBarHeight = 0.8f;
         [SerializeField] private float sliderKnobDrawSize = 1.2f;
         [SerializeField] private float rowIconDiscSize = 1.5f;
@@ -283,26 +285,27 @@ namespace LoopBlast.Runtime
         [SerializeField] private float confirmGap = 0.6f;
         [SerializeField] private float lossRowIconSize = 2.2f;
         [SerializeField] private float lossAmountFontSize = 9f;
-        [SerializeField] private float lossCaptionFontSize = 5f;
+        [SerializeField] private float lossCaptionFontSize = 6.33f;
         [SerializeField] private float lossCaptionGap = 0.15f;
         [SerializeField] private float lossRowGap = 0.4f;
         [SerializeField] private float lossPairGap = 0.3f;
         [SerializeField] private Vector2 soundSwitchSize = new Vector2(2.6f, 0.9f);
         [SerializeField] private float eventCardRewardIconSize = 0.9f;
-        [SerializeField] private float eventCardRewardFontSize = 5.4f;
+        [SerializeField] private float eventCardRewardFontSize = 6.33f;
+        [SerializeField] private float eventCardGainFontSize = 6.33f;
         [SerializeField] private float eventCardRewardGap = 0.3f;
         [SerializeField] private float eventCardRewardIconGap = 0.1f;
 
         [Header("Dialog review fixes (Module 41)")]
         [SerializeField] private float dialogStackGap = 0.6f;
-        [SerializeField] private float introTitleFontSize = 8f;
+        [SerializeField] private float introTitleFontSize = 9.33f;
         [SerializeField] private float introArtFill = 0.9f;
         [SerializeField] private float streakRewardFontSize = 6.5f;
-        [SerializeField] private float eventCardTitleFontSize = 5.4f;
-        [SerializeField] private float eventCardGoalFontSize = 5.2f;
+        [SerializeField] private float eventCardTitleFontSize = 6.33f;
+        [SerializeField] private float eventCardGoalFontSize = 6.33f;
         [SerializeField] private float eventCardGoalWidth = 3.2f;
-        [SerializeField] private float eventCardNoteFontSize = 4.8f;
-        [SerializeField] private float creditsFontSize = 5f;
+        [SerializeField] private float eventCardNoteFontSize = 6.33f;
+        [SerializeField] private float creditsFontSize = 5.33f;
         [SerializeField] private float creditsPageLabelWidth = 2.6f;
         [SerializeField] private float creditsPageGap = 0.4f;
 
@@ -367,6 +370,173 @@ namespace LoopBlast.Runtime
         [SerializeField] private float medalNumberFontSize = 4.6f;
         [SerializeField] private float leaderboardRibbonWidth = 9f;
         [SerializeField] private float leaderboardDemoGap = 0.3f;
+
+        [Header("Dialogs on the toy kit (Module 45, D80)")]
+        [SerializeField] private float dialogPanelScale = 1f;
+        [SerializeField] private Vector2 dialogPadding = new Vector2(0.6f, 0.6f);
+        [SerializeField] private Color dialogPanelFaceColor = new Color32(0x56, 0xB0, 0xFF, 0xFF);
+        [SerializeField] private float dialogTitleFaceHeight = 1.467f;
+        [SerializeField] private float dialogTitleDrop = 0f;
+        [SerializeField] private float dialogTitleMinWidth = 6f;
+        [SerializeField] private float dialogTitleMaxWidth = 11f;
+        [SerializeField] private float dialogTitlePadding = 0.5f;
+        [SerializeField] private float dialogTitleSideGap = 0.3f;
+        [SerializeField] private float dialogTitleFontSize = 10f;
+        [SerializeField] private float dialogTitleLift = 0f;
+        [SerializeField] private float closeFaceWidth = 1.467f;
+        [SerializeField] private Vector2 closeFaceOffset = new Vector2(-0.3f, -0.25f);
+        [SerializeField] private Vector2 dialogButtonSize = new Vector2(5.6f, 2.133f);
+        [SerializeField] private Vector2 wideButtonSize = new Vector2(10f, 2.133f);
+        [SerializeField] private float cardPartScale = 1f;
+        [SerializeField] private Color cardTextColor = new Color32(0x16, 0x1C, 0x3A, 0xFF);
+        [SerializeField] private Color cardIconColor = new Color32(0x16, 0x1C, 0x3A, 0xFF);
+        [SerializeField] private float rowIconSize = 1f;
+        [SerializeField] private float sliderKnobFaceSize = 1.067f;
+
+        [Header("Dialog lips and text sizes (Module 45 follow-up)")]
+        [SerializeField] private float dialogTitleLip = 0.167f;
+        [SerializeField] private float cardLip = 0.1f;
+        [SerializeField] private float minHeadlineFontSize = 9.33f;
+        [SerializeField] private float minPanelLineFontSize = 6.67f;
+        [SerializeField] private float minCardTextFontSize = 6.33f;
+        [SerializeField] private float minNoteFontSize = 5.67f;
+        [SerializeField] private float panelHeadlineFontSize = 9.33f;
+        [SerializeField] private float panelLineFontSize = 6.67f;
+        [SerializeField] private float cardTextFontSize = 6.33f;
+        [SerializeField] private float dialogNoteFontSize = 5.67f;
+        [SerializeField] private float panelTextOutlineWidth = 0.36f;
+        [SerializeField] private Color panelTextOutlineColor = new Color32(0x16, 0x1C, 0x3A, 0xFF);
+        [SerializeField] private Vector2 panelTextDropOffset = new Vector2(0f, -0.9f);
+        [SerializeField] private float panelTextDropDilate = 0.36f;
+        [SerializeField] private float panelTextDropSoftness = 0f;
+        [SerializeField] private Color panelTextDropColor = new Color32(0x16, 0x1C, 0x3A, 0xFF);
+
+        /// <summary>
+        /// The title plate's lip under its face (10 px as drawn, Module 45 follow-up): content-sized dialogs start their
+        /// first part one gap under the lip, as buttons keep one gap under theirs, so every visible gap is the same.
+        /// </summary>
+        public float DialogTitleLip => dialogTitleLip;
+
+        /// <summary>A cream card's lip under its face (6 px as drawn); a card in a stack reserves it under its face.</summary>
+        public float CardLip => cardLip;
+
+        /// <summary>
+        /// The title plate's drop as the stacks take it (Module 45 follow-up): its face's drop plus its lip, so the
+        /// first part starts one gap under the plate's drawn bottom. The plate itself is placed by
+        /// <see cref="DialogTitleDrop"/>.
+        /// </summary>
+        public float DialogTitleStackDrop => dialogTitleDrop + dialogTitleLip;
+
+        /// <summary>Smallest headline on a dialog panel ("Completed!", "Defeated", intro names, "x3"): 56 px.</summary>
+        public float MinHeadlineFontSize => minHeadlineFontSize;
+
+        /// <summary>Smallest line on a dialog panel in the panel text style: 40 px.</summary>
+        public float MinPanelLineFontSize => minPanelLineFontSize;
+
+        /// <summary>Smallest caption or value on a cream card: 38 px.</summary>
+        public float MinCardTextFontSize => minCardTextFontSize;
+
+        /// <summary>Smallest note ("You have 500", the version line, the page label): 34 px.</summary>
+        public float MinNoteFontSize => minNoteFontSize;
+
+        /// <summary>A headline on a dialog panel ("Defeated", "x3"), in the panel text style.</summary>
+        public float PanelHeadlineFontSize => panelHeadlineFontSize;
+
+        /// <summary>A line on a dialog panel, in the panel text style; it wraps when it does not fit.</summary>
+        public float PanelLineFontSize => panelLineFontSize;
+
+        /// <summary>A caption or value on a cream card (timer label, booster name and line, the continue's reason).</summary>
+        public float CardTextFontSize => cardTextFontSize;
+
+        /// <summary>A small note on a dialog panel ("You have 500", the version line, the page label, the demo note).</summary>
+        public float DialogNoteFontSize => dialogNoteFontSize;
+
+        /// <summary>The panel text style's outline width (TMP units, thicker than the display font's own).</summary>
+        public float PanelTextOutlineWidth => panelTextOutlineWidth;
+
+        /// <summary>The panel text style's outline colour: navy.</summary>
+        public Color PanelTextOutlineColor => panelTextOutlineColor;
+
+        /// <summary>The panel text style's drop under the text (TMP underlay offset).</summary>
+        public Vector2 PanelTextDropOffset => panelTextDropOffset;
+
+        /// <summary>The drop's dilate (TMP underlay dilate).</summary>
+        public float PanelTextDropDilate => panelTextDropDilate;
+
+        /// <summary>The drop's softness (0: a hard toy drop).</summary>
+        public float PanelTextDropSoftness => panelTextDropSoftness;
+
+        /// <summary>The drop's colour: navy.</summary>
+        public Color PanelTextDropColor => panelTextDropColor;
+
+        /// <summary>
+        /// The scale the dialog panels are drawn at (Module 45): 1 keeps their corners, outline, lip and lower tone band at
+        /// their drawn pixels at the capture size; only the plain middle stretches both ways.
+        /// </summary>
+        public float DialogPanelScale => dialogPanelScale;
+
+        /// <summary>
+        /// Room between the panel face's edge and a dialog's content (Module 45): at the sides (x) and at the bottom (y).
+        /// A dialog's size is the panel's face; cards and stacks are measured inside this padding.
+        /// </summary>
+        public Vector2 DialogPadding => dialogPadding;
+
+        /// <summary>The blue panel's face colour (toy_panel_blue's upper tone), for the covers of the Pixel Pass list.</summary>
+        public Color DialogPanelFaceColor => dialogPanelFaceColor;
+
+        /// <summary>Height of the title plate's face on a dialog (88 px, as drawn).</summary>
+        public float DialogTitleFaceHeight => dialogTitleFaceHeight;
+
+        /// <summary>How far the title plate's face centre sits below the panel face's top edge (0: on the edge, as in the draft).</summary>
+        public float DialogTitleDrop => dialogTitleDrop;
+
+        /// <summary>The plate's narrowest face (360 px, as drawn); a longer title widens it through its slice.</summary>
+        public float DialogTitleMinWidth => dialogTitleMinWidth;
+
+        /// <summary>The widest a title plate's face gets.</summary>
+        public float DialogTitleMaxWidth => dialogTitleMaxWidth;
+
+        /// <summary>Room on each side of the title inside the plate's face.</summary>
+        public float DialogTitlePadding => dialogTitlePadding;
+
+        /// <summary>Least gap between the title plate's face and the close button's face.</summary>
+        public float DialogTitleSideGap => dialogTitleSideGap;
+
+        /// <summary>Font size of a dialog title (60 px), in the display font; a title too long for the widest plate shrinks.</summary>
+        public float DialogTitleFontSize => dialogTitleFontSize;
+
+        /// <summary>How far the title sits above the plate face's centre.</summary>
+        public float DialogTitleLift => dialogTitleLift;
+
+        /// <summary>Width of the close button's face (88 px); its height follows the drawing.</summary>
+        public float CloseFaceWidth => closeFaceWidth;
+
+        /// <summary>The close face's centre from the panel face's top right corner (it straddles the corner).</summary>
+        public Vector2 CloseFaceOffset => closeFaceOffset;
+
+        /// <summary>A dialog's main buttons: widths as before, the toy face 128 px high (Module 45).</summary>
+        public Vector2 DialogButtonSize => dialogButtonSize;
+
+        /// <summary>A wide button that spans a panel row (Resume, Restart, the continue): the toy face 128 px high.</summary>
+        public Vector2 WideButtonSize => wideButtonSize;
+
+        /// <summary>The scale the cream card is drawn at (1: corners and outline as drawn); sliced both ways.</summary>
+        public float CardPartScale => cardPartScale;
+
+        /// <summary>Text on a cream card: navy (D80).</summary>
+        public Color CardTextColor => cardTextColor;
+
+        /// <summary>The tint of an icon shown on a cream card that is white as drawn (the settings rows): navy (D80).</summary>
+        public Color CardIconColor => cardIconColor;
+
+        /// <summary>Side of a settings row's icon on the cream card (60 px).</summary>
+        public float RowIconSize => rowIconSize;
+
+        /// <summary>Width of the toy knob's face on a slider and the Sound switch (64 px).</summary>
+        public float SliderKnobFaceSize => sliderKnobFaceSize;
+
+        /// <summary>How far the title plate reaches below the panel's top edge: where a dialog's content may start.</summary>
+        public float DialogTitleReach => dialogTitleDrop + dialogTitleFaceHeight / 2f;
 
         /// <summary>Font size of the level screen's "Level N" in the display font (Module 44: 60 px, white on every tier).</summary>
         public float LevelTitleFontSize => levelTitleFontSize;
@@ -495,9 +665,10 @@ namespace LoopBlast.Runtime
         public float CoinCardRowGap => coinCardRowGap;
 
         /// <summary>Where the coin-pack card's missing line, rows and note line sit (Module 42 follow-up).</summary>
-        public CoinCardPlaces CoinCardStack(int rowCount) => ShopLayout.CoinCardStack(UiLayout.CoinCardSize, dialogFrameInset, ribbonDrop, ribbonHeight,
-            dialogStackGap, UiLayout.LineHeight(UiLayout.DialogBodyFontSize), coinCardRowHeight, coinCardRowGap, rowCount,
-            UiLayout.LineHeight(shopNoteFontSize), shopGap);
+        /// <remarks>Module 45 follow-up: the missing line in the panel line size, the demo note in the note size.</remarks>
+        public CoinCardPlaces CoinCardStack(int rowCount) => ShopLayout.CoinCardStack(UiLayout.CoinCardSize, dialogPadding, DialogTitleStackDrop,
+            dialogTitleFaceHeight, dialogStackGap, UiLayout.LineHeight(panelLineFontSize), coinCardRowHeight, coinCardRowGap, rowCount,
+            UiLayout.LineHeight(dialogNoteFontSize), shopGap);
 
         /// <summary>Width of the price button on a coin-pack card row.</summary>
         public float CoinCardPriceWidth => coinCardPriceWidth;
@@ -623,6 +794,12 @@ namespace LoopBlast.Runtime
         /// <summary>Font size of a reward's gain on that line ("+50").</summary>
         public float EventCardRewardFontSize => eventCardRewardFontSize;
 
+        /// <summary>
+        /// Font size of an event card's gain badge ("+2") on the cream card (Module 45 second follow-up: 38 px, was the
+        /// 31 px EventCardLayout.ValueFontSize constant).
+        /// </summary>
+        public float EventCardGainFontSize => eventCardGainFontSize;
+
         /// <summary>Gap between two rewards on that line, and between the note and the first.</summary>
         public float EventCardRewardGap => eventCardRewardGap;
 
@@ -630,8 +807,9 @@ namespace LoopBlast.Runtime
         public float EventCardRewardIconGap => eventCardRewardIconGap;
 
         /// <summary>The sizes a confirm card (the loss warning) is laid out with.</summary>
-        public ConfirmSizes ConfirmSizes => new ConfirmSizes(confirmGap, ribbonDrop, ribbonHeight, dialogFrameInset.y, UiLayout.DialogButtonSize.y,
-            cardPadding, lossRowGap, lossRowIconSize, lossCaptionGap, lossCaptionFontSize);
+        /// <remarks>Module 45: the title plate's reach and the panel's padding stand where the ribbon and the frame were.</remarks>
+        public ConfirmSizes ConfirmSizes => new ConfirmSizes(confirmGap, DialogTitleStackDrop, dialogTitleFaceHeight, dialogPadding.y, dialogButtonSize.y,
+            cardPadding, lossRowGap, lossRowIconSize, lossCaptionGap, lossCaptionFontSize, cardLip);
 
         /// <summary>World size of the frame image's unit (Module 41): its corners and thickness, the same on every dialog.</summary>
         public float DialogFrameScale => dialogFrameScale;
@@ -1596,7 +1774,7 @@ namespace LoopBlast.Runtime
                 errors.Add($"The shop cards leave no room for a pack's picture, amount or price ({nameof(shopColumns)} {shopColumns}, {nameof(shopCardGap)} {shopCardGap}, {nameof(shopRowGap)} {shopRowGap}, {nameof(shopPriceButtonHeight)} {shopPriceButtonHeight}, {nameof(shopAmountFontSize)} {shopAmountFontSize}).");
             }
 
-            var rowWidth = DialogLayout.FaceRect(UiLayout.CoinCardSize, dialogFrameInset).width - 2f * cardMargin;
+            var rowWidth = DialogLayout.FaceRect(UiLayout.CoinCardSize, dialogPadding).width - 2f * cardMargin;
             if (!ShopLayout.RowParts(new Vector2(rowWidth, coinCardRowHeight), PackSizes(coinCardPriceWidth)).Fits)
             {
                 errors.Add($"A coin-pack card row leaves no room for a pack's picture or amount ({nameof(coinCardRowHeight)} {coinCardRowHeight}, {nameof(coinCardPriceWidth)} {coinCardPriceWidth}).");
@@ -1633,7 +1811,7 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>The area of the Shop page (<see cref="UiLayout.ShopSize"/>) the pack cards share.</summary>
-        public Rect ShopGridArea => ShopLayout.GridArea(UiLayout.ShopSize, dialogFrameInset, ribbonDrop, ribbonHeight, UiLayout.LineHeight(shopNoteFontSize),
+        public Rect ShopGridArea => ShopLayout.GridArea(UiLayout.ShopSize, dialogPadding, DialogTitleStackDrop, dialogTitleFaceHeight, UiLayout.LineHeight(shopNoteFontSize),
             shopGap, cardMargin);
 
         // Module 41: the dialog kit's sizes, and what must fit: the ribbon beside the close button on the narrowest
@@ -1669,39 +1847,153 @@ namespace LoopBlast.Runtime
                 errors.Add($"{nameof(barFillInsetFraction)} must be within [0, 0.5) so a fill is left (is {barFillInsetFraction}).");
             }
 
-            var narrowest = new Vector2(Mathf.Min(featureCardSize.x, UiLayout.CoinCardSize.x), UiLayout.CoinCardSize.y);
-            var ribbon = DialogLayout.RibbonWidth(narrowest, closeButtonSize, ribbonSideGap, ribbonMaxWidth);
-            if (!(DialogLayout.RibbonTextWidth(ribbon, ribbonHeight, ribbonTextInset) > 0f))
-            {
-                errors.Add($"{nameof(ribbonHeight)} {ribbonHeight}, {nameof(ribbonTextInset)} {ribbonTextInset} and {nameof(closeButtonSize)} {closeButtonSize} leave a ribbon no room for its title.");
-            }
-
-            if (!(DialogLayout.LabelWidth(UiLayout.DialogButtonSize.x, kitButtonPadding, kitButtonIconSize, kitButtonIconGap) > 0f))
+            if (!(DialogLayout.LabelWidth(dialogButtonSize.x, kitButtonPadding, kitButtonIconSize, kitButtonIconGap) > 0f))
             {
                 errors.Add($"{nameof(kitButtonPadding)} {kitButtonPadding} and {nameof(kitButtonIconSize)} {kitButtonIconSize} leave a button no room for its label.");
             }
 
-            if (rowIconDiscSize / 2f > UiLayout.RowLabelLeft - UiLayout.RowIconX)
+            if (eventCardSize.x > DialogLayout.FaceRect(UiLayout.WinScreenSize, dialogPadding).width)
             {
-                errors.Add($"{nameof(rowIconDiscSize)} {rowIconDiscSize} reaches the row's label.");
+                errors.Add($"{nameof(eventCardSize)}.x {eventCardSize.x} does not fit the win screen's panel ({nameof(dialogPadding)} {dialogPadding}).");
             }
 
-            if (eventCardSize.x > DialogLayout.FaceRect(UiLayout.WinScreenSize, dialogFrameInset).width)
+            if ((dailyColumns - 1) * dailyDaySpacing.x + dailyDayBoxSize.x > DialogLayout.FaceRect(dailyDialogSize, dialogPadding).width)
             {
-                errors.Add($"{nameof(eventCardSize)}.x {eventCardSize.x} does not fit the win screen's frame ({nameof(dialogFrameInset)} {dialogFrameInset}).");
+                errors.Add($"{nameof(dailyDaySpacing)}.x {dailyDaySpacing.x} and {nameof(dailyDayBoxSize)}.x {dailyDayBoxSize.x} do not fit the calendar's panel ({nameof(dialogPadding)} {dialogPadding}).");
             }
 
-            if ((dailyColumns - 1) * dailyDaySpacing.x + dailyDayBoxSize.x > DialogLayout.FaceRect(dailyDialogSize, dialogFrameInset).width)
+            if (passRowWidth > DialogLayout.FaceRect(eventScreenSize, dialogPadding).width)
             {
-                errors.Add($"{nameof(dailyDaySpacing)}.x {dailyDaySpacing.x} and {nameof(dailyDayBoxSize)}.x {dailyDayBoxSize.x} do not fit the calendar's frame ({nameof(dialogFrameInset)} {dialogFrameInset}).");
+                errors.Add($"{nameof(passRowWidth)} {passRowWidth} does not fit the event screens' panel ({nameof(dialogPadding)} {dialogPadding}).");
             }
 
-            if (passRowWidth > DialogLayout.FaceRect(eventScreenSize, dialogFrameInset).width)
-            {
-                errors.Add($"{nameof(passRowWidth)} {passRowWidth} does not fit the event screens' frame ({nameof(dialogFrameInset)} {dialogFrameInset}).");
-            }
-
+            ValidateToyDialogs(errors);
+            ValidateDialogText(errors);
             ValidateDialogFollowUp(errors);
+        }
+
+        // Module 45 follow-up: every dialog text at least its kind's minimum, the panel text style in TMP's ranges, and
+        // every text box of the fixed-size dialogs inside its dialog and card, clear of its neighbours, at these sizes.
+        private void ValidateDialogText(List<string> errors)
+        {
+            NotNegative(errors, nameof(dialogTitleLip), dialogTitleLip);
+            NotNegative(errors, nameof(cardLip), cardLip);
+            Positive(errors, nameof(minHeadlineFontSize), minHeadlineFontSize);
+            Positive(errors, nameof(minPanelLineFontSize), minPanelLineFontSize);
+            Positive(errors, nameof(minCardTextFontSize), minCardTextFontSize);
+            Positive(errors, nameof(minNoteFontSize), minNoteFontSize);
+            AtLeast(errors, nameof(panelHeadlineFontSize), panelHeadlineFontSize, nameof(minHeadlineFontSize), minHeadlineFontSize);
+            AtLeast(errors, nameof(winCompletedFontSize), winCompletedFontSize, nameof(minHeadlineFontSize), minHeadlineFontSize);
+            AtLeast(errors, nameof(introTitleFontSize), introTitleFontSize, nameof(minHeadlineFontSize), minHeadlineFontSize);
+            AtLeast(errors, nameof(panelLineFontSize), panelLineFontSize, nameof(minPanelLineFontSize), minPanelLineFontSize);
+            AtLeast(errors, nameof(cardTextFontSize), cardTextFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(lossCaptionFontSize), lossCaptionFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(eventCardTitleFontSize), eventCardTitleFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(eventCardGoalFontSize), eventCardGoalFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(eventCardNoteFontSize), eventCardNoteFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(eventCardRewardFontSize), eventCardRewardFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(eventCardGainFontSize), eventCardGainFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(dialogNoteFontSize), dialogNoteFontSize, nameof(minNoteFontSize), minNoteFontSize);
+            Within(errors, nameof(panelTextOutlineWidth), panelTextOutlineWidth, 0f, 1f);
+            Within(errors, nameof(panelTextDropOffset) + ".x", panelTextDropOffset.x, -1f, 1f);
+            Within(errors, nameof(panelTextDropOffset) + ".y", panelTextDropOffset.y, -1f, 1f);
+            Within(errors, nameof(panelTextDropDilate), panelTextDropDilate, -1f, 1f);
+            Within(errors, nameof(panelTextDropSoftness), panelTextDropSoftness, 0f, 1f);
+            Opaque(errors, nameof(panelTextOutlineColor), panelTextOutlineColor);
+            Opaque(errors, nameof(panelTextDropColor), panelTextDropColor);
+
+            var column = new List<DialogSpan>();
+            var card = new List<DialogSpan>();
+            FixedDialogRows.HeartRefillColumn(this, column, card, out var heartCard);
+            Fits(errors, FixedDialogRows.Problem("Heart refill", UiLayout.HeartRefillSize, this, column, card, heartCard));
+            column.Clear();
+            card.Clear();
+            FixedDialogRows.PurchaseColumn(this, column, card, out var boosterCard);
+            Fits(errors, FixedDialogRows.Problem("Booster purchase", UiLayout.PurchaseSize, this, column, card, boosterCard));
+            column.Clear();
+            card.Clear();
+            FixedDialogRows.ContinueColumn(this, column, card, out var reasonCard);
+            Fits(errors, FixedDialogRows.Problem("The continue offer", UiLayout.ContinueOfferSize, this, column, card, reasonCard));
+            column.Clear();
+            card.Clear();
+            FixedDialogRows.DefeatedColumn(this, column, card, out var defeatedCard);
+            Fits(errors, FixedDialogRows.Problem("The Defeated card", UiLayout.DefeatedSize, this, column, card, defeatedCard));
+            column.Clear();
+            FixedDialogRows.NoticeColumn(this, column);
+            Fits(errors, FixedDialogRows.Problem("The notice", UiLayout.NoticeSize, this, column, null, default));
+
+            // The win screen's "Completed!" between the title plate and the coin row.
+            var win = UiLayout.WinScreenSize;
+            var completedTop = EventCardLayout.SubtitleY(win.y) + UiLayout.LineHeight(winCompletedFontSize) / 2f;
+            var completedBottom = EventCardLayout.SubtitleY(win.y) - UiLayout.LineHeight(winCompletedFontSize) / 2f;
+            if (completedTop > win.y / 2f - DialogTitleStackDrop - dialogTitleFaceHeight / 2f
+                || completedBottom < EventCardLayout.CoinCardsY(win.y) + UiLayout.RewardCardSize.y / 2f)
+            {
+                errors.Add($"The win screen: \"Completed!\" at {nameof(winCompletedFontSize)} {winCompletedFontSize} does not fit between the title plate and the coin.");
+            }
+        }
+
+        private static void AtLeast(List<string> errors, string name, float value, string minimumName, float minimum)
+        {
+            if (value < minimum)
+            {
+                errors.Add($"{name} {value} is below {minimumName} {minimum}.");
+            }
+        }
+
+        private static void Fits(List<string> errors, string problem)
+        {
+            if (problem != null)
+            {
+                errors.Add(problem + " Move the row or raise the dialog's size.");
+            }
+        }
+
+        // Module 45 (D80): the toy dialog pieces, and what must fit: the title plate beside the close button on the
+        // narrowest dialog, the close inside the screen on the widest dialog that shows one, a row icon clear of its label.
+        private void ValidateToyDialogs(List<string> errors)
+        {
+            Positive(errors, nameof(dialogPanelScale), dialogPanelScale);
+            NotNegative(errors, nameof(dialogPadding) + ".x", dialogPadding.x);
+            NotNegative(errors, nameof(dialogPadding) + ".y", dialogPadding.y);
+            Opaque(errors, nameof(dialogPanelFaceColor), dialogPanelFaceColor);
+            Positive(errors, nameof(dialogTitleFaceHeight), dialogTitleFaceHeight);
+            Positive(errors, nameof(dialogTitleMinWidth), dialogTitleMinWidth);
+            NotNegative(errors, nameof(dialogTitlePadding), dialogTitlePadding);
+            NotNegative(errors, nameof(dialogTitleSideGap), dialogTitleSideGap);
+            Positive(errors, nameof(dialogTitleFontSize), dialogTitleFontSize);
+            Positive(errors, nameof(closeFaceWidth), closeFaceWidth);
+            Positive(errors, nameof(dialogButtonSize) + ".x", dialogButtonSize.x);
+            Positive(errors, nameof(dialogButtonSize) + ".y", dialogButtonSize.y);
+            Positive(errors, nameof(wideButtonSize) + ".x", wideButtonSize.x);
+            Positive(errors, nameof(wideButtonSize) + ".y", wideButtonSize.y);
+            Positive(errors, nameof(cardPartScale), cardPartScale);
+            Opaque(errors, nameof(cardTextColor), cardTextColor);
+            Opaque(errors, nameof(cardIconColor), cardIconColor);
+            Positive(errors, nameof(rowIconSize), rowIconSize);
+            Positive(errors, nameof(sliderKnobFaceSize), sliderKnobFaceSize);
+            if (dialogTitleMaxWidth < dialogTitleMinWidth)
+            {
+                errors.Add($"{nameof(dialogTitleMaxWidth)} {dialogTitleMaxWidth} is below {nameof(dialogTitleMinWidth)} {dialogTitleMinWidth}.");
+            }
+
+            var narrowest = new Vector2(Mathf.Min(featureCardSize.x, UiLayout.CoinCardSize.x), UiLayout.CoinCardSize.y);
+            var plate = DialogLayout.TitlePlateMaxWidth(narrowest, closeFaceWidth, closeFaceOffset, dialogTitleSideGap, dialogTitleMaxWidth);
+            if (plate < dialogTitleMinWidth)
+            {
+                errors.Add($"{nameof(closeFaceWidth)} {closeFaceWidth}, {nameof(closeFaceOffset)} {closeFaceOffset} and {nameof(dialogTitleSideGap)} {dialogTitleSideGap} leave the title plate ({plate}) narrower than {nameof(dialogTitleMinWidth)} {dialogTitleMinWidth} on a dialog {narrowest.x} wide.");
+            }
+
+            var widest = Mathf.Max(Mathf.Max(UiLayout.CreditsSize.x, eventScreenSize.x), dailyDialogSize.x);
+            if (DialogLayout.CloseRight(widest, closeFaceWidth, closeFaceOffset) > Layout.ReferenceHalfWidth)
+            {
+                errors.Add($"{nameof(closeFaceOffset)} {closeFaceOffset} and {nameof(closeFaceWidth)} {closeFaceWidth} put the close button past the screen's edge on a dialog {widest} wide.");
+            }
+
+            if (rowIconSize / 2f > UiLayout.RowLabelLeft - UiLayout.RowIconX)
+            {
+                errors.Add($"{nameof(rowIconSize)} {rowIconSize} reaches the row's label.");
+            }
         }
 
         // Module 41 follow-up: the confirm card, the loss rows, the settings rows and switch, an event card's rewards.
@@ -1742,8 +2034,8 @@ namespace LoopBlast.Runtime
             Positive(errors, nameof(creditsFontSize), creditsFontSize);
             Positive(errors, nameof(creditsPageLabelWidth), creditsPageLabelWidth);
             NotNegative(errors, nameof(creditsPageGap), creditsPageGap);
-            var pageRow = DialogLayout.PageRowWidth(UiLayout.DialogButtonSize.x, creditsPageLabelWidth, creditsPageGap);
-            if (pageRow > DialogLayout.FaceRect(UiLayout.CreditsSize, dialogFrameInset).width)
+            var pageRow = DialogLayout.PageRowWidth(dialogButtonSize.x, creditsPageLabelWidth, creditsPageGap);
+            if (pageRow > DialogLayout.FaceRect(UiLayout.CreditsSize, dialogPadding).width)
             {
                 errors.Add($"{nameof(creditsPageLabelWidth)} {creditsPageLabelWidth} and {nameof(creditsPageGap)} {creditsPageGap} make the Credits page row " +
                            $"({pageRow}) wider than the page.");

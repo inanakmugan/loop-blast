@@ -11,7 +11,11 @@ namespace LoopBlast.Runtime
     /// <see cref="Open"/> shows it coming in, <see cref="Close"/> sends it out and
     /// hides it when done. Module 41 (D75): the kit's frame, ribbon and red close
     /// button, the kit buttons and the white cards; Module 42 moved the Shop page,
-    /// the last D51 panel, to the kit too.
+    /// the last D51 panel, to the kit too. Module 45 (D80): the toy panel (red or
+    /// magenta on the tiers) with the title plate on its top edge, the toy close
+    /// straddling its corner, the toy buttons, cream cards; white display text on
+    /// the panel (<see cref="Line"/>, <see cref="Display"/>), navy on cream
+    /// (<see cref="CardLine"/>, <see cref="CardDisplay"/>).
     /// </summary>
     public class DialogView
     {
@@ -40,10 +44,13 @@ namespace LoopBlast.Runtime
             Root.SetParent(parent, false);
             frame = new UiDialogFrame(Root, sprites, config, size, baseOrder);
             SetTitle(titleText);
-            CloseButton = UiButton.MakeImage(Root, "Close", sprites, config, sprites.Kit.ButtonRoundRed,
-                new Vector2(config.CloseButtonSize, config.CloseButtonSize), 0f, baseOrder);
-            CloseButton.SetIcon(sprites.Kit.IconClose, config.CloseButtonSize * config.CloseIconFraction);
-            CloseButton.SetLocalPosition(DialogLayout.CloseCenter(size));
+
+            // Module 45 (D80): the toy close with its X drawn in, its face the tap area, straddling the panel's corner.
+            var closePart = sprites.Kit.ToyButtonClose;
+            var closeFace = closePart.Face.Rect.size;
+            var closeSize = new Vector2(config.CloseFaceWidth, config.CloseFaceWidth * closeFace.y / closeFace.x);
+            CloseButton = UiButton.MakeToy(Root, "Close", sprites, config, closePart, closeSize, 0f, baseOrder);
+            CloseButton.SetLocalPosition(DialogLayout.CloseFaceCenter(size, config.CloseFaceOffset));
             Root.gameObject.SetActive(false);
         }
 
@@ -110,8 +117,14 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 41): the frame's sprite.</summary>
         internal Sprite FrameSprite => frame.PanelSprite;
 
-        /// <summary>Test hook (Module 41): the ribbon's sprite.</summary>
-        internal Sprite RibbonSprite => frame.RibbonSprite;
+        /// <summary>Test hook (Module 45): the title plate's sprite.</summary>
+        internal Sprite TitlePlateSprite => frame.TitlePlateSprite;
+
+        /// <summary>Test hook (Module 45): the panel and title plate.</summary>
+        internal UiDialogFrame Frame => frame;
+
+        /// <summary>Test hook (Module 45): the close button's centre in the dialog.</summary>
+        internal Vector2 CloseCenter => CloseButton.Root.localPosition;
 
         /// <summary>
         /// Resizes the dialog (Module 37: the win screen grows for its event cards): the frame, and the ribbon and the
@@ -126,7 +139,7 @@ namespace LoopBlast.Runtime
 
             size = newSize;
             frame.SetSize(size);
-            CloseButton.SetLocalPosition(DialogLayout.CloseCenter(size));
+            CloseButton.SetLocalPosition(DialogLayout.CloseFaceCenter(size, Config.CloseFaceOffset));
         }
 
         /// <summary>The dialog's size now.</summary>
@@ -143,7 +156,7 @@ namespace LoopBlast.Runtime
             return button;
         }
 
-        /// <summary>A white card covering <paramref name="rect"/> of the dialog, under its icons and text.</summary>
+        /// <summary>A cream card covering <paramref name="rect"/> of the dialog, under its icons and text.</summary>
         protected UiCard Card(string name, Rect rect)
         {
             var card = new UiCard(Root, name, Sprites, Config, rect.size, BaseOrder + UiLayout.DialogLayer.Inner);
@@ -155,14 +168,34 @@ namespace LoopBlast.Runtime
         protected UiCard Card(string name, float y, float width, float height) =>
             Card(name, new Rect(-width / 2f, y - height / 2f, width, height));
 
-        /// <summary>The width of a card across the face, <see cref="UiConfig.CardMargin"/> from the frame on both sides.</summary>
-        protected float CardWidth => DialogLayout.FaceRect(size, Config.DialogFrameInset).width - 2f * Config.CardMargin;
+        /// <summary>
+        /// The width of a card across the panel: inside <see cref="UiConfig.DialogPadding"/> and
+        /// <see cref="UiConfig.CardMargin"/> on both sides.
+        /// </summary>
+        protected float CardWidth => DialogLayout.FaceRect(size, Config.DialogPadding).width - 2f * Config.CardMargin;
 
-        /// <summary>A number or title in the display font (Module 41), white with its outline, at <paramref name="position"/>.</summary>
+        /// <summary>A number or title on the panel in the display font (Module 41), white with its outline, at <paramref name="position"/>.</summary>
         protected TextMeshPro Display(string name, Vector2 position, float fontSize)
         {
             var text = Sprites.MakeDisplayText(Root, name, fontSize, BaseOrder + UiLayout.DialogLayer.Text);
             text.color = Config.ButtonTextColor;
+            text.transform.localPosition = position;
+            return text;
+        }
+
+        /// <summary>
+        /// A label, number or timer on a cream card at <paramref name="position"/>, in the cream card style (Module 45 second
+        /// follow-up: Fredoka Bold in navy with no outline or drop, <see cref="SpriteLibrary.MakeCardText"/>).
+        /// </summary>
+        protected TextMeshPro CardDisplay(string name, Vector2 position, float fontSize) => CardText(name, position, fontSize, Config.CardTextColor);
+
+        /// <summary>A body line on a cream card at <paramref name="y"/>, in the cream card style.</summary>
+        protected TextMeshPro CardLine(string name, float y, float fontSize) => CardText(name, new Vector2(0f, y), fontSize, Config.CardTextColor);
+
+        /// <summary>Any text on a cream card in the cream card style, in <paramref name="color"/> (navy, or the loss red).</summary>
+        protected TextMeshPro CardText(string name, Vector2 position, float fontSize, Color color)
+        {
+            var text = Sprites.MakeCardText(Root, name, fontSize, BaseOrder + UiLayout.DialogLayer.Text, color);
             text.transform.localPosition = position;
             return text;
         }
@@ -233,13 +266,19 @@ namespace LoopBlast.Runtime
             }
         }
 
-        /// <summary>A body line at <paramref name="y"/> in the dialog.</summary>
-        protected TextMeshPro Line(string name, float y, float fontSize)
+        /// <summary>
+        /// A short line on the panel at <paramref name="y"/> (Module 45, D80): the display font, white, in the shared panel
+        /// text style (Module 45 follow-up: the thicker navy outline and the navy drop), so it reads on the blue, red or
+        /// magenta panel. Text on a cream card uses <see cref="CardLine"/>.
+        /// </summary>
+        protected TextMeshPro Line(string name, float y, float fontSize) => Headline(name, new Vector2(0f, y), fontSize);
+
+        /// <summary>A headline on the panel ("Completed!", "Defeated") in the shared panel text style, at <paramref name="position"/>.</summary>
+        protected TextMeshPro Headline(string name, Vector2 position, float fontSize)
         {
-            var line = Sprites.MakeUiText(Root, name, fontSize, BaseOrder + UiLayout.DialogLayer.Text);
-            line.color = Config.TextColor;
-            line.transform.localPosition = new Vector2(0f, y);
-            return line;
+            var text = Sprites.MakePanelText(Root, name, fontSize, BaseOrder + UiLayout.DialogLayer.Text, Config);
+            text.transform.localPosition = position;
+            return text;
         }
     }
 
@@ -268,16 +307,16 @@ namespace LoopBlast.Runtime
     /// </summary>
     public sealed class HeartRefillDialogView : DialogView
     {
-        // Rows inside the dialog, from its centre.
-        private const float HeartRowY = 1.9f;
-        private const float HeartIconX = -3.6f;
-        private const float TimerX = 1.6f;
-        private const float TimerLabelOffsetY = 0.9f;
-        private const float TimerValueOffsetY = -0.5f;
-        private const float ButtonRowY = -2.4f;
-        private const float NoteY = -4.6f;
-        private const float HeartIconSize = 3f;
-        private const float HeartCardHeight = 4f;
+        // Rows inside the dialog, from its centre (FixedDialogRows since the Module 45 follow-up, so Validate checks them).
+        private const float HeartRowY = FixedDialogRows.HeartRefill.HeartRowY;
+        private const float HeartIconX = FixedDialogRows.HeartRefill.HeartIconX;
+        private const float TimerX = FixedDialogRows.HeartRefill.TimerX;
+        private const float TimerLabelOffsetY = FixedDialogRows.HeartRefill.TimerLabelOffsetY;
+        private const float TimerValueOffsetY = FixedDialogRows.HeartRefill.TimerValueOffsetY;
+        private const float ButtonRowY = FixedDialogRows.HeartRefill.ButtonRowY;
+        private const float NoteY = FixedDialogRows.HeartRefill.NoteY;
+        private const float HeartIconSize = FixedDialogRows.HeartRefill.HeartIconSize;
+        private const float HeartCardHeight = FixedDialogRows.HeartRefill.CardHeight;
 
         private readonly TextMeshPro count;
         private readonly TextMeshPro timerLabel;
@@ -299,14 +338,15 @@ namespace LoopBlast.Runtime
             heart.transform.localScale = SpriteLibrary.FitInside(heart.sprite, HeartIconSize);
             count = Display("Count", new Vector2(HeartIconX, HeartRowY), UiLayout.DialogTitleFontSize);
 
-            timerLabel = Line("TimerLabel", HeartRowY + TimerLabelOffsetY, UiLayout.DialogNoteFontSize);
+            // Module 45: the timer on the cream card in navy; the coin line on the panel in white.
+            timerLabel = CardLine("TimerLabel", HeartRowY + TimerLabelOffsetY, config.CardTextFontSize);
             timerLabel.transform.localPosition = new Vector2(TimerX, HeartRowY + TimerLabelOffsetY);
-            timerValue = Display("TimerValue", new Vector2(TimerX, HeartRowY + TimerValueOffsetY), UiLayout.DialogTitleFontSize);
-            note = Line("Note", NoteY, UiLayout.DialogNoteFontSize);
+            timerValue = CardDisplay("TimerValue", new Vector2(TimerX, HeartRowY + TimerValueOffsetY), UiLayout.DialogTitleFontSize);
+            note = Line("Note", NoteY, config.DialogNoteFontSize);
 
-            adButton = Button("Ad", UiLayout.DialogButtonSize, HeartRefillPresenter.AdText, UiButtonKind.Second);
+            adButton = Button("Ad", config.DialogButtonSize, HeartRefillPresenter.AdText, UiButtonKind.Second);
             adButton.SetLocalPosition(new Vector2(-UiLayout.DialogButtonSpacing / 2f, ButtonRowY));
-            refillButton = Button("Refill", UiLayout.DialogButtonSize, string.Empty, UiButtonKind.Special);
+            refillButton = Button("Refill", config.DialogButtonSize, string.Empty, UiButtonKind.Special);
             refillButton.SetLocalPosition(new Vector2(UiLayout.DialogButtonSpacing / 2f, ButtonRowY));
             dialogButtons = new[] { adButton, refillButton, CloseButton };
         }

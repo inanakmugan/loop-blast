@@ -25,10 +25,12 @@ namespace LoopBlast.Tests
         private const float CheckSize = 0.9f;
         private const float Gap = 0.2f;
         private const float NoteIconSize = 1f;
-        private const float TitleFont = 5.4f;
-        private const float GoalFont = 5.2f;
+        // Module 45 follow-ups: every text on the cream card at the 38 px card text size, the gain too.
+        private const float TitleFont = 6.33f;
+        private const float GoalFont = 6.33f;
         private const float GoalWidth = 3.2f;
-        private const float NoteFont = 4.8f;
+        private const float NoteFont = 6.33f;
+        private const float GainFont = 6.33f;
 
         [Test]
         public void ScreenSize_WithoutEventCards_TheModule33Size()
@@ -112,7 +114,7 @@ namespace LoopBlast.Tests
             var check = EventCardLayout.CheckRect(CardSize, CheckSize);
 
             Assert.IsFalse(check.Overlaps(EventCardLayout.GoalRect(CardSize, CheckSize, Gap, GoalWidth, GoalFont)), "goal");
-            Assert.IsFalse(check.Overlaps(EventCardLayout.ValueRect(CardSize)), "gain");
+            Assert.IsFalse(check.Overlaps(EventCardLayout.ValueRect(CardSize, GainFont)), "gain");
             Assert.IsFalse(check.Overlaps(EventCardLayout.TitleRect(CardSize, IconSize, Gap, TitleFont)), "title");
             Assert.IsFalse(check.Overlaps(EventCardLayout.NoteRect(CardSize, NoteIconSize, Gap, NoteFont)), "note");
             Assert.LessOrEqual(check.xMax, CardSize.x / 2f, "inside the card");
@@ -123,7 +125,7 @@ namespace LoopBlast.Tests
         {
             var titleIcon = EventCardLayout.TitleIconRect(CardSize, IconSize);
             var title = EventCardLayout.TitleRect(CardSize, IconSize, Gap, TitleFont);
-            var value = EventCardLayout.ValueRect(CardSize);
+            var value = EventCardLayout.ValueRect(CardSize, GainFont);
             var noteIcon = EventCardLayout.NoteIconRect(CardSize, NoteIconSize);
             var note = EventCardLayout.NoteRect(CardSize, NoteIconSize, Gap, NoteFont);
 

@@ -77,11 +77,25 @@ namespace LoopBlast.Tests
             var height = Frame(view.Root).y;
             var button = view.Root.Find("GotIt").localPosition.y;
 
-            var buttonBottom = button - UiLayout.DialogButtonSize.y / 2f - UiLayout.ButtonShadowDrop;
-            Assert.AreEqual(-height / 2f + config.DialogFrameInset.y + config.DialogStackGap, buttonBottom, Epsilon, "one gap above the frame");
-            var cardTop = view.Root.Find("PictureCard").localPosition.y + (config.FeaturePictureBox + 2f * config.CardPadding) / 2f;
+            var buttonBottom = button - config.DialogButtonSize.y / 2f - UiLayout.ButtonShadowDrop;
+            Assert.AreEqual(-height / 2f + config.DialogPadding.y + config.DialogStackGap, buttonBottom, Epsilon, "one gap above the panel's padding");
+
+            // Module 45 follow-up: measured between drawn edges. The card renderer sits half its lip under its face (the
+            // toy placement), so the face is found from the renderer and the card part's lip; the plate's lip counts too.
+            var face = config.FeaturePictureBox + 2f * config.CardPadding;
+            var cardRenderer = view.Root.Find("PictureCard");
+            var part = sprites.Kit.ToyCardCream;
+            var cardFaceCenter = cardRenderer.localPosition.y + part.Lip / 2f * cardRenderer.localScale.y / part.Sprite.pixelsPerUnit;
+            var cardTop = cardFaceCenter + face / 2f;
+            var cardLipBottom = cardFaceCenter - face / 2f - config.CardLip;
             var name = view.Root.Find("Name").localPosition.y;
-            Assert.AreEqual(config.DialogStackGap, name - UiLayout.LineHeight(config.IntroTitleFontSize) / 2f - cardTop, Epsilon, "a gap under the title");
+            var titleHalf = UiLayout.LineHeight(config.IntroTitleFontSize) / 2f;
+            var plateDrawnBottom = height / 2f - config.DialogTitleDrop - config.DialogTitleFaceHeight / 2f - config.DialogTitleLip;
+            Assert.AreEqual(config.DialogStackGap, plateDrawnBottom - (name + titleHalf), Epsilon, "a gap under the title plate's lip");
+            Assert.AreEqual(config.DialogStackGap, name - titleHalf - cardTop, Epsilon, "a gap under the title");
+            var line = Text(view.Root, "Line");
+            var lineTop = line.transform.localPosition.y + line.rectTransform.sizeDelta.y / 2f;
+            Assert.AreEqual(config.DialogStackGap, cardLipBottom - lineTop, Epsilon, "a gap under the card's lip");
         }
 
         // A booster card with its gift adds the "1 free" line and one more gap.
@@ -93,6 +107,7 @@ namespace LoopBlast.Tests
             var view = Intro(booster);
 
             Assert.IsTrue(view.Root.Find("Free").gameObject.activeSelf);
+            Assert.AreEqual(config.ButtonTextColor, Text(view.Root, "Free").color, "Module 45: white on the panel, not green");
             var free = view.Root.Find("Free").localPosition.y;
             var button = view.Root.Find("GotIt").localPosition.y;
             Assert.Greater(free, button, "the gift above the button");
@@ -172,12 +187,41 @@ namespace LoopBlast.Tests
             var height = Frame(view.Root).y;
 
             var version = view.Root.Find("Version").localPosition.y;
-            Assert.AreEqual(-height / 2f + config.DialogFrameInset.y + config.DialogStackGap + UiLayout.LineHeight(UiLayout.DialogNoteFontSize) / 2f,
+            Assert.AreEqual(-height / 2f + config.DialogPadding.y + config.DialogStackGap + UiLayout.LineHeight(config.DialogNoteFontSize) / 2f,
                 version, Epsilon);
+            Assert.AreEqual(config.DialogNoteFontSize, Text(view.Root, "Version").fontSize, "Module 45 follow-up: a 34 px note");
+            Assert.AreEqual(config.CardTextFontSize, Text(view.Root, "MusicLabel").fontSize, "Module 45 follow-up: 38 px on the card");
             var credits = view.Root.Find("Credits");
             Assert.IsTrue(credits.gameObject.activeSelf);
-            Assert.Greater(credits.localPosition.y - UiLayout.WideButtonSize.y / 2f - UiLayout.ButtonShadowDrop, version, "Credits above the version");
+            Assert.Greater(credits.localPosition.y - config.WideButtonSize.y / 2f - UiLayout.ButtonShadowDrop, version, "Credits above the version");
             Assert.Less(height, UiLayout.PausePanelSize.y, "no empty space under Credits");
+        }
+
+        // Module 45 follow-up: the pause panel's visible gaps between drawn edges: the plate's lip, Resume, Restart, Map,
+        // the rows card (face and lip), the version line, the padding.
+        [Test]
+        public void SettingsPanel_PauseInLevel_OneEvenVisibleGap()
+        {
+            var view = new SettingsPanelView(root.transform, sprites, config, 0);
+            view.Configure(PausePresenter.ForLevel(LevelRun.Campaign, "1.0", config.SliderStep));
+            var height = Frame(view.Root).y;
+            var gap = config.DialogStackGap;
+            var button = config.WideButtonSize.y;
+            var drop = UiLayout.ButtonShadowDrop;
+
+            var resume = view.Root.Find("Resume").localPosition.y;
+            var plateDrawnBottom = height / 2f - config.DialogTitleDrop - config.DialogTitleFaceHeight / 2f - config.DialogTitleLip;
+            Assert.AreEqual(gap, plateDrawnBottom - (resume + button / 2f), Epsilon, "the plate's lip to Resume");
+            var leave = view.Root.Find("Return").localPosition.y;
+            var cardRenderer = view.Root.Find("RowsCard");
+            var part = sprites.Kit.ToyCardCream;
+            var ppu = part.Sprite.pixelsPerUnit;
+            var faceHeight = cardRenderer.GetComponent<SpriteRenderer>().size.y * cardRenderer.localScale.y - (2f * part.Room + part.Lip) / ppu * cardRenderer.localScale.y;
+            var faceCenter = cardRenderer.localPosition.y + part.Lip / 2f * cardRenderer.localScale.y / ppu;
+            Assert.AreEqual(gap, leave - button / 2f - drop - (faceCenter + faceHeight / 2f), Epsilon, "Map's lip to the rows card");
+            var version = view.Root.Find("Version").localPosition.y;
+            Assert.AreEqual(gap, faceCenter - faceHeight / 2f - config.CardLip - (version + UiLayout.LineHeight(config.DialogNoteFontSize) / 2f), Epsilon,
+                "the card's lip to the version line");
         }
 
         [Test]
@@ -229,6 +273,8 @@ namespace LoopBlast.Tests
             view.OpenFirstPage();
 
             Assert.AreEqual(config.CreditsFontSize, Text(view.Root, "Body").fontSize);
+            Assert.AreEqual(config.CardTextColor, Text(view.Root, "Body").color, "Module 45: navy on its cream card");
+            Assert.AreSame(sprites.Kit.ToyCardCream.Sprite, view.Root.Find("TextCard").GetComponent<SpriteRenderer>().sprite, "Module 45: the card");
             Assert.GreaterOrEqual(view.PageCount, 1);
             Assert.AreEqual(view.PageCount > 1, view.Root.Find("Next").gameObject.activeSelf, "Next only when there is a second page");
         }
@@ -325,6 +371,9 @@ namespace LoopBlast.Tests
                 Assert.AreEqual(face.x, face.y, 0.0001f, "its aspect kept");
             }
             Assert.Greater(panel.Find("LossLine").localPosition.y, panel.Find("Primary").localPosition.y, "the line above Retry");
+            Assert.AreEqual(config.ButtonTextColor, Text(panel, "LossLine").color, "Module 45: white on the panel");
+            Assert.AreSame(sprites.Kit.ToyPanelOf(LoopBlast.Meta.DifficultyTier.Normal).Sprite, panel.Find("Frame").GetComponent<SpriteRenderer>().sprite,
+                "Module 45: the toy panel");
         }
 
         [Test]
@@ -369,11 +418,14 @@ namespace LoopBlast.Tests
             return camera;
         }
 
-        // The dialog frame's drawn size.
-        private static Vector2 Frame(Transform dialog)
+        // Module 45: the dialog's size is the toy panel's face, its drawn size less the shadow room and the lip.
+        private Vector2 Frame(Transform dialog)
         {
             var frame = dialog.Find("Frame").GetComponent<SpriteRenderer>();
-            return Vector2.Scale(frame.size, frame.transform.localScale);
+            var part = sprites.Kit.ToyPanelOf(LoopBlast.Meta.DifficultyTier.Normal);
+            var ppu = part.Sprite.pixelsPerUnit;
+            var outside = new Vector2(2f * part.Room, 2f * part.Room + part.Lip) / ppu;
+            return Vector2.Scale(frame.size - outside, frame.transform.localScale);
         }
 
         private static TextMeshPro Text(Transform parent, string name) => parent.Find(name).GetComponent<TextMeshPro>();
@@ -387,10 +439,10 @@ namespace LoopBlast.Tests
         }
 
         // A dialog button's face and the shadow under it, in its parent's units.
-        private static Rect ButtonRect(Transform parent, string name)
+        private Rect ButtonRect(Transform parent, string name)
         {
             var center = (Vector2)parent.Find(name).localPosition;
-            var size = UiLayout.DialogButtonSize;
+            var size = config.DialogButtonSize;
             return new Rect(center.x - size.x / 2f, center.y - size.y / 2f - UiLayout.ButtonShadowDrop, size.x, size.y + UiLayout.ButtonShadowDrop);
         }
 

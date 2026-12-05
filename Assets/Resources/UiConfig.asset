@@ -130,7 +130,7 @@ MonoBehaviour:
   eventCardDelaySeconds: 0.25
   medallionIconFraction: 0.8
   medallionIconLift: 0.04
-  winCompletedFontSize: 8
+  winCompletedFontSize: 9.33
   winCoinFontSize: 8.5
   winRewardIconSize: 2.8
   rewardGlowColor: {r: 1, g: 0.84705883, b: 0.18039216, a: 1}
@@ -209,15 +209,15 @@ MonoBehaviour:
   ribbonTitleFontSize: 9
   closeButtonSize: 1.6
   closeIconFraction: 0.5
-  kitButtonFontSize: 7
+  kitButtonFontSize: 8.67
   kitButtonPadding: 0.55
-  kitButtonLabelLift: -0.05
+  kitButtonLabelLift: 0
   kitButtonIconSize: 1.1
   kitButtonIconGap: 0.3
   cardScale: 1.66
   cardMargin: 0.4
   cardPadding: 0.3
-  barFillInsetFraction: 0.21
+  barFillInsetFraction: 0.12
   sliderBarHeight: 0.8
   sliderKnobDrawSize: 1.2
   rowIconDiscSize: 1.5
@@ -225,24 +225,24 @@ MonoBehaviour:
   confirmGap: 0.6
   lossRowIconSize: 2.2
   lossAmountFontSize: 9
-  lossCaptionFontSize: 5
+  lossCaptionFontSize: 6.33
   lossCaptionGap: 0.15
   lossRowGap: 0.4
   lossPairGap: 0.3
   soundSwitchSize: {x: 2.6, y: 0.9}
   eventCardRewardIconSize: 0.9
-  eventCardRewardFontSize: 5.4
+  eventCardRewardFontSize: 6.33
   eventCardRewardGap: 0.3
   eventCardRewardIconGap: 0.1
   dialogStackGap: 0.6
-  introTitleFontSize: 8
+  introTitleFontSize: 9.33
   introArtFill: 0.9
   streakRewardFontSize: 6.5
-  eventCardTitleFontSize: 5.4
-  eventCardGoalFontSize: 5.2
+  eventCardTitleFontSize: 6.33
+  eventCardGoalFontSize: 6.33
   eventCardGoalWidth: 3.2
-  eventCardNoteFontSize: 4.8
-  creditsFontSize: 5
+  eventCardNoteFontSize: 6.33
+  creditsFontSize: 5.33
   creditsPageLabelWidth: 2.6
   creditsPageGap: 0.4
   levelTitleFontSize: 10
@@ -270,6 +270,8 @@ MonoBehaviour:
   boosterLockOffset: {x: 0.7, y: 0.767}
   boosterLockLabelDrop: 1.333
   boosterLockedIconTint: {r: 0.5647059, g: 0.5803922, b: 0.72156864, a: 1}
+  boosterLockedIconAlpha: 0.5
+  boosterDiscOffTint: {r: 0.7058824, g: 0.7058824, b: 0.78431374, a: 1}
   boosterBandColor: {r: 0.08627451, g: 0.078431375, b: 0.24313726, a: 1}
   boosterBandEdgeColor: {r: 0.27450982, g: 0.28235295, b: 0.6666667, a: 1}
   boosterBandEdgeHeight: 0.083
@@ -303,3 +305,39 @@ MonoBehaviour:
   medalNumberFontSize: 4.6
   leaderboardRibbonWidth: 9
   leaderboardDemoGap: 0.3
+  dialogPanelScale: 1
+  dialogPadding: {x: 0.6, y: 0.6}
+  dialogPanelFaceColor: {r: 0.3372549, g: 0.6901961, b: 1, a: 1}
+  dialogTitleFaceHeight: 1.467
+  dialogTitleDrop: 0
+  dialogTitleMinWidth: 6
+  dialogTitleMaxWidth: 11
+  dialogTitlePadding: 0.5
+  dialogTitleSideGap: 0.3
+  dialogTitleFontSize: 10
+  dialogTitleLift: 0
+  closeFaceWidth: 1.467
+  closeFaceOffset: {x: -0.3, y: -0.25}
+  dialogButtonSize: {x: 5.6, y: 2.133}
+  wideButtonSize: {x: 10, y: 2.133}
+  cardPartScale: 1
+  cardTextColor: {r: 0.08627451, g: 0.10980392, b: 0.22745098, a: 1}
+  cardIconColor: {r: 0.08627451, g: 0.10980392, b: 0.22745098, a: 1}
+  rowIconSize: 1
+  sliderKnobFaceSize: 1.067
+  dialogTitleLip: 0.167
+  cardLip: 0.1
+  minHeadlineFontSize: 9.33
+  minPanelLineFontSize: 6.67
+  minCardTextFontSize: 6.33
+  minNoteFontSize: 5.67
+  panelHeadlineFontSize: 9.33
+  panelLineFontSize: 6.67
+  cardTextFontSize: 6.33
+  dialogNoteFontSize: 5.67
+  panelTextOutlineWidth: 0.36
+  panelTextOutlineColor: {r: 0.08627451, g: 0.10980392, b: 0.22745098, a: 1}
+  panelTextDropOffset: {x: 0, y: -0.9}
+  panelTextDropDilate: 0.36
+  panelTextDropSoftness: 0
+  panelTextDropColor: {r: 0.08627451, g: 0.10980392, b: 0.22745098, a: 1}

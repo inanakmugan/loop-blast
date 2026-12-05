@@ -5,24 +5,31 @@ using UnityEngine;
 namespace LoopBlast.Tests
 {
     /// <summary>
-    /// Module 41 (D75): the parts of a kit dialog. The ribbon over the top edge and clear of the close button on every
-    /// dialog size, the first and last rows clear of the ribbon and the frame, an icon beside a button's label, a fill
-    /// inside its track, the settings rows, the loss warning's card. Sizes are UiConfig's defaults.
+    /// Module 41 (D75), Module 45 (D80): the parts of a toy dialog. The title plate on the panel's top edge and clear of the
+    /// close button on every dialog size, the close straddling the corner and inside the screen, the first and last rows
+    /// clear of the plate and the panel's padding, an icon beside a button's label, a fill inside its track, the settings
+    /// rows, the loss warning's card. Sizes are UiConfig's defaults.
     /// </summary>
     public sealed class DialogLayoutTests
     {
         private const float Epsilon = 1e-4f;
-        private const float CloseSize = 1.6f;
+        private const float CloseWidth = 1.467f;
         private const float SideGap = 0.3f;
-        private const float MaxRibbon = 11f;
-        private const float RibbonHeight = 2.4f;
-        private const float RibbonDrop = 0.4f;
-        private const float TextInset = 0.6f;
-        private const float BarInset = 0.21f;
+        private const float MaxPlate = 11f;
+        private const float MinPlate = 6f;
+        private const float PlateHeight = 1.467f;
+        private const float PlateDrop = 0f;
+        private const float PlatePadding = 0.5f;
+        private const float PlateLip = 0.167f;
+        private const float CardLip = 0.1f;
+        private const float BarInset = 0.12f;
         private const float IconSize = 1.1f;
         private const float IconGap = 0.3f;
         private const float Padding = 0.55f;
-        private static readonly Vector2 Inset = new Vector2(0.55f, 0.78f);
+        private const float RowIcon = 1f;
+        private static readonly Vector2 CloseOffset = new Vector2(-0.3f, -0.25f);
+        private static readonly Vector2 Inset = new Vector2(0.6f, 0.6f);
+        private static readonly Vector2 Button = new Vector2(5.6f, 2.133f);
 
         private static Vector2[] Sizes => new[]
         {
@@ -31,55 +38,75 @@ namespace LoopBlast.Tests
             new Vector2(13f, 15f), new Vector2(16f, 20f), new Vector2(17f, 26f), new Vector2(16f, 13f)
         };
 
-        private static Rect Ribbon(Vector2 size) => DialogLayout.RibbonRect(size, CloseSize, SideGap, MaxRibbon, RibbonHeight, RibbonDrop);
+        private static float PlateMax(Vector2 size) => DialogLayout.TitlePlateMaxWidth(size, CloseWidth, CloseOffset, SideGap, MaxPlate);
 
+        // The plate's face as wide as it gets on a dialog of size.
+        private static Rect Plate(Vector2 size)
+        {
+            var center = DialogLayout.TitlePlateCenter(size, PlateDrop);
+            var width = PlateMax(size);
+            return new Rect(center.x - width / 2f, center.y - PlateHeight / 2f, width, PlateHeight);
+        }
+
+        private static Rect Close(Vector2 size)
+        {
+            var center = DialogLayout.CloseFaceCenter(size, CloseOffset);
+            return new Rect(center.x - CloseWidth / 2f, center.y - CloseWidth / 2f, CloseWidth, CloseWidth);
+        }
+
+        // D80: the plate's face is centred on the panel's top edge, straddling it, never wider than the dialog.
         [Test]
-        public void RibbonRect_EverySize_OverTheTopEdgeCentredInsideTheDialog()
+        public void TitlePlate_EverySize_CentredOnTheTopEdge()
         {
             foreach (var size in Sizes)
             {
-                var ribbon = Ribbon(size);
-                Assert.AreEqual(0f, ribbon.center.x, Epsilon, size.ToString());
-                Assert.Greater(ribbon.yMax, size.y / 2f, size + ": above the edge");
-                Assert.Less(ribbon.yMin, size.y / 2f, size + ": and below it");
-                Assert.LessOrEqual(ribbon.xMax, size.x / 2f, size + ": no wider than the dialog");
-                Assert.LessOrEqual(ribbon.width, MaxRibbon, size.ToString());
+                var plate = Plate(size);
+                Assert.AreEqual(0f, plate.center.x, Epsilon, size.ToString());
+                Assert.AreEqual(size.y / 2f - PlateDrop, plate.center.y, Epsilon, size + ": on the edge");
+                Assert.Greater(plate.yMax, size.y / 2f, size + ": above the edge");
+                Assert.Less(plate.yMin, size.y / 2f, size + ": and below it");
+                Assert.LessOrEqual(plate.xMax, size.x / 2f, size + ": no wider than the dialog");
+                Assert.LessOrEqual(plate.width, MaxPlate, size.ToString());
             }
         }
 
         [Test]
-        public void RibbonRect_EverySize_ClearOfTheCloseButtonByTheGap()
+        public void TitlePlate_EverySize_ClearOfTheCloseByTheGapAndAtLeastTheDrawnPlate()
         {
             foreach (var size in Sizes)
             {
-                var close = DialogLayout.CloseRect(size, CloseSize);
-                Assert.GreaterOrEqual(close.xMin - Ribbon(size).xMax, SideGap - Epsilon, size.ToString());
+                Assert.GreaterOrEqual(Close(size).xMin - Plate(size).xMax, SideGap - Epsilon, size.ToString());
+                Assert.GreaterOrEqual(PlateMax(size), MinPlate, size + ": room for the drawn plate");
             }
         }
 
-        // The ribbon image keeps its folded ends down to 1.9 times its height.
+        [TestCase(2f, 6f)]
+        [TestCase(5f, 6f)]
+        [TestCase(7f, 8f)]
+        [TestCase(20f, 11f)]
+        public void TitlePlateWidth_TextAndPadding_BetweenTheDrawnPlateAndTheMax(float text, float expected)
+        {
+            Assert.AreEqual(expected, DialogLayout.TitlePlateWidth(text, PlatePadding, MinPlate, MaxPlate), Epsilon);
+        }
+
+        // D80: the close's face straddles the top right corner and stays inside the 18-unit screen on the widest dialog.
         [Test]
-        public void RibbonWidth_EverySize_WideEnoughForTheFoldedEnds()
+        public void CloseFace_EverySize_StraddlesTheCornerInsideTheScreen()
         {
             foreach (var size in Sizes)
             {
-                Assert.Greater(Ribbon(size).width, 1.9f * RibbonHeight, size.ToString());
-                Assert.Greater(DialogLayout.RibbonTextWidth(Ribbon(size).width, RibbonHeight, TextInset), 5f, size + ": room for a title");
+                var close = Close(size);
+                Assert.Greater(close.xMax, size.x / 2f, size + ": past the right edge");
+                Assert.Less(close.xMin, size.x / 2f, size + ": and inside it");
+                Assert.Greater(close.yMax, size.y / 2f, size + ": above the top edge");
+                Assert.Less(close.yMin, size.y / 2f, size + ": and below it");
+                Assert.LessOrEqual(DialogLayout.CloseRight(size.x, CloseWidth, CloseOffset), Layout.ReferenceHalfWidth, size + ": on screen");
+                Assert.AreEqual(close.xMax, DialogLayout.CloseRight(size.x, CloseWidth, CloseOffset), Epsilon);
             }
         }
 
-        // The close button stays where it was before the kit.
         [Test]
-        public void CloseCenter_TopRightCorner_AsBefore()
-        {
-            var center = DialogLayout.CloseCenter(new Vector2(14f, 13f));
-
-            Assert.AreEqual(7f - UiLayout.PlusButtonSize / 2f, center.x, Epsilon);
-            Assert.AreEqual(6.5f - UiLayout.PlusButtonSize / 2f, center.y, Epsilon);
-        }
-
-        [Test]
-        public void FaceRect_FrameThicknessOnEverySide()
+        public void FaceRect_PaddingOnEverySide()
         {
             var face = DialogLayout.FaceRect(new Vector2(14f, 10f), Inset);
 
@@ -90,27 +117,35 @@ namespace LoopBlast.Tests
 
         // Rows as the views place them: (dialog, the top of its first row, the bottom of its last).
         [Test]
-        public void FirstAndLastRows_ClearOfTheRibbonAndTheFrame()
+        public void FirstAndLastRows_ClearOfTheTitlePlateAndThePadding()
         {
-            var note = UiLayout.LineHeight(UiLayout.DialogNoteFontSize) / 2f;
-            var button = UiLayout.DialogButtonSize.y / 2f;
+            // Module 45 follow-up: the notes at 34 px, the panel lines at 40 px, the headlines at 56 px; "Defeated" 0.3 higher.
+            var note = UiLayout.LineHeight(NoteFont) / 2f;
+            var button = Button.y / 2f;
             AssertRows("heart refill", UiLayout.HeartRefillSize, 3.9f, -4.6f - note);
             AssertRows("purchase", UiLayout.PurchaseSize, 5.55f, -6.35f - note);
             AssertRows("continue", UiLayout.ContinueOfferSize, 5.9f, -6.9f - note);
-            AssertRows("defeated", UiLayout.DefeatedSize, 4.2f + UiLayout.LineHeight(UiLayout.DialogBodyFontSize) / 2f, -4.2f - button - UiLayout.ButtonShadowDrop);
-            AssertRows("notice", UiLayout.NoticeSize, 0.9f, -2.2f - button - UiLayout.ButtonShadowDrop);
+            AssertRows("defeated", UiLayout.DefeatedSize, FixedDialogRows.Defeated.SubtitleY + UiLayout.LineHeight(HeadlineFont) / 2f,
+                -4.2f - button - UiLayout.ButtonShadowDrop);
+            AssertRows("notice", UiLayout.NoticeSize, FixedDialogRows.Notice.LineY + UiLayout.LineHeight(PanelLineFont) / 2f,
+                -2.2f - button - UiLayout.ButtonShadowDrop);
             AssertRows("result overlay", UiLayout.ResultPanelSize, 0f, -UiLayout.ResultPanelSize.y / 2f + UiLayout.DialogButtonInset - button - UiLayout.ButtonShadowDrop);
-            AssertRows("daily", new Vector2(16f, 20f), 20f * 0.085f + 2.5f + 2.3f, -8.2f - note);
-            AssertRows("rewards", new Vector2(16f, 13f), 13f * 0.19f + note, -13f * 0.315f - button - UiLayout.ButtonShadowDrop);
+            AssertRows("daily", new Vector2(16f, 20f), 20f * 0.085f + 2.5f + 2.3f, -8.2f - UiLayout.LineHeight(UiLayout.DialogNoteFontSize) / 2f);
+            AssertRows("rewards", new Vector2(16f, 13f), 13f * 0.19f + UiLayout.LineHeight(PanelLineFont) / 2f,
+                -13f * 0.315f - button - UiLayout.ButtonShadowDrop);
             var win = UiLayout.WinScreenSize;
-            AssertRows("win", win, EventCardLayout.SubtitleY(win.y) + UiLayout.LineHeight(8f) / 2f,
+            AssertRows("win", win, EventCardLayout.SubtitleY(win.y) + UiLayout.LineHeight(HeadlineFont) / 2f,
                 EventCardLayout.ButtonsY(win.y) - button - UiLayout.ButtonShadowDrop);
         }
 
+        private const float HeadlineFont = 9.33f;
+        private const float PanelLineFont = 6.67f;
+        private const float NoteFont = 5.67f;
+
         private static void AssertRows(string name, Vector2 size, float top, float bottom)
         {
-            Assert.Less(top, Ribbon(size).yMin, name + ": the first row under the ribbon");
-            Assert.Greater(bottom, DialogLayout.FaceRect(size, Inset).yMin, name + ": the last row above the frame");
+            Assert.Less(top, Plate(size).yMin - PlateLip, name + ": the first row under the title plate's lip");
+            Assert.Greater(bottom, DialogLayout.FaceRect(size, Inset).yMin, name + ": the last row above the panel's padding");
         }
 
         [Test]
@@ -188,19 +223,28 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0f, DialogLayout.BarFill(track, -1f, BarInset).width);
         }
 
-        // A settings row: the icon's disc, the label and the slider with its knob, left to right on the card.
+        // A settings row: the navy icon (Module 45, no disc), the label and the slider with its knob, left to right on the card.
         [Test]
         public void SettingsRow_IconLabelAndSlider_InOrderOnTheCard()
         {
-            const float Disc = 1.5f;
             var card = UiLayout.RowsCardSize.x / 2f;
             var sliderLeft = UiLayout.RowControlX - UiLayout.SliderWidth / 2f - UiLayout.SliderKnobSize / 2f;
 
-            Assert.Greater(UiLayout.RowIconX - Disc / 2f, -card, "the icon on the card");
-            Assert.LessOrEqual(UiLayout.RowIconX + Disc / 2f, UiLayout.RowLabelLeft, "the label right of the icon");
+            Assert.Greater(UiLayout.RowIconX - RowIcon / 2f, -card, "the icon on the card");
+            Assert.LessOrEqual(UiLayout.RowIconX + RowIcon / 2f, UiLayout.RowLabelLeft, "the label right of the icon");
             Assert.LessOrEqual(UiLayout.RowLabelLeft + UiLayout.RowLabelWidth, sliderLeft, "the slider right of the label");
             Assert.Less(UiLayout.RowControlX + UiLayout.SliderWidth / 2f + UiLayout.SliderKnobSize / 2f, card, "the knob on the card");
-            Assert.Less(card, DialogLayout.FaceRect(UiLayout.PausePanelSize, Inset).xMax, "the card inside the frame");
+            Assert.Less(card, DialogLayout.FaceRect(UiLayout.PausePanelSize, Inset).xMax, "the card inside the panel's padding");
+        }
+
+        // Module 45: the slider's knob face sits on the track's ends at 0 and 1 and at its middle at 0.5.
+        [TestCase(0f, -0.5f)]
+        [TestCase(0.5f, 0f)]
+        [TestCase(1f, 0.5f)]
+        [TestCase(2f, 0.5f)]
+        public void SliderKnobX_ValueAlongTheTrack(float value, float fractionOfWidth)
+        {
+            Assert.AreEqual(fractionOfWidth * UiLayout.SliderWidth, UiSlider.KnobXOf(value), Epsilon);
         }
 
         private static readonly Vector2 SwitchSize = new Vector2(2.6f, 0.9f);
@@ -223,6 +267,45 @@ namespace LoopBlast.Tests
             Assert.AreEqual(Gap, centers[0] - heights[0] / 2f - (centers[1] + heights[1] / 2f), Epsilon, "a gap between parts");
             Assert.AreEqual(Gap, centers[1] - heights[1] / 2f - (centers[2] + heights[2] / 2f), Epsilon);
             Assert.AreEqual(-height / 2f + Bottom + Gap, centers[2] - heights[2] / 2f, Epsilon, "a gap over the frame's face");
+        }
+
+        // Module 45 follow-up: an intro card's stack at the larger text (a 56 px title, the picture card with its lip, a
+        // wrapped 40 px line, "1 free", the button): every visible gap, between drawn edges, is the one gap.
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void Stack_IntroWithLargerTextAndLips_OneEvenVisibleGap(int lineCount)
+        {
+            const float Gap = 0.6f;
+            const float CardFace = 5.6f;
+            var title = UiLayout.LineHeight(HeadlineFont);
+            var line = lineCount * UiLayout.LineHeight(PanelLineFont);
+            var free = UiLayout.LineHeight(PanelLineFont);
+            var heights = new[] { title, DialogLayout.CardPart(CardFace, CardLip), line, free, DialogLayout.ButtonPart(Button.y) };
+            var centers = new float[heights.Length];
+
+            var height = DialogLayout.Stack(heights, heights.Length, Gap, PlateDrop + PlateLip, PlateHeight, Inset.y, centers);
+
+            var cardFaceCenter = DialogLayout.CardInStack(centers[1], CardLip);
+            var button = DialogLayout.ButtonInStack(centers[4]);
+            var plateDrawnBottom = height / 2f - PlateDrop - PlateHeight / 2f - PlateLip;
+            Assert.AreEqual(Gap, plateDrawnBottom - (centers[0] + title / 2f), Epsilon, "the plate's lip to the title");
+            Assert.AreEqual(Gap, centers[0] - title / 2f - (cardFaceCenter + CardFace / 2f), Epsilon, "the title to the card's face");
+            Assert.AreEqual(Gap, cardFaceCenter - CardFace / 2f - CardLip - (centers[2] + line / 2f), Epsilon, "the card's lip to the line");
+            Assert.AreEqual(Gap, centers[2] - line / 2f - (centers[3] + free / 2f), Epsilon, "the line to \"1 free\"");
+            Assert.AreEqual(Gap, centers[3] - free / 2f - (button + Button.y / 2f), Epsilon, "\"1 free\" to the button");
+            Assert.AreEqual(Gap, button - Button.y / 2f - UiLayout.ButtonShadowDrop - (-height / 2f + Inset.y), Epsilon, "the button's lip to the padding");
+        }
+
+        [Test]
+        public void CardPartAndCardInStack_FaceAtThePartsTopLipBelow()
+        {
+            var part = DialogLayout.CardPart(4f, CardLip);
+            var face = DialogLayout.CardInStack(0f, CardLip);
+
+            Assert.AreEqual(4f + CardLip, part, Epsilon);
+            Assert.AreEqual(part / 2f, face + 2f, Epsilon, "the face's top on the part's top");
+            Assert.AreEqual(-part / 2f, face - 2f - CardLip, Epsilon, "the lip's bottom on the part's bottom");
         }
 
         [Test]
@@ -277,7 +360,7 @@ namespace LoopBlast.Tests
         {
             const float Label = 2.6f;
             const float Gap = 0.4f;
-            var button = UiLayout.DialogButtonSize;
+            var button = Button;
             var x = DialogLayout.PageRowButtonX(button.x, Label, Gap);
 
             var label = new Rect(-Label / 2f, -0.5f, Label, 1f);
@@ -309,8 +392,10 @@ namespace LoopBlast.Tests
             Assert.Less(x + SwitchSize.x / 2f, UiLayout.RowControlX + UiLayout.SliderWidth / 2f);
         }
 
-        // The sizes of UiConfig's defaults for a confirm card.
-        private static ConfirmSizes Confirm => new ConfirmSizes(0.6f, 0.4f, 2.4f, Inset.y, UiLayout.DialogButtonSize.y, 0.3f, 0.4f, 2.2f, 0.15f, 5f);
+        // The sizes of UiConfig's defaults for a confirm card (Module 45: the title plate's reach and the panel's padding).
+        // Module 45 follow-up: the stack starts under the plate's lip, the card's lip is reserved under it, captions 38 px.
+        private static ConfirmSizes Confirm => new ConfirmSizes(0.6f, PlateDrop + PlateLip, PlateHeight, Inset.y, Button.y, 0.3f, 0.4f, 2.2f, 0.15f, 6.33f,
+            CardLip);
 
         // Module 41 follow-up: one even gap between the ribbon, the card, the buttons and the frame, for any number of rows.
         [TestCase(1)]
@@ -322,13 +407,14 @@ namespace LoopBlast.Tests
             var height = DialogLayout.ConfirmHeight(rows, sizes);
             var card = DialogLayout.ConfirmCard(rows, height, 12f, sizes);
             var buttons = DialogLayout.ConfirmButtonsY(rows, height, sizes);
-            var ribbonBottom = height / 2f - sizes.RibbonDrop - sizes.RibbonHeight / 2f;
+            // Module 45 follow-up: every gap is measured between drawn edges, the plate's and the card's lips included.
+            var plateDrawnBottom = height / 2f - PlateDrop - PlateHeight / 2f - PlateLip;
             var buttonsTop = buttons + sizes.ButtonHeight / 2f;
             var buttonsBottom = buttons - sizes.ButtonHeight / 2f - UiLayout.ButtonShadowDrop;
             var face = -height / 2f + sizes.FrameBottom;
 
-            Assert.AreEqual(sizes.Gap, ribbonBottom - card.yMax, Epsilon, "ribbon to card");
-            Assert.AreEqual(sizes.Gap, card.yMin - buttonsTop, Epsilon, "card to buttons");
+            Assert.AreEqual(sizes.Gap, plateDrawnBottom - card.yMax, Epsilon, "the plate's lip to the card");
+            Assert.AreEqual(sizes.Gap, card.yMin - CardLip - buttonsTop, Epsilon, "the card's lip to the buttons");
             Assert.AreEqual(sizes.Gap, buttonsBottom - face, Epsilon, "buttons to frame");
             Assert.AreEqual(0f, card.center.x, Epsilon);
         }

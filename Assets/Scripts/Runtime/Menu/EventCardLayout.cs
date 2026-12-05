@@ -44,9 +44,6 @@ namespace LoopBlast.Runtime
         /// <summary>The note line's centre (note and added) as a fraction of the card height from its centre.</summary>
         public const float NoteYFraction = -0.32f;
 
-        /// <summary>Font size of the gain badge ("+2"), in the display font (Module 41).</summary>
-        public const float ValueFontSize = 5.2f;
-
         /// <summary>
         /// The win screen's height for the rows it shows (D71: no empty space under the cards): the Module 33 height
         /// without event cards; otherwise what <paramref name="cardCount"/> cards need (<see cref="NeededHeight"/>), never
@@ -143,9 +140,12 @@ namespace LoopBlast.Runtime
         public static Rect TitleRect(Vector2 cardSize, float iconSize, float gap, float fontSize) =>
             LeftBox(ContentLeft(cardSize) + iconSize + gap, TopLineY(cardSize), TextWidth(cardSize) - iconSize - gap, fontSize);
 
-        /// <summary>The gain badge ("+2"), right aligned at the content's right end.</summary>
-        public static Rect ValueRect(Vector2 cardSize) =>
-            LeftBox(ContentRight(cardSize) - TextWidth(cardSize), TopLineY(cardSize), TextWidth(cardSize), ValueFontSize);
+        /// <summary>
+        /// The gain badge ("+2"), right aligned at the content's right end, its line as tall as <paramref name="fontSize"/>
+        /// (UiConfig eventCardGainFontSize since the Module 45 second follow-up).
+        /// </summary>
+        public static Rect ValueRect(Vector2 cardSize, float fontSize) =>
+            LeftBox(ContentRight(cardSize) - TextWidth(cardSize), TopLineY(cardSize), TextWidth(cardSize), fontSize);
 
         /// <summary>The note's icon (the chest of "Chest earned!") at the note line's left end.</summary>
         public static Rect NoteIconRect(Vector2 cardSize, float noteIconSize) =>

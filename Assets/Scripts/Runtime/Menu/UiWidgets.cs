@@ -28,7 +28,7 @@ namespace LoopBlast.Runtime
         private readonly bool isImage;
         private readonly bool isKit;
         private readonly bool isToy;
-        private readonly ToySprite toyPart;
+        private ToySprite toyPart;
         private readonly Color faceColor;
         private readonly Color shadowColor;
         private UiButtonKind kind;
@@ -93,13 +93,19 @@ namespace LoopBlast.Runtime
             ApplyColors();
         }
 
-        // The toy form (Module 43): the part's image placed by its face, which is the button's size.
-        private UiButton(Transform parent, string name, SpriteLibrary sprites, UiConfig config, ToySprite part, Vector2 size, float fontSize, int baseOrder)
-            : this(parent, name, sprites, config, null, size, fontSize, baseOrder, false)
+        // The toy form (Module 43): the part's image placed by its face, which is the button's size. Module 45: the kit
+        // buttons too (isKit), whose part follows their kind and enabled state.
+        private UiButton(Transform parent, string name, SpriteLibrary sprites, UiConfig config, ToySprite part, Vector2 size, float fontSize, int baseOrder,
+            bool isKit = false)
+            : this(parent, name, sprites, config, null, size, fontSize, baseOrder, isKit)
         {
             isToy = true;
             toyPart = part;
             face = sprites.MakeToy(Root, "Face", part, size, Vector2.zero, baseOrder + UiLayout.DialogLayer.ButtonFace);
+            if (isKit)
+            {
+                ApplyColors();
+            }
         }
 
         /// <summary>
@@ -119,10 +125,11 @@ namespace LoopBlast.Runtime
             float fontSize, int baseOrder) => new UiButton(parent, name, sprites, config, image, size, fontSize, baseOrder, false);
 
         /// <summary>
-        /// Creates a wide dialog button of the kit (Module 41, D75): the image of <paramref name="kind"/> over the drawn
-        /// button's whole footprint (its face and the shadow under it, so it takes the same taps), the label in the
-        /// display font, shrunk when it would not fit, and an optional <paramref name="icon"/> left of it, the two
-        /// centred together. Disabled shows the grey button.
+        /// Creates a wide dialog button (Module 41, D75; Module 45 on the toy kit, D80): the toy button of
+        /// <paramref name="kind"/> (<see cref="DialogButtonStyle.ImageOf"/>) placed by its face, which is
+        /// <paramref name="size"/>, sliced across; the label in the display font, shrunk when it would not fit, and an
+        /// optional <paramref name="icon"/> left of it, the two centred together. Disabled shows the grey button. A tap
+        /// counts on the face and the drop under it (<see cref="UiLayout.ButtonShadowDrop"/>), the area of the Module 41 button.
         /// </summary>
         public static UiButton MakeKit(Transform parent, string name, SpriteLibrary sprites, UiConfig config, UiButtonKind kind, Vector2 size,
             int baseOrder, Sprite icon = null) =>
@@ -135,7 +142,7 @@ namespace LoopBlast.Runtime
         public static UiButton MakeKitSized(Transform parent, string name, SpriteLibrary sprites, UiConfig config, UiButtonKind kind, Vector2 size,
             float fontSize, int baseOrder, Sprite icon = null)
         {
-            var button = new UiButton(parent, name, sprites, config, sprites.Kit.ButtonOf(kind), size, fontSize, baseOrder, true);
+            var button = new UiButton(parent, name, sprites, config, sprites.Kit.ToyButtonOf(kind, true), size, fontSize, baseOrder, true);
             button.SetKind(kind);
             if (icon != null)
             {
@@ -337,7 +344,13 @@ namespace LoopBlast.Runtime
         {
             if (isKit)
             {
-                face.sprite = IsEnabled ? sprites.Kit.ButtonOf(kind) : sprites.Kit.ButtonGrey;
+                // The toy face is made after the image constructor has run (Module 45).
+                if (face == null)
+                {
+                    return;
+                }
+
+                toyPart = sprites.Kit.ToyButtonOf(kind, IsEnabled);
                 SizeImage();
                 return;
             }

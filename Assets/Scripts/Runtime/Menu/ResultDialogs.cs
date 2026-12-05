@@ -70,7 +70,8 @@ namespace LoopBlast.Runtime
     /// and ribbon. Module 39 (D73): "Completed" and the coin amount larger, the coin without
     /// a card, on a soft warm glow (<see cref="RewardCardRow"/>). Module 41 (D75): the event
     /// cards on the kit's card and bar; follow-up: each card shows the rewards its event paid
-    /// on its note line, so no row of tier rewards stands alone under the cards.
+    /// on its note line, so no row of tier rewards stands alone under the cards. Module 45 (D80): the toy panel and
+    /// title plate in the tier colour, the event cards cream with navy text and the toy bar, Continue yellow, x2 blue.
     /// </summary>
     public sealed class WinScreenView : DialogView
     {
@@ -103,14 +104,14 @@ namespace LoopBlast.Runtime
             SetCloseVisible(false);
 
             // Module 39: "Completed" and the coin amount larger; Module 41: in the display font.
-            subtitle = Display("Subtitle", new Vector2(0f, EventCardLayout.SubtitleY(UiLayout.WinScreenSize.y)), config.WinCompletedFontSize);
+            subtitle = Headline("Subtitle", new Vector2(0f, EventCardLayout.SubtitleY(UiLayout.WinScreenSize.y)), config.WinCompletedFontSize);
             subtitle.SetText(WinScreenPresenter.SubtitleText);
             coinCards = new RewardCardRow(Root, "Cards", sprites, config, config.RewardCardCapacity, baseOrder);
 
-            continueButton = Button("Continue", UiLayout.DialogButtonSize, WinScreenPresenter.ContinueLabel, UiButtonKind.Main);
+            continueButton = Button("Continue", config.DialogButtonSize, WinScreenPresenter.ContinueLabel, UiButtonKind.Main);
 
             // x2 is an ad action: the second button and a code-drawn "video" icon left of the label.
-            doubleButton = Button("Double", UiLayout.DialogButtonSize, WinScreenPresenter.DoubleLabel, UiButtonKind.Second);
+            doubleButton = Button("Double", config.DialogButtonSize, WinScreenPresenter.DoubleLabel, UiButtonKind.Second);
             AdIcon.AddTo(doubleButton.Root, sprites, config, baseOrder);
             dialogButtons = new[] { continueButton, doubleButton };
             for (var i = 0; i < eventCards.Length; i++)
@@ -305,15 +306,15 @@ namespace LoopBlast.Runtime
     /// </summary>
     public sealed class ContinueOfferView : DialogView
     {
-        private const float IconY = 3.8f;
-        private const float LineY = 0.9f;
-        private const float ContinueY = -1.8f;
-        private const float ShowGameY = -4.6f;
-        private const float CoinsY = -6.9f;
+        private const float IconY = FixedDialogRows.Continue.IconY;
+        private const float LineY = FixedDialogRows.Continue.LineY;
+        private const float ContinueY = FixedDialogRows.Continue.ContinueY;
+        private const float ShowGameY = FixedDialogRows.Continue.ShowGameY;
+        private const float CoinsY = FixedDialogRows.Continue.CoinsY;
 
         // The card under the icon and the line (Module 41).
-        private const float CardY = 2.9f;
-        private const float CardHeight = 6f;
+        private const float CardY = FixedDialogRows.Continue.CardY;
+        private const float CardHeight = FixedDialogRows.Continue.CardHeight;
 
         private readonly SpriteRenderer icon;
         private readonly TextMeshPro line;
@@ -331,12 +332,14 @@ namespace LoopBlast.Runtime
             Card("ReasonCard", CardY, CardWidth, CardHeight);
             icon = sprites.MakeSprite(Root, "Icon", sprites.Kit.ToySlot.Sprite, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
             sprites.ShowLossArt(icon, false, UiLayout.ContinueIconSize, new Vector2(0f, IconY));
-            line = Line("Line", LineY, UiLayout.DialogNoteFontSize);
-            continueButton = Button("Continue", UiLayout.WideButtonSize, string.Empty, UiButtonKind.Special);
+
+            // Module 45 (D80): the reason's line on the cream card in navy; the coin line white on the panel.
+            line = CardLine("Line", LineY, config.CardTextFontSize);
+            continueButton = Button("Continue", config.WideButtonSize, string.Empty, UiButtonKind.Special);
             continueButton.SetLocalPosition(new Vector2(0f, ContinueY));
-            showGameButton = Button("ShowGame", UiLayout.WideButtonSize, ContinueOfferPresenter.ShowGameLabel, UiButtonKind.Second);
+            showGameButton = Button("ShowGame", config.WideButtonSize, ContinueOfferPresenter.ShowGameLabel, UiButtonKind.Second);
             showGameButton.SetLocalPosition(new Vector2(0f, ShowGameY));
-            coins = Line("Coins", CoinsY, UiLayout.DialogNoteFontSize);
+            coins = Line("Coins", CoinsY, config.DialogNoteFontSize);
             dialogButtons = new[] { continueButton, showGameButton, CloseButton };
         }
 
@@ -366,7 +369,7 @@ namespace LoopBlast.Runtime
         {
             if (presenter.ContinueText != shownPrice)
             {
-                // Orange when it costs coins, green when it is free (Module 41, D75).
+                // Special when it costs coins, Main when it is free (Module 41, D75); both are yellow since Module 45 (D80).
                 shownPrice = presenter.ContinueText;
                 continueButton.SetKind(presenter.Price == 0 ? UiButtonKind.Main : UiButtonKind.Special);
                 continueButton.SetLabel(shownPrice);
@@ -445,13 +448,14 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < icons.Length; i++)
             {
                 icons[i] = sprites.MakeSprite(Root, "Icon" + i, sprites.Icons.Heart, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
-                amounts[i] = Display("Amount" + i, Vector2.zero, config.LossAmountFontSize);
-                amounts[i].color = config.HeartColor;
-                captions[i] = Line("Caption" + i, 0f, config.LossCaptionFontSize);
+                // Module 45 second follow-up: on the cream card, the cream card style in the loss red.
+                amounts[i] = CardText("Amount" + i, Vector2.zero, config.LossAmountFontSize, config.HeartColor);
+                // Module 45 (D80): navy on the cream card; the red loss stays red.
+                captions[i] = CardLine("Caption" + i, 0f, config.LossCaptionFontSize);
             }
 
-            actionButton = Button("Action", UiLayout.DialogButtonSize, string.Empty, UiButtonKind.Leave);
-            keepButton = Button("KeepPlaying", UiLayout.DialogButtonSize, LossWarningPresenter.KeepPlayingLabel, UiButtonKind.Main);
+            actionButton = Button("Action", config.DialogButtonSize, string.Empty, UiButtonKind.Leave);
+            keepButton = Button("KeepPlaying", config.DialogButtonSize, LossWarningPresenter.KeepPlayingLabel, UiButtonKind.Main);
             dialogButtons = new[] { actionButton, keepButton };
         }
 
@@ -547,14 +551,14 @@ namespace LoopBlast.Runtime
     /// </summary>
     public sealed class DefeatedCardView : DialogView
     {
-        private const float SubtitleY = 4.2f;
-        private const float HeartY = 0.9f;
-        private const float LostTextX = 2.6f;
-        private const float ButtonsY = -4.2f;
+        private const float SubtitleY = FixedDialogRows.Defeated.SubtitleY;
+        private const float HeartY = FixedDialogRows.Defeated.HeartY;
+        private const float LostTextX = FixedDialogRows.Defeated.LostTextX;
+        private const float ButtonsY = FixedDialogRows.Defeated.ButtonsY;
 
         // The card under the heart (Module 41); tall enough for the leaving heart's first part.
-        private const float CardY = 0.9f;
-        private const float CardHeight = 5f;
+        private const float CardY = FixedDialogRows.Defeated.CardY;
+        private const float CardHeight = FixedDialogRows.Defeated.CardHeight;
 
         private readonly TextMeshPro subtitle;
         private readonly SpriteRenderer heart;
@@ -573,7 +577,7 @@ namespace LoopBlast.Runtime
             : base(parent, "Defeated", sprites, config, UiLayout.DefeatedSize, string.Empty, baseOrder)
         {
             SetCloseVisible(false);
-            subtitle = Display("Subtitle", new Vector2(0f, SubtitleY), UiLayout.DialogBodyFontSize);
+            subtitle = Headline("Subtitle", new Vector2(0f, SubtitleY), config.PanelHeadlineFontSize);
             subtitle.SetText(DefeatedCardPresenter.SubtitleText);
             Card("HeartCard", CardY, CardWidth, CardHeight);
             heart = sprites.MakeSprite(Root, "Heart", sprites.Icons.Heart, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
@@ -583,11 +587,11 @@ namespace LoopBlast.Runtime
             leavingHeart.transform.localScale = heart.transform.localScale;
             leavingHeart.gameObject.SetActive(false);
             count = Display("Count", new Vector2(0f, HeartY), UiLayout.DialogTitleFontSize);
-            lost = Display("Lost", new Vector2(LostTextX, HeartY), UiLayout.DialogTitleFontSize);
-            lost.color = config.HeartColor;
-            retryButton = Button("Retry", UiLayout.DialogButtonSize, DefeatedCardPresenter.RetryLabel, UiButtonKind.Main, sprites.Kit.IconRestart);
+            // Module 45 second follow-up: the "-1" sits on the cream card, in the cream card style in the loss red.
+            lost = CardText("Lost", new Vector2(LostTextX, HeartY), UiLayout.DialogTitleFontSize, config.HeartColor);
+            retryButton = Button("Retry", config.DialogButtonSize, DefeatedCardPresenter.RetryLabel, UiButtonKind.Main, sprites.Kit.IconRestart);
             retryButton.SetLocalPosition(new Vector2(-UiLayout.DialogButtonSpacing / 2f, ButtonsY));
-            mapButton = Button("Map", UiLayout.DialogButtonSize, DefeatedCardPresenter.MapLabel, UiButtonKind.Second, sprites.Kit.IconHome);
+            mapButton = Button("Map", config.DialogButtonSize, DefeatedCardPresenter.MapLabel, UiButtonKind.Second, sprites.Kit.IconHome);
             mapButton.SetLocalPosition(new Vector2(UiLayout.DialogButtonSpacing / 2f, ButtonsY));
             dialogButtons = new[] { retryButton, mapButton };
         }
@@ -699,7 +703,8 @@ namespace LoopBlast.Runtime
             // Module 41 review fixes: the title, goal, note and rewards in UiConfig's larger sizes.
             var titleFont = config.EventCardTitleFontSize;
             title = Text(sprites, "Title", titleFont, TextAlignmentOptions.Left, EventCardLayout.TitleRect(size, iconSize, gap, titleFont), baseOrder);
-            gain = Text(sprites, "Gain", EventCardLayout.ValueFontSize, TextAlignmentOptions.Right, EventCardLayout.ValueRect(size), baseOrder, true);
+            gain = Text(sprites, "Gain", config.EventCardGainFontSize, TextAlignmentOptions.Right,
+                EventCardLayout.ValueRect(size, config.EventCardGainFontSize), baseOrder);
 
             // Module 41: the kit's bar and check.
             var goalWidth = config.EventCardGoalWidth;
@@ -708,7 +713,7 @@ namespace LoopBlast.Runtime
             bar = new UiProgressBar(root, "Bar", sprites, config, barSize, Color.white, baseOrder);
             bar.Root.localPosition = new Vector2(EventCardLayout.ContentLeft(size) + barSize.x / 2f, EventCardLayout.BarY(size));
             goal = Text(sprites, "Goal", goalFont, TextAlignmentOptions.Center, EventCardLayout.GoalRect(size, checkSize, gap, goalWidth, goalFont),
-                baseOrder, true);
+                baseOrder);
 
             // Module 41 follow-up: the rewards on the note line, each an icon and its gain.
             for (var i = 0; i < rewardRoots.Length; i++)
@@ -716,8 +721,8 @@ namespace LoopBlast.Runtime
                 rewardRoots[i] = new GameObject("Reward" + i).transform;
                 rewardRoots[i].SetParent(root, false);
                 rewardIcons[i] = sprites.MakeSprite(rewardRoots[i], "Icon", sprites.Icons.Coin, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
-                rewardTexts[i] = sprites.MakeDisplayText(rewardRoots[i], "Gain", config.EventCardRewardFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                rewardTexts[i].color = config.ButtonTextColor;
+                rewardTexts[i] = sprites.MakeCardText(rewardRoots[i], "Gain", config.EventCardRewardFontSize, baseOrder + UiLayout.DialogLayer.Text,
+                    config.CardTextColor);
                 rewardTexts[i].alignment = TextAlignmentOptions.Left;
                 rewardRoots[i].gameObject.SetActive(false);
             }
@@ -756,6 +761,15 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook (Module 41): the bar's fill.</summary>
         public SpriteRenderer BarFill => bar.Fill;
+
+        /// <summary>Test hook (Module 45): the bar's track sprite.</summary>
+        public Sprite BarTrackSprite => bar.TrackSprite;
+
+        /// <summary>Test hook (Module 45): the title's colour (navy on the card).</summary>
+        public Color TitleColor => title.color;
+
+        /// <summary>Test hook (Module 45): the gain's colour (navy on the card).</summary>
+        public Color GainColor => gain.color;
 
         /// <summary>Test hook (Module 39): the icon left of the title.</summary>
         public SpriteRenderer TitleIcon => icon;
@@ -855,13 +869,11 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // A text whose box is the layout rectangle; numbers in the display font (Module 41).
-        private TextMeshPro Text(SpriteLibrary library, string name, float fontSize, TextAlignmentOptions alignment, Rect box, int baseOrder,
-            bool isDisplay = false)
+        // A text whose box is the layout rectangle, in the cream card style (Module 45 second follow-up: Fredoka Bold in
+        // navy, no outline or drop, for the title, the gain, the goal and the note alike).
+        private TextMeshPro Text(SpriteLibrary library, string name, float fontSize, TextAlignmentOptions alignment, Rect box, int baseOrder)
         {
-            var order = baseOrder + UiLayout.DialogLayer.Text;
-            var text = isDisplay ? library.MakeDisplayText(root, name, fontSize, order) : library.MakeUiText(root, name, fontSize, order);
-            text.color = isDisplay ? config.ButtonTextColor : config.TextColor;
+            var text = library.MakeCardText(root, name, fontSize, baseOrder + UiLayout.DialogLayer.Text, config.CardTextColor);
             text.alignment = alignment;
             text.rectTransform.sizeDelta = new Vector2(box.width, Layout.TextBoxHeight);
             text.transform.localPosition = box.center;

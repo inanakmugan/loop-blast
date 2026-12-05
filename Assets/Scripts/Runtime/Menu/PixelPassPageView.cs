@@ -93,15 +93,16 @@ namespace LoopBlast.Runtime
             var top = size.y / 2f;
             var rowHeight = config.PassRowHeight;
             listTop = top - config.EventScreenHeaderHeight;
-            listBottom = -top + config.DialogFrameInset.y + ListBottomGap + rowHeight / 2f;
+            listBottom = -top + config.DialogPadding.y + ListBottomGap + rowHeight / 2f;
 
             // Module 41: the covers hide the half of a row that is out of the list, in the face's colour, and nothing
-            // more, so the frame and its corners stay clear; they and the header draw above the rows.
+            // more, so the frame and its corners stay clear; they and the header draw above the rows. Module 45: the
+            // blue toy panel's face colour.
             var coverOrder = baseOrder + UiLayout.DialogTopOffset;
             var coverSize = new Vector2(config.PassRowWidth + 2f * CoverOverhang, rowHeight * RowPanelFraction / 2f);
-            var topCover = sprites.MakeSquare(Root, "HeaderCover", config.DialogFaceColor, coverSize, coverOrder);
+            var topCover = sprites.MakeSquare(Root, "HeaderCover", config.DialogPanelFaceColor, coverSize, coverOrder);
             topCover.transform.localPosition = new Vector2(0f, listTop + coverSize.y / 2f);
-            var bottomCover = sprites.MakeSquare(Root, "BottomCover", config.DialogFaceColor, coverSize, coverOrder);
+            var bottomCover = sprites.MakeSquare(Root, "BottomCover", config.DialogPanelFaceColor, coverSize, coverOrder);
             bottomCover.transform.localPosition = new Vector2(0f, listBottom - coverSize.y / 2f);
 
             var headerOrder = coverOrder + 1;

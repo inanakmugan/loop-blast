@@ -7,8 +7,8 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// One demo coin pack on the kit (Module 42, D76), shared by the Shop page's cards and the coin-pack card's rows so
-    /// the two always look alike: a white card, the pack's picture (coin_pack_N for the Nth pack by amount), the coin
-    /// and the amount in the display font, the orange price button with the pack's made-up store price, and the
+    /// the two always look alike: a cream card (Module 45), the pack's picture (coin_pack_N for the Nth pack by amount), the
+    /// coin and the amount in the cream card style (Fredoka Bold, navy), the yellow price button with the pack's made-up store price, and the
     /// "Popular" or "Best" tag on the top edge (the navy pill with gold text). The whole card is one press target and squashes as one; a
     /// pack that would pass the wallet cap is disabled and its price button grey. Built once, then only re-shown.
     /// </summary>
@@ -24,20 +24,23 @@ namespace LoopBlast.Runtime
         private readonly SpriteRenderer tag;
         private readonly TextMeshPro tagText;
         private readonly float tagTextWidth;
+        private readonly float amountFontSize;
         private int shownIndex = -1;
         private string shownAmount;
 
         /// <summary>
         /// Creates the pack under <paramref name="parent"/>, a card of <paramref name="size"/> with its parts at
         /// <paramref name="parts"/>, sorted from <paramref name="baseOrder"/>; with <paramref name="hasTag"/> it shows the
-        /// pack's tag on its top edge.
+        /// pack's tag on its top edge. Module 45 follow-up: the amount starts at <paramref name="amountFontSize"/> (the
+        /// coin-pack card's card text size), or at the Shop's own size when it is 0.
         /// </summary>
         public CoinPackParts(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, in PackParts parts, int baseOrder,
-            bool hasTag)
+            bool hasTag, float amountFontSize = 0f)
         {
             this.sprites = sprites;
             this.config = config;
             this.parts = parts;
+            this.amountFontSize = amountFontSize > 0f ? amountFontSize : config.ShopAmountFontSize;
             Button = UiButton.MakeImage(parent, name, sprites, config, null, size, 0f, baseOrder);
             var root = Button.Root;
             new UiCard(root, "Card", sprites, config, size, baseOrder + UiLayout.DialogLayer.Inner);
@@ -45,8 +48,8 @@ namespace LoopBlast.Runtime
             art.transform.localPosition = parts.Art.center;
             coin = sprites.MakeSprite(root, "Coin", sprites.Icons.Coin, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
             coin.transform.localScale = SpriteLibrary.FitInside(coin.sprite, config.ShopCoinIconSize);
-            amount = sprites.MakeDisplayText(root, "Amount", config.ShopAmountFontSize, baseOrder + UiLayout.DialogLayer.Text);
-            amount.color = config.ButtonTextColor;
+            // Module 45 (D80): on the cream card, in the cream card style (second follow-up: Fredoka Bold in navy, no outline or drop).
+            amount = sprites.MakeCardText(root, "Amount", this.amountFontSize, baseOrder + UiLayout.DialogLayer.Text, config.CardTextColor);
             price = UiButton.MakeKitSized(root, "Price", sprites, config, UiButtonKind.Special, parts.Price.size, config.ShopPriceFontSize, baseOrder);
             price.SetLocalPosition(parts.Price.center);
             if (!hasTag)
@@ -119,12 +122,12 @@ namespace LoopBlast.Runtime
         private void PlaceAmount(string text)
         {
             amount.SetText(text);
-            amount.fontSize = config.ShopAmountFontSize;
+            amount.fontSize = amountFontSize;
             var iconSize = config.ShopCoinIconSize;
             var gap = config.ShopCoinIconGap;
             var width = amount.GetPreferredValues(text).x;
             var available = DialogLayout.LabelWidth(parts.AmountWidth, 0f, iconSize, gap);
-            amount.fontSize = DialogLayout.FittedFontSize(config.ShopAmountFontSize, width, available);
+            amount.fontSize = DialogLayout.FittedFontSize(amountFontSize, width, available);
             var drawn = Mathf.Min(width, available);
             var center = parts.AmountCenter;
             coin.transform.localPosition = center + new Vector2(DialogLayout.PairIconX(drawn, iconSize, gap), 0f);
