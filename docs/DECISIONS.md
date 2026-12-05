@@ -1662,3 +1662,35 @@ action, and orange would sit too close to yellow.
 panel with a coloured header band (cream cards and white icons are lost
 in it); keeping the ribbon; a green main button; orange for paid
 actions.
+
+## D81: Pages on the toy kit and the old kit removed (Module 46, amends D76 and D80)
+
+**Decision.**
+- The Daily calendar, the Pixel Pass and Win Streak screens, the Shop
+  and the Leaderboard follow the dialog rules of D80: blue toy panel,
+  title plate, cream cards, toy buttons, white outlined text on the
+  panel and navy Fredoka Bold on cream. No page keeps its own text
+  colour.
+- The Leaderboard is a panel like the Shop: cream rows at least 150 px
+  high, the player's row yellow, the top three with medals. Each row
+  has an avatar slot between the rank and the name; until the avatars
+  exist it shows the name's initial on a disc tinted by a stable hash
+  of the name.
+- Today's Daily day is a yellow card; collected days are faded with a
+  check.
+- The old image kit of D74 to D76 is removed: its images through a menu
+  command that lists them, asks once and moves them to the trash, and
+  its fields from the config assets.
+- The roadmap splits the remaining art work: Module 46 pages and
+  cleanup, Module 47 illustrations and icons in the shared style,
+  Module 48 the profile, Module 49 the Super bot effect.
+
+**Rationale.** One recipe on every screen; the pages were the last
+place with the old ribbon, lilac rows and white text on cream. The
+avatar slot is laid out now so the profile module only fills it.
+Removing the old kit keeps the project small and stops the old look
+from coming back through an unused field.
+
+**Rejected.** A full-screen Leaderboard list without a panel; an empty
+avatar slot; deleting the old images by hand; regenerating the
+illustrations in the same module.

@@ -108,7 +108,11 @@ Dialogs (D80): a blue toy panel (red or magenta on Hard and Very Hard)
 with the title plate on its top edge, cream cards with navy text and
 icons, white headlines on the panel, the toy buttons (yellow main and
 paid, blue second, red leave, grey disabled) and a red toy close.
-Pages follow the same recipe.
+
+Pages (D81): the Daily calendar, Pixel Pass, Win Streak, Shop and
+Leaderboard use the dialog recipe. Leaderboard rows are cream cards,
+the player's row yellow, with an avatar slot between the rank and the
+name; today's Daily day is a yellow card.
 
 ## 5. Sizes (at 1080 x 1920)
 
