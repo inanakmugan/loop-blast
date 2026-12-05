@@ -57,6 +57,9 @@ BUTTON = {
     "grey": ((150, 154, 180), (118, 122, 150)),
 }
 CARD_CREAM = ((255, 248, 232), (244, 230, 204))
+# Pages (Module 46)
+CARD_YELLOW = ((255, 226, 112), (252, 200, 64))
+AVATAR = ((255, 255, 255), (226, 230, 240))
 TRACK = ((60, 56, 110), (50, 46, 96))
 FILL_WHITE = ((255, 255, 255), (226, 230, 240))
 KNOB = ((255, 255, 255), (220, 224, 240))
@@ -339,8 +342,14 @@ def part_panel(colours):
     return panel_shape(440, 400, 52, *colours, lip=14, ow=OUTLINE, low_band=24)
 
 
-def part_card():
-    return panel_shape(300, 200, 32, *CARD_CREAM, lip=6, ow=5, low_band=14, shadow=False, gloss=False)
+def part_card(colours=CARD_CREAM):
+    return panel_shape(300, 200, 32, *colours, lip=6, ow=5, low_band=14, shadow=False, gloss=False)
+
+
+def part_avatar_disc():
+    """White toy disc, tinted per player; the initial is drawn on it in Unity."""
+    c, _ = toy(84, 84, 42, *AVATAR, lip=5, ow=5, gloss=True, shadow=False)
+    return c, (0, 0, 0, 0)
 
 
 def part_button(colours):
@@ -417,6 +426,9 @@ def parts(repo):
     yield "toy_track", part_track()
     yield "toy_fill", part_fill()
     yield "toy_knob", part_knob()
+    # Pages (Module 46)
+    yield "toy_card_yellow", part_card(CARD_YELLOW)
+    yield "toy_avatar_disc", part_avatar_disc()
 
 
 def main():

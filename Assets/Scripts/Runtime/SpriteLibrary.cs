@@ -484,17 +484,6 @@ namespace LoopBlast.Runtime
             renderer.size = size / scale;
         }
 
-        /// <summary>Creates a sliced pill of the UI kit (Module 40) <paramref name="size"/> world units in its parent's space.</summary>
-        public SpriteRenderer MakePill(Transform parent, string name, Vector2 size, int sortingOrder)
-        {
-            var renderer = MakeSliced(parent, name, Kit.Pill, Color.white, sortingOrder);
-            SetSlice(renderer, KitSlice.ByHeight(renderer.sprite.bounds.size, size));
-            return renderer;
-        }
-
-        /// <summary>Resizes a <see cref="MakePill"/> renderer.</summary>
-        public static void SetPillSize(SpriteRenderer pill, Vector2 size) => SetSlice(pill, KitSlice.ByHeight(pill.sprite.bounds.size, size));
-
         /// <summary>
         /// Creates a toy part (Module 43) whose face is <paramref name="faceSize"/> world units around
         /// <paramref name="faceCenter"/> in its parent's space: sliced across when the part has a border (its height is

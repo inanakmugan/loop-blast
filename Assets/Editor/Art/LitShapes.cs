@@ -39,7 +39,7 @@ namespace LoopBlast.EditorTools.Art
     /// <summary>
     /// The lit height-field model of the Module 21 reference (lit_reference.py;
     /// Gate Rush Module 46, D80) for the parts generated from code: Cube, Hard
-    /// Pixel, Pipe and the Slot pad. A height field per part from signed
+    /// Pixel and Pipe (the Slot pad went in Module 46). A height field per part from signed
     /// distance fields, normals from it, one light from the top left, ambient +
     /// diffuse + Blinn-Phong specular and ambient occlusion, all linear. A
     /// direct port: at the reference size (<see cref="ReferenceCellPixels"/> per
@@ -117,42 +117,6 @@ namespace LoopBlast.EditorTools.Art
 
         /// <summary>Pipe: hole depth as a share of its side, and how much the hole darkens the shade.</summary>
         public const double PipeHoleDepth = 0.08, PipeHoleDarken = 0.85;
-
-        /// <summary>
-        /// Slot pad: the side, in pixels, the reference (slot_clean.py) was rendered at. Its absolute pixel values
-        /// (inset, ambient occlusion, floor-edge blend) scale from it.
-        /// </summary>
-        public const double SlotPadReferencePixels = 256;
-
-        /// <summary>Slot pad: inset of the outer rounded square, in pixels at the reference size.</summary>
-        public const double SlotPadInsetPixels = 1;
-
-        /// <summary>Slot pad: corner radius of the outer rounded square, as a share of the side.</summary>
-        public const double SlotPadCornerRadius = 0.2;
-
-        /// <summary>Slot pad: width of the raised frame band, as a share of the side; the floor starts inside it.</summary>
-        public const double SlotPadBand = 0.12;
-
-        /// <summary>Slot pad: the frame's outer bevel width and height.</summary>
-        public const double SlotPadOuterBevelWidth = 0.07, SlotPadOuterBevelHeight = 0.07;
-
-        /// <summary>Slot pad: the floor's corner radius, and the bevel width and depth it sinks by.</summary>
-        public const double SlotPadFloorCornerRadius = 0.1, SlotPadFloorBevelWidth = 0.07, SlotPadFloorDepth = 0.06;
-
-        /// <summary>Slot pad: rivet centres in from each corner of the sprite along both axes (half the band), rivet radius and dome height.</summary>
-        public const double SlotPadRivetInset = SlotPadBand / 2, SlotPadRivetRadius = 0.032, SlotPadRivetHeight = 0.02;
-
-        /// <summary>Slot pad: specular strength and shininess, glossier than the Cube.</summary>
-        public const double SlotPadSpecularStrength = 0.35, SlotPadShininess = 40;
-
-        /// <summary>Slot pad: the lilac frame colour.</summary>
-        public const string SlotPadFrameColor = "#8E94CF";
-
-        /// <summary>Slot pad: the pale floor colour.</summary>
-        public const string SlotPadFloorColor = "#C4C9DC";
-
-        /// <summary>Slot pad: width, in pixels at the reference size, of the ramp that blends the frame over the floor at the floor's edge.</summary>
-        public const double SlotPadBlendPixels = 3;
 
         /// <summary>The Pipe's hole centre as a fraction of its sprite: the shape is built around the centre.</summary>
         public static (double X, double Y) PipeHoleCenter => (0.5, 0.5);
@@ -234,76 +198,6 @@ namespace LoopBlast.EditorTools.Art
 
             return part;
         }
-
-        /// <summary>
-        /// The Slot pad's light, <paramref name="sidePixels"/> wide: a raised frame band with a rivet in each
-        /// corner around a slightly sunken floor, lit like the Cube with the pad's own specular.
-        /// </summary>
-        public static LitPart SlotPadLight(int sidePixels)
-        {
-            double s = sidePixels;
-            var scale = s / SlotPadReferencePixels;
-            var inset = SlotPadInsetPixels * scale;
-            var height = new double[sidePixels * sidePixels];
-            var alpha = new double[sidePixels * sidePixels];
-            ForEach(sidePixels, sidePixels, (i, x, y) =>
-            {
-                var d = RoundedRectSdf(x, y, s / 2, s / 2, s / 2 - inset, s / 2 - inset, s * SlotPadCornerRadius);
-                var di = SlotPadFloorSdf(x, y, s);
-                var h = Bevel(d, s * SlotPadOuterBevelWidth, s * SlotPadOuterBevelHeight) - Bevel(di, s * SlotPadFloorBevelWidth, s * SlotPadFloorDepth);
-                if (di >= 0)
-                {
-                    h += Rivets(x, y, s, s, s * SlotPadRivetInset, s * SlotPadRivetRadius, s * SlotPadRivetHeight);
-                }
-
-                height[i] = h;
-                alpha[i] = Clamp01(0.5 - d);
-            });
-            return Light(sidePixels, sidePixels, height, alpha, SlotPadSpecularStrength, SlotPadShininess, scale);
-        }
-
-        /// <summary>
-        /// The Slot as a fixed-colour sprite (plain material): a pale floor in a lilac frame, lit by
-        /// <see cref="SlotPadLight"/>, colour = albedo x shade + specular in linear space, written sRGB with the
-        /// coverage as alpha. The Slots-full warning tints the whole sprite.
-        /// </summary>
-        public static RgbaImage SlotPad(int sidePixels)
-        {
-            double s = sidePixels;
-            var part = SlotPadLight(sidePixels);
-            var floor = LinearFromHex(SlotPadFloorColor);
-            var frame = LinearFromHex(SlotPadFrameColor);
-            var blend = SlotPadBlendPixels * s / SlotPadReferencePixels;
-            var image = RgbaImage.Blank(sidePixels, sidePixels);
-            ForEach(sidePixels, sidePixels, (i, x, y) =>
-            {
-                var a = part.Alpha[i];
-                if (a <= 0)
-                {
-                    return;
-                }
-
-                // The frame blends over the floor across a short ramp centred on the floor's edge.
-                var t = Clamp01((SlotPadFloorSdf(x, y, s) + blend / 2) / blend);
-                var albedo = Mix(floor, frame, t);
-                var shade = part.Shade[i] / a;
-                var spec = part.Spec[i] / a;
-                image.Set(
-                    i % sidePixels, i / sidePixels,
-                    ToByte(EncodeSrgb(albedo.R * shade + spec)),
-                    ToByte(EncodeSrgb(albedo.G * shade + spec)),
-                    ToByte(EncodeSrgb(albedo.B * shade + spec)),
-                    ToByte(a));
-            });
-            return image;
-        }
-
-        // The Slot pad floor's signed distance: negative on the floor, positive on the frame band.
-        private static double SlotPadFloorSdf(double x, double y, double s) =>
-            RoundedRectSdf(x, y, s / 2, s / 2, s / 2 - s * SlotPadBand, s / 2 - s * SlotPadBand, s * SlotPadFloorCornerRadius);
-
-        private static (double R, double G, double B) Mix((double R, double G, double B) a, (double R, double G, double B) b, double t) =>
-            (a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t);
 
         /// <summary>
         /// The packed form of a tinted lit part for the LoopBlast/Tinted Sprite

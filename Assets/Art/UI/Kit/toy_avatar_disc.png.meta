@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: cd6720718ae67874baa6774de49dfcc3
+guid: c8957e56f39745440bec391e72dffbf4
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1345097168483694814
-    second: node_veryhard_0
+      213: -5966704688164358353
+    second: toy_avatar_disc_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -51,7 +51,7 @@ TextureImporter:
   spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 128
+  spritePixelsToUnits: 60
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -72,7 +72,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 256
+    maxTextureSize: 128
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 0
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: node_veryhard_0
+      name: toy_avatar_disc_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 249
-        height: 256
+        x: 1
+        y: 1
+        width: 96
+        height: 101
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 227452c7041455de0800000000000000
-      internalID: -1345097168483694814
+      spriteID: f273e46f2b1023da0800000000000000
+      internalID: -5966704688164358353
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      node_veryhard_0: -1345097168483694814
+      toy_avatar_disc_0: -5966704688164358353
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -6,10 +6,11 @@ namespace LoopBlast.EditorTools.Art
     /// <summary>
     /// The UI kit recipe (Module 40, D74), pure so it runs in tests without Unity: which source files exist, and how
     /// one becomes a kit sprite. Pixels below the alpha threshold (the generator's haze) are cleared, the image is
-    /// cropped to its shape (no square padding, so a stretched part has no empty margin) and resampled so its longer
-    /// side has the configured size; the threshold is applied once more after resampling. The background is opaque
-    /// and goes through unchanged. Module 43 (D78): toy parts go through unchanged too (<see cref="ProcessToy"/>), so
-    /// their baked soft shadow and their slice borders hold.
+    /// cropped to its shape (no square padding) and resampled so its longer side has the configured size; the threshold
+    /// is applied once more after resampling. Module 43 (D78): toy parts go through unchanged (<see cref="ProcessToy"/>),
+    /// so their baked soft shadow and their slice borders hold; the toy background is opaque and also goes through
+    /// unchanged. Module 46 (D81): the old image kit of D74 to D76 is gone; the kit sprites left are the icons, the coin
+    /// pack pictures and the medals (illustrations, Module 47).
     /// </summary>
     public static class UiKitRecipe
     {
@@ -18,91 +19,16 @@ namespace LoopBlast.EditorTools.Art
         /// <summary>Source file names, also the output names.</summary>
         public static class Files
         {
-            /// <summary>The screen background; opaque, outside any atlas.</summary>
-            public const string Background = "menu_bg.png";
-
-            /// <summary>The current level's node.</summary>
-            public const string NodeCurrent = "node_current.png";
-
-            /// <summary>A won level's node.</summary>
-            public const string NodeWon = "node_won.png";
-
-            /// <summary>A locked level's node.</summary>
-            public const string NodeLocked = "node_locked.png";
-
-            /// <summary>A Hard level's node.</summary>
-            public const string NodeHard = "node_hard.png";
-
-            /// <summary>A Very Hard level's node.</summary>
-            public const string NodeVeryHard = "node_veryhard.png";
-
-            /// <summary>A path segment, upright.</summary>
-            public const string Path = "path.png";
-
-            /// <summary>The wide orange button (for later screens; the map no longer uses it).</summary>
-            public const string ButtonPlay = "button_play.png";
-
-            /// <summary>The wide green button: the current node's PLAY pill.</summary>
-            public const string ButtonGreen = "button_green.png";
-
-            /// <summary>The pill boxes.</summary>
-            public const string TopbarPill = "topbar_pill.png";
-
-            /// <summary>The round navy button.</summary>
-            public const string ButtonRound = "button_round.png";
-
-            /// <summary>The round navy disc of the side buttons.</summary>
-            public const string MedallionDisc = "medallion_disc.png";
-
-            /// <summary>The red alert badge.</summary>
-            public const string BadgeAlert = "badge_alert.png";
-
-            /// <summary>The tab bar.</summary>
-            public const string TabbarBg = "tabbar_bg.png";
-
-            /// <summary>The selected tab.</summary>
-            public const string TabSelected = "tab_selected.png";
-
             /// <summary>The settings gear.</summary>
             public const string IconGear = "icon_gear.png";
 
             /// <summary>The "+".</summary>
             public const string IconPlus = "icon_plus.png";
 
-            /// <summary>The check of a won node.</summary>
+            /// <summary>The check of a won node, a claimed day or a reached tier.</summary>
             public const string IconCheck = "icon_check.png";
 
-            /// <summary>The dialog frame with its light face (Module 41, D75).</summary>
-            public const string DialogPanel = "dialog_panel.png";
-
-            /// <summary>The title ribbon across a dialog's top edge.</summary>
-            public const string DialogTitle = "dialog_title.png";
-
-            /// <summary>The white card of rows and boxes.</summary>
-            public const string CardInner = "card_inner.png";
-
-            /// <summary>The track of progress bars and sliders.</summary>
-            public const string ProgressTrack = "progress_track.png";
-
-            /// <summary>The white fill of progress bars and sliders; tinted per use.</summary>
-            public const string ProgressFill = "progress_fill.png";
-
-            /// <summary>The slider's knob.</summary>
-            public const string SliderKnob = "slider_knob.png";
-
-            /// <summary>The wide blue button: a dialog's second action.</summary>
-            public const string ButtonBlue = "button_blue.png";
-
-            /// <summary>The wide red button: leaving, giving up.</summary>
-            public const string ButtonRed = "button_red.png";
-
-            /// <summary>The wide grey button: disabled.</summary>
-            public const string ButtonGrey = "button_grey.png";
-
-            /// <summary>The round red button: close.</summary>
-            public const string ButtonRoundRed = "button_round_red.png";
-
-            /// <summary>The close "X".</summary>
+            /// <summary>The close "X" (no reader since Module 45; kept until Module 47 with the other icons).</summary>
             public const string IconClose = "icon_close.png";
 
             /// <summary>Resume.</summary>
@@ -114,7 +40,7 @@ namespace LoopBlast.EditorTools.Art
             /// <summary>Back to the map.</summary>
             public const string IconHome = "icon_home.png";
 
-            /// <summary>Sound on; also the effects row.</summary>
+            /// <summary>Sound on.</summary>
             public const string IconSound = "icon_sound.png";
 
             /// <summary>Sound off.</summary>
@@ -153,29 +79,11 @@ namespace LoopBlast.EditorTools.Art
             /// <summary>The leaderboard's third place.</summary>
             public const string MedalBronze = "medal_bronze.png";
 
-            /// <summary>The level screen's pause icon.</summary>
+            /// <summary>The pause icon (no reader since Module 44; kept until Module 47 with the other icons).</summary>
             public const string IconPause = "icon_pause.png";
 
             /// <summary>The effects row's sparkle.</summary>
             public const string IconEffects = "icon_effects.png";
-
-            /// <summary>The blue badge of a booster's count.</summary>
-            public const string BadgeBlue = "badge_blue.png";
-
-            /// <summary>The green badge of an empty booster's "+".</summary>
-            public const string BadgeGreen = "badge_green.png";
-
-            /// <summary>The frame of a Hard level's dialogs; derived from <see cref="DialogPanel"/>, not a source.</summary>
-            public const string DialogPanelHard = "dialog_panel_hard.png";
-
-            /// <summary>The frame of a Very Hard level's dialogs; derived.</summary>
-            public const string DialogPanelVeryHard = "dialog_panel_veryhard.png";
-
-            /// <summary>The ribbon of a Hard level's dialogs; derived from <see cref="DialogTitle"/>.</summary>
-            public const string DialogTitleHard = "dialog_title_hard.png";
-
-            /// <summary>The ribbon of a Very Hard level's dialogs; derived.</summary>
-            public const string DialogTitleVeryHard = "dialog_title_veryhard.png";
 
             /// <summary>The menus' toy background (Module 43): opaque, outside any atlas.</summary>
             public const string ToyMenuBg = "toy_menu_bg.png";
@@ -287,6 +195,12 @@ namespace LoopBlast.EditorTools.Art
 
             /// <summary>The slider's knob.</summary>
             public const string ToyKnob = "toy_knob.png";
+
+            /// <summary>The cream card's shape in yellow (Module 46, D81): the player's Leaderboard row, today's Daily card; sliced both ways.</summary>
+            public const string ToyCardYellow = "toy_card_yellow.png";
+
+            /// <summary>The white toy disc of a Leaderboard avatar slot, tinted per player (Module 46).</summary>
+            public const string ToyAvatarDisc = "toy_avatar_disc.png";
         }
 
         /// <summary>The prefix of every toy part (D78); such files are imported as drawn.</summary>
@@ -305,7 +219,8 @@ namespace LoopBlast.EditorTools.Art
             Files.ToyButtonPause, Files.ToyPlatePurple, Files.ToyPlateRed, Files.ToyPlateMagenta, Files.ToySlot, Files.ToyDisc,
             Files.ToyBadgeCountNavy, Files.ToyBadgeCountGreen,
             Files.ToyPanelBlue, Files.ToyPanelRed, Files.ToyPanelMagenta, Files.ToyCardCream, Files.ToyButtonBlue, Files.ToyButtonRed,
-            Files.ToyButtonGrey, Files.ToyButtonClose, Files.ToyTrack, Files.ToyFill, Files.ToyKnob
+            Files.ToyButtonGrey, Files.ToyButtonClose, Files.ToyTrack, Files.ToyFill, Files.ToyKnob,
+            Files.ToyCardYellow, Files.ToyAvatarDisc
         };
 
         /// <summary>The toy parts packed into the toy atlas: every one but the background.</summary>
@@ -313,6 +228,9 @@ namespace LoopBlast.EditorTools.Art
 
         /// <summary>Whether <paramref name="name"/> is a toy part.</summary>
         public static bool IsToy(string name) => name != null && name.StartsWith(ToyPrefix, StringComparison.Ordinal);
+
+        /// <summary>Whether <paramref name="name"/> is the opaque menu background, kept outside any atlas.</summary>
+        public static bool IsBackground(string name) => name == Files.ToyMenuBg;
 
         /// <summary>
         /// A toy part as it is written: the source unchanged. Throws ArgumentException when it is not exactly
@@ -336,26 +254,13 @@ namespace LoopBlast.EditorTools.Art
         /// <summary>The files that become sprites of the kit atlas, in the order they are reported.</summary>
         public static IReadOnlyList<string> SpriteFiles { get; } = new[]
         {
-            Files.NodeCurrent, Files.NodeWon, Files.NodeLocked, Files.NodeHard, Files.NodeVeryHard, Files.Path, Files.ButtonPlay,
-            Files.ButtonGreen, Files.TopbarPill, Files.ButtonRound, Files.MedallionDisc, Files.BadgeAlert, Files.TabbarBg, Files.TabSelected,
-            Files.IconGear, Files.IconPlus, Files.IconCheck,
-            Files.DialogPanel, Files.DialogTitle, Files.CardInner, Files.ProgressTrack, Files.ProgressFill, Files.SliderKnob,
-            Files.ButtonBlue, Files.ButtonRed, Files.ButtonGrey, Files.ButtonRoundRed, Files.IconClose, Files.IconResume, Files.IconRestart,
-            Files.IconHome, Files.IconSound, Files.IconSoundOff, Files.IconMusic, Files.IconVibration,
+            Files.IconGear, Files.IconPlus, Files.IconCheck, Files.IconClose, Files.IconResume, Files.IconRestart, Files.IconHome,
+            Files.IconSound, Files.IconSoundOff, Files.IconMusic, Files.IconVibration,
             Files.CoinPack1, Files.CoinPack2, Files.CoinPack3, Files.CoinPack4, Files.CoinPack5, Files.CoinPack6, Files.MedalGold,
-            Files.MedalSilver, Files.MedalBronze, Files.IconPause, Files.IconEffects, Files.BadgeBlue, Files.BadgeGreen
+            Files.MedalSilver, Files.MedalBronze, Files.IconPause, Files.IconEffects
         };
 
-        /// <summary>
-        /// The tier images (Module 41, D67, D75): made by the import from a kit sprite (<see cref="ShiftHue"/>), without a
-        /// source file of their own, and packed into their own atlas.
-        /// </summary>
-        public static IReadOnlyList<string> TierFiles { get; } = new[]
-        {
-            Files.DialogPanelHard, Files.DialogPanelVeryHard, Files.DialogTitleHard, Files.DialogTitleVeryHard
-        };
-
-        /// <summary>Every source file: the background, then the sprites.</summary>
+        /// <summary>Every source file: the kit sprites, then the toy parts.</summary>
         public static IReadOnlyList<string> FileNames { get; } = AllFiles();
 
         /// <summary>
@@ -428,157 +333,6 @@ namespace LoopBlast.EditorTools.Art
             return bottom + top >= height ? $"the bottom and top border ({bottom} + {top}) leave nothing of the {height} px height." : null;
         }
 
-        /// <summary>
-        /// <paramref name="image"/> without its border: the plain middle only. The path is drawn from it in short pieces
-        /// along a curve, so the sprite must not carry the round ends. The border must fit (<see cref="BorderError"/>).
-        /// </summary>
-        public static RgbaImage CutBorder(RgbaImage image, int left, int bottom, int right, int top)
-        {
-            if (image == null)
-            {
-                throw new ArgumentNullException(nameof(image));
-            }
-
-            return SpriteProcessing.Crop(image, new PixelRect(left, top, image.Width - left - right, image.Height - bottom - top));
-        }
-
-        /// <summary>
-        /// A copy of <paramref name="image"/> in another colour family (Module 41): every coloured pixel's hue moves by
-        /// what brings the image's main hue (<see cref="MainHue"/>) to <paramref name="targetHue"/> degrees, and its
-        /// saturation and value are scaled. Pixels of saturation up to <paramref name="keptSaturation"/> (a light face,
-        /// white highlights) stay exactly as they are, pixels from <paramref name="fullSaturation"/> on take the whole
-        /// change, and those between a share of it, so no edge shows. Alpha stays.
-        /// </summary>
-        public static RgbaImage ShiftHue(RgbaImage image, double targetHue, double saturationFactor, double valueFactor, double keptSaturation,
-            double fullSaturation)
-        {
-            if (image == null)
-            {
-                throw new ArgumentNullException(nameof(image));
-            }
-
-            if (!(keptSaturation >= 0.0 && fullSaturation > keptSaturation))
-            {
-                throw new ArgumentException($"The full saturation {fullSaturation} must be above the kept one {keptSaturation}.");
-            }
-
-            var delta = targetHue - MainHue(image, fullSaturation);
-            var result = new RgbaImage(image.Width, image.Height, (byte[])image.Pixels.Clone());
-            var pixels = result.Pixels;
-            for (var p = 0; p < pixels.Length; p += RgbaImage.BytesPerPixel)
-            {
-                if (pixels[p + 3] == 0)
-                {
-                    continue;
-                }
-
-                ToHsv(pixels[p], pixels[p + 1], pixels[p + 2], out var hue, out var saturation, out var value);
-                var share = Math.Min(1.0, (saturation - keptSaturation) / (fullSaturation - keptSaturation));
-                if (share <= 0.0)
-                {
-                    continue;
-                }
-
-                FromHsv(hue + delta, Math.Min(1.0, saturation * saturationFactor), Math.Min(1.0, value * valueFactor), out var r, out var g, out var b);
-                pixels[p] = Mix(pixels[p], r, share);
-                pixels[p + 1] = Mix(pixels[p + 1], g, share);
-                pixels[p + 2] = Mix(pixels[p + 2], b, share);
-            }
-
-            return result;
-        }
-
-        /// <summary>
-        /// The hue most of the image has, in whole degrees: the most common one among visible pixels of at least
-        /// <paramref name="minSaturation"/>. Throws ArgumentException when no pixel is that saturated.
-        /// </summary>
-        public static int MainHue(RgbaImage image, double minSaturation)
-        {
-            if (image == null)
-            {
-                throw new ArgumentNullException(nameof(image));
-            }
-
-            var counts = new int[HueDegrees];
-            var total = 0;
-            for (var p = 0; p < image.Pixels.Length; p += RgbaImage.BytesPerPixel)
-            {
-                if (image.Pixels[p + 3] == 0)
-                {
-                    continue;
-                }
-
-                ToHsv(image.Pixels[p], image.Pixels[p + 1], image.Pixels[p + 2], out var hue, out var saturation, out _);
-                if (saturation >= minSaturation)
-                {
-                    counts[(int)Math.Round(hue) % HueDegrees]++;
-                    total++;
-                }
-            }
-
-            if (total == 0)
-            {
-                throw new ArgumentException($"No pixel has a saturation of at least {minSaturation}; there is no main hue.");
-            }
-
-            return Array.IndexOf(counts, System.Linq.Enumerable.Max(counts));
-        }
-
-        private const int HueDegrees = 360;
-        private const double HueSector = 60.0;
-
-        private static byte Mix(byte from, double to, double share) => (byte)Math.Round(from + (to * OpaqueAlpha - from) * share);
-
-        private static void ToHsv(byte red, byte green, byte blue, out double hue, out double saturation, out double value)
-        {
-            var max = Math.Max(red, Math.Max(green, blue));
-            var min = Math.Min(red, Math.Min(green, blue));
-            double range = max - min;
-            value = max / (double)OpaqueAlpha;
-            saturation = max == 0 ? 0.0 : range / max;
-            if (max == min)
-            {
-                hue = 0.0;
-            }
-            else if (max == red)
-            {
-                hue = HueSector * ((green - blue) / range);
-            }
-            else if (max == green)
-            {
-                hue = HueSector * ((blue - red) / range + 2.0);
-            }
-            else
-            {
-                hue = HueSector * ((red - green) / range + 4.0);
-            }
-
-            if (hue < 0.0)
-            {
-                hue += HueDegrees;
-            }
-        }
-
-        // Channels as 0..1.
-        private static void FromHsv(double hue, double saturation, double value, out double red, out double green, out double blue)
-        {
-            red = HsvChannel(hue, saturation, value, 5.0);
-            green = HsvChannel(hue, saturation, value, 3.0);
-            blue = HsvChannel(hue, saturation, value, 1.0);
-        }
-
-        // The closed form of HSV to RGB: channel n of (5, 3, 1) is v - v * s * clamp(min(k, 4 - k), 0, 1), k = (n + h / 60) mod 6.
-        private static double HsvChannel(double hue, double saturation, double value, double n)
-        {
-            var k = (n + hue / HueSector) % 6.0;
-            if (k < 0.0)
-            {
-                k += 6.0;
-            }
-
-            return value - value * saturation * Math.Max(0.0, Math.Min(1.0, Math.Min(k, 4.0 - k)));
-        }
-
         /// <summary>The smallest power of two that holds <paramref name="side"/> pixels (an importer's max size).</summary>
         public static int PowerOfTwoFor(int side, int smallest)
         {
@@ -593,8 +347,7 @@ namespace LoopBlast.EditorTools.Art
 
         private static IReadOnlyList<string> AllFiles()
         {
-            var names = new List<string> { Files.Background };
-            names.AddRange(SpriteFiles);
+            var names = new List<string>(SpriteFiles);
             names.AddRange(ToyFiles);
             return names;
         }
@@ -604,7 +357,7 @@ namespace LoopBlast.EditorTools.Art
             var names = new List<string>();
             foreach (var name in ToyFiles)
             {
-                if (name != Files.ToyMenuBg)
+                if (!IsBackground(name))
                 {
                     names.Add(name);
                 }

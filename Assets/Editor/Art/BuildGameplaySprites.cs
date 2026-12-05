@@ -98,7 +98,6 @@ namespace LoopBlast.EditorTools.Art
             { GameplaySpriteRecipe.Sources.Key, "key" },
             { GameplaySpriteRecipe.Sources.Lock, "lockSprite" },
             { GameplaySpriteRecipe.Sources.Tray, "tray" },
-            { GameplaySpriteRecipe.Generated.Slot, "slot" },
             { GameplaySpriteRecipe.Sources.BoosterAddTray, "boosterAddTray" },
             { GameplaySpriteRecipe.Sources.BoosterHand, "boosterHand" },
             { GameplaySpriteRecipe.Sources.BoosterShuffle, "boosterShuffle" },

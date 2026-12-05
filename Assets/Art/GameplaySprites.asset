@@ -28,7 +28,6 @@ MonoBehaviour:
   key: {fileID: 21300000, guid: 6c3b6872d0638264cba40963ac3e2b56, type: 3}
   lockSprite: {fileID: 21300000, guid: 4cd1a16d400be9e4e89c7044663dea42, type: 3}
   tray: {fileID: 21300000, guid: edd1573a426665542bdb02141a1f2b53, type: 3}
-  slot: {fileID: 21300000, guid: 0ecb6b35203627549a70d489731e4a3c, type: 3}
   boosterAddTray: {fileID: 21300000, guid: 0eb70c430f8c2ce42a370e82ab74fe33, type: 3}
   boosterHand: {fileID: 21300000, guid: a2f67aca0b2ef904984763e23b792785, type: 3}
   boosterShuffle: {fileID: 21300000, guid: 7392ed95c2d87ee4b996cb207d318412, type: 3}

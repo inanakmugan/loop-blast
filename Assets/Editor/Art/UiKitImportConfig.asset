@@ -22,365 +22,138 @@ MonoBehaviour:
   backgroundCompression: 1
   backgroundMaxSize: 2048
   sprites:
-  - file: node_current.png
-    longestSide: 256
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  - file: node_won.png
-    longestSide: 256
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  - file: node_locked.png
-    longestSide: 256
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  - file: node_hard.png
-    longestSide: 256
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  - file: node_veryhard.png
-    longestSide: 256
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  - file: path.png
-    longestSide: 480
-    left: 0
-    bottom: 200
-    right: 0
-    top: 200
-    isBorderCut: 1
-  - file: button_play.png
-    longestSide: 690
-    left: 168
-    bottom: 0
-    right: 104
-    top: 0
-    isBorderCut: 0
-  - file: button_green.png
-    longestSide: 690
-    left: 168
-    bottom: 0
-    right: 104
-    top: 0
-    isBorderCut: 0
-  - file: topbar_pill.png
-    longestSide: 527
-    left: 72
-    bottom: 0
-    right: 72
-    top: 0
-    isBorderCut: 0
-  - file: button_round.png
-    longestSide: 128
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  - file: medallion_disc.png
-    longestSide: 192
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  - file: badge_alert.png
-    longestSide: 96
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  - file: tabbar_bg.png
-    longestSide: 768
-    left: 42
-    bottom: 0
-    right: 42
-    top: 46
-    isBorderCut: 0
-  - file: tab_selected.png
-    longestSide: 384
-    left: 96
-    bottom: 16
-    right: 96
-    top: 88
-    isBorderCut: 0
   - file: icon_gear.png
     longestSide: 96
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_plus.png
     longestSide: 96
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_check.png
     longestSide: 160
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
-  - file: dialog_panel.png
-    longestSide: 670
-    left: 125
-    bottom: 125
-    right: 125
-    top: 125
-    isBorderCut: 0
-  - file: dialog_title.png
-    longestSide: 733
-    left: 165
-    bottom: 0
-    right: 154
-    top: 0
-    isBorderCut: 0
-  - file: card_inner.png
-    longestSide: 640
-    left: 62
-    bottom: 44
-    right: 50
-    top: 50
-    isBorderCut: 0
-  - file: progress_track.png
-    longestSide: 768
-    left: 48
-    bottom: 0
-    right: 48
-    top: 0
-    isBorderCut: 0
-  - file: progress_fill.png
-    longestSide: 768
-    left: 36
-    bottom: 0
-    right: 36
-    top: 0
-    isBorderCut: 0
-  - file: slider_knob.png
-    longestSide: 128
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  - file: button_blue.png
-    longestSide: 690
-    left: 168
-    bottom: 0
-    right: 104
-    top: 0
-    isBorderCut: 0
-  - file: button_red.png
-    longestSide: 690
-    left: 168
-    bottom: 0
-    right: 104
-    top: 0
-    isBorderCut: 0
-  - file: button_grey.png
-    longestSide: 690
-    left: 168
-    bottom: 0
-    right: 104
-    top: 0
-    isBorderCut: 0
-  - file: button_round_red.png
-    longestSide: 128
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
   - file: icon_close.png
     longestSide: 128
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_resume.png
     longestSide: 128
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_restart.png
     longestSide: 128
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_home.png
     longestSide: 128
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_sound.png
     longestSide: 128
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_sound_off.png
     longestSide: 128
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_music.png
     longestSide: 128
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_vibration.png
     longestSide: 128
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: coin_pack_1.png
     longestSide: 256
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: coin_pack_2.png
     longestSide: 256
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: coin_pack_3.png
     longestSide: 256
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: coin_pack_4.png
     longestSide: 256
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: coin_pack_5.png
     longestSide: 256
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: coin_pack_6.png
     longestSide: 256
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: medal_gold.png
     longestSide: 192
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: medal_silver.png
     longestSide: 192
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: medal_bronze.png
     longestSide: 192
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_pause.png
     longestSide: 128
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
   - file: icon_effects.png
     longestSide: 128
     left: 0
     bottom: 0
     right: 0
     top: 0
-    isBorderCut: 0
-  - file: badge_blue.png
-    longestSide: 96
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  - file: badge_green.png
-    longestSide: 96
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-    isBorderCut: 0
-  tierKeptSaturation: 0.2
-  tierFullSaturation: 0.35
-  tiers:
-  - file: dialog_panel_hard.png
-    source: dialog_panel.png
-    hue: 356
-    saturationFactor: 0.95
-    valueFactor: 0.88
-  - file: dialog_panel_veryhard.png
-    source: dialog_panel.png
-    hue: 316
-    saturationFactor: 0.92
-    valueFactor: 0.82
-  - file: dialog_title_hard.png
-    source: dialog_title.png
-    hue: 10
-    saturationFactor: 0.92
-    valueFactor: 1
-  - file: dialog_title_veryhard.png
-    source: dialog_title.png
-    hue: 332
-    saturationFactor: 0.85
-    valueFactor: 1
   toyPixelsPerUnit: 60
   toyParts:
   - file: toy_menu_bg.png
@@ -716,3 +489,21 @@ MonoBehaviour:
     top: 0
     room: 7
     lip: 4
+  - file: toy_card_yellow.png
+    width: 314
+    height: 220
+    left: 44
+    bottom: 50
+    right: 44
+    top: 44
+    room: 7
+    lip: 6
+  - file: toy_avatar_disc.png
+    width: 98
+    height: 103
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+    room: 7
+    lip: 5

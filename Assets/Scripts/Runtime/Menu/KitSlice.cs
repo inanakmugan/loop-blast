@@ -24,12 +24,6 @@ namespace LoopBlast.Runtime
         /// <summary>A part that stretches across (pills, wide buttons): <paramref name="natural"/> scaled to the wanted height.</summary>
         public static KitSlice ByHeight(Vector2 natural, Vector2 size) => new KitSlice(size.y / natural.y, size);
 
-        /// <summary>A part that stretches along its height (the path, the selected tab): <paramref name="natural"/> scaled to the wanted width.</summary>
-        public static KitSlice ByWidth(Vector2 natural, Vector2 size) => new KitSlice(size.x / natural.x, size);
-
-        /// <summary>A part drawn at a given <paramref name="scale"/> whatever its size (the tab bar, whose corners must not grow).</summary>
-        public static KitSlice AtScale(float scale, Vector2 size) => new KitSlice(scale, size);
-
         /// <summary>Width of a pill around text <paramref name="textWidth"/> wide: the padding on both sides, at least <paramref name="minWidth"/>.</summary>
         public static float PillWidth(float textWidth, float padding, float minWidth) => Mathf.Max(minWidth, textWidth + 2f * padding);
 

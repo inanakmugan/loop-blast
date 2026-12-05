@@ -225,7 +225,6 @@ namespace LoopBlast.EditorTools.Art
             public const string Cube = "cube.png";
             public const string HardPixel = "hard_pixel.png";
             public const string Pipe = "pipe.png";
-            public const string Slot = "slot.png";
         }
 
         /// <summary>The derived Hand-mode outline: bot_body's shape in white.</summary>
@@ -274,7 +273,8 @@ namespace LoopBlast.EditorTools.Art
                 Generated.HardPixel, hardPixel, ProcessedKind.AtlasSprite, LargeSize, (hardPixelBorder, hardPixelBorder, hardPixelBorder, hardPixelBorder)));
             result.Add(Sprite(Generated.Pipe, LitShapes.PackTinted(LitShapes.Pipe(LargeSize))));
             measurements.PipeHoleCenter = LitShapes.PipeHoleCenter;
-            result.Add(Sprite(Generated.Slot, LitShapes.SlotPad(LargeSize)));
+
+            // Module 46 (D81): no Slot pad any more; the Slots are the toy kit's wells (toy_slot, Module 44).
 
             result.Add(Trimmed(Sources.Wall, Clean(Sources.Wall), SmallSize));
             result.Add(Trimmed(Sources.Key, Clean(Sources.Key), SmallSize));

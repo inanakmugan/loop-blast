@@ -29,7 +29,6 @@ namespace LoopBlast.Runtime
         [SerializeField] private Sprite key;
         [SerializeField] private Sprite lockSprite;
         [SerializeField] private Sprite tray;
-        [SerializeField] private Sprite slot;
         [SerializeField] private Sprite boosterAddTray;
         [SerializeField] private Sprite boosterHand;
         [SerializeField] private Sprite boosterShuffle;
@@ -103,9 +102,6 @@ namespace LoopBlast.Runtime
         /// <summary>The Tray on the Conveyor and at the Gate.</summary>
         public Sprite Tray => tray;
 
-        /// <summary>Fixed Slot pad: a lit pale floor in a lilac frame, colours baked in.</summary>
-        public Sprite Slot => slot;
-
         /// <summary>Add Tray booster icon.</summary>
         public Sprite BoosterAddTray => boosterAddTray;
 
@@ -173,7 +169,6 @@ namespace LoopBlast.Runtime
             Check(missing, key, nameof(key));
             Check(missing, lockSprite, nameof(lockSprite));
             Check(missing, tray, nameof(tray));
-            Check(missing, slot, nameof(slot));
             Check(missing, numberFont, nameof(numberFont));
             Check(missing, uiFont, nameof(uiFont));
             Check(missing, tintedMaterial, nameof(tintedMaterial));

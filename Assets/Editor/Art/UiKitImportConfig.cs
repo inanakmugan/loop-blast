@@ -16,20 +16,15 @@ namespace LoopBlast.EditorTools.Art
         [SerializeField] private int bottom;
         [SerializeField] private int right;
         [SerializeField] private int top;
-        [SerializeField] private bool isBorderCut;
 
         // For Unity's serializer only.
         private UiKitSpriteEntry()
         {
         }
 
-        /// <summary>
-        /// Creates an entry; a border of 0 on every side is a sprite that is not sliced, and with
-        /// <paramref name="isBorderCut"/> the border is cut off instead of sliced.
-        /// </summary>
-        public UiKitSpriteEntry(string file, int longestSide, int left = 0, int bottom = 0, int right = 0, int top = 0, bool isBorderCut = false)
+        /// <summary>Creates an entry; a border of 0 on every side is a sprite that is not sliced.</summary>
+        public UiKitSpriteEntry(string file, int longestSide, int left = 0, int bottom = 0, int right = 0, int top = 0)
         {
-            this.isBorderCut = isBorderCut;
             this.file = file;
             this.longestSide = longestSide;
             this.left = left;
@@ -41,17 +36,11 @@ namespace LoopBlast.EditorTools.Art
         /// <summary>The source and output file name.</summary>
         public string File => file;
 
-        /// <summary>The output's longer side in pixels (before the border is cut).</summary>
+        /// <summary>The output's longer side in pixels.</summary>
         public int LongestSide => longestSide;
 
-        /// <summary>Whether the border is cut off the output instead of sliced.</summary>
-        public bool IsBorderCut => isBorderCut;
-
-        /// <summary>Sprite.border: left, bottom, right, top; zero when the border is cut.</summary>
-        public Vector4 Border => isBorderCut ? Vector4.zero : new Vector4(left, bottom, right, top);
-
-        /// <summary><paramref name="image"/> as it is written: without its border when that is cut.</summary>
-        public RgbaImage Finish(RgbaImage image) => isBorderCut ? UiKitRecipe.CutBorder(image, left, bottom, right, top) : image;
+        /// <summary>Sprite.border: left, bottom, right, top.</summary>
+        public Vector4 Border => new Vector4(left, bottom, right, top);
 
         /// <summary>Why the border does not fit an output of this size, or null.</summary>
         public string BorderError(int width, int height) => UiKitRecipe.BorderError(width, height, left, bottom, right, top);
@@ -126,54 +115,12 @@ namespace LoopBlast.EditorTools.Art
         }
     }
 
-    /// <summary>One tier image (Module 41): the kit sprite it is made from and the colour it takes.</summary>
-    [Serializable]
-    public sealed class UiKitTierEntry
-    {
-        [SerializeField] private string file;
-        [SerializeField] private string source;
-        [SerializeField] private float hue;
-        [SerializeField] private float saturationFactor;
-        [SerializeField] private float valueFactor;
-
-        // For Unity's serializer only.
-        private UiKitTierEntry()
-        {
-        }
-
-        /// <summary>Creates an entry.</summary>
-        public UiKitTierEntry(string file, string source, float hue, float saturationFactor, float valueFactor)
-        {
-            this.file = file;
-            this.source = source;
-            this.hue = hue;
-            this.saturationFactor = saturationFactor;
-            this.valueFactor = valueFactor;
-        }
-
-        /// <summary>The output file name.</summary>
-        public string File => file;
-
-        /// <summary>The kit sprite it is made from; its size and slice border are that sprite's.</summary>
-        public string Source => source;
-
-        /// <summary>The hue its main colour takes, in degrees.</summary>
-        public float Hue => hue;
-
-        /// <summary>Factor on the saturation.</summary>
-        public float SaturationFactor => saturationFactor;
-
-        /// <summary>Factor on the brightness.</summary>
-        public float ValueFactor => valueFactor;
-    }
-
     /// <summary>
     /// The settings of Loop Blast > Art > Import UI Kit (Module 40, D74) as an Editor-only asset, outside Resources so
     /// it never ships. The field initialisers are the defaults that Loop Blast > Config > Apply UI Kit Import Defaults
-    /// restores; the import creates the asset with them when it is missing. Borders were measured on the sources: a
-    /// horizontal part keeps its round ends (and the wide button's gloss) and stretches only its plain middle; the
-    /// path keeps nothing but a short plain middle, which the map repeats along its curve. Module 43 (D78): the toy
-    /// parts' sizes, borders, room and lip, as Tools/ToyKit/toy_kit.py draws them.
+    /// restores; the import creates the asset with them when it is missing. Module 43 (D78): the toy parts' sizes,
+    /// borders, room and lip, as Tools/ToyKit/toy_kit.py draws them. Module 46 (D81): the old kit's entries and its tier
+    /// images are gone; the import reads only the names listed here (<see cref="FileNames"/>).
     /// </summary>
     public sealed class UiKitImportConfig : ScriptableObject
     {
@@ -191,33 +138,9 @@ namespace LoopBlast.EditorTools.Art
         [SerializeField] private int backgroundMaxSize = 2048;
         [SerializeField] private UiKitSpriteEntry[] sprites =
         {
-            new UiKitSpriteEntry(UiKitRecipe.Files.NodeCurrent, 256),
-            new UiKitSpriteEntry(UiKitRecipe.Files.NodeWon, 256),
-            new UiKitSpriteEntry(UiKitRecipe.Files.NodeLocked, 256),
-            new UiKitSpriteEntry(UiKitRecipe.Files.NodeHard, 256),
-            new UiKitSpriteEntry(UiKitRecipe.Files.NodeVeryHard, 256),
-            new UiKitSpriteEntry(UiKitRecipe.Files.Path, 480, 0, 200, 0, 200, true),
-            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonPlay, 690, 168, 0, 104, 0),
-            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonGreen, 690, 168, 0, 104, 0),
-            new UiKitSpriteEntry(UiKitRecipe.Files.TopbarPill, 527, 72, 0, 72, 0),
-            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonRound, 128),
-            new UiKitSpriteEntry(UiKitRecipe.Files.MedallionDisc, 192),
-            new UiKitSpriteEntry(UiKitRecipe.Files.BadgeAlert, 96),
-            new UiKitSpriteEntry(UiKitRecipe.Files.TabbarBg, 768, 42, 0, 42, 46),
-            new UiKitSpriteEntry(UiKitRecipe.Files.TabSelected, 384, 96, 16, 96, 88),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconGear, 96),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconPlus, 96),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconCheck, 160),
-            new UiKitSpriteEntry(UiKitRecipe.Files.DialogPanel, 670, 125, 125, 125, 125),
-            new UiKitSpriteEntry(UiKitRecipe.Files.DialogTitle, 733, 165, 0, 154, 0),
-            new UiKitSpriteEntry(UiKitRecipe.Files.CardInner, 640, 62, 44, 50, 50),
-            new UiKitSpriteEntry(UiKitRecipe.Files.ProgressTrack, 768, 48, 0, 48, 0),
-            new UiKitSpriteEntry(UiKitRecipe.Files.ProgressFill, 768, 36, 0, 36, 0),
-            new UiKitSpriteEntry(UiKitRecipe.Files.SliderKnob, 128),
-            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonBlue, 690, 168, 0, 104, 0),
-            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonRed, 690, 168, 0, 104, 0),
-            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonGrey, 690, 168, 0, 104, 0),
-            new UiKitSpriteEntry(UiKitRecipe.Files.ButtonRoundRed, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconClose, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconResume, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconRestart, 128),
@@ -227,7 +150,7 @@ namespace LoopBlast.EditorTools.Art
             new UiKitSpriteEntry(UiKitRecipe.Files.IconMusic, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconVibration, 128),
 
-            // Module 42 (D76): the shop's pack art, the leaderboard medals, the pause and effects icons, the booster badges.
+            // Module 42 (D76): the shop's pack art, the leaderboard medals, the pause and effects icons.
             new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack1, 256),
             new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack2, 256),
             new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack3, 256),
@@ -238,20 +161,7 @@ namespace LoopBlast.EditorTools.Art
             new UiKitSpriteEntry(UiKitRecipe.Files.MedalSilver, 192),
             new UiKitSpriteEntry(UiKitRecipe.Files.MedalBronze, 192),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconPause, 128),
-            new UiKitSpriteEntry(UiKitRecipe.Files.IconEffects, 128),
-            new UiKitSpriteEntry(UiKitRecipe.Files.BadgeBlue, 96),
-            new UiKitSpriteEntry(UiKitRecipe.Files.BadgeGreen, 96)
-        };
-
-        // Module 41 (D67, D74): the tier images, Hard in the red and Very Hard in the magenta of the map nodes.
-        [SerializeField] private float tierKeptSaturation = 0.2f;
-        [SerializeField] private float tierFullSaturation = 0.35f;
-        [SerializeField] private UiKitTierEntry[] tiers =
-        {
-            new UiKitTierEntry(UiKitRecipe.Files.DialogPanelHard, UiKitRecipe.Files.DialogPanel, 356f, 0.95f, 0.88f),
-            new UiKitTierEntry(UiKitRecipe.Files.DialogPanelVeryHard, UiKitRecipe.Files.DialogPanel, 316f, 0.92f, 0.82f),
-            new UiKitTierEntry(UiKitRecipe.Files.DialogTitleHard, UiKitRecipe.Files.DialogTitle, 10f, 0.92f, 1f),
-            new UiKitTierEntry(UiKitRecipe.Files.DialogTitleVeryHard, UiKitRecipe.Files.DialogTitle, 332f, 0.85f, 1f)
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconEffects, 128)
         };
 
         // Module 43 (D78): the toy parts as Tools/ToyKit/toy_kit.py draws them, at 60 px per unit (1080 px across the
@@ -299,8 +209,35 @@ namespace LoopBlast.EditorTools.Art
             new UiKitToyEntry(UiKitRecipe.Files.ToyButtonClose, 144, 148, 28, 8),
             new UiKitToyEntry(UiKitRecipe.Files.ToyTrack, 312, 46, 6, 0, 27, 0, 27, 0),
             new UiKitToyEntry(UiKitRecipe.Files.ToyFill, 304, 30, 2, 0, 15, 0, 15, 0),
-            new UiKitToyEntry(UiKitRecipe.Files.ToyKnob, 70, 74, 7, 4)
+            new UiKitToyEntry(UiKitRecipe.Files.ToyKnob, 70, 74, 7, 4),
+
+            // Module 46 (D81): the yellow card (the cream card's shape, sliced both ways) and the avatar disc.
+            new UiKitToyEntry(UiKitRecipe.Files.ToyCardYellow, 314, 220, 7, 6, 44, 50, 44, 44),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyAvatarDisc, 98, 103, 7, 5)
         };
+
+        /// <summary>
+        /// Every source name the import reads (Module 46): the kit sprites, then the toy parts, as listed here. Anything else
+        /// in the source folder is ignored. Validate requires these lists to match the recipe's.
+        /// </summary>
+        public IReadOnlyList<string> FileNames
+        {
+            get
+            {
+                var names = new List<string>();
+                foreach (var entry in sprites)
+                {
+                    names.Add(entry?.File ?? string.Empty);
+                }
+
+                foreach (var entry in toyParts)
+                {
+                    names.Add(entry?.File ?? string.Empty);
+                }
+
+                return names;
+            }
+        }
 
         /// <summary>Pixels per world unit of every toy part (Module 43).</summary>
         public float ToyPixelsPerUnit => toyPixelsPerUnit;
@@ -351,15 +288,6 @@ namespace LoopBlast.EditorTools.Art
 
         /// <summary>Every atlas sprite's size and border.</summary>
         public IReadOnlyList<UiKitSpriteEntry> Sprites => sprites;
-
-        /// <summary>Every tier image (Module 41).</summary>
-        public IReadOnlyList<UiKitTierEntry> Tiers => tiers;
-
-        /// <summary>Pixels up to this saturation keep their colour in a tier image (the light face, white highlights).</summary>
-        public float TierKeptSaturation => tierKeptSaturation;
-
-        /// <summary>Pixels from this saturation on take the tier colour completely.</summary>
-        public float TierFullSaturation => tierFullSaturation;
 
         /// <summary>The entry of <paramref name="file"/>; throws when there is none.</summary>
         public UiKitSpriteEntry EntryOf(string file)
@@ -421,7 +349,6 @@ namespace LoopBlast.EditorTools.Art
                 }
             }
 
-            ValidateTiers(errors);
             ValidateToyParts(errors);
             return errors;
         }
@@ -462,44 +389,6 @@ namespace LoopBlast.EditorTools.Art
                 if (!seen.Contains(file))
                 {
                     errors.Add($"{nameof(toyParts)} has no entry for {file}; run Loop Blast > Config > Apply UI Kit Import Defaults.");
-                }
-            }
-        }
-
-        // Module 41: one entry per tier image, made from a kit sprite, in a usable colour.
-        private void ValidateTiers(List<string> errors)
-        {
-            if (!(tierKeptSaturation >= 0f && tierFullSaturation > tierKeptSaturation && tierFullSaturation <= 1f))
-            {
-                errors.Add($"{nameof(tierKeptSaturation)} {tierKeptSaturation} must be at least 0 and below {nameof(tierFullSaturation)} {tierFullSaturation}, which is at most 1.");
-            }
-
-            var seen = new HashSet<string>();
-            foreach (var entry in tiers)
-            {
-                var name = entry?.File ?? string.Empty;
-                if (!IsKnown(name, UiKitRecipe.TierFiles) || !seen.Add(name))
-                {
-                    errors.Add($"{nameof(tiers)} names '{name}', which is unknown or repeated.");
-                    continue;
-                }
-
-                if (!IsKnown(entry.Source, UiKitRecipe.SpriteFiles))
-                {
-                    errors.Add($"{nameof(tiers)}: {name} is made from '{entry.Source}', which is not a kit sprite.");
-                }
-
-                if (!(entry.Hue >= 0f && entry.Hue < 360f && entry.SaturationFactor > 0f && entry.ValueFactor > 0f))
-                {
-                    errors.Add($"{nameof(tiers)}: {name} needs a hue within 0..360 and factors above 0.");
-                }
-            }
-
-            foreach (var file in UiKitRecipe.TierFiles)
-            {
-                if (!seen.Contains(file))
-                {
-                    errors.Add($"{nameof(tiers)} has no entry for {file}; run Loop Blast > Config > Apply UI Kit Import Defaults.");
                 }
             }
         }
