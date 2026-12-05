@@ -129,18 +129,21 @@ name; today's Daily day is a yellow card.
   from section 3 into Pictures/Loop Blast UI Kit with a toy_ prefix,
   then imported as drawn by Import UI Kit (D78). Same outline, lip and
   gloss on every part; no clean-up needed.
-- Illustrations (icons, coin packs, chests, medals, booster pictures):
-  generated with one shared style text at the start of every prompt:
-  "Flat cartoon game icon, two-tone cel shading, thick dark navy
-  outline, one small white gloss dot, no realistic gradients, no
-  specular highlights, bright saturated colours, transparent
-  background." Then checked and cleaned before import.
+- Illustrations (icons, coin packs, chests, medals, booster pictures,
+  avatars): glossy cartoon game renders with soft light and bright
+  saturated colours, matching the existing set and the gameplay art
+  (D82). The flat toy recipe of section 3 is for UI parts only. New
+  sets are generated together on one sheet so they share design,
+  angle and light, then cut, cleaned and imported. The 12 avatars are
+  robots with a rounded-cube head, two antennae and big oval eyes,
+  shown on a white disc.
 - Gameplay art (cubes, Bots, conveyor, elements) keeps its look; only
   the level colours around it change.
 
 ## 7. Do not
 
-- Realistic glossy or glassy buttons, metallic gradients, lens flares.
+- Glossy or glassy UI parts (buttons, panels, cards), metallic
+  gradients, lens flares. Illustrations may be glossy (section 6).
 - Grey or lilac neutrals outside locked and disabled states.
 - Text below 30 px or without a stroke on colour.
 - Two main actions of the same size on one screen.

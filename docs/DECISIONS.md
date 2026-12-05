@@ -1694,3 +1694,35 @@ from coming back through an unused field.
 **Rejected.** A full-screen Leaderboard list without a panel; an empty
 avatar slot; deleting the old images by hand; regenerating the
 illustrations in the same module.
+
+## D82: Profile, avatars and the illustration style (Module 47, amends D77 and D81)
+
+**Decision.**
+- The player has a profile: a name and one of 12 robot avatars, kept
+  in the save. The avatar sits at the far left of the map top bar and
+  opens the profile page, which shows the avatar, the name with an
+  Edit button, an avatar picker and two stats (levels completed, best
+  win streak).
+- The name is asked for through the browser's prompt on WebGL, behind
+  a Platform interface; 1 to 12 letters, digits and spaces, default
+  "Player".
+- The avatars are one AI-generated sheet of 12 matching robots, cut and
+  cleaned into separate pictures. Avatars are shown on a white disc.
+  Other Leaderboard names get an avatar by a stable hash of the name.
+- Illustrations and icons (coins, chests, gifts, coin packs, medals,
+  booster pictures, avatars) keep the glossy cartoon render look of
+  the existing set; the flat toy recipe is for UI parts only. The
+  planned regeneration of the illustrations is dropped, and the
+  roadmap merges it with the profile into Module 47; the Super bot
+  effect becomes Module 48.
+
+**Rationale.** The glossy illustrations already match the gameplay art
+(Bots, cubes), so redrawing them flat would make the game less
+consistent, not more. A profile with a face and a name makes the
+Leaderboard and the menus feel owned. Generating the 12 avatars on one
+sheet keeps their design, angle and light identical. A white disc keeps
+every avatar readable; a disc in the avatar's own colour hid it.
+
+**Rejected.** Redrawing the icons in the flat toy style; avatars made by
+tinting the gameplay Bot; avatars generated one by one; tinted discs
+behind avatars; the profile reached from Settings only.

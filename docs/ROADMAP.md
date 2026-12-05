@@ -272,14 +272,14 @@ when its exit check passes in the Unity Editor.
   docs/Modules/46-pages-and-cleanup.md): Shop, Leaderboard, Pixel Pass,
   Win Streak and the Daily calendar on the toy kit; the Leaderboard on a
   blue panel like the Shop, with cream rows and an avatar slot that
-  shows an initial disc until Module 48; old kit images and unused
+  shows an initial disc until Module 47; old kit images and unused
   fields removed through a menu command.
-- Module 47, illustrations and icons: coins, chests, gifts, booster
-  pictures, button icons and the bot avatars regenerated in one shared
-  style.
-- Module 48, profile: the player name through the browser's prompt, a
-  profile page and the avatars on the leaderboard.
-- Module 49, Super bot effect: the Super bot flies over the board and
+- Module 47, profile and avatars (D82): the player's avatar at the far
+  left of the map top bar, a profile page with the avatar picker, the
+  name through the browser's prompt and two stats, and 12 AI-generated
+  robot avatars on the Leaderboard. The other illustrations keep their
+  glossy look.
+- Module 48, Super bot effect: the Super bot flies over the board and
   fires at the cubes it clears. View only: it follows the simulation
   events and never changes the outcome.
 
