@@ -16,7 +16,8 @@ namespace LoopBlast.Runtime
     /// pack pictures, the leaderboard medals, the pause and effects icons and the booster badges. Module 43 (D78): the
     /// toy parts drawn by Tools/ToyKit/toy_kit.py, each with its face (<see cref="ToySprite"/>); the map uses them, the
     /// other screens keep the older images until their module. Module 44 (D79): the level screen's toy parts (pause,
-    /// tier title plates, Slot well, the booster disc and its navy and green count badges).
+    /// tier title plates, Slot well, the booster disc and its navy and green count badges). Module 45 (D80): the dialog
+    /// parts (tier panels, cream card, the blue, red and grey buttons, close, track, fill and knob).
     /// </summary>
     public sealed class UiKitSet : ScriptableObject
     {
@@ -105,6 +106,19 @@ namespace LoopBlast.Runtime
         [SerializeField] private ToySprite toyDisc;
         [SerializeField] private ToySprite toyBadgeCountNavy;
         [SerializeField] private ToySprite toyBadgeCountGreen;
+
+        // Module 45 (D80): the dialog parts.
+        [SerializeField] private ToySprite toyPanelBlue;
+        [SerializeField] private ToySprite toyPanelRed;
+        [SerializeField] private ToySprite toyPanelMagenta;
+        [SerializeField] private ToySprite toyCardCream;
+        [SerializeField] private ToySprite toyButtonBlue;
+        [SerializeField] private ToySprite toyButtonRed;
+        [SerializeField] private ToySprite toyButtonGrey;
+        [SerializeField] private ToySprite toyButtonClose;
+        [SerializeField] private ToySprite toyTrack;
+        [SerializeField] private ToySprite toyFill;
+        [SerializeField] private ToySprite toyKnob;
         [SerializeField] private TMP_FontAsset displayFont;
         [SerializeField] private Material displayMaterial;
 
@@ -183,6 +197,44 @@ namespace LoopBlast.Runtime
 
         /// <summary>A booster's count badge: navy with the count, green with the "+" while <paramref name="isEmpty"/>; sliced across.</summary>
         public ToySprite ToyBadgeCount(bool isEmpty) => isEmpty ? toyBadgeCountGreen : toyBadgeCountNavy;
+
+        /// <summary>
+        /// The dialog panel on a level of <paramref name="tier"/> (Module 45, D80): blue, red on Hard, magenta on Very Hard;
+        /// sliced both ways.
+        /// </summary>
+        public ToySprite ToyPanelOf(DifficultyTier tier) =>
+            tier == DifficultyTier.Hard ? toyPanelRed : tier == DifficultyTier.VeryHard ? toyPanelMagenta : toyPanelBlue;
+
+        /// <summary>The cream card of rows, boxes and event cards (Module 45); sliced both ways, tinted to highlight.</summary>
+        public ToySprite ToyCardCream => toyCardCream;
+
+        /// <summary>The wide toy button of <paramref name="kind"/>, grey while disabled (<see cref="DialogButtonStyle.ImageOf"/>); sliced across.</summary>
+        public ToySprite ToyButtonOf(UiButtonKind kind, bool isEnabled)
+        {
+            switch (DialogButtonStyle.ImageOf(kind, isEnabled))
+            {
+                case DialogButtonImage.Blue:
+                    return toyButtonBlue;
+                case DialogButtonImage.Red:
+                    return toyButtonRed;
+                case DialogButtonImage.Grey:
+                    return toyButtonGrey;
+                default:
+                    return toyButtonYellow;
+            }
+        }
+
+        /// <summary>The red close button with its white X drawn in (Module 45); its face is the tap area.</summary>
+        public ToySprite ToyButtonClose => toyButtonClose;
+
+        /// <summary>The dark track of bars and sliders (Module 45); sliced across.</summary>
+        public ToySprite ToyTrack => toyTrack;
+
+        /// <summary>The white fill of bars and sliders, tinted per use (Module 45); sliced across.</summary>
+        public ToySprite ToyFill => toyFill;
+
+        /// <summary>The slider and switch knob (Module 45).</summary>
+        public ToySprite ToyKnob => toyKnob;
 
         /// <summary>The opaque screen background, outside any atlas.</summary>
         public Sprite Background => background;
@@ -452,6 +504,17 @@ namespace LoopBlast.Runtime
             Check(missing, toyDisc.Sprite, nameof(toyDisc));
             Check(missing, toyBadgeCountNavy.Sprite, nameof(toyBadgeCountNavy));
             Check(missing, toyBadgeCountGreen.Sprite, nameof(toyBadgeCountGreen));
+            Check(missing, toyPanelBlue.Sprite, nameof(toyPanelBlue));
+            Check(missing, toyPanelRed.Sprite, nameof(toyPanelRed));
+            Check(missing, toyPanelMagenta.Sprite, nameof(toyPanelMagenta));
+            Check(missing, toyCardCream.Sprite, nameof(toyCardCream));
+            Check(missing, toyButtonBlue.Sprite, nameof(toyButtonBlue));
+            Check(missing, toyButtonRed.Sprite, nameof(toyButtonRed));
+            Check(missing, toyButtonGrey.Sprite, nameof(toyButtonGrey));
+            Check(missing, toyButtonClose.Sprite, nameof(toyButtonClose));
+            Check(missing, toyTrack.Sprite, nameof(toyTrack));
+            Check(missing, toyFill.Sprite, nameof(toyFill));
+            Check(missing, toyKnob.Sprite, nameof(toyKnob));
             Check(missing, displayFont, nameof(displayFont));
             Check(missing, displayMaterial, nameof(displayMaterial));
             return missing;

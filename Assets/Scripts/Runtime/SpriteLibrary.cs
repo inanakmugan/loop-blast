@@ -75,6 +75,7 @@ namespace LoopBlast.Runtime
         private Texture2D rewardGlowTexture;
         private Texture2D playTexture;
         private Material uiOutlineMaterial;
+        private Material panelTextMaterial;
         private Sprite[] iceShards = new Sprite[0];
         private Sprite[] plankShards = new Sprite[0];
         private Material outlineMaterial;
@@ -343,6 +344,7 @@ namespace LoopBlast.Runtime
             DestroyIfAny(PlayIcon);
             DestroyIfAny(playTexture);
             DestroyIfAny(uiOutlineMaterial);
+            DestroyIfAny(panelTextMaterial);
             DestroyIfAny(FadeRamp);
             DestroyIfAny(fadeTexture);
             DestroyIfAny(BackgroundGradient);
@@ -368,6 +370,7 @@ namespace LoopBlast.Runtime
             Icons = null;
             Kit = null;
             uiOutlineMaterial = null;
+            panelTextMaterial = null;
             FadeRamp = null;
             fadeTexture = null;
             BackgroundGradient = null;
@@ -495,19 +498,25 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Creates a toy part (Module 43) whose face is <paramref name="faceSize"/> world units around
         /// <paramref name="faceCenter"/> in its parent's space: sliced across when the part has a border (its height is
-        /// the drawn one, only the width stretches), at one scale by the face's width otherwise.
+        /// the drawn one, only the width stretches), at one scale by the face's width otherwise. Module 45: a part whose
+        /// border has a top or bottom (the dialog panels, the cream card) is sliced both ways at
+        /// <paramref name="bothWaysScale"/> (<see cref="ToyFace.StretchBoth"/>).
         /// </summary>
-        public SpriteRenderer MakeToy(Transform parent, string name, ToySprite part, Vector2 faceSize, Vector2 faceCenter, int sortingOrder)
+        public SpriteRenderer MakeToy(Transform parent, string name, ToySprite part, Vector2 faceSize, Vector2 faceCenter, int sortingOrder,
+            float bothWaysScale = 1f)
         {
             var renderer = part.Sprite.border == Vector4.zero
                 ? MakeSprite(parent, name, part.Sprite, Color.white, sortingOrder)
                 : MakeSliced(parent, name, part.Sprite, Color.white, sortingOrder);
-            SetToyFace(renderer, part, faceSize, faceCenter);
+            SetToyFace(renderer, part, faceSize, faceCenter, bothWaysScale);
             return renderer;
         }
 
-        /// <summary>Moves and resizes a <see cref="MakeToy"/> renderer, or shows another part of the same kind in it.</summary>
-        public static void SetToyFace(SpriteRenderer renderer, ToySprite part, Vector2 faceSize, Vector2 faceCenter)
+        /// <summary>
+        /// Moves and resizes a <see cref="MakeToy"/> renderer, or shows another part of the same kind in it. A part sliced
+        /// both ways is drawn at <paramref name="bothWaysScale"/>; the other rules ignore it.
+        /// </summary>
+        public static void SetToyFace(SpriteRenderer renderer, ToySprite part, Vector2 faceSize, Vector2 faceCenter, float bothWaysScale = 1f)
         {
             if (renderer.sprite != part.Sprite)
             {
@@ -518,7 +527,10 @@ namespace LoopBlast.Runtime
             ToyPlacement placement;
             if (renderer.drawMode == SpriteDrawMode.Sliced)
             {
-                placement = part.Face.Stretch(faceSize, pixelsPerUnit);
+                var border = part.Sprite.border;
+                placement = ToyFace.IsSlicedBothWays(border)
+                    ? part.Face.StretchBoth(faceSize, pixelsPerUnit, bothWaysScale, border)
+                    : part.Face.Stretch(faceSize, pixelsPerUnit);
                 renderer.size = placement.Size;
             }
             else
@@ -941,6 +953,64 @@ namespace LoopBlast.Runtime
         /// </summary>
         public TextMeshPro MakeDisplayText(Transform parent, string name, float fontSize, int sortingOrder) =>
             MakeText(parent, name, fontSize, sortingOrder, Kit.DisplayFont, Kit.DisplayMaterial);
+
+        /// <summary>
+        /// Creates a white text in the display font with the shared panel text style (Module 45 follow-up): a thicker navy
+        /// outline and a hard navy drop under it, from <paramref name="config"/>, so headlines and lines read on the blue,
+        /// red and magenta dialog panels. One material for every such text, made from the display material the first time
+        /// a dialog is built (never during play) and released by <see cref="Dispose"/>. Needs <see cref="Kit"/>.
+        /// </summary>
+        public TextMeshPro MakePanelText(Transform parent, string name, float fontSize, int sortingOrder, UiConfig config)
+        {
+            if (panelTextMaterial == null)
+            {
+                panelTextMaterial = MakePanelTextMaterial(Kit.DisplayMaterial, config);
+            }
+
+            var text = MakeText(parent, name, fontSize, sortingOrder, Kit.DisplayFont, panelTextMaterial);
+            text.color = config.ButtonTextColor;
+            return text;
+        }
+
+        /// <summary>
+        /// Creates a text in the cream card style (Module 45 second follow-up, D80 and ART-STYLE section 2): the body font
+        /// (Fredoka Bold) with its own plain face material, no outline and no drop, in <paramref name="color"/> (navy
+        /// UiConfig cardTextColor; the loss "-1" keeps its red). Every label, number, timer and amount on a cream card is
+        /// drawn this way; Lilita One stays for white outlined text on colour. The material is the font asset's own, so
+        /// nothing is created.
+        /// </summary>
+        public TextMeshPro MakeCardText(Transform parent, string name, float fontSize, int sortingOrder, Color color)
+        {
+            var text = MakeText(parent, name, fontSize, sortingOrder, Art.UiFont, CardTextMaterial);
+            text.color = color;
+            return text;
+        }
+
+        /// <summary>The cream card style's material: the body font asset's own plain material (no outline, no underlay).</summary>
+        public Material CardTextMaterial => Art.UiFont.material;
+
+        /// <summary>The cream card style's font: the body font (Fredoka Bold).</summary>
+        public TMP_FontAsset CardTextFont => Art.UiFont;
+
+        /// <summary>Test hook (Module 45 follow-up): the panel text style's material, or null before the first panel text.</summary>
+        internal Material PanelTextMaterial => panelTextMaterial;
+
+        // A copy of the display material with the panel text style's outline and drop (TMP outline and underlay).
+        private static Material MakePanelTextMaterial(Material display, UiConfig config)
+        {
+            var material = new Material(display) { name = "LoopBlastPanelText" };
+            material.EnableKeyword(ShaderUtilities.Keyword_Outline);
+            material.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+            material.SetFloat(ShaderUtilities.ID_OutlineWidth, config.PanelTextOutlineWidth);
+            material.SetColor(ShaderUtilities.ID_OutlineColor, config.PanelTextOutlineColor);
+            material.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, config.PanelTextDropOffset.x);
+            material.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, config.PanelTextDropOffset.y);
+            material.SetFloat(ShaderUtilities.ID_UnderlayDilate, config.PanelTextDropDilate);
+            material.SetFloat(ShaderUtilities.ID_UnderlaySoftness, config.PanelTextDropSoftness);
+            material.SetColor(ShaderUtilities.ID_UnderlayColor, config.PanelTextDropColor);
+            ShaderUtilities.UpdateShaderRatios(material);
+            return material;
+        }
 
         // One outline material per font, shared by every label in that font.
         private static Material MakeOutlineMaterial(TMP_FontAsset font, string name) =>

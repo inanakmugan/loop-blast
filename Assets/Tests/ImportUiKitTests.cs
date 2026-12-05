@@ -376,6 +376,32 @@ namespace LoopBlast.Tests
             Assert.IsEmpty(kit.MissingEntries().Where(name => name.StartsWith("toy", StringComparison.Ordinal)).ToArray());
         }
 
+        // Module 45 (D80): the dialog parts reach the kit set with their room and lip, by tier and by button kind.
+        [Test]
+        public void Run_FillsTheDialogToySprites_ByTierAndKind()
+        {
+            Run();
+
+            var kit = AssetDatabase.LoadAssetAtPath<UiKitSet>(KitSetPath);
+            AssertToy(kit.ToyPanelOf(DifficultyTier.Normal), UiKitRecipe.Files.ToyPanelBlue);
+            AssertToy(kit.ToyPanelOf(DifficultyTier.Hard), UiKitRecipe.Files.ToyPanelRed);
+            AssertToy(kit.ToyPanelOf(DifficultyTier.VeryHard), UiKitRecipe.Files.ToyPanelMagenta);
+            AssertToy(kit.ToyCardCream, UiKitRecipe.Files.ToyCardCream);
+            AssertToy(kit.ToyButtonOf(UiButtonKind.Main, true), UiKitRecipe.Files.ToyButtonYellow);
+            AssertToy(kit.ToyButtonOf(UiButtonKind.Special, true), UiKitRecipe.Files.ToyButtonYellow);
+            AssertToy(kit.ToyButtonOf(UiButtonKind.Second, true), UiKitRecipe.Files.ToyButtonBlue);
+            AssertToy(kit.ToyButtonOf(UiButtonKind.Leave, true), UiKitRecipe.Files.ToyButtonRed);
+            AssertToy(kit.ToyButtonOf(UiButtonKind.Main, false), UiKitRecipe.Files.ToyButtonGrey);
+            AssertToy(kit.ToyButtonClose, UiKitRecipe.Files.ToyButtonClose);
+            AssertToy(kit.ToyTrack, UiKitRecipe.Files.ToyTrack);
+            AssertToy(kit.ToyFill, UiKitRecipe.Files.ToyFill);
+            AssertToy(kit.ToyKnob, UiKitRecipe.Files.ToyKnob);
+            Assert.AreEqual(new Rect(28f, 42f, 440f, 400f), kit.ToyPanelOf(DifficultyTier.Normal).Face.Rect, "the panel's face inside its room, above its lip");
+            Assert.AreEqual(new Rect(7f, 13f, 300f, 200f), kit.ToyCardCream.Face.Rect, "the card's face");
+            Assert.AreEqual(new Vector4(86f, 100f, 86f, 86f), kit.ToyPanelOf(DifficultyTier.Hard).Sprite.border, "sliced both ways");
+            Assert.IsEmpty(kit.MissingEntries().Where(name => name.StartsWith("toy", StringComparison.Ordinal)).ToArray());
+        }
+
         [Test]
         public void Run_MissingLevelToyPart_ErrorNamesItAndWritesNothing()
         {

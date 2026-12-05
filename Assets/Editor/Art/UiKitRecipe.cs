@@ -254,6 +254,39 @@ namespace LoopBlast.EditorTools.Art
 
             /// <summary>An empty booster's green "+" badge; sliced across.</summary>
             public const string ToyBadgeCountGreen = "toy_badge_count_green.png";
+
+            /// <summary>The blue dialog panel (Module 45, D80); sliced both ways.</summary>
+            public const string ToyPanelBlue = "toy_panel_blue.png";
+
+            /// <summary>The dialog panel of a Hard level; sliced both ways.</summary>
+            public const string ToyPanelRed = "toy_panel_red.png";
+
+            /// <summary>The dialog panel of a Very Hard level; sliced both ways.</summary>
+            public const string ToyPanelMagenta = "toy_panel_magenta.png";
+
+            /// <summary>The cream card of rows, boxes and event cards; sliced both ways.</summary>
+            public const string ToyCardCream = "toy_card_cream.png";
+
+            /// <summary>The blue second-action button; sliced across.</summary>
+            public const string ToyButtonBlue = "toy_button_blue.png";
+
+            /// <summary>The red leave button; sliced across.</summary>
+            public const string ToyButtonRed = "toy_button_red.png";
+
+            /// <summary>The grey disabled button; sliced across.</summary>
+            public const string ToyButtonGrey = "toy_button_grey.png";
+
+            /// <summary>The red close button with its white X drawn in.</summary>
+            public const string ToyButtonClose = "toy_button_close.png";
+
+            /// <summary>The dark track of bars and sliders; sliced across.</summary>
+            public const string ToyTrack = "toy_track.png";
+
+            /// <summary>The white fill of bars and sliders, tinted per use; sliced across.</summary>
+            public const string ToyFill = "toy_fill.png";
+
+            /// <summary>The slider's knob.</summary>
+            public const string ToyKnob = "toy_knob.png";
         }
 
         /// <summary>The prefix of every toy part (D78); such files are imported as drawn.</summary>
@@ -270,7 +303,9 @@ namespace LoopBlast.EditorTools.Art
             Files.ToyTabSelected, Files.ToyGlow, Files.ToyNodeCurrent, Files.ToyNodeWon, Files.ToyNodeLocked, Files.ToyNodeHard,
             Files.ToyNodeVeryHard,
             Files.ToyButtonPause, Files.ToyPlatePurple, Files.ToyPlateRed, Files.ToyPlateMagenta, Files.ToySlot, Files.ToyDisc,
-            Files.ToyBadgeCountNavy, Files.ToyBadgeCountGreen
+            Files.ToyBadgeCountNavy, Files.ToyBadgeCountGreen,
+            Files.ToyPanelBlue, Files.ToyPanelRed, Files.ToyPanelMagenta, Files.ToyCardCream, Files.ToyButtonBlue, Files.ToyButtonRed,
+            Files.ToyButtonGrey, Files.ToyButtonClose, Files.ToyTrack, Files.ToyFill, Files.ToyKnob
         };
 
         /// <summary>The toy parts packed into the toy atlas: every one but the background.</summary>

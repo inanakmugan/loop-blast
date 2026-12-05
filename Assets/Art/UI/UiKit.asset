@@ -169,5 +169,49 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: b7c22ce57872938448110bf63cfad5e5, type: 3}
     room: 7
     lip: 5
+  toyPanelBlue:
+    sprite: {fileID: 21300000, guid: 6d5ed1217d1058741b4f11f439d5b596, type: 3}
+    room: 28
+    lip: 14
+  toyPanelRed:
+    sprite: {fileID: 21300000, guid: 3723b6befdf77a143b256364e70af62a, type: 3}
+    room: 28
+    lip: 14
+  toyPanelMagenta:
+    sprite: {fileID: 21300000, guid: 91f7cff38e18c8c468c7d26b3a5d9917, type: 3}
+    room: 28
+    lip: 14
+  toyCardCream:
+    sprite: {fileID: 21300000, guid: c035bf63b3b2caf4c8c5e0933a7cce50, type: 3}
+    room: 7
+    lip: 6
+  toyButtonBlue:
+    sprite: {fileID: 21300000, guid: e4aef90e3f96bf34b919772bf2725a89, type: 3}
+    room: 28
+    lip: 14
+  toyButtonRed:
+    sprite: {fileID: 21300000, guid: 7b3484f379997d2448cc87e7baa32d0d, type: 3}
+    room: 28
+    lip: 14
+  toyButtonGrey:
+    sprite: {fileID: 21300000, guid: fb08cc915cb274647a73c36f5bf2ce54, type: 3}
+    room: 28
+    lip: 14
+  toyButtonClose:
+    sprite: {fileID: 21300000, guid: bbf2b574c67a43e4fbccc9e34971daae, type: 3}
+    room: 28
+    lip: 8
+  toyTrack:
+    sprite: {fileID: 21300000, guid: 6f6f73da96a370443a8954d3a69f6261, type: 3}
+    room: 6
+    lip: 0
+  toyFill:
+    sprite: {fileID: 21300000, guid: 459b0b4bf8a402640982b38f21d5e40f, type: 3}
+    room: 2
+    lip: 0
+  toyKnob:
+    sprite: {fileID: 21300000, guid: 43012cbf2c6dd1444b842444421689a2, type: 3}
+    room: 7
+    lip: 4
   displayFont: {fileID: 11400000, guid: 2ba7e78be1871aa4088ca9ef6442d313, type: 2}
   displayMaterial: {fileID: 2100000, guid: 81a3c3514684e434fb3afdcaff2b7d7a, type: 2}

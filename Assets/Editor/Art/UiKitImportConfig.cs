@@ -286,7 +286,20 @@ namespace LoopBlast.EditorTools.Art
             new UiKitToyEntry(UiKitRecipe.Files.ToySlot, 162, 162, 6, 0),
             new UiKitToyEntry(UiKitRecipe.Files.ToyDisc, 172, 172, 14, 0),
             new UiKitToyEntry(UiKitRecipe.Files.ToyBadgeCountNavy, 70, 65, 7, 5, 32, 0, 32, 0),
-            new UiKitToyEntry(UiKitRecipe.Files.ToyBadgeCountGreen, 70, 65, 7, 5, 32, 0, 32, 0)
+            new UiKitToyEntry(UiKitRecipe.Files.ToyBadgeCountGreen, 70, 65, 7, 5, 32, 0, 32, 0),
+
+            // Module 45 (D80): the dialog parts; the panels and the card are sliced both ways.
+            new UiKitToyEntry(UiKitRecipe.Files.ToyPanelBlue, 496, 470, 28, 14, 86, 100, 86, 86),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyPanelRed, 496, 470, 28, 14, 86, 100, 86, 86),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyPanelMagenta, 496, 470, 28, 14, 86, 100, 86, 86),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyCardCream, 314, 220, 7, 6, 44, 50, 44, 44),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyButtonBlue, 556, 198, 28, 14, 80, 0, 80, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyButtonRed, 556, 198, 28, 14, 80, 0, 80, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyButtonGrey, 556, 198, 28, 14, 80, 0, 80, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyButtonClose, 144, 148, 28, 8),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyTrack, 312, 46, 6, 0, 27, 0, 27, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyFill, 304, 30, 2, 0, 15, 0, 15, 0),
+            new UiKitToyEntry(UiKitRecipe.Files.ToyKnob, 70, 74, 7, 4)
         };
 
         /// <summary>Pixels per world unit of every toy part (Module 43).</summary>

@@ -112,12 +112,13 @@ namespace LoopBlast.Tests
             Assert.AreEqual(255, result.Alpha(0, 0), "left 2, top 3");
         }
 
-        // Module 40's eighteen, Module 41's eighteen, Module 42's thirteen, Module 43's eighteen and Module 44's eight toy parts.
+        // Module 40's eighteen, Module 41's eighteen, Module 42's thirteen, Module 43's eighteen, Module 44's eight and
+        // Module 45's eleven toy parts.
         [Test]
-        public void FileNames_SeventyFiveDistinct_BackgroundNotASprite()
+        public void FileNames_EightySixDistinct_BackgroundNotASprite()
         {
-            Assert.AreEqual(75, UiKitRecipe.FileNames.Count);
-            Assert.AreEqual(75, UiKitRecipe.FileNames.Distinct().Count());
+            Assert.AreEqual(86, UiKitRecipe.FileNames.Count);
+            Assert.AreEqual(86, UiKitRecipe.FileNames.Distinct().Count());
             Assert.AreEqual(48, UiKitRecipe.SpriteFiles.Count);
             CollectionAssert.DoesNotContain(UiKitRecipe.SpriteFiles, UiKitRecipe.Files.Background);
         }
