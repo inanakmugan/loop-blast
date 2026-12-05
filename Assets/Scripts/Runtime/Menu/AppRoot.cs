@@ -235,6 +235,9 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook: the leaderboard page.</summary>
         internal LeaderboardPageView Leaderboard => leaderboardView;
 
+        /// <summary>Test hook (Module 46): the Daily calendar.</summary>
+        internal DailyRewardsDialogView DailyView => dailyView;
+
         /// <summary>Test hook (Module 37): a tap on the map node of <paramref name="level"/> (a replay of a won level).</summary>
         internal void PressNode(int level)
         {

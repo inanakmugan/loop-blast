@@ -4,9 +4,9 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// Where the parts of a kit dialog go (Module 41, D75), in dialog-local units around its centre: the face inside the
-    /// frame, the ribbon over the top edge and its text, the close button at the top right, an icon beside a button's
-    /// label, the fill inside a bar's track, the card under the loss warning's lines. Pure functions of UiLayout's and
-    /// UiConfig's values.
+    /// padding, the title plate on the top edge (Module 45; Module 46 renamed the last Ribbon* names), the close button at
+    /// the top right, an icon beside a button's label, the fill inside a bar's track, the card under the loss warning's
+    /// lines. Pure functions of UiLayout's and UiConfig's values.
     /// </summary>
     public static class DialogLayout
     {
@@ -18,28 +18,8 @@ namespace LoopBlast.Runtime
         public static Vector2 CloseCenter(Vector2 size) =>
             new Vector2(size.x / 2f - UiLayout.PlusButtonSize / 2f, size.y / 2f - UiLayout.PlusButtonSize / 2f);
 
-        /// <summary>Centre of the ribbon, <paramref name="drop"/> below the dialog's top edge.</summary>
-        public static Vector2 RibbonCenter(Vector2 size, float drop) => new Vector2(0f, size.y / 2f - drop);
-
-        /// <summary>
-        /// The ribbon's width: at most <paramref name="maxWidth"/>, and clear of a close button of
-        /// <paramref name="closeSize"/> by <paramref name="gap"/> (kept on every dialog, so titles have one width).
-        /// </summary>
-        public static float RibbonWidth(Vector2 size, float closeSize, float gap, float maxWidth) =>
-            Mathf.Min(maxWidth, 2f * (CloseCenter(size).x - closeSize / 2f - gap));
-
-        /// <summary>The ribbon's rectangle.</summary>
-        public static Rect RibbonRect(Vector2 size, float closeSize, float gap, float maxWidth, float height, float drop) =>
-            Centered(RibbonCenter(size, drop), new Vector2(RibbonWidth(size, closeSize, gap, maxWidth), height));
-
         /// <summary>The close button's rectangle.</summary>
         public static Rect CloseRect(Vector2 size, float closeSize) => Centered(CloseCenter(size), new Vector2(closeSize, closeSize));
-
-        /// <summary>
-        /// Width of the ribbon's flat part: the folded ends take <paramref name="insetFraction"/> of its height each.
-        /// </summary>
-        public static float RibbonTextWidth(float ribbonWidth, float ribbonHeight, float insetFraction) =>
-            Mathf.Max(0f, ribbonWidth - 2f * insetFraction * ribbonHeight);
 
         /// <summary>
         /// Centre of the toy close button's face (Module 45): the panel face's top right corner moved by
@@ -98,6 +78,24 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
+        /// The x, from the track's centre, that <paramref name="fraction"/> (0..1) reaches on the fill's inner range: from the
+        /// fill's left end at 0 to the track face's right edge (inside its rim) at 1 (Module 46 second follow-up: the Win
+        /// Streak ticks and labels, so a full bar meets the last label exactly).
+        /// </summary>
+        public static float BarInnerX(Vector2 track, float fraction, float insetFraction)
+        {
+            var inset = track.y * insetFraction;
+            return -track.x / 2f + inset + (track.x - 2f * inset) * Mathf.Clamp01(fraction);
+        }
+
+        /// <summary>
+        /// The fraction to give <see cref="BarFill"/> so its fill ends at <see cref="BarInnerX"/> of <paramref name="fraction"/>
+        /// (<see cref="BarFill"/> itself measures across the whole track and stops at the rim).
+        /// </summary>
+        public static float InnerFraction(Vector2 track, float fraction, float insetFraction) =>
+            track.x > 0f ? (BarInnerX(track, fraction, insetFraction) + track.x / 2f) / track.x : 0f;
+
+        /// <summary>
         /// Centre of a switch <paramref name="switchWidth"/> wide that starts where a slider of
         /// <paramref name="sliderWidth"/> centred on <paramref name="sliderCenterX"/> starts (Module 41 follow-up: the Sound
         /// switch in the slider column).
@@ -119,19 +117,19 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Height of a confirm card sized to its content (Module 41 follow-up), with one even gap between the ribbon, the
-        /// card of <paramref name="rows"/> rows, the buttons and the frame's face: the ribbon's reach below the top edge,
-        /// three gaps, the card, the buttons with their shadow, and the frame's bottom.
+        /// Height of a confirm card sized to its content (Module 41 follow-up), with one even gap between the title plate,
+        /// the card of <paramref name="rows"/> rows, the buttons and the panel's face: the plate's reach below the top edge,
+        /// three gaps, the card, the buttons with their shadow, and the panel's bottom padding.
         /// </summary>
         /// <remarks>Module 45 follow-up: the card's lip under its face is reserved, so the gap under the card is the gap.</remarks>
         public static float ConfirmHeight(int rows, in ConfirmSizes sizes) =>
-            sizes.RibbonDrop + sizes.RibbonHeight / 2f + 3f * sizes.Gap + ConfirmCardHeight(rows, sizes) + sizes.CardLip + sizes.ButtonHeight
+            sizes.TitlePlateDrop + sizes.TitlePlateHeight / 2f + 3f * sizes.Gap + ConfirmCardHeight(rows, sizes) + sizes.CardLip + sizes.ButtonHeight
             + UiLayout.ButtonShadowDrop + sizes.FrameBottom;
 
         /// <summary>The card's rectangle on a confirm card <paramref name="height"/> tall, <paramref name="width"/> wide.</summary>
         public static Rect ConfirmCard(int rows, float height, float width, in ConfirmSizes sizes)
         {
-            var top = height / 2f - sizes.RibbonDrop - sizes.RibbonHeight / 2f - sizes.Gap;
+            var top = height / 2f - sizes.TitlePlateDrop - sizes.TitlePlateHeight / 2f - sizes.Gap;
             var cardHeight = ConfirmCardHeight(rows, sizes);
             return new Rect(-width / 2f, top - cardHeight, width, cardHeight);
         }
@@ -176,20 +174,21 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// A dialog sized to its content (Module 41 review fixes): <paramref name="count"/> parts of
-        /// <paramref name="heights"/> top to bottom under the ribbon, with one even <paramref name="gap"/> between the
-        /// ribbon, every part and the frame's face, as the confirm card does. Writes each part's centre (from the dialog's
-        /// centre) into <paramref name="centers"/> and returns the dialog's height. A button part's height includes its
-        /// shadow (<see cref="UiLayout.ButtonShadowDrop"/>).
+        /// <paramref name="heights"/> top to bottom under the title plate, with one even <paramref name="gap"/> between the
+        /// plate, every part and the panel's face, as the confirm card does. <paramref name="titlePlateDrop"/> is the plate
+        /// face's centre below the top edge plus its lip, <paramref name="titlePlateHeight"/> its face height. Writes each
+        /// part's centre (from the dialog's centre) into <paramref name="centers"/> and returns the dialog's height. A button
+        /// part's height includes its shadow (<see cref="UiLayout.ButtonShadowDrop"/>).
         /// </summary>
-        public static float Stack(float[] heights, int count, float gap, float ribbonDrop, float ribbonHeight, float frameBottom, float[] centers)
+        public static float Stack(float[] heights, int count, float gap, float titlePlateDrop, float titlePlateHeight, float frameBottom, float[] centers)
         {
-            var total = ribbonDrop + ribbonHeight / 2f + (count + 1) * gap + frameBottom;
+            var total = titlePlateDrop + titlePlateHeight / 2f + (count + 1) * gap + frameBottom;
             for (var i = 0; i < count; i++)
             {
                 total += heights[i];
             }
 
-            var y = total / 2f - ribbonDrop - ribbonHeight / 2f - gap;
+            var y = total / 2f - titlePlateDrop - titlePlateHeight / 2f - gap;
             for (var i = 0; i < count; i++)
             {
                 centers[i] = y - heights[i] / 2f;
@@ -251,13 +250,13 @@ namespace LoopBlast.Runtime
     public readonly struct ConfirmSizes
     {
         /// <summary>Creates the sizes.</summary>
-        public ConfirmSizes(float gap, float ribbonDrop, float ribbonHeight, float frameBottom, float buttonHeight, float cardPadding,
+        public ConfirmSizes(float gap, float titlePlateDrop, float titlePlateHeight, float frameBottom, float buttonHeight, float cardPadding,
             float rowGap, float iconSize, float captionGap, float captionFontSize, float cardLip = 0f)
         {
             CardLip = cardLip;
             Gap = gap;
-            RibbonDrop = ribbonDrop;
-            RibbonHeight = ribbonHeight;
+            TitlePlateDrop = titlePlateDrop;
+            TitlePlateHeight = titlePlateHeight;
             FrameBottom = frameBottom;
             ButtonHeight = buttonHeight;
             CardPadding = cardPadding;
@@ -267,19 +266,19 @@ namespace LoopBlast.Runtime
             CaptionFontSize = captionFontSize;
         }
 
-        /// <summary>The one gap between the ribbon, the card, the buttons and the frame's face.</summary>
+        /// <summary>The one gap between the title plate, the card, the buttons and the panel's face.</summary>
         public float Gap { get; }
 
         /// <summary>The card's lip under its face (Module 45 follow-up), reserved above the gap to the buttons.</summary>
         public float CardLip { get; }
 
-        /// <summary>The ribbon's centre below the top edge.</summary>
-        public float RibbonDrop { get; }
+        /// <summary>The title plate face's centre below the top edge, plus its lip (Module 46: renamed from RibbonDrop).</summary>
+        public float TitlePlateDrop { get; }
 
-        /// <summary>The ribbon's height.</summary>
-        public float RibbonHeight { get; }
+        /// <summary>The title plate's face height (Module 46: renamed from RibbonHeight).</summary>
+        public float TitlePlateHeight { get; }
 
-        /// <summary>The frame's thickness at the bottom.</summary>
+        /// <summary>The panel's padding at the bottom.</summary>
         public float FrameBottom { get; }
 
         /// <summary>The buttons' height (their shadow comes on top).</summary>

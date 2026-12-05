@@ -53,7 +53,7 @@ namespace LoopBlast.Runtime
                 config.DialogPanelScale);
             plateFace = new Vector2(config.DialogTitleMinWidth, config.DialogTitleFaceHeight);
             plate = sprites.MakeToy(parent, "TitlePlate", kit.ToyTitlePlateOf(DifficultyTier.Normal), plateFace, Vector2.zero,
-                baseOrder + UiLayout.DialogLayer.Ribbon);
+                baseOrder + UiLayout.DialogLayer.TitlePlate);
             title = sprites.MakeDisplayText(parent, "Title", config.DialogTitleFontSize, baseOrder + UiLayout.DialogLayer.Text);
             title.color = config.ButtonTextColor;
             SetSize(size);
@@ -120,15 +120,28 @@ namespace LoopBlast.Runtime
         }
     }
 
+    /// <summary>Which toy card a <see cref="UiCard"/> shows (Module 46, D81); both have the same shape and face.</summary>
+    public enum ToyCardImage
+    {
+        /// <summary>The warm cream card of rows, boxes and event cards.</summary>
+        Cream,
+
+        /// <summary>The yellow card: the player's Leaderboard row and today's Daily card.</summary>
+        Yellow
+    }
+
     /// <summary>
     /// A cream card (Module 41; Module 45 on the toy kit, D80): rows, boxes and event cards. The toy card placed by its face
-    /// and sliced both ways at one scale, so its corners and outline never stretch; tinted to highlight.
+    /// and sliced both ways at one scale, so its corners and outline never stretch; tinted to highlight. Module 46 (D81): it
+    /// can show the yellow card instead (<see cref="SetImage"/>).
     /// </summary>
     public sealed class UiCard
     {
         private readonly UiConfig config;
-        private readonly ToySprite part;
+        private readonly UiKitSet kit;
         private readonly SpriteRenderer card;
+        private ToySprite part;
+        private ToyCardImage image;
         private Vector2 size;
         private Vector2 center;
 
@@ -136,13 +149,35 @@ namespace LoopBlast.Runtime
         public UiCard(Transform parent, string name, SpriteLibrary sprites, UiConfig config, Vector2 size, int order)
         {
             this.config = config;
-            part = sprites.Kit.ToyCardCream;
+            kit = sprites.Kit;
+            image = ToyCardImage.Cream;
+            part = kit.ToyCardOf(image);
             this.size = size;
             card = sprites.MakeToy(parent, name, part, size, Vector2.zero, order, config.CardPartScale);
         }
 
         /// <summary>Test hook: the card's sprite.</summary>
         internal Sprite Sprite => card.sprite;
+
+        /// <summary>The card shown now (Module 46).</summary>
+        public ToyCardImage Image => image;
+
+        /// <summary>The card's renderer, so a page can fade it with its content (Module 46: claimed Daily days).</summary>
+        public SpriteRenderer Renderer => card;
+
+        /// <summary>Shows the cream or the yellow card (Module 46); nothing changes when it already shows.</summary>
+        public void SetImage(ToyCardImage value)
+        {
+            if (value == image)
+            {
+                return;
+            }
+
+            image = value;
+            part = kit.ToyCardOf(value);
+            card.sprite = part.Sprite;
+            Place();
+        }
 
         /// <summary>Resizes the card around its centre.</summary>
         public void SetSize(Vector2 value)

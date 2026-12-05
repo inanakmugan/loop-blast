@@ -125,8 +125,34 @@ namespace LoopBlast.UI
             }
         }
 
+        /// <summary>
+        /// The whole-row position nearest the current one for rows <paramref name="pitch"/> apart (Module 46): a multiple of
+        /// the pitch, clamped to the limits. A pitch of 0 or less keeps the position.
+        /// </summary>
+        public float SnapTarget(float pitch) => pitch > 0f ? Clamp((float)Math.Round(Position / pitch) * pitch) : Position;
+
+        /// <summary>
+        /// Eases the resting position toward <see cref="SnapTarget"/> by <paramref name="deltaSeconds"/> at the inertia's
+        /// decay rate, so a list scrolled with whole rows only settles with a whole row at its top (Module 46). Does nothing
+        /// while coasting; lands exactly on the target once within a float epsilon.
+        /// </summary>
+        public void SettleTo(float pitch, float deltaSeconds)
+        {
+            if (velocity != 0f || deltaSeconds <= 0f)
+            {
+                return;
+            }
+
+            var target = SnapTarget(pitch);
+            var next = Position + (target - Position) * (1f - (float)Math.Exp(-decayPerSecond * deltaSeconds));
+            Position = Math.Abs(target - next) < SettleDistance ? target : next;
+        }
+
         // Below this speed (world units per second) the coast ends: far below a visible movement, a float epsilon.
         private const float StopSpeed = 0.01f;
+
+        // Within this distance (world units) a settle lands on its target: far below a visible movement, a float epsilon.
+        private const float SettleDistance = 0.001f;
 
         private float Clamp(float value) => value < Min ? Min : (value > Max ? Max : value);
     }

@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: UiConfig
   m_EditorClassIdentifier: LoopBlast.Runtime::LoopBlast.Runtime.UiConfig
   panelColor: {r: 0.9529412, g: 0.93333334, b: 1, a: 1}
-  panelInnerColor: {r: 0.8627451, g: 0.827451, b: 0.9607843, a: 1}
   buttonColor: {r: 0.49411765, g: 0.8509804, b: 0.34117648, a: 1}
   buttonShadowColor: {r: 0.30588236, g: 0.61960787, b: 0.20784314, a: 1}
   secondaryButtonColor: {r: 0.35686275, g: 0.60784316, b: 0.9098039, a: 1}
@@ -23,9 +22,7 @@ MonoBehaviour:
   textColor: {r: 0.2901961, g: 0.24705882, b: 0.47058824, a: 1}
   buttonTextColor: {r: 1, g: 1, b: 1, a: 1}
   backdropColor: {r: 0, g: 0, b: 0, a: 0.55}
-  topBarColor: {r: 0.24313726, g: 0.26666668, b: 0.4392157, a: 1}
   heartColor: {r: 1, g: 0.3529412, b: 0.43137255, a: 1}
-  coinColor: {r: 1, g: 0.7882353, b: 0.23529412, a: 1}
   lockedNodeDim: 0.15
   currentNodeScale: 1.22
   currentPulseScale: 1.05
@@ -84,43 +81,34 @@ MonoBehaviour:
   dailyDialogSize: {x: 16, y: 20}
   dailyColumns: 4
   dailyRows: 2
-  dailyDayBoxSize: {x: 3.4, y: 4.6}
-  dailyDaySpacing: {x: 3.6, y: 5}
+  dailyDayBoxSize: {x: 3.4, y: 5.5}
+  dailyDaySpacing: {x: 3.6, y: 5.9}
   dailyMaxRewardsPerDay: 3
   dailyRewardIconSize: 1.3
   dailyRewardsPerRow: 2
   dailyRewardGap: 0.12
-  dailyTodayColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
-  dailyClaimedDim: 0.45
   dailyTodayPulseScale: 1.06
   dailyTodayPulseSeconds: 0.9
   dailyBadgeSize: 0.8
   dailyBadgeOffset: 0.38
-  leaderboardHeaderHeight: 3.4
-  leaderboardRowHeight: 1.7
-  leaderboardRowWidth: 16
-  leaderboardFontSize: 5
+  leaderboardFontSize: 6.33
   leaderboardMaxRows: 100
-  leaderboardRowColor: {r: 0.9529412, g: 0.93333334, b: 1, a: 1}
-  leaderboardPlayerRowColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
   streakColor: {r: 1, g: 0.5411765, b: 0.23921569, a: 1}
   passColor: {r: 0.60784316, g: 0.41960785, b: 0.9098039, a: 1}
-  starColor: {r: 1, g: 0.7882353, b: 0.23529412, a: 1}
   passNextColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
   passReachedColor: {r: 0.49411765, g: 0.8509804, b: 0.34117648, a: 1}
   passLockedDim: 0.45
   medallionSize: 2.47
   medallionGap: 1.37
   eventScreenSize: {x: 17, y: 26}
-  eventScreenHeaderHeight: 7.6
-  passRowHeight: 2.6
+  passRowHeight: 3
   passRowWidth: 14.6
-  passFontSize: 4.8
+  passFontSize: 6.33
   passMaxTiers: 30
   passRewardsPerSide: 3
   streakRewardsPerChest: 4
   streakBarSize: {x: 14, y: 1.1}
-  streakChestSize: 2.4
+  streakChestSize: 3.4
   streakMaxCheckpoints: 6
   eventRewardsDialogSize: {x: 16, y: 13}
   winScreenEventsHeight: 26
@@ -142,9 +130,8 @@ MonoBehaviour:
   eventCardCheckSize: 0.9
   eventCardCheckGap: 0.2
   eventCardNoteIconSize: 1
-  streakChestIconFraction: 0.9
-  streakWinsPillHeight: 1
-  streakWinsFontSize: 5.2
+  streakChestIconFraction: 0.65
+  streakWinsFontSize: 6.33
   lineIconSize: 1.3
   lineIconGap: 0.3
   nodeSize: 2.73
@@ -197,31 +184,15 @@ MonoBehaviour:
   mapScrollPadding: 0.3
   nodeGlowSize: 6.6
   nodeGlowColor: {r: 1, g: 1, b: 1, a: 0.75}
-  dialogFrameScale: 1.95
-  dialogFrameInset: {x: 0.55, y: 0.78}
-  dialogFaceColor: {r: 0.9098039, g: 0.9019608, b: 0.9843137, a: 1}
-  ribbonHeight: 2.4
-  ribbonDrop: 0.4
-  ribbonMaxWidth: 11
-  ribbonSideGap: 0.3
-  ribbonTextInset: 0.6
-  ribbonTitleLift: 0.26
-  ribbonTitleFontSize: 9
-  closeButtonSize: 1.6
-  closeIconFraction: 0.5
   kitButtonFontSize: 8.67
   kitButtonPadding: 0.55
   kitButtonLabelLift: 0
   kitButtonIconSize: 1.1
   kitButtonIconGap: 0.3
-  cardScale: 1.66
   cardMargin: 0.4
   cardPadding: 0.3
   barFillInsetFraction: 0.12
   sliderBarHeight: 0.8
-  sliderKnobDrawSize: 1.2
-  rowIconDiscSize: 1.5
-  rowIconFraction: 0.6
   confirmGap: 0.6
   lossRowIconSize: 2.2
   lossAmountFontSize: 9
@@ -281,14 +252,14 @@ MonoBehaviour:
   shopCardGap: 0.4
   shopPartGap: 0.15
   shopArtFill: 0.92
-  shopAmountFontSize: 6
+  shopAmountFontSize: 6.33
   shopCoinIconSize: 1
   shopCoinIconGap: 0.15
   shopPriceButtonHeight: 1.5
-  shopPriceFontSize: 5.5
-  shopTagSize: {x: 2.8, y: 0.9}
-  shopTagFontSize: 4.4
-  shopNoteFontSize: 4.2
+  shopPriceFontSize: 5.67
+  shopTagSize: {x: 3.4, y: 0.9}
+  shopTagFontSize: 5.67
+  shopNoteFontSize: 5.67
   coinPackPrices:
   - $0.99
   - $4.99
@@ -302,9 +273,7 @@ MonoBehaviour:
   shopRowGap: 0.9
   leaderboardMedalHeightFraction: 0.9
   medalFaceCenterY: 0.34
-  medalNumberFontSize: 4.6
-  leaderboardRibbonWidth: 9
-  leaderboardDemoGap: 0.3
+  medalNumberFontSize: 6.33
   dialogPanelScale: 1
   dialogPadding: {x: 0.6, y: 0.6}
   dialogPanelFaceColor: {r: 0.3372549, g: 0.6901961, b: 1, a: 1}

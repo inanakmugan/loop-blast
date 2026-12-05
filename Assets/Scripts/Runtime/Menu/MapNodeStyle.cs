@@ -24,7 +24,7 @@ namespace LoopBlast.Runtime
     }
 
     /// <summary>
-    /// What a map node shows in each state (Module 40, D74; the node images are <see cref="UiKitSet.NodeOf"/>): a won
+    /// What a map node shows in each state (Module 40, D74; the node images are <see cref="UiKitSet.ToyNodeOf"/>): a won
     /// node a check, the others their number, dimmed on a locked node. A Hard or Very Hard level has its tier's image
     /// in every state (won too, with the check), and its label on a plate over the node's lower edge. Module 43 (D78):
     /// the PLAY pill is gone (the Play button starts the level); the current node has the glow behind it. Pure

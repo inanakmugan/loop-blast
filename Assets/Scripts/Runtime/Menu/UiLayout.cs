@@ -201,19 +201,10 @@ namespace LoopBlast.Runtime
             /// <summary>Node numbers and labels.</summary>
             public const int NodeText = 13;
 
-            /// <summary>A leaderboard row's background (Module 36): under the bands, so rows scroll beneath them.</summary>
-            public const int LeaderboardRow = 14;
-
-            /// <summary>A leaderboard row's medal (Module 42), on the row's card.</summary>
-            public const int LeaderboardRowMedal = 15;
-
-            /// <summary>A leaderboard row's text, also the rank on a medal.</summary>
-            public const int LeaderboardRowText = 16;
-
             /// <summary>The map's fades at its top and bottom edge, over the path and nodes and under the bars.</summary>
             public const int EdgeFade = 17;
 
-            /// <summary>The tab bar and the top bar's pills, over the scrolling path; the leaderboard's header.</summary>
+            /// <summary>The tab bar and the top bar's pills, over the scrolling path.</summary>
             public const int Band = 20;
 
             /// <summary>Top bar icons and the selected tab.</summary>
@@ -226,7 +217,7 @@ namespace LoopBlast.Runtime
             public const int BarText = 23;
 
             /// <summary>
-            /// A full-screen tab page drawn like a panel (the Shop tab, Module 36); its parts follow at +1 to +10, all
+            /// A full-screen tab page drawn like a panel (the Shop tab, Module 36; the Leaderboard tab, Module 46); its parts follow at +1 to +10, all
             /// under the backdrop so a dialog opened over the tab dims it.
             /// </summary>
             public const int Page = 30;
@@ -265,8 +256,8 @@ namespace LoopBlast.Runtime
             /// <summary>Button shadows and bar tracks.</summary>
             public const int ButtonShadow = 2;
 
-            /// <summary>The title ribbon (Module 41), over the frame and cards, under its text.</summary>
-            public const int Ribbon = ButtonShadow;
+            /// <summary>The title plate (Module 45; renamed from Ribbon in Module 46), over the panel and cards, under its text.</summary>
+            public const int TitlePlate = ButtonShadow;
 
             /// <summary>Button faces.</summary>
             public const int ButtonFace = 3;

@@ -9,7 +9,7 @@ namespace LoopBlast.Runtime
     /// One demo coin pack on the kit (Module 42, D76), shared by the Shop page's cards and the coin-pack card's rows so
     /// the two always look alike: a cream card (Module 45), the pack's picture (coin_pack_N for the Nth pack by amount), the
     /// coin and the amount in the cream card style (Fredoka Bold, navy), the yellow price button with the pack's made-up store price, and the
-    /// "Popular" or "Best" tag on the top edge (the navy pill with gold text). The whole card is one press target and squashes as one; a
+    /// "Popular" or "Best" tag on the top edge (Module 46: the toy navy plate with white panel text). The whole card is one press target and squashes as one; a
     /// pack that would pass the wallet cap is disabled and its price button grey. Built once, then only re-shown.
     /// </summary>
     public sealed class CoinPackParts
@@ -59,11 +59,9 @@ namespace LoopBlast.Runtime
 
             var tagSize = config.ShopTagSize;
             var tagCenter = ShopLayout.TagCenter(size);
-            // Module 42 follow-up: the top bar's navy pill with gold text, so the tag no longer reads as a button.
-            tag = sprites.MakePill(root, "Tag", tagSize, baseOrder + UiLayout.DialogTopOffset);
-            tag.transform.localPosition = tagCenter;
-            tagText = sprites.MakeDisplayText(root, "TagText", config.ShopTagFontSize, baseOrder + UiLayout.DialogTopOffset + 1);
-            tagText.color = config.CoinColor;
+            // Module 46 (D81): the toy navy label plate with white panel text, so the tag reads and never looks like a button.
+            tag = sprites.MakePlate(root, "Tag", tagSize, tagCenter, baseOrder + UiLayout.DialogTopOffset);
+            tagText = sprites.MakePanelText(root, "TagText", config.ShopTagFontSize, baseOrder + UiLayout.DialogTopOffset + 1, config);
             tagText.transform.localPosition = tagCenter;
 
             // The tag's round ends keep no text: half its height on each side.
@@ -81,6 +79,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook (Module 42): whether the tag shows.</summary>
         internal bool IsTagShown => tag != null && tag.gameObject.activeSelf;
+
+        /// <summary>Test hook (Module 46): the tag's plate sprite, or null without a tag.</summary>
+        internal Sprite TagSprite => tag != null ? tag.sprite : null;
 
         /// <summary>
         /// Shows <paramref name="offer"/>: its picture, amount, demo price (<see cref="UiConfig.CoinPackPriceOf"/>), tag and

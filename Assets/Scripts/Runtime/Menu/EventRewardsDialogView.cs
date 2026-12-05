@@ -39,7 +39,8 @@ namespace LoopBlast.Runtime
                 icons[i] = sprites.MakeSprite(Root, "Icon" + i, sprites.Circle, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
                 // Module 45 (D80): every strip sits on a cream card, so its amounts are in the cream card style (second
                 // follow-up: Fredoka Bold in navy, no outline or drop).
-                amounts[i] = sprites.MakeCardText(Root, "Amount" + i, UiLayout.DialogNoteFontSize, baseOrder + UiLayout.DialogLayer.Text,
+                // Module 46: built at the card text size; Show sets each amount's size.
+                amounts[i] = sprites.MakeCardText(Root, "Amount" + i, config.CardTextFontSize, baseOrder + UiLayout.DialogLayer.Text,
                     config.CardTextColor);
                 icons[i].gameObject.SetActive(false);
                 amounts[i].gameObject.SetActive(false);

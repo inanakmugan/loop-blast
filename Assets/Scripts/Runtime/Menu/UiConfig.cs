@@ -19,7 +19,6 @@ namespace LoopBlast.Runtime
     {
         [Header("Panels, buttons, text (D51)")]
         [SerializeField] private Color panelColor = new Color32(0xF3, 0xEE, 0xFF, 0xFF);
-        [SerializeField] private Color panelInnerColor = new Color32(0xDC, 0xD3, 0xF5, 0xFF);
         [SerializeField] private Color buttonColor = new Color32(0x7E, 0xD9, 0x57, 0xFF);
         [SerializeField] private Color buttonShadowColor = new Color32(0x4E, 0x9E, 0x35, 0xFF);
         [SerializeField] private Color secondaryButtonColor = new Color32(0x5B, 0x9B, 0xE8, 0xFF);
@@ -29,9 +28,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private Color textColor = new Color32(0x4A, 0x3F, 0x78, 0xFF);
         [SerializeField] private Color buttonTextColor = Color.white;
         [SerializeField] private Color backdropColor = new Color(0f, 0f, 0f, 0.55f);
-        [SerializeField] private Color topBarColor = new Color32(0x3E, 0x44, 0x70, 0xFF);
         [SerializeField] private Color heartColor = new Color32(0xFF, 0x5A, 0x6E, 0xFF);
-        [SerializeField] private Color coinColor = new Color32(0xFF, 0xC9, 0x3C, 0xFF);
 
         [Header("Map nodes")]
         [SerializeField] private float lockedNodeDim = 0.15f;
@@ -116,47 +113,38 @@ namespace LoopBlast.Runtime
         [SerializeField] private Vector2 dailyDialogSize = new Vector2(16f, 20f);
         [SerializeField] private int dailyColumns = 4;
         [SerializeField] private int dailyRows = 2;
-        [SerializeField] private Vector2 dailyDayBoxSize = new Vector2(3.4f, 4.6f);
-        [SerializeField] private Vector2 dailyDaySpacing = new Vector2(3.6f, 5f);
+        [SerializeField] private Vector2 dailyDayBoxSize = new Vector2(3.4f, 5.5f);
+        [SerializeField] private Vector2 dailyDaySpacing = new Vector2(3.6f, 5.9f);
         [SerializeField] private int dailyMaxRewardsPerDay = 3;
         [SerializeField] private float dailyRewardIconSize = 1.3f;
         [SerializeField] private int dailyRewardsPerRow = 2;
         [SerializeField] private float dailyRewardGap = 0.12f;
-        [SerializeField] private Color dailyTodayColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
-        [SerializeField] private float dailyClaimedDim = 0.45f;
         [SerializeField] private float dailyTodayPulseScale = 1.06f;
         [SerializeField] private float dailyTodayPulseSeconds = 0.9f;
         [SerializeField] private float dailyBadgeSize = 0.8f;
         [SerializeField] private float dailyBadgeOffset = 0.38f;
 
         [Header("Leaderboard (Module 36)")]
-        [SerializeField] private float leaderboardHeaderHeight = 3.4f;
-        [SerializeField] private float leaderboardRowHeight = 1.7f;
-        [SerializeField] private float leaderboardRowWidth = 16f;
-        [SerializeField] private float leaderboardFontSize = 5f;
+        [SerializeField] private float leaderboardFontSize = 6.33f;
         [SerializeField] private int leaderboardMaxRows = 100;
-        [SerializeField] private Color leaderboardRowColor = new Color32(0xF3, 0xEE, 0xFF, 0xFF);
-        [SerializeField] private Color leaderboardPlayerRowColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
 
         [Header("Events (Module 37)")]
         [SerializeField] private Color streakColor = new Color32(0xFF, 0x8A, 0x3D, 0xFF);
         [SerializeField] private Color passColor = new Color32(0x9B, 0x6B, 0xE8, 0xFF);
-        [SerializeField] private Color starColor = new Color32(0xFF, 0xC9, 0x3C, 0xFF);
         [SerializeField] private Color passNextColor = new Color32(0xFF, 0xE0, 0x8A, 0xFF);
         [SerializeField] private Color passReachedColor = new Color32(0x7E, 0xD9, 0x57, 0xFF);
         [SerializeField] private float passLockedDim = 0.45f;
         [SerializeField] private float medallionSize = 2.47f;
         [SerializeField] private float medallionGap = 1.37f;
         [SerializeField] private Vector2 eventScreenSize = new Vector2(17f, 26f);
-        [SerializeField] private float eventScreenHeaderHeight = 7.6f;
-        [SerializeField] private float passRowHeight = 2.6f;
+        [SerializeField] private float passRowHeight = 3f;
         [SerializeField] private float passRowWidth = 14.6f;
-        [SerializeField] private float passFontSize = 4.8f;
+        [SerializeField] private float passFontSize = 6.33f;
         [SerializeField] private int passMaxTiers = 30;
         [SerializeField] private int passRewardsPerSide = 3;
         [SerializeField] private int streakRewardsPerChest = 4;
         [SerializeField] private Vector2 streakBarSize = new Vector2(14f, 1.1f);
-        [SerializeField] private float streakChestSize = 2.4f;
+        [SerializeField] private float streakChestSize = 3.4f;
         [SerializeField] private int streakMaxCheckpoints = 6;
         [SerializeField] private Vector2 eventRewardsDialogSize = new Vector2(16f, 13f);
         [SerializeField] private float winScreenEventsHeight = 26f;
@@ -180,9 +168,8 @@ namespace LoopBlast.Runtime
         [SerializeField] private float eventCardCheckSize = 0.9f;
         [SerializeField] private float eventCardCheckGap = 0.2f;
         [SerializeField] private float eventCardNoteIconSize = 1f;
-        [SerializeField] private float streakChestIconFraction = 0.9f;
-        [SerializeField] private float streakWinsPillHeight = 1f;
-        [SerializeField] private float streakWinsFontSize = 5.2f;
+        [SerializeField] private float streakChestIconFraction = 0.65f;
+        [SerializeField] private float streakWinsFontSize = 6.33f;
         [UnityEngine.Serialization.FormerlySerializedAs("lossHeartIconSize")]
         [SerializeField] private float lineIconSize = 1.3f;
         [UnityEngine.Serialization.FormerlySerializedAs("lossHeartIconGap")]
@@ -250,36 +237,16 @@ namespace LoopBlast.Runtime
         [SerializeField] private float nodeGlowSize = 6.6f;
         [SerializeField] private Color nodeGlowColor = new Color(1f, 1f, 1f, 0.75f);
 
-        // Module 45: the toy panel, title plate and close replaced these; only ribbonHeight and ribbonTextInset are still
-        // read (the Leaderboard header's ribbon). The rest stay, unread, until Module 46 removes the old kit.
-        [Header("Dialog frame and ribbon (Module 41; mostly unread since Module 45)")]
-        [SerializeField] private float dialogFrameScale = 1.95f;
-        [SerializeField] private Vector2 dialogFrameInset = new Vector2(0.55f, 0.78f);
-        [SerializeField] private Color dialogFaceColor = new Color32(0xE8, 0xE6, 0xFB, 0xFF);
-        [SerializeField] private float ribbonHeight = 2.4f;
-        [SerializeField] private float ribbonDrop = 0.4f;
-        [SerializeField] private float ribbonMaxWidth = 11f;
-        [SerializeField] private float ribbonSideGap = 0.3f;
-        [SerializeField] private float ribbonTextInset = 0.6f;
-        [SerializeField] private float ribbonTitleLift = 0.26f;
-        [SerializeField] private float ribbonTitleFontSize = 9f;
-        [SerializeField] private float closeButtonSize = 1.6f;
-        [SerializeField] private float closeIconFraction = 0.5f;
-
         [Header("Kit buttons, cards, bars and rows (Module 41)")]
         [SerializeField] private float kitButtonFontSize = 8.67f;
         [SerializeField] private float kitButtonPadding = 0.55f;
         [SerializeField] private float kitButtonLabelLift = 0f;
         [SerializeField] private float kitButtonIconSize = 1.1f;
         [SerializeField] private float kitButtonIconGap = 0.3f;
-        [SerializeField] private float cardScale = 1.66f;
         [SerializeField] private float cardMargin = 0.4f;
         [SerializeField] private float cardPadding = 0.3f;
         [SerializeField] private float barFillInsetFraction = 0.12f;
         [SerializeField] private float sliderBarHeight = 0.8f;
-        [SerializeField] private float sliderKnobDrawSize = 1.2f;
-        [SerializeField] private float rowIconDiscSize = 1.5f;
-        [SerializeField] private float rowIconFraction = 0.6f;
 
         [Header("Dialog follow-up (Module 41)")]
         [SerializeField] private float confirmGap = 0.6f;
@@ -350,14 +317,14 @@ namespace LoopBlast.Runtime
         [SerializeField] private float shopCardGap = 0.4f;
         [SerializeField] private float shopPartGap = 0.15f;
         [SerializeField] private float shopArtFill = 0.92f;
-        [SerializeField] private float shopAmountFontSize = 6f;
+        [SerializeField] private float shopAmountFontSize = 6.33f;
         [SerializeField] private float shopCoinIconSize = 1f;
         [SerializeField] private float shopCoinIconGap = 0.15f;
         [SerializeField] private float shopPriceButtonHeight = 1.5f;
-        [SerializeField] private float shopPriceFontSize = 5.5f;
-        [SerializeField] private Vector2 shopTagSize = new Vector2(2.8f, 0.9f);
-        [SerializeField] private float shopTagFontSize = 4.4f;
-        [SerializeField] private float shopNoteFontSize = 4.2f;
+        [SerializeField] private float shopPriceFontSize = 5.67f;
+        [SerializeField] private Vector2 shopTagSize = new Vector2(3.4f, 0.9f);
+        [SerializeField] private float shopTagFontSize = 5.67f;
+        [SerializeField] private float shopNoteFontSize = 5.67f;
         [SerializeField] private string[] coinPackPrices = { "$0.99", "$4.99", "$9.99", "$19.99", "$39.99", "$79.99" };
         [SerializeField] private float coinCardRowHeight = 3.2f;
         [SerializeField] private float coinCardRowGap = 0.9f;
@@ -367,9 +334,7 @@ namespace LoopBlast.Runtime
         [Header("Leaderboard on the kit (Module 42)")]
         [SerializeField] private float leaderboardMedalHeightFraction = 0.9f;
         [SerializeField] private float medalFaceCenterY = 0.34f;
-        [SerializeField] private float medalNumberFontSize = 4.6f;
-        [SerializeField] private float leaderboardRibbonWidth = 9f;
-        [SerializeField] private float leaderboardDemoGap = 0.3f;
+        [SerializeField] private float medalNumberFontSize = 6.33f;
 
         [Header("Dialogs on the toy kit (Module 45, D80)")]
         [SerializeField] private float dialogPanelScale = 1f;
@@ -410,6 +375,85 @@ namespace LoopBlast.Runtime
         [SerializeField] private float panelTextDropDilate = 0.36f;
         [SerializeField] private float panelTextDropSoftness = 0f;
         [SerializeField] private Color panelTextDropColor = new Color32(0x16, 0x1C, 0x3A, 0xFF);
+
+        [Header("Pages on the toy kit (Module 46, D81)")]
+        [SerializeField] private float minListRowHeight = 2.5f;
+        [SerializeField] private float leaderboardRowFaceHeight = 2.5f;
+        [SerializeField] private float leaderboardRowGap = 0.25f;
+        [SerializeField] private float leaderboardRowPadding = 0.4f;
+        [SerializeField] private float leaderboardRankWidth = 1.6f;
+        [SerializeField] private float leaderboardColumnGap = 0.3f;
+        [SerializeField] private float leaderboardLevelsWidth = 3.4f;
+        [SerializeField] private float avatarDiscFaceSize = 1.4f;
+        [SerializeField] private Vector2 avatarDiscOffset = Vector2.zero;
+        [SerializeField] private float avatarInitialFontSize = 6.67f;
+        [SerializeField] private Color[] avatarColors =
+        {
+            new Color32(0x78, 0x5F, 0xFF, 0xFF), new Color32(0x28, 0x96, 0xEC, 0xFF), new Color32(0x3C, 0xB4, 0x50, 0xFF),
+            new Color32(0xE2, 0x30, 0x46, 0xFF), new Color32(0xF8, 0xA0, 0x24, 0xFF), new Color32(0x1F, 0xB5, 0xC9, 0xFF),
+            new Color32(0xD2, 0x44, 0x9E, 0xFF)
+        };
+        [SerializeField] private float dailyClaimedAlpha = 0.45f;
+        [SerializeField] private float dailyMinRewardIconSize = 0.75f;
+        [SerializeField] private float dailySingleRewardIconSize = 2f;
+        [SerializeField] private float streakRewardIconSize = 1.85f;
+
+        /// <summary>The shortest a list row's card face may be (ART-STYLE section 5: 150 px), checked by Validate (Module 46).</summary>
+        public float MinListRowHeight => minListRowHeight;
+
+        /// <summary>Height of a Leaderboard row's card face (Module 46, D81): at least <see cref="MinListRowHeight"/>.</summary>
+        public float LeaderboardRowFaceHeight => leaderboardRowFaceHeight;
+
+        /// <summary>The visible gap between two Leaderboard cards; each card's lip is reserved above it.</summary>
+        public float LeaderboardRowGap => leaderboardRowGap;
+
+        /// <summary>The distance between two Leaderboard row centres: face, lip and gap.</summary>
+        public float LeaderboardRowPitch => LeaderboardRowLayout.Pitch(leaderboardRowFaceHeight, cardLip, leaderboardRowGap);
+
+        /// <summary>A Leaderboard row's parts' sizes (Module 46): padding, rank column, gaps, avatar, levels width, line.</summary>
+        public LeaderboardRowSizes LeaderboardRowSizes => new LeaderboardRowSizes(leaderboardRowPadding, leaderboardRankWidth, leaderboardColumnGap,
+            avatarDiscFaceSize, avatarDiscOffset, leaderboardLevelsWidth, UiLayout.LineHeight(leaderboardFontSize));
+
+        /// <summary>The Leaderboard panel's list area (Module 46): under the "Demo" note, inside the face's padding.</summary>
+        public Rect LeaderboardListArea => LeaderboardRowLayout.ListArea(UiLayout.ShopSize, dialogPadding, DialogTitleStackDrop, dialogTitleFaceHeight,
+            dialogStackGap, UiLayout.LineHeight(dialogNoteFontSize));
+
+        /// <summary>The "Demo" note's centre on the Leaderboard panel (Module 46).</summary>
+        public float LeaderboardDemoY => LeaderboardRowLayout.DemoCenterY(UiLayout.ShopSize, DialogTitleStackDrop, dialogTitleFaceHeight, dialogStackGap,
+            UiLayout.LineHeight(dialogNoteFontSize));
+
+        /// <summary>The avatar disc's face side (Module 46; 84 px, the drawn face at 1:1).</summary>
+        public float AvatarDiscFaceSize => avatarDiscFaceSize;
+
+        /// <summary>Font size of the initial on the avatar disc, white with the panel outline.</summary>
+        public float AvatarInitialFontSize => avatarInitialFontSize;
+
+        /// <summary>How many avatar colours there are (Validate keeps at least one).</summary>
+        public int AvatarColorCount => avatarColors?.Length ?? 0;
+
+        /// <summary>The avatar disc's tint at <paramref name="index"/> (from <see cref="LoopBlast.UI.AvatarBadge.ColorIndex"/>).</summary>
+        public Color AvatarColorOf(int index) => avatarColors[index];
+
+        /// <summary>The alpha of a claimed Daily day's card and rewards (Module 46; its check stays opaque).</summary>
+        public float DailyClaimedAlpha => dailyClaimedAlpha;
+
+        /// <summary>
+        /// The icon side on a Daily day with one reward (Module 46 second follow-up, 120 px), above its 38 px amount; days
+        /// with more rewards keep <see cref="DailyRewardIconSize"/> as their largest. Validate checks it fits the box.
+        /// </summary>
+        public float DailySingleRewardIconSize => dailySingleRewardIconSize;
+
+        /// <summary>
+        /// The largest icon side on a Daily day with <paramref name="rewardCount"/> rewards: the single-reward size for one,
+        /// <see cref="DailyRewardIconSize"/> otherwise (Day 7 keeps its layout).
+        /// </summary>
+        public float DailyMaxIconSideFor(int rewardCount) => rewardCount == 1 ? dailySingleRewardIconSize : dailyRewardIconSize;
+
+        /// <summary>
+        /// A Win Streak chest row's reward icon side (Module 46 second follow-up, 111 px), its amount at
+        /// <see cref="StreakRewardFontSize"/> under it; Validate checks both fit the chest card's face.
+        /// </summary>
+        public float StreakRewardIconSize => streakRewardIconSize;
 
         /// <summary>
         /// The title plate's lip under its face (10 px as drawn, Module 45 follow-up): content-sized dialogs start their
@@ -682,12 +726,6 @@ namespace LoopBlast.Runtime
         /// <summary>Font size of the rank drawn on a medal, in the display font.</summary>
         public float MedalNumberFontSize => medalNumberFontSize;
 
-        /// <summary>Width of the leaderboard header's ribbon.</summary>
-        public float LeaderboardRibbonWidth => leaderboardRibbonWidth;
-
-        /// <summary>Gap between that ribbon and the "Demo" label.</summary>
-        public float LeaderboardDemoGap => leaderboardDemoGap;
-
         /// <summary>How many demo prices there are (one per coin pack, in pack order).</summary>
         public int CoinPackPriceCount => coinPackPrices?.Length ?? 0;
 
@@ -811,42 +849,6 @@ namespace LoopBlast.Runtime
         public ConfirmSizes ConfirmSizes => new ConfirmSizes(confirmGap, DialogTitleStackDrop, dialogTitleFaceHeight, dialogPadding.y, dialogButtonSize.y,
             cardPadding, lossRowGap, lossRowIconSize, lossCaptionGap, lossCaptionFontSize, cardLip);
 
-        /// <summary>World size of the frame image's unit (Module 41): its corners and thickness, the same on every dialog.</summary>
-        public float DialogFrameScale => dialogFrameScale;
-
-        /// <summary>The frame's thickness at that scale: at the sides (x) and at the top and bottom (y); the face is inside.</summary>
-        public Vector2 DialogFrameInset => dialogFrameInset;
-
-        /// <summary>The face's colour, for the covers of the Pixel Pass list.</summary>
-        public Color DialogFaceColor => dialogFaceColor;
-
-        /// <summary>Height of a dialog's title ribbon.</summary>
-        public float RibbonHeight => ribbonHeight;
-
-        /// <summary>How far the ribbon's centre sits below the dialog's top edge.</summary>
-        public float RibbonDrop => ribbonDrop;
-
-        /// <summary>The widest a ribbon gets.</summary>
-        public float RibbonMaxWidth => ribbonMaxWidth;
-
-        /// <summary>Gap between the ribbon and the close button.</summary>
-        public float RibbonSideGap => ribbonSideGap;
-
-        /// <summary>The ribbon's folded end without text, as a fraction of its height.</summary>
-        public float RibbonTextInset => ribbonTextInset;
-
-        /// <summary>How far the title sits above the ribbon's centre: its flat part is above the folded ends' bottom.</summary>
-        public float RibbonTitleLift => ribbonTitleLift;
-
-        /// <summary>Font size of a title; a longer one shrinks to fit the ribbon.</summary>
-        public float RibbonTitleFontSize => ribbonTitleFontSize;
-
-        /// <summary>Diameter of a dialog's close button.</summary>
-        public float CloseButtonSize => closeButtonSize;
-
-        /// <summary>The "X" as a fraction of the close button.</summary>
-        public float CloseIconFraction => closeIconFraction;
-
         /// <summary>Font size on a kit button; a longer label shrinks to fit.</summary>
         public float KitButtonFontSize => kitButtonFontSize;
 
@@ -862,9 +864,6 @@ namespace LoopBlast.Runtime
         /// <summary>Gap between that icon and the label.</summary>
         public float KitButtonIconGap => kitButtonIconGap;
 
-        /// <summary>World size of the card image's unit: its corners and border, the same on every card.</summary>
-        public float CardScale => cardScale;
-
         /// <summary>Gap between the frame and a card across the dialog.</summary>
         public float CardMargin => cardMargin;
 
@@ -876,15 +875,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>Height of a slider's track.</summary>
         public float SliderBarHeight => sliderBarHeight;
-
-        /// <summary>Drawn diameter of a slider's knob.</summary>
-        public float SliderKnobDrawSize => sliderKnobDrawSize;
-
-        /// <summary>Diameter of the disc under a settings row's icon.</summary>
-        public float RowIconDiscSize => rowIconDiscSize;
-
-        /// <summary>The icon as a fraction of that disc.</summary>
-        public float RowIconFraction => rowIconFraction;
 
         /// <summary>Width of a map node's face, before the current node's scale (Modules 40 and 43).</summary>
         public float NodeSize => nodeSize;
@@ -1073,9 +1063,6 @@ namespace LoopBlast.Runtime
         /// <summary>A Win Streak checkpoint chest as a fraction of the row height.</summary>
         public float StreakChestIconFraction => streakChestIconFraction;
 
-        /// <summary>Height of the pill holding a checkpoint's wins across the chest's lower edge.</summary>
-        public float StreakWinsPillHeight => streakWinsPillHeight;
-
         /// <summary>Font size of a checkpoint's wins on its pill (Module 39 follow-up 2); its line fits the pill.</summary>
         public float StreakWinsFontSize => streakWinsFontSize;
 
@@ -1133,9 +1120,6 @@ namespace LoopBlast.Runtime
         /// <summary>The Pixel Pass's colour: its medallion, bar fill and card.</summary>
         public Color PassColor => passColor;
 
-        /// <summary>The star colour of the Pixel Pass (medallion and header).</summary>
-        public Color StarColor => starColor;
-
         /// <summary>The highlight of the next Pixel Pass tier.</summary>
         public Color PassNextColor => passNextColor;
 
@@ -1154,8 +1138,32 @@ namespace LoopBlast.Runtime
         /// <summary>Size of the Win Streak and Pixel Pass screens.</summary>
         public Vector2 EventScreenSize => eventScreenSize;
 
-        /// <summary>Height of an event screen's header, from its top edge down.</summary>
-        public float EventScreenHeaderHeight => eventScreenHeaderHeight;
+        /// <summary>
+        /// The Pixel Pass list's top below the screen's top edge (Module 46 follow-up): the column labels' line, then one
+        /// stack gap (<see cref="PixelPassLayout.ListTopDrop"/>).
+        /// </summary>
+        public float PixelPassListTopDrop => PixelPassLayout.ListTopDrop(PixelPassLabelsDrop, UiLayout.LineHeight(panelLineFontSize), dialogStackGap);
+
+        /// <summary>
+        /// The Pixel Pass "Ends in" and stars line's centre below the top edge (second follow-up): the title plate's face and
+        /// lip, then one stack gap, as on Win Streak.
+        /// </summary>
+        public float PixelPassInfoDrop => PixelPassLayout.InfoDrop(WinStreakLayout.PlateReach(DialogTitleStackDrop, dialogTitleFaceHeight), dialogStackGap,
+            UiLayout.LineHeight(panelLineFontSize));
+
+        /// <summary>The Pixel Pass Unlock button's centre below the top edge: one stack gap under the info line.</summary>
+        public float PixelPassUnlockDrop => PixelPassLayout.UnlockDrop(PixelPassInfoDrop, UiLayout.LineHeight(panelLineFontSize), dialogStackGap);
+
+        /// <summary>The Pixel Pass "Free" and "Pass" labels' centre below the top edge: one stack gap under Unlock and its shadow.</summary>
+        public float PixelPassLabelsDrop => PixelPassLayout.LabelsDrop(PixelPassUnlockDrop, UiLayout.ButtonShadowDrop, dialogStackGap,
+            UiLayout.LineHeight(panelLineFontSize));
+
+        /// <summary>
+        /// The Pixel Pass screen's size (Module 46 follow-up): <see cref="EventScreenSize"/>'s width, and its height cut to
+        /// the labels, one stack gap, whole rows and the padding, so no empty panel is left under the last row.
+        /// </summary>
+        public Vector2 PixelPassScreenSize => new Vector2(eventScreenSize.x,
+            PixelPassLayout.ScreenHeight(eventScreenSize.y, PixelPassListTopDrop, passRowHeight, cardLip, dialogPadding.y));
 
         /// <summary>Pitch of a Pixel Pass tier row.</summary>
         public float PassRowHeight => passRowHeight;
@@ -1236,12 +1244,6 @@ namespace LoopBlast.Runtime
         /// <summary>Side of one reward icon in a day box (several share the box at a smaller size).</summary>
         public float DailyRewardIconSize => dailyRewardIconSize;
 
-        /// <summary>The frame of today's box.</summary>
-        public Color DailyTodayColor => dailyTodayColor;
-
-        /// <summary>How far a claimed day's box is mixed toward the panel, 0..1.</summary>
-        public float DailyClaimedDim => dailyClaimedDim;
-
         /// <summary>Peak of today's box pulse.</summary>
         public float DailyTodayPulseScale => dailyTodayPulseScale;
 
@@ -1254,26 +1256,11 @@ namespace LoopBlast.Runtime
         /// <summary>How far right of and above the disc's centre the badge sits, as a fraction of the disc.</summary>
         public float DailyBadgeOffset => dailyBadgeOffset;
 
-        /// <summary>Space at the top of the leaderboard page for its title and demo label.</summary>
-        public float LeaderboardHeaderHeight => leaderboardHeaderHeight;
-
-        /// <summary>Height of one leaderboard row (row pitch).</summary>
-        public float LeaderboardRowHeight => leaderboardRowHeight;
-
-        /// <summary>Width of a leaderboard row.</summary>
-        public float LeaderboardRowWidth => leaderboardRowWidth;
-
         /// <summary>Font size of a leaderboard row.</summary>
         public float LeaderboardFontSize => leaderboardFontSize;
 
         /// <summary>Rows the leaderboard page builds once (a roster with more is refused at startup).</summary>
         public int LeaderboardMaxRows => leaderboardMaxRows;
-
-        /// <summary>A leaderboard row.</summary>
-        public Color LeaderboardRowColor => leaderboardRowColor;
-
-        /// <summary>The player's own row.</summary>
-        public Color LeaderboardPlayerRowColor => leaderboardPlayerRowColor;
 
         /// <summary>The dim around a tutorial step's target (its alpha is the dim's strength).</summary>
         public Color TutorialDimColor => tutorialDimColor;
@@ -1371,9 +1358,6 @@ namespace LoopBlast.Runtime
         /// <summary>Dialog panel (outer).</summary>
         public Color PanelColor => panelColor;
 
-        /// <summary>Dialog panel (inner, darker).</summary>
-        public Color PanelInnerColor => panelInnerColor;
-
         /// <summary>Main button face.</summary>
         public Color ButtonColor => buttonColor;
 
@@ -1401,14 +1385,8 @@ namespace LoopBlast.Runtime
         /// <summary>The dim backdrop under the top dialog.</summary>
         public Color BackdropColor => backdropColor;
 
-        /// <summary>The opaque top and bottom bands of the map.</summary>
-        public Color TopBarColor => topBarColor;
-
         /// <summary>The heart icon.</summary>
         public Color HeartColor => heartColor;
-
-        /// <summary>The gold of coins: the text of a coin pack's "Popular" and "Best" tags (Module 42 follow-up).</summary>
-        public Color CoinColor => coinColor;
 
         /// <summary>How far a locked node is mixed toward the background, 0..1.</summary>
         public float LockedNodeDim => lockedNodeDim;
@@ -1475,10 +1453,7 @@ namespace LoopBlast.Runtime
         {
             var errors = new List<string>();
             Opaque(errors, nameof(panelColor), panelColor);
-            Opaque(errors, nameof(panelInnerColor), panelInnerColor);
             Opaque(errors, nameof(buttonColor), buttonColor);
-            Opaque(errors, nameof(topBarColor), topBarColor);
-            Opaque(errors, nameof(coinColor), coinColor);
             Unit(errors, nameof(backdropColor) + ".a", backdropColor.a);
             Unit(errors, nameof(lockedNodeDim), lockedNodeDim);
             Positive(errors, nameof(currentNodeScale), currentNodeScale);
@@ -1564,24 +1539,16 @@ namespace LoopBlast.Runtime
             Positive(errors, nameof(dailyDaySpacing) + ".y", dailyDaySpacing.y);
             AtLeastOne(errors, nameof(dailyMaxRewardsPerDay), dailyMaxRewardsPerDay);
             Positive(errors, nameof(dailyRewardIconSize), dailyRewardIconSize);
-            Opaque(errors, nameof(dailyTodayColor), dailyTodayColor);
-            Unit(errors, nameof(dailyClaimedDim), dailyClaimedDim);
             Positive(errors, nameof(dailyTodayPulseScale), dailyTodayPulseScale);
             Positive(errors, nameof(dailyTodayPulseSeconds), dailyTodayPulseSeconds);
             Positive(errors, nameof(dailyBadgeSize), dailyBadgeSize);
             Within(errors, nameof(dailyBadgeOffset), dailyBadgeOffset, 0f, 1f);
 
-            NotNegative(errors, nameof(leaderboardHeaderHeight), leaderboardHeaderHeight);
-            Positive(errors, nameof(leaderboardRowHeight), leaderboardRowHeight);
-            Positive(errors, nameof(leaderboardRowWidth), leaderboardRowWidth);
             Positive(errors, nameof(leaderboardFontSize), leaderboardFontSize);
             AtLeastOne(errors, nameof(leaderboardMaxRows), leaderboardMaxRows);
-            Opaque(errors, nameof(leaderboardRowColor), leaderboardRowColor);
-            Opaque(errors, nameof(leaderboardPlayerRowColor), leaderboardPlayerRowColor);
 
             Opaque(errors, nameof(streakColor), streakColor);
             Opaque(errors, nameof(passColor), passColor);
-            Opaque(errors, nameof(starColor), starColor);
             Opaque(errors, nameof(passNextColor), passNextColor);
             Opaque(errors, nameof(passReachedColor), passReachedColor);
             Unit(errors, nameof(passLockedDim), passLockedDim);
@@ -1589,10 +1556,9 @@ namespace LoopBlast.Runtime
             NotNegative(errors, nameof(medallionGap), medallionGap);
             Positive(errors, nameof(eventScreenSize) + ".x", eventScreenSize.x);
             Positive(errors, nameof(eventScreenSize) + ".y", eventScreenSize.y);
-            Positive(errors, nameof(eventScreenHeaderHeight), eventScreenHeaderHeight);
-            if (!(eventScreenHeaderHeight < eventScreenSize.y))
+            if (PixelPassLayout.RowsThatFit(eventScreenSize.y - PixelPassListTopDrop - dialogPadding.y, passRowHeight, cardLip) < 1)
             {
-                errors.Add($"{nameof(eventScreenHeaderHeight)} must be below {nameof(eventScreenSize)}.y (is {eventScreenHeaderHeight}).");
+                errors.Add($"{nameof(eventScreenSize)}.y {eventScreenSize.y} leaves no room for a Pixel Pass row ({nameof(passRowHeight)} {passRowHeight}) under the header.");
             }
 
             Positive(errors, nameof(passRowHeight), passRowHeight);
@@ -1628,7 +1594,100 @@ namespace LoopBlast.Runtime
             ValidateDialogKit(errors);
             ValidateLevelScreen(errors);
             ValidateShopAndLeaderboard(errors);
+            ValidatePages(errors);
             return errors;
+        }
+
+        // Module 46 (D81): the pages on the toy kit: the Leaderboard rows and avatar colours, the Daily cards' fade and fit,
+        // the Pixel Pass rows, and every page label at least its kind's minimum.
+        private void ValidatePages(List<string> errors)
+        {
+            Positive(errors, nameof(minListRowHeight), minListRowHeight);
+            AtLeast(errors, nameof(leaderboardRowFaceHeight), leaderboardRowFaceHeight, nameof(minListRowHeight), minListRowHeight);
+            NotNegative(errors, nameof(leaderboardRowGap), leaderboardRowGap);
+            NotNegative(errors, nameof(leaderboardRowPadding), leaderboardRowPadding);
+            Positive(errors, nameof(leaderboardRankWidth), leaderboardRankWidth);
+            NotNegative(errors, nameof(leaderboardColumnGap), leaderboardColumnGap);
+            Positive(errors, nameof(leaderboardLevelsWidth), leaderboardLevelsWidth);
+            Positive(errors, nameof(avatarDiscFaceSize), avatarDiscFaceSize);
+            Positive(errors, nameof(avatarInitialFontSize), avatarInitialFontSize);
+            if (avatarColors == null || avatarColors.Length == 0)
+            {
+                errors.Add($"{nameof(avatarColors)} is empty; the avatar disc needs at least one colour.");
+            }
+            else
+            {
+                for (var i = 0; i < avatarColors.Length; i++)
+                {
+                    Opaque(errors, $"{nameof(avatarColors)}[{i}]", avatarColors[i]);
+                }
+            }
+
+            var area = LeaderboardListArea;
+            if (!LeaderboardRowLayout.Parts(area.width, leaderboardRowFaceHeight, LeaderboardRowSizes).Fits)
+            {
+                errors.Add($"A Leaderboard row's parts do not fit its card ({area.width} wide, {nameof(leaderboardRowFaceHeight)} {leaderboardRowFaceHeight}): check "
+                    + $"{nameof(leaderboardRowPadding)}, {nameof(leaderboardRankWidth)}, {nameof(leaderboardColumnGap)}, {nameof(avatarDiscFaceSize)}, "
+                    + $"{nameof(avatarDiscOffset)} and {nameof(leaderboardLevelsWidth)}.");
+            }
+
+            if (!(area.height >= leaderboardRowFaceHeight + cardLip))
+            {
+                errors.Add($"The Leaderboard panel's list area ({area.height} tall) holds no whole row ({nameof(leaderboardRowFaceHeight)} {leaderboardRowFaceHeight}).");
+            }
+
+            Unit(errors, nameof(dailyClaimedAlpha), dailyClaimedAlpha);
+            Positive(errors, nameof(dailyMinRewardIconSize), dailyMinRewardIconSize);
+            var content = DailyBoxLayout.ContentRect(dailyDayBoxSize, dailyDayBoxSize.y * DailyBoxLayout.DayLabelYFraction, cardTextFontSize, dailyRewardGap);
+            var side = DailyBoxLayout.IconSide(dailyMaxRewardsPerDay, dailyRewardsPerRow, content, dailyRewardIconSize, dailyRewardGap, cardTextFontSize,
+                rewardAmountGapFraction);
+            if (side < dailyMinRewardIconSize)
+            {
+                errors.Add($"{nameof(dailyDayBoxSize)} {dailyDayBoxSize} leaves {side} for a day's {dailyMaxRewardsPerDay} reward icons with their amounts "
+                    + $"at {nameof(cardTextFontSize)} {cardTextFontSize}; at least {nameof(dailyMinRewardIconSize)} {dailyMinRewardIconSize}.");
+            }
+
+            // Second follow-up: a one-reward day's icon at its own size, above its amount, inside the box.
+            Positive(errors, nameof(dailySingleRewardIconSize), dailySingleRewardIconSize);
+            var single = DailyBoxLayout.IconSide(1, dailyRewardsPerRow, content, dailySingleRewardIconSize, dailyRewardGap, cardTextFontSize,
+                rewardAmountGapFraction);
+            if (single < dailySingleRewardIconSize - PixelPassLayout.FitTolerance)
+            {
+                errors.Add($"{nameof(dailySingleRewardIconSize)} {dailySingleRewardIconSize} with its amount at {nameof(cardTextFontSize)} {cardTextFontSize} does not fit "
+                    + $"a day box ({nameof(dailyDayBoxSize)} {dailyDayBoxSize}); at most {single}.");
+            }
+
+            // Second follow-up: a Win Streak reward icon and its amount fit the chest card's face.
+            Positive(errors, nameof(streakRewardIconSize), streakRewardIconSize);
+            if (DailyBoxLayout.StackHeight(streakRewardIconSize, streakRewardFontSize, rewardAmountGapFraction) > streakChestSize)
+            {
+                errors.Add($"{nameof(streakRewardIconSize)} {streakRewardIconSize} with its amount at {nameof(streakRewardFontSize)} {streakRewardFontSize} does not fit "
+                    + $"a chest card ({nameof(streakChestSize)} {streakChestSize}).");
+            }
+
+            var plateBottom = dailyDialogSize.y / 2f - DialogTitleStackDrop - dialogTitleFaceHeight / 2f;
+            if (!DailyBoxLayout.BlockFits(dailyDialogSize.y, dailyRows, dailyDayBoxSize, dailyDaySpacing.y, cardLip, dailyTodayPulseScale, plateBottom,
+                    dialogButtonSize.y, dialogStackGap))
+            {
+                errors.Add($"The calendar's day boxes ({nameof(dailyDayBoxSize)} {dailyDayBoxSize}, {nameof(dailyDaySpacing)} {dailyDaySpacing}) reach the title plate "
+                    + $"or the Claim button on a {nameof(dailyDialogSize)} {dailyDialogSize} dialog.");
+            }
+
+            if (!PixelPassLayout.RowFits(passRowHeight, cardTextFontSize, rewardAmountGapFraction))
+            {
+                errors.Add($"{nameof(passRowHeight)} {passRowHeight} is too short for a reward icon and its amount at {nameof(cardTextFontSize)} {cardTextFontSize}.");
+            }
+
+            AtLeast(errors, nameof(leaderboardFontSize), leaderboardFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(medalNumberFontSize), medalNumberFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(passFontSize), passFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(streakWinsFontSize), streakWinsFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(streakRewardFontSize), streakRewardFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(avatarInitialFontSize), avatarInitialFontSize, nameof(minPanelLineFontSize), minPanelLineFontSize);
+            AtLeast(errors, nameof(shopAmountFontSize), shopAmountFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            AtLeast(errors, nameof(shopTagFontSize), shopTagFontSize, nameof(minNoteFontSize), minNoteFontSize);
+            AtLeast(errors, nameof(shopPriceFontSize), shopPriceFontSize, nameof(minNoteFontSize), minNoteFontSize);
+            AtLeast(errors, nameof(shopNoteFontSize), shopNoteFontSize, nameof(minNoteFontSize), minNoteFontSize);
         }
 
         /// <summary>The widest count the badge check of <see cref="Validate"/> allows for: two digits (counts up to 99).</summary>
@@ -1783,22 +1842,11 @@ namespace LoopBlast.Runtime
             Positive(errors, nameof(leaderboardMedalHeightFraction), leaderboardMedalHeightFraction);
             if (leaderboardMedalHeightFraction > 1f)
             {
-                errors.Add($"{nameof(leaderboardMedalHeightFraction)} {leaderboardMedalHeightFraction} makes a medal taller than its row's pitch.");
+                errors.Add($"{nameof(leaderboardMedalHeightFraction)} {leaderboardMedalHeightFraction} makes a medal taller than its row's card.");
             }
 
             Unit(errors, nameof(medalFaceCenterY), medalFaceCenterY);
             Positive(errors, nameof(medalNumberFontSize), medalNumberFontSize);
-            Positive(errors, nameof(leaderboardRibbonWidth), leaderboardRibbonWidth);
-            NotNegative(errors, nameof(leaderboardDemoGap), leaderboardDemoGap);
-            if (leaderboardRibbonWidth > leaderboardRowWidth)
-            {
-                errors.Add($"{nameof(leaderboardRibbonWidth)} {leaderboardRibbonWidth} is wider than a row ({nameof(leaderboardRowWidth)} {leaderboardRowWidth}).");
-            }
-
-            if (ribbonHeight > leaderboardHeaderHeight)
-            {
-                errors.Add($"{nameof(ribbonHeight)} {ribbonHeight} does not fit the leaderboard header ({nameof(leaderboardHeaderHeight)} {leaderboardHeaderHeight}).");
-            }
         }
 
         // The tallest grid the kit can need: a card for every pack picture.
@@ -1819,29 +1867,13 @@ namespace LoopBlast.Runtime
         // cards inside the frame.
         private void ValidateDialogKit(List<string> errors)
         {
-            Positive(errors, nameof(dialogFrameScale), dialogFrameScale);
-            NotNegative(errors, nameof(dialogFrameInset) + ".x", dialogFrameInset.x);
-            NotNegative(errors, nameof(dialogFrameInset) + ".y", dialogFrameInset.y);
-            Opaque(errors, nameof(dialogFaceColor), dialogFaceColor);
-            Positive(errors, nameof(ribbonHeight), ribbonHeight);
-            NotNegative(errors, nameof(ribbonDrop), ribbonDrop);
-            Positive(errors, nameof(ribbonMaxWidth), ribbonMaxWidth);
-            NotNegative(errors, nameof(ribbonSideGap), ribbonSideGap);
-            NotNegative(errors, nameof(ribbonTextInset), ribbonTextInset);
-            Positive(errors, nameof(ribbonTitleFontSize), ribbonTitleFontSize);
-            Positive(errors, nameof(closeButtonSize), closeButtonSize);
-            Within(errors, nameof(closeIconFraction), closeIconFraction, 0f, 1f);
             Positive(errors, nameof(kitButtonFontSize), kitButtonFontSize);
             NotNegative(errors, nameof(kitButtonPadding), kitButtonPadding);
             Positive(errors, nameof(kitButtonIconSize), kitButtonIconSize);
             NotNegative(errors, nameof(kitButtonIconGap), kitButtonIconGap);
-            Positive(errors, nameof(cardScale), cardScale);
             NotNegative(errors, nameof(cardMargin), cardMargin);
             NotNegative(errors, nameof(cardPadding), cardPadding);
             Positive(errors, nameof(sliderBarHeight), sliderBarHeight);
-            Positive(errors, nameof(sliderKnobDrawSize), sliderKnobDrawSize);
-            Positive(errors, nameof(rowIconDiscSize), rowIconDiscSize);
-            Within(errors, nameof(rowIconFraction), rowIconFraction, 0f, 1f);
             if (!(barFillInsetFraction >= 0f && barFillInsetFraction < 0.5f))
             {
                 errors.Add($"{nameof(barFillInsetFraction)} must be within [0, 0.5) so a fill is left (is {barFillInsetFraction}).");
@@ -2079,7 +2111,6 @@ namespace LoopBlast.Runtime
 
             Within(errors, nameof(streakChestIconFraction), streakChestIconFraction, 0f, 1f);
             Positive(errors, nameof(streakChestIconFraction), streakChestIconFraction);
-            Positive(errors, nameof(streakWinsPillHeight), streakWinsPillHeight);
             Positive(errors, nameof(lineIconSize), lineIconSize);
             NotNegative(errors, nameof(lineIconGap), lineIconGap);
 
@@ -2102,12 +2133,8 @@ namespace LoopBlast.Runtime
             AtLeastOne(errors, nameof(dailyRewardsPerRow), dailyRewardsPerRow);
             NotNegative(errors, nameof(dailyRewardGap), dailyRewardGap);
 
-            // Module 39 follow-up 2: the wins on the pill.
+            // Module 46: the chest step number on the chest (the pill is gone), at least card text size.
             Positive(errors, nameof(streakWinsFontSize), streakWinsFontSize);
-            if (!(UiLayout.LineHeight(streakWinsFontSize) <= streakWinsPillHeight))
-            {
-                errors.Add($"{nameof(streakWinsFontSize)} {streakWinsFontSize} is too large for the {streakWinsPillHeight} pill ({nameof(streakWinsPillHeight)}).");
-            }
         }
 
         // Module 40: the kit map's sizes, and what must fit: pills and nodes clear of each other, the bars in the column.

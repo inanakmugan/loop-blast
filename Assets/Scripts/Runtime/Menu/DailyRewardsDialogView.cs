@@ -25,23 +25,13 @@ namespace LoopBlast.Runtime
     /// icon with "x1", a heart with the unlimited time); claimed days dimmed with a check, today's in the highlight
     /// colour and pulsing; the Claim button, the days-collected line and the close button. Draws a
     /// <see cref="DailyRewardsPresenter"/>; boxes and icons are built once with the map (capacity from UiConfig) and
-    /// only re-sprited, recoloured and moved.
+    /// only re-sprited, recoloured and moved. Module 46 (D81): today's day on the yellow card, claimed days on the cream
+    /// card faded with the check (<see cref="DailyCardStyle"/>), "Day N" and the amounts in the cream text style at the
+    /// card text size, the Claim button at the standard button height and the note a panel note. The rows' places are
+    /// <see cref="DailyBoxLayout"/>'s.
     /// </summary>
     public sealed class DailyRewardsDialogView : DialogView
     {
-        // Rows as fractions of the dialog height from its centre: the box block's centre, the Claim button, the line.
-        private const float BoxesYFraction = 0.085f;
-        private const float ClaimYFraction = -0.3f;
-        private const float TotalYFraction = -0.41f;
-
-        // Inside a box: the day label's centre as a fraction of its height from its centre, and its font size. The
-        // rewards fill the area under it (DailyBoxLayout, Module 39 follow-up).
-        private const float DayLabelYFraction = 0.36f;
-        private const float DayFontSize = 5f;
-
-        // The check over a claimed box, as a fraction of the box width.
-        private const float CheckFraction = 0.5f;
-
         private readonly Box[] boxes;
         private readonly UiButton claimButton;
         private readonly TextMeshPro total;
@@ -60,11 +50,11 @@ namespace LoopBlast.Runtime
                 boxes[i] = new Box(Root, i, sprites, config, BaseOrder);
             }
 
-            // As wide as the dialog allows, so "Come back tomorrow" fits on it.
-            var claimSize = new Vector2(config.DailyDialogSize.x - 2f * UiLayout.DialogButtonInset, UiLayout.WideButtonSize.y);
+            // As wide as the dialog allows, so "Come back tomorrow" fits on it; Module 46: the standard 128 px button face.
+            var claimSize = new Vector2(config.DailyDialogSize.x - 2f * UiLayout.DialogButtonInset, config.DialogButtonSize.y);
             claimButton = Button("Claim", claimSize, DailyRewardsPresenter.ClaimLabel, UiButtonKind.Main);
-            claimButton.SetLocalPosition(new Vector2(0f, height * ClaimYFraction));
-            total = Line("Total", height * TotalYFraction, UiLayout.DialogNoteFontSize);
+            claimButton.SetLocalPosition(new Vector2(0f, height * DailyBoxLayout.ClaimYFraction));
+            total = Line("Total", height * DailyBoxLayout.TotalYFraction, config.DialogNoteFontSize);
             dialogButtons = new[] { claimButton, CloseButton };
         }
 
@@ -77,7 +67,7 @@ namespace LoopBlast.Runtime
             var days = presenter.Days();
             var columns = Config.DailyColumns;
             var rows = (days.Count + columns - 1) / columns;
-            var blockY = Config.DailyDialogSize.y * BoxesYFraction;
+            var blockY = Config.DailyDialogSize.y * DailyBoxLayout.BoxesYFraction;
             todayIndex = -1;
             BoxesShown = 0;
             for (var i = 0; i < boxes.Length; i++)
@@ -105,6 +95,12 @@ namespace LoopBlast.Runtime
             claimButton.SetLabel(presenter.ClaimText);
             total.SetText(presenter.TotalText);
         }
+
+        /// <summary>Test hook (Module 46): the card day box <paramref name="index"/> shows.</summary>
+        internal ToyCardImage CardOf(int index) => boxes[index].Card;
+
+        /// <summary>Test hook (Module 46): the card's sprite of day box <paramref name="index"/>.</summary>
+        internal Sprite CardSpriteOf(int index) => boxes[index].CardSprite;
 
         /// <summary>World centre of day box <paramref name="index"/> (where the claim's coin burst starts).</summary>
         public Vector2 BoxCenter(int index) => boxes[Mathf.Clamp(index, 0, boxes.Length - 1)].WorldCenter;
@@ -177,7 +173,7 @@ namespace LoopBlast.Runtime
         /// </summary>
         internal static Color ColorOf(UiConfig config, Reward reward) => Color.white;
 
-        // One day box: a white card (Module 41), "Day N", up to DailyMaxRewardsPerDay icons with their amounts, and a check.
+        // One day box: a cream or yellow card (Module 46), "Day N", up to DailyMaxRewardsPerDay icons with their amounts, and a check.
         private sealed class Box
         {
             private readonly SpriteLibrary sprites;
@@ -198,24 +194,29 @@ namespace LoopBlast.Runtime
                 root.SetParent(parent, false);
                 var size = config.DailyDayBoxSize;
                 card = new UiCard(root, "Box", sprites, config, size, baseOrder + UiLayout.DialogLayer.Inner);
-                day = sprites.MakeDisplayText(root, "Day", DayFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                day.color = config.ButtonTextColor;
-                day.transform.localPosition = new Vector2(0f, size.y * DayLabelYFraction);
+
+                // Module 46 (D81): on the cream or yellow card, in the cream text style at the card text size.
+                var fontSize = config.CardTextFontSize;
+                day = sprites.MakeCardText(root, "Day", fontSize, baseOrder + UiLayout.DialogLayer.Text, config.CardTextColor);
+                day.transform.localPosition = new Vector2(0f, size.y * DailyBoxLayout.DayLabelYFraction);
                 icons = new SpriteRenderer[config.DailyMaxRewardsPerDay];
                 amounts = new TextMeshPro[icons.Length];
                 for (var i = 0; i < icons.Length; i++)
                 {
                     icons[i] = sprites.MakeSprite(root, "Icon" + i, sprites.Circle, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
-                    amounts[i] = sprites.MakeDisplayText(root, "Amount" + i, DayFontSize, baseOrder + UiLayout.DialogLayer.Text);
-                    amounts[i].color = config.ButtonTextColor;
+                    amounts[i] = sprites.MakeCardText(root, "Amount" + i, fontSize, baseOrder + UiLayout.DialogLayer.Text, config.CardTextColor);
                 }
 
                 check = sprites.MakeSprite(root, "Check", sprites.Kit.IconCheck, config.PassReachedColor, baseOrder + UiLayout.DialogTopOffset);
-                check.transform.localScale = SpriteLibrary.FitInside(check.sprite, size.x * CheckFraction);
+                check.transform.localScale = SpriteLibrary.FitInside(check.sprite, size.x * DailyBoxLayout.CheckFraction);
                 root.gameObject.SetActive(false);
             }
 
             public Vector2 WorldCenter => root.position;
+
+            public ToyCardImage Card => card.Image;
+
+            public Sprite CardSprite => card.Sprite;
 
             public void Hide()
             {
@@ -230,23 +231,25 @@ namespace LoopBlast.Runtime
                 root.gameObject.SetActive(true);
                 root.localPosition = position;
                 day.SetText(model.DayText);
-                var isClaimed = model.State == DailyDayState.Claimed;
-                card.SetTint(model.State == DailyDayState.Today
-                    ? config.DailyTodayColor
-                    : isClaimed ? Color.Lerp(Color.white, config.PanelInnerColor, config.DailyClaimedDim) : Color.white);
-                check.gameObject.SetActive(isClaimed);
+                // Module 46 (D81): the card and the fade of the day's state; the check stays opaque.
+                card.SetImage(DailyCardStyle.ImageOf(model.State));
+                var alpha = DailyCardStyle.AlphaOf(model.State, config.DailyClaimedAlpha);
+                card.SetTint(new Color(1f, 1f, 1f, alpha));
+                day.alpha = alpha;
+                check.gameObject.SetActive(DailyCardStyle.HasCheck(model.State));
 
                 // Module 39 follow-up: rows of at most DailyRewardsPerRow, each reward owning its share of the row, so
-                // day 7's three rewards never overlap.
+                // day 7's three rewards never overlap. Module 46: the amounts at one fixed size.
                 var size = config.DailyDayBoxSize;
                 var count = Mathf.Min(model.Rewards.Count, icons.Length);
                 var perRow = config.DailyRewardsPerRow;
                 var gap = config.DailyRewardGap;
-                var fontPerSide = config.RewardAmountFontPerSide;
+                var fontSize = config.CardTextFontSize;
                 var gapFraction = config.RewardAmountGapFraction;
-                var content = DailyBoxLayout.ContentRect(size, size.y * DayLabelYFraction, DayFontSize, gap);
-                var side = DailyBoxLayout.IconSide(count, perRow, content, config.DailyRewardIconSize, gap, fontPerSide, gapFraction);
-                var amountDrop = RewardIconLayout.AmountDrop(side, fontPerSide, gapFraction);
+                var content = DailyBoxLayout.ContentRect(size, size.y * DailyBoxLayout.DayLabelYFraction, fontSize, gap);
+                // Second follow-up: a one-reward day takes the larger single-reward icon; Day 7 keeps its sizes.
+                var side = DailyBoxLayout.IconSide(count, perRow, content, config.DailyMaxIconSideFor(count), gap, fontSize, gapFraction);
+                var amountDrop = DailyBoxLayout.AmountDrop(side, fontSize, gapFraction);
                 for (var i = 0; i < icons.Length; i++)
                 {
                     var isShown = i < count;
@@ -258,13 +261,16 @@ namespace LoopBlast.Runtime
                     }
 
                     var reward = model.Rewards[i];
-                    var center = DailyBoxLayout.IconCenter(i, count, perRow, content, side, gap, fontPerSide, gapFraction);
+                    var center = DailyBoxLayout.IconCenter(i, count, perRow, content, side, gap, fontSize, gapFraction);
                     var icon = icons[i];
                     icon.sprite = IconOf(sprites, reward);
-                    icon.color = ColorOf(config, reward);
+                    var color = ColorOf(config, reward);
+                    color.a *= alpha;
+                    icon.color = color;
                     icon.transform.localPosition = center;
                     icon.transform.localScale = SpriteLibrary.FitInside(icon.sprite, side);
-                    amounts[i].fontSize = RewardIconLayout.AmountFontSize(side, fontPerSide);
+                    amounts[i].fontSize = fontSize;
+                    amounts[i].alpha = alpha;
                     amounts[i].SetText(DailyRewardsPresenter.AmountText(reward));
                     amounts[i].transform.localPosition = new Vector2(center.x, center.y - amountDrop);
                 }

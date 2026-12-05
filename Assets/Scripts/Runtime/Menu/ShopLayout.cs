@@ -97,21 +97,21 @@ namespace LoopBlast.Runtime
 
     /// <summary>
     /// The Shop page and the coin-pack card on the kit (Module 42, D76), pure: the grid of pack cards inside the
-    /// frame's face between the ribbon and the note line, each card's parts top to bottom (picture, amount, price
+    /// frame's face between the title plate and the note line, each card's parts top to bottom (picture, amount, price
     /// button, the tag on its top edge), and a coin-pack card row's parts left to right (picture, amount, price).
     /// </summary>
     public static class ShopLayout
     {
         /// <summary>
         /// The area the pack cards share on a page of <paramref name="pageSize"/>: across the face less
-        /// <paramref name="margin"/> on both sides, from <paramref name="gap"/> under the ribbon down to
+        /// <paramref name="margin"/> on both sides, from <paramref name="gap"/> under the title plate down to
         /// <paramref name="gap"/> above the note line, which sits <paramref name="gap"/> above the face's bottom.
         /// </summary>
-        public static Rect GridArea(Vector2 pageSize, Vector2 frameInset, float ribbonDrop, float ribbonHeight, float noteHeight, float gap,
+        public static Rect GridArea(Vector2 pageSize, Vector2 frameInset, float titlePlateDrop, float titlePlateHeight, float noteHeight, float gap,
             float margin)
         {
             var face = DialogLayout.FaceRect(pageSize, frameInset);
-            var top = DialogLayout.RibbonCenter(pageSize, ribbonDrop).y - ribbonHeight / 2f - gap;
+            var top = DialogLayout.TitlePlateCenter(pageSize, titlePlateDrop).y - titlePlateHeight / 2f - gap;
             var bottom = face.yMin + gap + noteHeight + gap;
             return Rect.MinMaxRect(face.xMin + margin, bottom, face.xMax - margin, top);
         }
@@ -145,16 +145,16 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// The coin-pack card's stack (Module 42 follow-up), top to bottom: the missing line <paramref name="stackGap"/>
-        /// under the ribbon, then <paramref name="rowCount"/> rows of <paramref name="rowHeight"/> with
+        /// under the title plate, then <paramref name="rowCount"/> rows of <paramref name="rowHeight"/> with
         /// <paramref name="rowGap"/> above each (room for a tag on a row's top edge), and the note line placed as on the
         /// Shop page (<see cref="NoteCenter"/>). Fits when the last row ends at least <paramref name="noteGap"/> above
         /// the note line.
         /// </summary>
-        public static CoinCardPlaces CoinCardStack(Vector2 cardSize, Vector2 frameInset, float ribbonDrop, float ribbonHeight, float stackGap,
+        public static CoinCardPlaces CoinCardStack(Vector2 cardSize, Vector2 frameInset, float titlePlateDrop, float titlePlateHeight, float stackGap,
             float missingHeight, float rowHeight, float rowGap, int rowCount, float noteHeight, float noteGap)
         {
-            var ribbonBottom = DialogLayout.RibbonCenter(cardSize, ribbonDrop).y - ribbonHeight / 2f;
-            var missingY = ribbonBottom - stackGap - missingHeight / 2f;
+            var plateBottom = DialogLayout.TitlePlateCenter(cardSize, titlePlateDrop).y - titlePlateHeight / 2f;
+            var missingY = plateBottom - stackGap - missingHeight / 2f;
             var firstRowY = missingY - missingHeight / 2f - rowGap - rowHeight / 2f;
             var rowPitch = rowHeight + rowGap;
             var noteY = NoteCenter(cardSize, frameInset, noteHeight, noteGap).y;
