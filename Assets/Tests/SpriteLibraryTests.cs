@@ -98,7 +98,8 @@ namespace LoopBlast.Tests
             try
             {
                 var incomplete = Assert.Throws<System.InvalidOperationException>(() => new SpriteLibrary(material, art, icons, config, empty));
-                StringAssert.Contains("buttonPlay", incomplete.Message);
+                StringAssert.Contains("toyButtonYellow", incomplete.Message);
+                StringAssert.Contains("toyCardYellow", incomplete.Message);
                 StringAssert.Contains("Import UI Kit", incomplete.Message);
                 StringAssert.Contains("Build Display Font", incomplete.Message);
             }

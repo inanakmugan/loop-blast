@@ -99,38 +99,49 @@ namespace LoopBlast.Tests
             Assert.AreEqual(expected, UiKitRecipe.PowerOfTwoFor(side, 32));
         }
 
+        // Module 46 (D81): the 22 icons, pack pictures and medals left of the old kit, and the 39 toy parts (Module 43's
+        // eighteen, Module 44's eight, Module 45's eleven and Module 46's two).
         [Test]
-        public void CutBorder_KeepsTheMiddle()
+        public void FileNames_SixtyOneDistinct_TwentyTwoKitSprites()
         {
-            var image = RgbaImage.Blank(10, 20);
-            image.Set(2, 3, 9, 8, 7, 255);
-
-            var result = UiKitRecipe.CutBorder(image, 2, 5, 1, 3);
-
-            Assert.AreEqual(7, result.Width);
-            Assert.AreEqual(12, result.Height);
-            Assert.AreEqual(255, result.Alpha(0, 0), "left 2, top 3");
+            Assert.AreEqual(61, UiKitRecipe.FileNames.Count);
+            Assert.AreEqual(61, UiKitRecipe.FileNames.Distinct().Count());
+            Assert.AreEqual(22, UiKitRecipe.SpriteFiles.Count);
+            Assert.AreEqual(39, UiKitRecipe.ToyFiles.Count);
+            CollectionAssert.DoesNotContain(UiKitRecipe.ToySpriteFiles, UiKitRecipe.Files.ToyMenuBg);
         }
 
-        // Module 40's eighteen, Module 41's eighteen, Module 42's thirteen, Module 43's eighteen, Module 44's eight and
-        // Module 45's eleven toy parts.
+        // Module 46 (D81): the old kit's names are gone; every kit sprite left is an icon, a coin pack or a medal.
         [Test]
-        public void FileNames_EightySixDistinct_BackgroundNotASprite()
+        public void SpriteFiles_OnlyIconsPacksAndMedals()
         {
-            Assert.AreEqual(86, UiKitRecipe.FileNames.Count);
-            Assert.AreEqual(86, UiKitRecipe.FileNames.Distinct().Count());
-            Assert.AreEqual(48, UiKitRecipe.SpriteFiles.Count);
-            CollectionAssert.DoesNotContain(UiKitRecipe.SpriteFiles, UiKitRecipe.Files.Background);
+            foreach (var name in UiKitRecipe.SpriteFiles)
+            {
+                Assert.IsTrue(name.StartsWith("icon_") || name.StartsWith("coin_pack_") || name.StartsWith("medal_"), name);
+            }
+
+            foreach (var old in new[] { "menu_bg.png", "path.png", "topbar_pill.png", "dialog_panel.png", "dialog_title.png", "card_inner.png", "badge_blue.png" })
+            {
+                CollectionAssert.DoesNotContain(UiKitRecipe.FileNames, old);
+            }
         }
 
-        // Module 43 (D78): every toy part, and only those, carries the prefix; no old kit file does.
+        // Module 46: the two new parts are toy parts packed into the toy atlas.
+        [Test]
+        public void ToyFiles_CardYellowAndAvatarDisc()
+        {
+            CollectionAssert.Contains(UiKitRecipe.ToySpriteFiles, "toy_card_yellow.png");
+            CollectionAssert.Contains(UiKitRecipe.ToySpriteFiles, "toy_avatar_disc.png");
+        }
+
+        // Module 43 (D78): every toy part, and only those, carries the prefix; no other kit file does.
         [Test]
         public void ToyFiles_AllPrefixed_NoOldKitFileIs()
         {
             Assert.IsTrue(UiKitRecipe.ToyFiles.All(UiKitRecipe.IsToy));
             Assert.IsFalse(UiKitRecipe.SpriteFiles.Any(UiKitRecipe.IsToy));
-            Assert.IsFalse(UiKitRecipe.IsToy(UiKitRecipe.Files.Background));
             Assert.IsFalse(UiKitRecipe.IsToy(null));
+            Assert.IsTrue(UiKitRecipe.IsBackground(UiKitRecipe.Files.ToyMenuBg));
             CollectionAssert.IsSubsetOf(UiKitRecipe.ToyFiles, UiKitRecipe.FileNames);
         }
 
@@ -158,113 +169,15 @@ namespace LoopBlast.Tests
             StringAssert.Contains("128 x 134", exception.Message);
         }
 
-        // Module 42 (D76): the pack pictures, medals, pause and effects icons and booster badges are kit sprites.
+        // Module 42 (D76): the pack pictures, medals, pause and effects icons are kit sprites.
         [Test]
         public void SpriteFiles_Module42Images()
         {
             CollectionAssert.IsSubsetOf(new[]
             {
                 "coin_pack_1.png", "coin_pack_2.png", "coin_pack_3.png", "coin_pack_4.png", "coin_pack_5.png", "coin_pack_6.png",
-                "medal_gold.png", "medal_silver.png", "medal_bronze.png", "icon_pause.png", "icon_effects.png", "badge_blue.png", "badge_green.png"
+                "medal_gold.png", "medal_silver.png", "medal_bronze.png", "icon_pause.png", "icon_effects.png"
             }, UiKitRecipe.SpriteFiles);
-        }
-
-        // Module 41: the tier images are made by the import, so they are never asked for as sources.
-        [Test]
-        public void TierFiles_FourDistinct_NoSources()
-        {
-            Assert.AreEqual(4, UiKitRecipe.TierFiles.Distinct().Count());
-            CollectionAssert.IsEmpty(UiKitRecipe.TierFiles.Intersect(UiKitRecipe.FileNames));
-        }
-
-        // A blue frame with a lavender face, a white highlight and a clear corner.
-        private static RgbaImage Frame()
-        {
-            var image = RgbaImage.Blank(4, 4);
-            for (var y = 0; y < 4; y++)
-            {
-                for (var x = 0; x < 4; x++)
-                {
-                    image.Set(x, y, 0, 100, 250, 255);
-                }
-            }
-
-            image.Set(0, 0, 0, 0, 0, 0);
-            image.Set(1, 1, 0xE8, 0xE6, 0xFB, 255);
-            image.Set(2, 1, 255, 255, 255, 255);
-            return image;
-        }
-
-        [Test]
-        public void ShiftHue_FrameTakesTheHue_FaceHighlightAndAlphaKept()
-        {
-            var source = Frame();
-
-            var result = UiKitRecipe.ShiftHue(source, 0.0, 1.0, 1.0, 0.2, 0.35);
-
-            Assert.AreEqual((250, 0, 0), Pixel(result, 3, 3), "blue to red, saturation and value kept");
-            Assert.AreEqual(Pixel(source, 1, 1), Pixel(result, 1, 1), "the light face");
-            Assert.AreEqual(Pixel(source, 2, 1), Pixel(result, 2, 1), "the highlight");
-            Assert.AreEqual(0, result.Alpha(0, 0));
-            Assert.AreEqual(255, result.Alpha(3, 3));
-            Assert.AreEqual((0, 100, 250), Pixel(source, 3, 3), "the source is untouched");
-        }
-
-        [Test]
-        public void ShiftHue_ValueAndSaturationFactors_Applied()
-        {
-            var result = UiKitRecipe.ShiftHue(Frame(), 0.0, 0.5, 0.8, 0.2, 0.35);
-
-            Assert.AreEqual((200, 100, 100), Pixel(result, 3, 3));
-        }
-
-        // Shades keep their distance in hue: a pixel 20 degrees off the main hue stays 20 degrees off.
-        [Test]
-        public void ShiftHue_ShadesKeepTheirDistance()
-        {
-            var image = Frame();
-            image.Set(3, 0, 0, 183, 250, 255);
-
-            var result = UiKitRecipe.ShiftHue(image, 120.0, 1.0, 1.0, 0.2, 0.35);
-
-            Assert.AreEqual((0, 250, 0), Pixel(result, 3, 3));
-            Assert.AreEqual((83, 250, 0), Pixel(result, 3, 0), "hue 196 was 20 under the main 216; now 100, 20 under 120");
-        }
-
-        // Between the two saturations a pixel takes a share of the change, so no edge shows.
-        [Test]
-        public void ShiftHue_BetweenTheSaturations_PartOfTheChange()
-        {
-            var image = Frame();
-            image.Set(3, 0, 180, 200, 250, 255);
-
-            var shifted = Pixel(UiKitRecipe.ShiftHue(image, 0.0, 1.0, 1.0, 0.2, 0.36), 3, 0);
-
-            Assert.Greater(shifted.Item1, 180);
-            Assert.Less(shifted.Item1, 250);
-            Assert.Less(shifted.Item3, 250);
-        }
-
-        [Test]
-        public void ShiftHue_NoColour_ThrowsOrBadSaturations_Throws()
-        {
-            var grey = RgbaImage.Blank(2, 2);
-            grey.Set(0, 0, 120, 120, 120, 255);
-
-            Assert.Throws<ArgumentException>(() => UiKitRecipe.ShiftHue(grey, 0.0, 1.0, 1.0, 0.2, 0.35));
-            Assert.Throws<ArgumentException>(() => UiKitRecipe.ShiftHue(Frame(), 0.0, 1.0, 1.0, 0.35, 0.35));
-        }
-
-        [Test]
-        public void MainHue_MostCommonColouredPixel()
-        {
-            Assert.AreEqual(216, UiKitRecipe.MainHue(Frame(), 0.35));
-        }
-
-        private static (int, int, int) Pixel(RgbaImage image, int x, int y)
-        {
-            var p = (y * image.Width + x) * RgbaImage.BytesPerPixel;
-            return (image.Pixels[p], image.Pixels[p + 1], image.Pixels[p + 2]);
         }
     }
 }

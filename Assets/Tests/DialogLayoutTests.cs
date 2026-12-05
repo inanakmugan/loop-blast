@@ -249,21 +249,22 @@ namespace LoopBlast.Tests
 
         private static readonly Vector2 SwitchSize = new Vector2(2.6f, 0.9f);
 
-        // Module 41 review fixes: one even gap between the ribbon, every part and the frame's face.
+        // Module 41 review fixes: one even gap between the title plate, every part and the panel's face (Module 46: the
+        // Ribbon names became TitlePlate).
         [Test]
-        public void Stack_EvenGapsBetweenRibbonPartsAndFrame()
+        public void Stack_EvenGapsBetweenTitlePlatePartsAndFrame()
         {
             const float Gap = 0.6f;
             const float Drop = 0.4f;
-            const float Ribbon = 2.4f;
+            const float Plate = 2.4f;
             const float Bottom = 0.78f;
             var heights = new[] { 1.3f, 5.6f, 2.32f };
             var centers = new float[3];
 
-            var height = DialogLayout.Stack(heights, 3, Gap, Drop, Ribbon, Bottom, centers);
+            var height = DialogLayout.Stack(heights, 3, Gap, Drop, Plate, Bottom, centers);
 
-            Assert.AreEqual(Drop + Ribbon / 2f + 4f * Gap + 1.3f + 5.6f + 2.32f + Bottom, height, Epsilon);
-            Assert.AreEqual(height / 2f - Drop - Ribbon / 2f - Gap, centers[0] + heights[0] / 2f, Epsilon, "a gap under the ribbon");
+            Assert.AreEqual(Drop + Plate / 2f + 4f * Gap + 1.3f + 5.6f + 2.32f + Bottom, height, Epsilon);
+            Assert.AreEqual(height / 2f - Drop - Plate / 2f - Gap, centers[0] + heights[0] / 2f, Epsilon, "a gap under the title plate");
             Assert.AreEqual(Gap, centers[0] - heights[0] / 2f - (centers[1] + heights[1] / 2f), Epsilon, "a gap between parts");
             Assert.AreEqual(Gap, centers[1] - heights[1] / 2f - (centers[2] + heights[2] / 2f), Epsilon);
             Assert.AreEqual(-height / 2f + Bottom + Gap, centers[2] - heights[2] / 2f, Epsilon, "a gap over the frame's face");

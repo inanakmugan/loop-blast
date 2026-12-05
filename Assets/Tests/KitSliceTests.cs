@@ -27,28 +27,6 @@ namespace LoopBlast.Tests
             Assert.AreEqual(Pill.y, slice.Size.y, Epsilon, "unstretched across the slice");
         }
 
-        [Test]
-        public void ByWidth_DrawsTheSize_WidthNatural()
-        {
-            var natural = new Vector2(98f / 128f, 480f / 128f);
-
-            var slice = KitSlice.ByWidth(natural, new Vector2(0.9f, 5.6f));
-
-            Assert.AreEqual(0.9f, slice.Size.x * slice.Scale, Epsilon);
-            Assert.AreEqual(5.6f, slice.Size.y * slice.Scale, Epsilon);
-            Assert.AreEqual(natural.x, slice.Size.x, Epsilon);
-        }
-
-        [Test]
-        public void AtScale_KeepsTheScaleWhateverTheSize()
-        {
-            var slice = KitSlice.AtScale(2.5f, new Vector2(18f, 4.6f));
-
-            Assert.AreEqual(2.5f, slice.Scale);
-            Assert.AreEqual(18f, slice.Size.x * slice.Scale, Epsilon);
-            Assert.AreEqual(4.6f, slice.Size.y * slice.Scale, Epsilon);
-        }
-
         // The round ends of the smallest pills fit: 72 + 72 px of 128 at most as wide as the smallest pill.
         [TestCase(1.5f, 0.85f)]
         [TestCase(6.8f, 1.5f)]

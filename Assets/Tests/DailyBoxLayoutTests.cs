@@ -7,22 +7,66 @@ namespace LoopBlast.Tests
 {
     /// <summary>
     /// Module 39 follow-up: a calendar box's rewards (day 7 holds three) never overlap and stay inside the box, under
-    /// the day label, each amount under its own icon.
+    /// the day label, each amount under its own icon. Module 46 (D81): the label and the amounts are cream text at the
+    /// card text size (38 px), the amounts no longer grow with the icon, and the boxes are taller to keep day 7's icons.
     /// </summary>
     public sealed class DailyBoxLayoutTests
     {
         // UiConfig's and the calendar view's defaults.
-        private static readonly Vector2 BoxSize = new Vector2(3.4f, 4.6f);
-        private const float DayLabelYFraction = 0.36f;
-        private const float DayFontSize = 5f;
+        private static readonly Vector2 BoxSize = new Vector2(3.4f, 5.5f);
+        private const float DayLabelYFraction = DailyBoxLayout.DayLabelYFraction;
+        private const float DayFontSize = 6.33f;
         private const float MaxSide = 1.3f;
         private const int PerRow = 2;
         private const float Gap = 0.12f;
-        private const float FontPerSide = 3.6f;
+        private const float AmountFontSize = 6.33f;
         private const float GapFraction = 0.08f;
+        private const float MinIconSide = 0.75f;
         private const float Epsilon = 1e-4f;
 
         private static Rect Content => DailyBoxLayout.ContentRect(BoxSize, BoxSize.y * DayLabelYFraction, DayFontSize, Gap);
+
+        // Module 46: day 7's three rewards keep icons of at least UiConfig dailyMinRewardIconSize with 38 px amounts.
+        [Test]
+        public void IconSide_ThreeRewards_AtLeastTheMinimum()
+        {
+            Assert.GreaterOrEqual(DailyBoxLayout.IconSide(3, PerRow, Content, MaxSide, Gap, AmountFontSize, GapFraction), MinIconSide);
+        }
+
+        // Module 46 second follow-up: a one-reward day's icon at its own 120 px fits above its 38 px amount; Day 7 keeps its size.
+        [Test]
+        public void IconSide_SingleRewardLarger_DaySevenUnchanged()
+        {
+            const float single = 2f;
+
+            Assert.AreEqual(single, DailyBoxLayout.IconSide(1, PerRow, Content, single, Gap, AmountFontSize, GapFraction), Epsilon);
+            var center = DailyBoxLayout.IconCenter(0, 1, PerRow, Content, single, Gap, AmountFontSize, GapFraction);
+            var amount = DailyBoxLayout.AmountRect(center, single, DailyBoxLayout.Pitch(1, PerRow, Content), Gap, AmountFontSize, GapFraction);
+            Assert.IsTrue(Inside(DailyBoxLayout.IconRect(center, single), Content), "the icon inside the box");
+            Assert.IsTrue(Inside(amount, Content), "the amount inside the box");
+        }
+
+        // Module 46: the amount keeps its size whatever the icon's.
+        [Test]
+        public void AmountRect_HeightIsTheAmountLine_WhateverTheIcon()
+        {
+            var small = DailyBoxLayout.AmountRect(Vector2.zero, 0.5f, 1.5f, Gap, AmountFontSize, GapFraction);
+            var large = DailyBoxLayout.AmountRect(Vector2.zero, 1.3f, 1.5f, Gap, AmountFontSize, GapFraction);
+
+            Assert.AreEqual(UiLayout.LineHeight(AmountFontSize), small.height, Epsilon);
+            Assert.AreEqual(small.height, large.height, Epsilon);
+        }
+
+        // Module 46: with the default sizes the two rows of boxes stay clear of the title plate and the Claim button.
+        [Test]
+        public void BlockFits_DefaultCalendar_TrueAndTooTallFalse()
+        {
+            const float dialogHeight = 20f;
+            const float plateBottom = 10f - 0.167f - 1.467f / 2f;
+
+            Assert.IsTrue(DailyBoxLayout.BlockFits(dialogHeight, 2, BoxSize, 5.9f, 0.1f, 1.06f, plateBottom, 2.133f, 0.6f));
+            Assert.IsFalse(DailyBoxLayout.BlockFits(dialogHeight, 2, new Vector2(3.4f, 7f), 7.4f, 0.1f, 1.06f, plateBottom, 2.133f, 0.6f));
+        }
 
         [TestCase(1, PerRow)]
         [TestCase(2, PerRow)]
@@ -50,8 +94,8 @@ namespace LoopBlast.Tests
         {
             Assert.AreEqual(2, DailyBoxLayout.Columns(3, PerRow));
             Assert.AreEqual(2, DailyBoxLayout.Rows(3, PerRow));
-            var first = DailyBoxLayout.IconCenter(0, 3, PerRow, Content, 1f, Gap, FontPerSide, GapFraction);
-            var third = DailyBoxLayout.IconCenter(2, 3, PerRow, Content, 1f, Gap, FontPerSide, GapFraction);
+            var first = DailyBoxLayout.IconCenter(0, 3, PerRow, Content, 1f, Gap, AmountFontSize, GapFraction);
+            var third = DailyBoxLayout.IconCenter(2, 3, PerRow, Content, 1f, Gap, AmountFontSize, GapFraction);
 
             Assert.Less(third.y, first.y, "the third reward on the second row");
             Assert.AreEqual(Content.center.x, third.x, Epsilon, "a lone reward is centred");
@@ -60,7 +104,7 @@ namespace LoopBlast.Tests
         [Test]
         public void IconSide_OneReward_TheLargestAllowed()
         {
-            Assert.AreEqual(MaxSide, DailyBoxLayout.IconSide(1, PerRow, Content, MaxSide, Gap, FontPerSide, GapFraction), Epsilon);
+            Assert.AreEqual(MaxSide, DailyBoxLayout.IconSide(1, PerRow, Content, MaxSide, Gap, AmountFontSize, GapFraction), Epsilon);
         }
 
         [Test]
@@ -76,14 +120,14 @@ namespace LoopBlast.Tests
         private static List<Rect> Layout(int count, int perRow, out float side)
         {
             var content = Content;
-            side = DailyBoxLayout.IconSide(count, perRow, content, MaxSide, Gap, FontPerSide, GapFraction);
+            side = DailyBoxLayout.IconSide(count, perRow, content, MaxSide, Gap, AmountFontSize, GapFraction);
             var pitch = DailyBoxLayout.Pitch(count, perRow, content);
             var rects = new List<Rect>();
             for (var i = 0; i < count; i++)
             {
-                var center = DailyBoxLayout.IconCenter(i, count, perRow, content, side, Gap, FontPerSide, GapFraction);
+                var center = DailyBoxLayout.IconCenter(i, count, perRow, content, side, Gap, AmountFontSize, GapFraction);
                 rects.Add(DailyBoxLayout.IconRect(center, side));
-                var amount = DailyBoxLayout.AmountRect(center, side, pitch, Gap, FontPerSide, GapFraction);
+                var amount = DailyBoxLayout.AmountRect(center, side, pitch, Gap, AmountFontSize, GapFraction);
                 Assert.LessOrEqual(amount.yMax, center.y - side / 2f + Epsilon, $"amount {i} under its icon");
                 rects.Add(amount);
             }

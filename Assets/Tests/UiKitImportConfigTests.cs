@@ -17,99 +17,56 @@ namespace LoopBlast.Tests
         public void TearDown() => Object.DestroyImmediate(config);
 
         [Test]
-        public void Defaults_NoErrors_EveryStretchablePartHasABorder()
+        public void Defaults_NoErrors()
         {
             CollectionAssert.IsEmpty(config.Validate());
             Assert.AreEqual(16, config.AlphaThreshold);
             Assert.AreEqual(128f, config.PixelsPerUnit);
             Assert.AreEqual(2048, config.AtlasMaxSize);
-            Assert.AreEqual(new Vector4(168f, 0f, 104f, 0f), config.EntryOf(UiKitRecipe.Files.ButtonPlay).Border);
-            Assert.AreEqual(new Vector4(72f, 0f, 72f, 0f), config.EntryOf(UiKitRecipe.Files.TopbarPill).Border);
-            Assert.AreEqual(config.EntryOf(UiKitRecipe.Files.ButtonPlay).Border, config.EntryOf(UiKitRecipe.Files.ButtonGreen).Border);
-            Assert.AreEqual(config.EntryOf(UiKitRecipe.Files.ButtonPlay).LongestSide, config.EntryOf(UiKitRecipe.Files.ButtonGreen).LongestSide);
-            Assert.IsTrue(config.EntryOf(UiKitRecipe.Files.Path).IsBorderCut, "the path keeps its plain middle only");
-            Assert.AreEqual(Vector4.zero, config.EntryOf(UiKitRecipe.Files.Path).Border);
-            Assert.AreEqual(new Vector4(42f, 0f, 42f, 46f), config.EntryOf(UiKitRecipe.Files.TabbarBg).Border);
-            Assert.AreEqual(new Vector4(96f, 16f, 96f, 88f), config.EntryOf(UiKitRecipe.Files.TabSelected).Border);
-            Assert.AreEqual(Vector4.zero, config.EntryOf(UiKitRecipe.Files.MedallionDisc).Border);
-            Assert.AreEqual(Vector4.zero, config.EntryOf(UiKitRecipe.Files.NodeCurrent).Border);
-            Assert.AreEqual(config.EntryOf(UiKitRecipe.Files.NodeCurrent).LongestSide, config.EntryOf(UiKitRecipe.Files.NodeHard).LongestSide);
-            Assert.AreEqual(config.EntryOf(UiKitRecipe.Files.NodeCurrent).LongestSide, config.EntryOf(UiKitRecipe.Files.NodeVeryHard).LongestSide);
         }
 
-        // Module 42 (D76): the new images are not sliced; their output sizes.
+        // Module 42 (D76): the pack pictures, medals and icons are not sliced; their output sizes.
         [Test]
-        public void Defaults_Module42Images_NotSlicedAtTheirSizes()
+        public void Defaults_KitSprites_NotSlicedAtTheirSizes()
         {
             var sizes = new[]
             {
                 (UiKitRecipe.Files.CoinPack1, 256), (UiKitRecipe.Files.CoinPack2, 256), (UiKitRecipe.Files.CoinPack3, 256),
                 (UiKitRecipe.Files.CoinPack4, 256), (UiKitRecipe.Files.CoinPack5, 256), (UiKitRecipe.Files.CoinPack6, 256),
                 (UiKitRecipe.Files.MedalGold, 192), (UiKitRecipe.Files.MedalSilver, 192), (UiKitRecipe.Files.MedalBronze, 192),
-                (UiKitRecipe.Files.IconPause, 128), (UiKitRecipe.Files.IconEffects, 128), (UiKitRecipe.Files.BadgeBlue, 96),
-                (UiKitRecipe.Files.BadgeGreen, 96)
+                (UiKitRecipe.Files.IconPause, 128), (UiKitRecipe.Files.IconEffects, 128), (UiKitRecipe.Files.IconGear, 96),
+                (UiKitRecipe.Files.IconPlus, 96), (UiKitRecipe.Files.IconCheck, 160), (UiKitRecipe.Files.IconClose, 128)
             };
             foreach (var (file, side) in sizes)
             {
                 Assert.AreEqual(Vector4.zero, config.EntryOf(file).Border, file);
                 Assert.AreEqual(side, config.EntryOf(file).LongestSide, file);
-                Assert.IsFalse(config.EntryOf(file).IsBorderCut, file);
             }
-
-            Assert.AreEqual(config.EntryOf(UiKitRecipe.Files.BadgeAlert).LongestSide, config.EntryOf(UiKitRecipe.Files.BadgeBlue).LongestSide);
         }
 
-        // Module 41: the dialog kit's borders; every button of the family is cut like button_play.
+        // Module 46 (D81): the import reads only the names the config lists: the 22 kit sprites and the 39 toy parts, no old kit name.
         [Test]
-        public void Defaults_DialogKitBorders()
+        public void FileNames_ListedNamesOnly_NoOldKitName()
         {
-            Assert.AreEqual(new Vector4(125f, 125f, 125f, 125f), config.EntryOf(UiKitRecipe.Files.DialogPanel).Border);
-            Assert.AreEqual(new Vector4(165f, 0f, 154f, 0f), config.EntryOf(UiKitRecipe.Files.DialogTitle).Border);
-            Assert.AreEqual(new Vector4(62f, 44f, 50f, 50f), config.EntryOf(UiKitRecipe.Files.CardInner).Border);
-            Assert.AreEqual(new Vector4(48f, 0f, 48f, 0f), config.EntryOf(UiKitRecipe.Files.ProgressTrack).Border);
-            Assert.AreEqual(new Vector4(36f, 0f, 36f, 0f), config.EntryOf(UiKitRecipe.Files.ProgressFill).Border);
-            var button = config.EntryOf(UiKitRecipe.Files.ButtonPlay);
-            foreach (var file in new[] { UiKitRecipe.Files.ButtonBlue, UiKitRecipe.Files.ButtonRed, UiKitRecipe.Files.ButtonGrey })
+            CollectionAssert.AreEquivalent(UiKitRecipe.FileNames, config.FileNames);
+            Assert.AreEqual(61, config.FileNames.Count);
+            foreach (var old in new[] { "menu_bg.png", "node_current.png", "path.png", "button_play.png", "topbar_pill.png", "dialog_panel.png",
+                         "dialog_title.png", "card_inner.png", "slider_knob.png", "badge_green.png", "medallion_frame.png" })
             {
-                Assert.AreEqual(button.Border, config.EntryOf(file).Border, file);
-                Assert.AreEqual(button.LongestSide, config.EntryOf(file).LongestSide, file);
-            }
-
-            foreach (var file in new[] { UiKitRecipe.Files.ButtonRoundRed, UiKitRecipe.Files.SliderKnob, UiKitRecipe.Files.IconClose, UiKitRecipe.Files.IconVibration })
-            {
-                Assert.AreEqual(Vector4.zero, config.EntryOf(file).Border, file);
+                CollectionAssert.DoesNotContain(config.FileNames, old);
             }
         }
 
+        // Module 46: the old kit's tier images and the path's cut border went with it.
         [Test]
-        public void Defaults_TierImages_OnePerFileFromThePanelAndTheRibbon()
-        {
-            Assert.AreEqual(UiKitRecipe.TierFiles.Count, config.Tiers.Count);
-            foreach (var tier in config.Tiers)
-            {
-                CollectionAssert.Contains(UiKitRecipe.TierFiles, tier.File);
-                CollectionAssert.Contains(new[] { UiKitRecipe.Files.DialogPanel, UiKitRecipe.Files.DialogTitle }, tier.Source, tier.File);
-            }
-        }
-
-        [Test]
-        public void Validate_BrokenTiers_Named()
+        public void Module46_OldKitFieldsRemoved()
         {
             var serialized = new SerializedObject(config);
-            var tiers = serialized.FindProperty("tiers");
-            tiers.GetArrayElementAtIndex(0).FindPropertyRelative("file").stringValue = UiKitRecipe.Files.DialogTitleHard;
-            tiers.GetArrayElementAtIndex(1).FindPropertyRelative("hue").floatValue = 400f;
-            tiers.GetArrayElementAtIndex(3).FindPropertyRelative("source").stringValue = "missing.png";
-            serialized.FindProperty("tierKeptSaturation").floatValue = 0.5f;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            var errors = string.Join(" ", config.Validate());
-
-            StringAssert.Contains("repeated", errors);
-            StringAssert.Contains("no entry for " + UiKitRecipe.Files.DialogPanelHard, errors);
-            StringAssert.Contains("hue", errors);
-            StringAssert.Contains("missing.png", errors);
-            StringAssert.Contains("tierKeptSaturation", errors);
+            Assert.IsNull(serialized.FindProperty("tiers"));
+            Assert.IsNull(serialized.FindProperty("tierKeptSaturation"));
+            Assert.IsNull(serialized.FindProperty("tierFullSaturation"));
+            Assert.IsNull(serialized.FindProperty("sprites").GetArrayElementAtIndex(0).FindPropertyRelative("isBorderCut"));
         }
 
         [Test]
@@ -166,6 +123,7 @@ namespace LoopBlast.Tests
         [TestCase(UiKitRecipe.Files.ToyTrack, 312, 46, 27, 27, 6, 0, 34)]
         [TestCase(UiKitRecipe.Files.ToyFill, 304, 30, 15, 15, 2, 0, 26)]
         [TestCase(UiKitRecipe.Files.ToyKnob, 70, 74, 0, 0, 7, 4, 56)]
+        [TestCase(UiKitRecipe.Files.ToyAvatarDisc, 98, 103, 0, 0, 7, 5, 84)]
         public void Defaults_ToyPart_AsDrawn(string file, int width, int height, int left, int right, int room, int lip, int faceHeight)
         {
             var entry = config.ToyEntryOf(file);
@@ -188,6 +146,7 @@ namespace LoopBlast.Tests
         [TestCase(UiKitRecipe.Files.ToyPanelRed, 496, 470, 86, 100, 86, 86, 28, 14, 440, 400)]
         [TestCase(UiKitRecipe.Files.ToyPanelMagenta, 496, 470, 86, 100, 86, 86, 28, 14, 440, 400)]
         [TestCase(UiKitRecipe.Files.ToyCardCream, 314, 220, 44, 50, 44, 44, 7, 6, 300, 200)]
+        [TestCase(UiKitRecipe.Files.ToyCardYellow, 314, 220, 44, 50, 44, 44, 7, 6, 300, 200)]
         public void Defaults_ToyPartSlicedBothWays_AsDrawn(string file, int width, int height, int left, int bottom, int right, int top, int room,
             int lip, int faceWidth, int faceHeight)
         {
@@ -207,10 +166,10 @@ namespace LoopBlast.Tests
         public void Defaults_ToyParts_OnePerFileAt60PixelsPerUnit()
         {
             Assert.AreEqual(UiKitRecipe.ToyFiles.Count, config.ToyParts.Count);
-            Assert.AreEqual(37, UiKitRecipe.ToyFiles.Count, "Module 43's 18, Module 44's 8 and Module 45's 11");
+            Assert.AreEqual(39, UiKitRecipe.ToyFiles.Count, "Module 43's 18, Module 44's 8, Module 45's 11 and Module 46's 2");
             Assert.AreEqual(60f, config.ToyPixelsPerUnit);
             CollectionAssert.DoesNotContain(UiKitRecipe.ToySpriteFiles, UiKitRecipe.Files.ToyMenuBg, "the background stays out of the atlas");
-            Assert.AreEqual(36, UiKitRecipe.ToySpriteFiles.Count);
+            Assert.AreEqual(38, UiKitRecipe.ToySpriteFiles.Count);
             CollectionAssert.DoesNotContain(UiKitRecipe.FileNames, "toy_kit_manifest.txt");
         }
 
@@ -241,16 +200,18 @@ namespace LoopBlast.Tests
         {
             var serialized = new SerializedObject(config);
             var sprites = serialized.FindProperty("sprites");
-            sprites.GetArrayElementAtIndex(0).FindPropertyRelative("file").stringValue = UiKitRecipe.Files.NodeWon;
+            sprites.GetArrayElementAtIndex(0).FindPropertyRelative("file").stringValue = UiKitRecipe.Files.IconPlus;
             sprites.GetArrayElementAtIndex(6).FindPropertyRelative("longestSide").intValue = 5000;
+            sprites.GetArrayElementAtIndex(7).FindPropertyRelative("file").stringValue = "menu_bg.png";
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var errors = string.Join(" ", config.Validate());
 
             StringAssert.Contains("repeated", errors);
-            StringAssert.Contains("no entry for " + UiKitRecipe.Files.NodeCurrent, errors);
+            StringAssert.Contains("no entry for " + UiKitRecipe.Files.IconGear, errors);
             StringAssert.Contains("Apply UI Kit Import Defaults", errors);
-            StringAssert.Contains(UiKitRecipe.Files.ButtonPlay, errors);
+            StringAssert.Contains(UiKitRecipe.Files.IconHome, errors);
+            StringAssert.Contains("'menu_bg.png', which is unknown", errors, "an old kit name is refused (Module 46)");
         }
     }
 }

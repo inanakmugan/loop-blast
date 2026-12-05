@@ -256,8 +256,8 @@ namespace LoopBlast.Tests
         [Test]
         public void WinStreakHeight_FollowsTheChests()
         {
-            var two = WinStreakPageView.HeightFor(2, 2.4f, 0.6f, 0.8f, 0.78f);
-            var three = WinStreakPageView.HeightFor(3, 2.4f, 0.6f, 0.8f, 0.78f);
+            var two = WinStreakPageView.HeightFor(config, 2);
+            var three = WinStreakPageView.HeightFor(config, 3);
 
             Assert.Greater(three, two);
             Assert.Less(three, config.EventScreenSize.y, "three chests leave no empty area under them");

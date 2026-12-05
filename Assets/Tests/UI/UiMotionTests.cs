@@ -95,5 +95,43 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(40f, scroll.Position);
         }
+
+        // Module 46 follow-up: a list of whole rows settles on the nearest row at rest, within the limits.
+        [Test]
+        public void MapScroll_SnapTarget_NearestWholeRowClamped()
+        {
+            var scroll = new MapScroll(0f, 10f, 6f);
+
+            scroll.JumpTo(4.4f);
+            Assert.AreEqual(3f, scroll.SnapTarget(3f), 1e-4f, "1.47 rows rounds to one");
+            scroll.JumpTo(4.6f);
+            Assert.AreEqual(6f, scroll.SnapTarget(3f), 1e-4f, "1.53 rows rounds to two");
+            scroll.JumpTo(4.4f);
+            Assert.AreEqual(4f, scroll.SnapTarget(4f), 1e-4f);
+            scroll.JumpTo(10f);
+            Assert.AreEqual(10f, scroll.SnapTarget(6f), 1e-4f, "two rows of 6 is past the limit");
+            Assert.AreEqual(10f, scroll.SnapTarget(0f), "no pitch keeps the position");
+        }
+
+        [Test]
+        public void MapScroll_SettleTo_EasesOntoTheRow_NotWhileCoasting()
+        {
+            var scroll = new MapScroll(0f, 30f, 6f);
+            scroll.JumpTo(4f);
+            scroll.Release(5f);
+            scroll.SettleTo(3f, 0.1f);
+            Assert.AreEqual(4f, scroll.Position, "a coast is not settled");
+
+            scroll.JumpTo(4f);
+            scroll.SettleTo(3f, 0.1f);
+            Assert.Less(scroll.Position, 4f);
+            Assert.Greater(scroll.Position, 3f);
+            for (var i = 0; i < 200; i++)
+            {
+                scroll.SettleTo(3f, 0.1f);
+            }
+
+            Assert.AreEqual(3f, scroll.Position, "lands exactly on the row");
+        }
     }
 }

@@ -31,6 +31,9 @@ namespace LoopBlast.Tests
         private const int Margin = 6;
         private const byte HazeAlpha = 10;
 
+        // Module 46: an old kit source the owner has not deleted yet.
+        private const string OldKitSource = "menu_bg.png";
+
         // Module 43: the toy background's size in the fixture, so the test stays small.
         private const int ToyBackgroundWidth = 36;
         private const int ToyBackgroundHeight = 64;
@@ -45,12 +48,11 @@ namespace LoopBlast.Tests
             Directory.CreateDirectory(sourceFolder);
             foreach (var name in UiKitRecipe.SpriteFiles)
             {
-                // The path stands upright, everything else lies: the default borders fit both shapes.
-                var isPath = name == UiKitRecipe.Files.Path;
-                Write(name, BoxPng(isPath ? 20 : 80, isPath ? 80 : 40));
+                Write(name, BoxPng(80, 40));
             }
 
-            Write(UiKitRecipe.Files.Background, OpaquePng(32, 48));
+            // Module 46 (D81): an old kit source left in the folder is not listed by the config, so it is never imported.
+            Write(OldKitSource, OpaquePng(32, 48));
             config = ScriptableObject.CreateInstance<UiKitImportConfig>();
 
             // Module 43: the toy parts at their configured sizes, the background shrunk for speed.
@@ -91,15 +93,7 @@ namespace LoopBlast.Tests
             {
                 var png = PngReader.Read(Path.Combine(OutputFolder, name));
                 Assert.IsTrue(png.Succeeded, name);
-                if (config.EntryOf(name).IsBorderCut)
-                {
-                    Assert.Less(png.Height, config.EntryOf(name).LongestSide, name + ": its ends are cut off");
-                }
-                else
-                {
-                    Assert.AreEqual(config.EntryOf(name).LongestSide, Math.Max(png.Width, png.Height), name);
-                }
-
+                Assert.AreEqual(config.EntryOf(name).LongestSide, Math.Max(png.Width, png.Height), name);
                 Assert.IsTrue(Enumerable.Range(0, png.Width * png.Height).All(i => png.Rgba[i * 4 + 3] == 255), name + ": cropped to the box");
             }
         }
@@ -126,77 +120,24 @@ namespace LoopBlast.Tests
 
             var packed = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(AtlasPath).GetPackables().Select(AssetDatabase.GetAssetPath).ToArray();
             Assert.AreEqual(UiKitRecipe.SpriteFiles.Count, packed.Length);
-            CollectionAssert.DoesNotContain(packed, OutputFolder + "/" + UiKitRecipe.Files.Background);
         }
 
-        // Module 41: the tier images are made from their sources, sized and sliced like them, in their own atlas.
+        // Module 46 (D81): only the names the config lists are imported; an old kit source in the folder is left alone,
+        // and no tier atlas is made any more.
         [Test]
-        public void Run_MakesTheTierImages_InTheirOwnAtlas()
+        public void Run_OldKitSourceInTheFolder_NotImported_NoTierAtlas()
         {
             var result = Run();
 
             Assert.IsTrue(result.Succeeded, string.Join("\n", result.Errors));
-            foreach (var tier in config.Tiers)
-            {
-                var png = PngReader.Read(Path.Combine(OutputFolder, tier.File));
-                var source = PngReader.Read(Path.Combine(OutputFolder, tier.Source));
-                Assert.IsTrue(png.Succeeded, tier.File);
-                Assert.AreEqual((source.Width, source.Height), (png.Width, png.Height), tier.File);
-                CollectionAssert.AreNotEqual(source.Rgba, png.Rgba, tier.File + ": another colour");
-                Assert.AreEqual(config.EntryOf(tier.Source).Border, AssetDatabase.LoadAssetAtPath<Sprite>(OutputFolder + "/" + tier.File).border, tier.File);
-            }
-
-            var packed = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(TierAtlasPath).GetPackables().Select(AssetDatabase.GetAssetPath).ToArray();
-            CollectionAssert.AreEquivalent(UiKitRecipe.TierFiles.Select(name => OutputFolder + "/" + name), packed);
-        }
-
-        // Module 41: the kit set's tier lookups.
-        [Test]
-        public void Run_FillsTheDialogSprites_PerTier()
-        {
-            Run();
-
-            var kit = AssetDatabase.LoadAssetAtPath<UiKitSet>(KitSetPath);
-            AssertSprite(UiKitRecipe.Files.DialogPanel, kit.DialogPanelOf(DifficultyTier.Normal));
-            AssertSprite(UiKitRecipe.Files.DialogPanelHard, kit.DialogPanelOf(DifficultyTier.Hard));
-            AssertSprite(UiKitRecipe.Files.DialogPanelVeryHard, kit.DialogPanelOf(DifficultyTier.VeryHard));
-            AssertSprite(UiKitRecipe.Files.DialogTitle, kit.DialogTitleOf(DifficultyTier.Normal));
-            AssertSprite(UiKitRecipe.Files.DialogTitleHard, kit.DialogTitleOf(DifficultyTier.Hard));
-            AssertSprite(UiKitRecipe.Files.DialogTitleVeryHard, kit.DialogTitleOf(DifficultyTier.VeryHard));
-            AssertSprite(UiKitRecipe.Files.ButtonBlue, kit.ButtonOf(UiButtonKind.Second));
-            AssertSprite(UiKitRecipe.Files.ButtonRed, kit.ButtonOf(UiButtonKind.Leave));
-            AssertSprite(UiKitRecipe.Files.ButtonGrey, kit.ButtonGrey);
-            AssertSprite(UiKitRecipe.Files.CardInner, kit.CardInner);
-            AssertSprite(UiKitRecipe.Files.IconSoundOff, kit.IconSoundOff);
-        }
-
-        // Module 41: a source without any colour has no tier image; named, nothing written.
-        [Test]
-        public void Run_ColourlessPanel_ErrorNamesTheFileAndWritesNothing()
-        {
-            Write(UiKitRecipe.Files.DialogPanel, Png(80, 40, (x, y) => 255, TextureFormat.RGB24, new Color32(120, 120, 120, 255)));
-
-            AssertRefused(Run(), UiKitRecipe.Files.DialogPanel);
+            Assert.IsFalse(File.Exists(Path.Combine(OutputFolder, OldKitSource)), "an unlisted source is not written");
+            Assert.IsFalse(File.Exists(TierAtlasPath), "the tier atlas is gone");
+            // The folder separator before the name, so toy_menu_bg.png does not match.
+            StringAssert.DoesNotContain(OutputFolder + "/" + OldKitSource, string.Join("\n", result.Changes));
         }
 
         private static void AssertSprite(string file, Sprite sprite) =>
             Assert.AreEqual(OutputFolder + "/" + file, AssetDatabase.GetAssetPath(sprite));
-
-        // The background keeps its size, has no alpha and no border, and carries its own compression.
-        [Test]
-        public void Run_BackgroundOpaqueUncroppedOutsideTheAtlas()
-        {
-            Run();
-
-            var path = OutputFolder + "/" + UiKitRecipe.Files.Background;
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            var png = PngReader.Read(path);
-            Assert.AreEqual(32, png.Width);
-            Assert.AreEqual(48, png.Height);
-            Assert.IsFalse(importer.DoesSourceTextureHaveAlpha());
-            Assert.AreEqual(Vector4.zero, importer.spriteBorder);
-            Assert.AreEqual(config.BackgroundCompression, importer.textureCompression);
-        }
 
         [Test]
         public void Run_FillsTheSprites_OnlyTheFontMissing()
@@ -206,14 +147,9 @@ namespace LoopBlast.Tests
             var kit = AssetDatabase.LoadAssetAtPath<UiKitSet>(KitSetPath);
             Assert.IsNotNull(kit);
             CollectionAssert.AreEquivalent(new[] { "displayFont", "displayMaterial" }, kit.MissingEntries());
-            AssertNode(kit, UiKitRecipe.Files.NodeWon, MapNodeState.Won, DifficultyTier.Normal);
-            AssertNode(kit, UiKitRecipe.Files.NodeLocked, MapNodeState.Locked, DifficultyTier.Normal);
-            AssertNode(kit, UiKitRecipe.Files.NodeCurrent, MapNodeState.Current, DifficultyTier.Normal);
-            AssertNode(kit, UiKitRecipe.Files.NodeHard, MapNodeState.Locked, DifficultyTier.Hard);
-            AssertNode(kit, UiKitRecipe.Files.NodeVeryHard, MapNodeState.Current, DifficultyTier.VeryHard);
-            AssertNode(kit, UiKitRecipe.Files.NodeHard, MapNodeState.Won, DifficultyTier.Hard);
-            AssertNode(kit, UiKitRecipe.Files.NodeVeryHard, MapNodeState.Won, DifficultyTier.VeryHard);
-            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.TopbarPill, AssetDatabase.GetAssetPath(kit.Pill));
+            AssertSprite(UiKitRecipe.Files.IconSoundOff, kit.IconSoundOff);
+            AssertSprite(UiKitRecipe.Files.IconGear, kit.IconGear);
+            AssertSprite(UiKitRecipe.Files.IconCheck, kit.IconCheck);
         }
 
         // Module 42 (D76): the pack pictures by amount, the medals by place, the icons and badges.
@@ -241,8 +177,6 @@ namespace LoopBlast.Tests
             Assert.IsNull(kit.MedalOf(4));
             Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.IconPause, AssetDatabase.GetAssetPath(kit.IconPause));
             Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.IconEffects, AssetDatabase.GetAssetPath(kit.IconEffects));
-            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.BadgeBlue, AssetDatabase.GetAssetPath(kit.BadgeBlue));
-            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.BadgeGreen, AssetDatabase.GetAssetPath(kit.BadgeGreen));
         }
 
         // Compare before save: a second run writes nothing and reports nothing.
@@ -269,17 +203,22 @@ namespace LoopBlast.Tests
         [Test]
         public void Run_BorderDoesNotFit_ErrorNamesTheFileAndWritesNothing()
         {
-            Write(UiKitRecipe.Files.TopbarPill, BoxPng(10, 80));
+            var serialized = new SerializedObject(config);
+            var entry = serialized.FindProperty("sprites").GetArrayElementAtIndex(0);
+            Assert.AreEqual(UiKitRecipe.Files.IconGear, entry.FindPropertyRelative("file").stringValue);
+            entry.FindPropertyRelative("left").intValue = 60;
+            entry.FindPropertyRelative("right").intValue = 60;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            AssertRefused(Run(), UiKitRecipe.Files.TopbarPill);
+            AssertRefused(Run(), UiKitRecipe.Files.IconGear);
         }
 
         [Test]
         public void Run_TransparentBackground_ErrorNamesTheFileAndWritesNothing()
         {
-            Write(UiKitRecipe.Files.Background, BoxPng(32, 48));
+            Write(UiKitRecipe.Files.ToyMenuBg, ShadowedPng(ToyBackgroundWidth, ToyBackgroundHeight));
 
-            AssertRefused(Run(), UiKitRecipe.Files.Background);
+            AssertRefused(Run(), UiKitRecipe.Files.ToyMenuBg);
         }
 
         // Module 43 (D78): toy parts come out exactly as drawn: same size, same pixels, the faint shadow pixels included.
@@ -402,6 +341,32 @@ namespace LoopBlast.Tests
             Assert.IsEmpty(kit.MissingEntries().Where(name => name.StartsWith("toy", StringComparison.Ordinal)).ToArray());
         }
 
+        // Module 46 (D81): the yellow card and the avatar disc reach the kit set with their room and lip.
+        [Test]
+        public void Run_FillsThePageToySprites_CardYellowAndAvatarDisc()
+        {
+            Run();
+
+            var kit = AssetDatabase.LoadAssetAtPath<UiKitSet>(KitSetPath);
+            AssertToy(kit.ToyCardOf(ToyCardImage.Yellow), UiKitRecipe.Files.ToyCardYellow);
+            AssertToy(kit.ToyCardOf(ToyCardImage.Cream), UiKitRecipe.Files.ToyCardCream);
+            AssertToy(kit.ToyAvatarDisc, UiKitRecipe.Files.ToyAvatarDisc);
+            Assert.AreEqual(new Rect(7f, 13f, 300f, 200f), kit.ToyCardOf(ToyCardImage.Yellow).Face.Rect, "the cream card's face");
+            Assert.AreEqual(new Vector4(44f, 50f, 44f, 44f), kit.ToyCardOf(ToyCardImage.Yellow).Sprite.border, "sliced both ways");
+            Assert.AreEqual(new Rect(7f, 12f, 84f, 84f), kit.ToyAvatarDisc.Face.Rect, "the disc's face");
+            var toyPacked = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(ToyAtlasPath).GetPackables().Select(AssetDatabase.GetAssetPath).ToArray();
+            CollectionAssert.Contains(toyPacked, OutputFolder + "/" + UiKitRecipe.Files.ToyCardYellow);
+            CollectionAssert.Contains(toyPacked, OutputFolder + "/" + UiKitRecipe.Files.ToyAvatarDisc);
+        }
+
+        [Test]
+        public void Run_MissingPageToyPart_ErrorNamesItAndWritesNothing()
+        {
+            File.Delete(Path.Combine(sourceFolder, UiKitRecipe.Files.ToyAvatarDisc));
+
+            AssertRefused(Run(), UiKitRecipe.Files.ToyAvatarDisc);
+        }
+
         [Test]
         public void Run_MissingLevelToyPart_ErrorNamesItAndWritesNothing()
         {
@@ -449,10 +414,7 @@ namespace LoopBlast.Tests
         private static byte[] ShadowedPng(int width, int height) => Png(width, height, (x, y) =>
             x >= 2 && x < width - 2 && y >= 2 && y < height - 2 ? (byte)255 : HazeAlpha, TextureFormat.RGBA32);
 
-        private UiImportResult Run() => ImportUiKit.Run(sourceFolder, OutputFolder, KitSetPath, AtlasPath, TierAtlasPath, ToyAtlasPath, config);
-
-        private static void AssertNode(UiKitSet kit, string file, MapNodeState state, DifficultyTier tier) =>
-            Assert.AreEqual(OutputFolder + "/" + file, AssetDatabase.GetAssetPath(kit.NodeOf(state, tier)), $"{state} {tier}");
+        private UiImportResult Run() => ImportUiKit.Run(sourceFolder, OutputFolder, KitSetPath, AtlasPath, ToyAtlasPath, config);
 
         private static void AssertRefused(UiImportResult result, string file)
         {

@@ -81,6 +81,11 @@ namespace LoopBlast.PlayModeTests
             yield return WaitFor(() => appRoot.TopScreen == ScreenId.DailyRewards);
             Assert.AreEqual(ScreenId.DailyRewards, appRoot.TopScreen, "the calendar opens by itself after the card");
 
+            // Module 46 (D81): today's day is the yellow toy card, the days ahead the cream one.
+            var kit = appRoot.Kit;
+            Assert.AreSame(kit.ToyCardOf(ToyCardImage.Yellow).Sprite, appRoot.DailyView.CardSpriteOf(0), "today's day on the yellow card");
+            Assert.AreSame(kit.ToyCardOf(ToyCardImage.Cream).Sprite, appRoot.DailyView.CardSpriteOf(1), "a day ahead on the cream card");
+
             var coins = appRoot.Session.State.Wallet.Coins;
             appRoot.PressDailyClaim();
             Assert.AreEqual(coins + Day1Coins, appRoot.Session.State.Wallet.Coins, "today's reward is credited");
@@ -100,6 +105,13 @@ namespace LoopBlast.PlayModeTests
             Assert.IsTrue(board.IsShown);
             Assert.GreaterOrEqual(board.ShownPlayerRow, 0, "the player's row is on the board");
             Assert.IsTrue(board.IsRowInView(board.ShownPlayerRow), "exit check 4: the player's row is in view");
+
+            // Module 46 (D81): the player's row is yellow, the others cream; every row has the avatar disc.
+            Assert.AreSame(kit.ToyCardOf(ToyCardImage.Yellow).Sprite, board.CardSpriteOfRow(board.ShownPlayerRow), "the player's row is yellow");
+            var other = board.ShownPlayerRow == 0 ? 1 : 0;
+            Assert.AreSame(kit.ToyCardOf(ToyCardImage.Cream).Sprite, board.CardSpriteOfRow(other), "another row is cream");
+            Assert.AreSame(kit.ToyAvatarDisc.Sprite, board.AvatarSpriteOfRow(other), "the avatar slot");
+            Assert.IsNotEmpty(board.InitialOfRow(other), "the name's initial on the disc");
             appRoot.PressCoinPlus();
             Assert.AreEqual(MapTab.Shop, appRoot.CurrentTab, "the coin + goes to the Shop tab");
             yield return WaitFor(() => !appRoot.IsTabSliding);

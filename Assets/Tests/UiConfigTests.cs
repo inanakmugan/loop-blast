@@ -64,6 +64,134 @@ namespace LoopBlast.Tests
             StringAssert.Contains("coinBurstStagger", errors);
         }
 
+        // Module 46 (D81): the old kit's fields nothing reads any more are gone.
+        [Test]
+        public void Module46_OldKitFieldsRemoved()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            foreach (var name in new[]
+                     {
+                         "dialogFrameScale", "dialogFrameInset", "dialogFaceColor", "ribbonHeight", "ribbonDrop", "ribbonMaxWidth", "ribbonSideGap",
+                         "ribbonTextInset", "ribbonTitleLift", "ribbonTitleFontSize", "closeButtonSize", "closeIconFraction", "cardScale",
+                         "sliderKnobDrawSize", "rowIconDiscSize", "rowIconFraction", "leaderboardRibbonWidth", "leaderboardDemoGap",
+                         "leaderboardHeaderHeight", "leaderboardRowHeight", "leaderboardRowWidth", "leaderboardRowColor", "leaderboardPlayerRowColor",
+                         "topBarColor", "dailyTodayColor", "dailyClaimedDim", "panelInnerColor", "starColor", "coinColor", "streakWinsPillHeight"
+                     })
+            {
+                Assert.IsNull(serialized.FindProperty(name), name);
+            }
+        }
+
+        // Module 46 (D81): the pages' defaults: rows of 150 px, the avatar slot, the Daily fade, the larger labels.
+        [Test]
+        public void Defaults_Module46Values()
+        {
+            CollectionAssert.IsEmpty(config.Validate());
+            Assert.AreEqual(2.5f, config.MinListRowHeight);
+            Assert.AreEqual(2.5f, config.LeaderboardRowFaceHeight);
+            Assert.AreEqual(0.25f, config.LeaderboardRowGap);
+            Assert.AreEqual(2.5f + config.CardLip + 0.25f, config.LeaderboardRowPitch, 1e-5f, "face, lip and gap");
+            Assert.AreEqual(1.4f, config.AvatarDiscFaceSize, "84 px, the drawn face");
+            Assert.AreEqual(6.67f, config.AvatarInitialFontSize);
+            Assert.AreEqual(7, config.AvatarColorCount);
+            Assert.AreEqual((Color)new Color32(0x78, 0x5F, 0xFF, 0xFF), config.AvatarColorOf(0));
+            Assert.AreEqual(0.45f, config.DailyClaimedAlpha);
+            Assert.AreEqual(6.33f, config.LeaderboardFontSize);
+            Assert.AreEqual(6.33f, config.MedalNumberFontSize);
+            Assert.AreEqual(6.33f, config.PassFontSize);
+            Assert.AreEqual(5.67f, config.ShopTagFontSize);
+            Assert.AreEqual(5.67f, config.ShopNoteFontSize);
+            Assert.AreEqual(new Vector2(3.4f, 0.9f), config.ShopTagSize);
+            Assert.AreEqual(3f, config.PassRowHeight);
+            Assert.AreEqual(new Vector2(3.4f, 5.5f), config.DailyDayBoxSize);
+            Assert.AreEqual(new Vector2(3.6f, 5.9f), config.DailyDaySpacing);
+            Assert.IsTrue(LeaderboardRowLayout.Parts(config.LeaderboardListArea.width, config.LeaderboardRowFaceHeight, config.LeaderboardRowSizes).Fits);
+        }
+
+        // Module 46 second follow-up: the larger reward icons fit, Day 7 keeps its size, and the Pixel Pass list draws every
+        // row its layout fits with only the padding under the last one.
+        [Test]
+        public void Defaults_Module46SecondFollowUp()
+        {
+            CollectionAssert.IsEmpty(config.Validate());
+            Assert.AreEqual(2f, config.DailySingleRewardIconSize, "120 px");
+            Assert.AreEqual(2f, config.DailyMaxIconSideFor(1));
+            Assert.AreEqual(config.DailyRewardIconSize, config.DailyMaxIconSideFor(3), "Day 7 keeps its sizes");
+            Assert.AreEqual(1.85f, config.StreakRewardIconSize, "111 px");
+            Assert.AreEqual(3.4f, config.StreakChestSize);
+            Assert.LessOrEqual(DailyBoxLayout.StackHeight(config.StreakRewardIconSize, config.StreakRewardFontSize, config.RewardAmountGapFraction),
+                config.StreakChestSize, "the icon and its amount fit the chest card");
+
+            var size = config.PixelPassScreenSize;
+            var listTop = size.y / 2f - config.PixelPassListTopDrop;
+            var listBottom = -size.y / 2f + config.DialogPadding.y;
+            var pitch = config.PassRowHeight;
+            var fits = PixelPassLayout.RowsThatFit(listTop - listBottom, pitch, config.CardLip);
+            var shown = 0;
+            for (var i = 0; i < config.PassMaxTiers; i++)
+            {
+                if (PixelPassLayout.IsRowShown(PixelPassLayout.RowCenterY(i, listTop, pitch, 0f), listTop, listBottom, pitch, config.CardLip))
+                {
+                    shown++;
+                }
+            }
+
+            Assert.AreEqual(fits, shown, "every row that fits is drawn");
+            var lastBottom = PixelPassLayout.RowCenterY(shown - 1, listTop, pitch, 0f) - PixelPassLayout.CardFace(pitch) / 2f - config.CardLip;
+            Assert.LessOrEqual(lastBottom - -size.y / 2f, config.DialogPadding.y + 1e-4f, "at most the padding under the last row");
+            var plateReach = config.DialogTitleStackDrop + config.DialogTitleFaceHeight / 2f;
+            Assert.AreEqual(config.DialogStackGap, config.PixelPassInfoDrop - UiLayout.LineHeight(config.PanelLineFontSize) / 2f - plateReach, 1e-4f,
+                "the plate's lip, then one stack gap, then \"Ends in\"");
+        }
+
+        [Test]
+        public void Validate_BrokenModule46SecondFollowUpValues_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("dailySingleRewardIconSize").floatValue = 4f;
+            serialized.FindProperty("streakRewardIconSize").floatValue = 3f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("dailySingleRewardIconSize", errors);
+            StringAssert.Contains("streakRewardIconSize", errors);
+        }
+
+        [Test]
+        public void Validate_EmptyAvatarColours_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("avatarColors").arraySize = 0;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("avatarColors is empty", string.Join(" ", config.Validate()));
+        }
+
+        [Test]
+        public void Validate_BrokenModule46Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("leaderboardFontSize").floatValue = 5f;
+            serialized.FindProperty("avatarInitialFontSize").floatValue = 5f;
+            serialized.FindProperty("shopTagFontSize").floatValue = 4.4f;
+            serialized.FindProperty("leaderboardLevelsWidth").floatValue = 20f;
+            serialized.FindProperty("passRowHeight").floatValue = 2f;
+            serialized.FindProperty("dailyDayBoxSize").vector2Value = new Vector2(3.4f, 4.6f);
+            serialized.FindProperty("avatarColors").GetArrayElementAtIndex(2).colorValue = new Color(1f, 0f, 0f, 0.5f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("leaderboardFontSize", errors);
+            StringAssert.Contains("avatarInitialFontSize", errors);
+            StringAssert.Contains("shopTagFontSize", errors);
+            StringAssert.Contains("leaderboardLevelsWidth", errors);
+            StringAssert.Contains("passRowHeight", errors);
+            StringAssert.Contains("dailyMinRewardIconSize", errors);
+            StringAssert.Contains("avatarColors[2]", errors);
+        }
+
         // Module 42 (D76): the old code-drawn ribbon colours are gone with their ribbons.
         [Test]
         public void Module42_RibbonColoursRemoved()
@@ -104,7 +232,6 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0.9f, config.CoinCardRowGap);
             Assert.AreEqual(0.9f, config.ShopRowGap);
             Assert.AreEqual(0.4f, config.ShopCardGap);
-            Assert.AreEqual((Color)new Color32(0xFF, 0xC9, 0x3C, 0xFF), config.CoinColor);
         }
 
         [Test]
@@ -461,7 +588,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(4, config.DailyColumns);
             Assert.AreEqual(2, config.DailyRows);
             Assert.AreEqual(3, config.DailyMaxRewardsPerDay);
-            Assert.AreEqual(1.7f, config.LeaderboardRowHeight);
+            Assert.AreEqual(2.5f, config.LeaderboardRowFaceHeight, "Module 46: 150 px");
             Assert.AreEqual(100, config.LeaderboardMaxRows);
         }
 
@@ -472,9 +599,8 @@ namespace LoopBlast.Tests
             serialized.FindProperty("tabBarHeight").floatValue = 0f;
             serialized.FindProperty("tabSlideSeconds").floatValue = -1f;
             serialized.FindProperty("dailyColumns").intValue = 0;
-            serialized.FindProperty("dailyClaimedDim").floatValue = 2f;
-            serialized.FindProperty("dailyTodayColor").colorValue = new Color(1f, 1f, 0f, 0.5f);
-            serialized.FindProperty("leaderboardRowHeight").floatValue = 0f;
+            serialized.FindProperty("dailyClaimedAlpha").floatValue = 2f;
+            serialized.FindProperty("leaderboardRowFaceHeight").floatValue = 2f;
             serialized.FindProperty("leaderboardMaxRows").intValue = 0;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
@@ -483,9 +609,8 @@ namespace LoopBlast.Tests
             StringAssert.Contains("tabBarHeight", errors);
             StringAssert.Contains("tabSlideSeconds", errors);
             StringAssert.Contains("dailyColumns", errors);
-            StringAssert.Contains("dailyClaimedDim", errors);
-            StringAssert.Contains("dailyTodayColor", errors);
-            StringAssert.Contains("leaderboardRowHeight", errors);
+            StringAssert.Contains("dailyClaimedAlpha", errors);
+            StringAssert.Contains("leaderboardRowFaceHeight", errors);
             StringAssert.Contains("leaderboardMaxRows", errors);
         }
 
@@ -540,14 +665,15 @@ namespace LoopBlast.Tests
         public void Validate_BrokenModule37Values_NamesTheFields()
         {
             var serialized = new UnityEditor.SerializedObject(config);
-            serialized.FindProperty("eventScreenHeaderHeight").floatValue = 40f;
+            // Module 46 follow-up: eventScreenHeaderHeight is gone; a screen too short for one Pixel Pass row is named instead.
+            serialized.FindProperty("eventScreenSize").vector2Value = new Vector2(17f, 10f);
             serialized.FindProperty("winScreenEventsHeight").floatValue = 10f;
             serialized.FindProperty("passLockedDim").floatValue = 2f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var errors = string.Join(" ", config.Validate());
 
-            StringAssert.Contains("eventScreenHeaderHeight", errors);
+            StringAssert.Contains("leaves no room for a Pixel Pass row", errors);
             StringAssert.Contains("winScreenEventsHeight", errors);
             StringAssert.Contains("passLockedDim", errors);
         }
@@ -564,23 +690,10 @@ namespace LoopBlast.Tests
         [Test]
         public void Defaults_Module41Values()
         {
-            Assert.AreEqual(1.95f, config.DialogFrameScale);
-            Assert.AreEqual(new Vector2(0.55f, 0.78f), config.DialogFrameInset);
-            Assert.AreEqual((Color)new Color32(0xE8, 0xE6, 0xFB, 0xFF), config.DialogFaceColor);
-            Assert.AreEqual(2.4f, config.RibbonHeight);
-            Assert.AreEqual(0.4f, config.RibbonDrop);
-            Assert.AreEqual(11f, config.RibbonMaxWidth);
-            Assert.AreEqual(0.3f, config.RibbonSideGap);
-            Assert.AreEqual(0.6f, config.RibbonTextInset);
-            Assert.AreEqual(0.26f, config.RibbonTitleLift);
-            Assert.AreEqual(9f, config.RibbonTitleFontSize);
-            Assert.AreEqual(1.6f, config.CloseButtonSize);
             Assert.AreEqual(8.67f, config.KitButtonFontSize, "Module 45: 52 px");
             Assert.AreEqual(1.1f, config.KitButtonIconSize);
-            Assert.AreEqual(1.66f, config.CardScale);
             Assert.AreEqual(0.12f, config.BarFillInsetFraction, "Module 45: the toy track's 4 px rim of 34");
             Assert.AreEqual(0.8f, config.SliderBarHeight);
-            Assert.AreEqual(1.5f, config.RowIconDiscSize);
             Assert.AreEqual(0.8f, config.EventCardBarHeight, "room for the track's rim");
             Assert.AreEqual(1.1f, config.StreakBarSize.y);
         }
@@ -621,7 +734,7 @@ namespace LoopBlast.Tests
 
                 Assert.Less(upDown, DialogLayout.ConfirmCardHeight(1, config.ConfirmSizes));
                 Assert.Less(upDown, config.StreakChestSize);
-                Assert.Less(upDown, config.LeaderboardRowHeight);
+                Assert.Less(upDown, config.LeaderboardRowFaceHeight);
             }
             finally
             {
@@ -654,8 +767,8 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1.067f, config.SliderKnobFaceSize, "64 px");
             Assert.AreEqual(0f, config.KitButtonLabelLift, "centred on the toy face");
             Assert.AreEqual(config.DialogTitleDrop + config.DialogTitleFaceHeight / 2f, config.DialogTitleReach, 1e-5f);
-            Assert.AreEqual(config.DialogTitleStackDrop, config.ConfirmSizes.RibbonDrop, 1e-5f, "the confirm card starts under the plate's lip");
-            Assert.AreEqual(config.DialogTitleFaceHeight, config.ConfirmSizes.RibbonHeight);
+            Assert.AreEqual(config.DialogTitleStackDrop, config.ConfirmSizes.TitlePlateDrop, 1e-5f, "the confirm card starts under the plate's lip");
+            Assert.AreEqual(config.DialogTitleFaceHeight, config.ConfirmSizes.TitlePlateHeight);
             Assert.AreEqual(config.DialogButtonSize.y, config.ConfirmSizes.ButtonHeight);
             CollectionAssert.IsEmpty(config.Validate());
         }
@@ -694,7 +807,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0.1f, config.CardLip, "6 px, as drawn");
             Assert.AreEqual(config.DialogTitleDrop + config.DialogTitleLip, config.DialogTitleStackDrop, 1e-5f);
             Assert.AreEqual(config.CardLip, config.ConfirmSizes.CardLip);
-            Assert.AreEqual(config.DialogTitleStackDrop, config.ConfirmSizes.RibbonDrop, 1e-5f);
+            Assert.AreEqual(config.DialogTitleStackDrop, config.ConfirmSizes.TitlePlateDrop, 1e-5f);
             CollectionAssert.IsEmpty(config.Validate(), "every fixed-size dialog takes its text at the defaults");
         }
 
@@ -1214,7 +1327,6 @@ namespace LoopBlast.Tests
             serialized.FindProperty("medallionIconFraction").floatValue = 2f;
             serialized.FindProperty("winCoinFontSize").floatValue = 0f;
             serialized.FindProperty("eventCardCheckSize").floatValue = 20f;
-            serialized.FindProperty("streakWinsPillHeight").floatValue = 0f;
             serialized.FindProperty("lineIconGap").floatValue = -1f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
@@ -1225,7 +1337,6 @@ namespace LoopBlast.Tests
             StringAssert.Contains("medallionIconFraction", errors);
             StringAssert.Contains("winCoinFontSize", errors);
             StringAssert.Contains("eventCardCheckSize", errors);
-            StringAssert.Contains("streakWinsPillHeight", errors);
             StringAssert.Contains("lineIconGap", errors);
         }
 
@@ -1243,13 +1354,12 @@ namespace LoopBlast.Tests
             Assert.IsTrue(RewardCardLayout.Fits(config.WinRewardIconSize, config.WinCoinFontSize));
         }
 
-        // Module 39 follow-up 2: the larger pill numbers.
+        // Module 39 follow-up 2: the larger chest numbers (Module 46: on the chest without the pill, at the card text size).
         [Test]
         public void Defaults_Module39FollowUp2Values()
         {
-            Assert.AreEqual(5.2f, config.StreakWinsFontSize);
-            Assert.AreEqual(1f, config.StreakWinsPillHeight);
-            Assert.LessOrEqual(UiLayout.LineHeight(config.StreakWinsFontSize), config.StreakWinsPillHeight, "the wins fit the pill");
+            Assert.AreEqual(6.33f, config.StreakWinsFontSize);
+            Assert.GreaterOrEqual(config.StreakWinsFontSize, config.MinCardTextFontSize, "38 px at least");
             Assert.LessOrEqual(RewardIconLayout.GlowCoreFraction * config.RewardGlowSizeFraction, 1f, "the glow's core stays under the coin");
         }
 
@@ -1257,7 +1367,7 @@ namespace LoopBlast.Tests
         public void Validate_BrokenModule39FollowUp2Values_NamesTheFields()
         {
             var serialized = new UnityEditor.SerializedObject(config);
-            serialized.FindProperty("streakWinsFontSize").floatValue = 12f;
+            serialized.FindProperty("streakWinsFontSize").floatValue = 5f;
             serialized.FindProperty("rewardGlowSizeFraction").floatValue = 5f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 

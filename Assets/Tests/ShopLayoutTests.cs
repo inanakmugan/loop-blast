@@ -13,7 +13,7 @@ namespace LoopBlast.Tests
         private static readonly PackSizes Sizes = new PackSizes(0.3f, 0.15f, 0.9f, 1f, 1.5f, 3.6f);
 
         [Test]
-        public void GridArea_BetweenTheRibbonAndTheNoteInsideTheFace()
+        public void GridArea_BetweenTheTitlePlateAndTheNoteInsideTheFace()
         {
             var area = ShopLayout.GridArea(Page, Inset, 0.4f, 2.4f, 0.7f, 0.4f, 0.4f);
             var face = DialogLayout.FaceRect(Page, Inset);
