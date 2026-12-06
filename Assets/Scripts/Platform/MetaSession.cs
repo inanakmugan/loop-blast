@@ -580,6 +580,72 @@ namespace LoopBlast.Platform
         /// <summary>Tutorial steps done and intro cards seen (Module 35).</summary>
         public TutorialFlags Tutorials => State.Tutorials;
 
+        /// <summary>The player's name and avatar choice (Module 47, D82).</summary>
+        public PlayerProfile Profile => State.Profile;
+
+        /// <summary>
+        /// Applies the name dialog's <paramref name="answer"/> under the name rules (<see cref="PlayerName.Apply"/>): null,
+        /// or an answer with nothing usable in it, keeps the name. Saves when the name changed; returns whether it did.
+        /// </summary>
+        public bool SetPlayerName(string answer)
+        {
+            var name = PlayerName.Apply(State.Profile.Name, answer, Config.PlayerNameMaxLength);
+            if (string.Equals(name, State.Profile.Name, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            Commit(State.WithProfile(State.Profile.WithName(name)), null, false);
+            return true;
+        }
+
+        /// <summary>
+        /// Saves <paramref name="index"/> as the player's avatar (<see cref="PlayerProfile.NoAvatarChoice"/> to go back to
+        /// the avatar of the name); returns whether it changed. Throws below <see cref="PlayerProfile.NoAvatarChoice"/>.
+        /// </summary>
+        public bool SetAvatarChoice(int index)
+        {
+            if (index < PlayerProfile.NoAvatarChoice)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), index, "An avatar choice is an index or NoAvatarChoice.");
+            }
+
+            if (index == State.Profile.AvatarChoice)
+            {
+                return false;
+            }
+
+            Commit(State.WithProfile(State.Profile.WithAvatarChoice(index)), null, false);
+            return true;
+        }
+
+        /// <summary>
+        /// The highest Win Streak the player reached (Module 47, D82: the profile's stat): the best points of the Win
+        /// Streak's progress, counting or not (a streak won before its window ended still counts); 0 without any.
+        /// </summary>
+        public int BestWinStreak
+        {
+            get
+            {
+                var best = 0;
+                foreach (var def in catalog.FixedEvents)
+                {
+                    if (def.Kind != EventKind.WinStreak)
+                    {
+                        continue;
+                    }
+
+                    var progress = State.EventOf(def.Id);
+                    if (progress != null && progress.BestPoints > best)
+                    {
+                        best = progress.BestPoints;
+                    }
+                }
+
+                return best;
+            }
+        }
+
         /// <summary>Saves that <paramref name="count"/> steps of <paramref name="level"/>'s tutorial are finished; a lower count changes nothing.</summary>
         public void MarkTutorialStepsDone(int level, int count) => CommitTutorials(State.Tutorials.WithStepsDone(level, count));
 

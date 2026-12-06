@@ -5,8 +5,7 @@ namespace LoopBlast.Meta
 {
     /// <summary>
     /// What the representative leaderboard is generated from (Module 36, D70): a seed, how many invented players,
-    /// the range of levels they have completed, two word lists whose pairs make their names, and the player's own
-    /// row label. Read from the leaderboard data file; <see cref="Validate"/> lists everything wrong with it.
+    /// the range of levels they have completed and two word lists whose pairs make their names. Read from the leaderboard data file; <see cref="Validate"/> lists everything wrong with it.
     /// </summary>
     public sealed class LeaderboardSettings
     {
@@ -15,7 +14,7 @@ namespace LoopBlast.Meta
 
         /// <summary>Creates settings; nothing is checked here (see <see cref="Validate"/>).</summary>
         public LeaderboardSettings(int seed, int playerCount, int minLevels, int maxLevels, IReadOnlyList<string> firstWords,
-            IReadOnlyList<string> secondWords, string playerName)
+            IReadOnlyList<string> secondWords)
         {
             Seed = seed;
             PlayerCount = playerCount;
@@ -23,7 +22,6 @@ namespace LoopBlast.Meta
             MaxLevels = maxLevels;
             this.firstWords = Copy(firstWords);
             this.secondWords = Copy(secondWords);
-            PlayerName = playerName ?? string.Empty;
         }
 
         /// <summary>The generator's seed: the same seed always gives the same players.</summary>
@@ -44,16 +42,13 @@ namespace LoopBlast.Meta
         /// <summary>Second halves of the invented names ("Otter").</summary>
         public IReadOnlyList<string> SecondWords => secondWords;
 
-        /// <summary>The label of the player's own row.</summary>
-        public string PlayerName { get; }
-
         /// <summary>The name made of first word <paramref name="first"/> and second word <paramref name="second"/>.</summary>
         public string NameOf(int first, int second) => firstWords[first] + " " + secondWords[second];
 
         /// <summary>
         /// Every problem, named: no players, more players than distinct names, levels outside 0..<paramref name="levelCount"/>
-        /// or min above max, an empty or repeated word, an empty player name or one an invented player could have.
-        /// Empty when the settings are usable.
+        /// or min above max, an empty or repeated word. Empty when the settings are usable. Module 47: the player's row
+        /// shows the profile name, so the file no longer names it.
         /// </summary>
         public IReadOnlyList<string> Validate(int levelCount)
         {
@@ -74,24 +69,6 @@ namespace LoopBlast.Meta
             if (PlayerCount > names)
             {
                 errors.Add($"{PlayerCount} players need {PlayerCount} distinct names; the word lists make {names}.");
-            }
-
-            if (string.IsNullOrWhiteSpace(PlayerName))
-            {
-                errors.Add("The player's row has no name.");
-            }
-            else
-            {
-                for (var f = 0; f < firstWords.Length; f++)
-                {
-                    for (var s = 0; s < secondWords.Length; s++)
-                    {
-                        if (string.Equals(NameOf(f, s), PlayerName, StringComparison.Ordinal))
-                        {
-                            errors.Add($"The player name '{PlayerName}' is also an invented name.");
-                        }
-                    }
-                }
             }
 
             return errors;
@@ -167,17 +144,13 @@ namespace LoopBlast.Meta
     {
         private readonly LeaderboardEntry[] entries;
 
-        private LeaderboardRoster(LeaderboardEntry[] entries, string playerName)
+        private LeaderboardRoster(LeaderboardEntry[] entries)
         {
             this.entries = entries;
-            PlayerName = playerName;
         }
 
         /// <summary>The invented players, sorted.</summary>
         public IReadOnlyList<LeaderboardEntry> Entries => entries;
-
-        /// <summary>The label of the player's row.</summary>
-        public string PlayerName { get; }
 
         /// <summary>
         /// Generates the roster of <paramref name="settings"/>; throws naming the first problem when they do not
@@ -218,7 +191,7 @@ namespace LoopBlast.Meta
             }
 
             Array.Sort(list, Compare);
-            return new LeaderboardRoster(list, settings.PlayerName);
+            return new LeaderboardRoster(list);
         }
 
         /// <summary>The 0-based row of a player with <paramref name="levelsCompleted"/>: above every invented player with as many.</summary>
@@ -233,13 +206,16 @@ namespace LoopBlast.Meta
             return index;
         }
 
-        /// <summary>Every row with the player's inserted at <see cref="PlayerIndex"/>.</summary>
-        public IReadOnlyList<LeaderboardEntry> WithPlayer(int levelsCompleted)
+        /// <summary>
+        /// Every row with the player's, named <paramref name="playerName"/> (Module 47: the profile name), inserted at
+        /// <see cref="PlayerIndex"/>.
+        /// </summary>
+        public IReadOnlyList<LeaderboardEntry> WithPlayer(int levelsCompleted, string playerName)
         {
             var index = PlayerIndex(levelsCompleted);
             var rows = new LeaderboardEntry[entries.Length + 1];
             Array.Copy(entries, 0, rows, 0, index);
-            rows[index] = new LeaderboardEntry(PlayerName, levelsCompleted, true);
+            rows[index] = new LeaderboardEntry(playerName, levelsCompleted, true);
             Array.Copy(entries, index, rows, index + 1, entries.Length - index);
             return rows;
         }

@@ -37,7 +37,7 @@ namespace LoopBlast.Serialization
             }
 
             return new LeaderboardSettings(dto.seed, dto.playerCount, dto.minLevels, dto.maxLevels, dto.firstWords ?? new string[0],
-                dto.secondWords ?? new string[0], dto.playerName);
+                dto.secondWords ?? new string[0]);
         }
     }
 }
