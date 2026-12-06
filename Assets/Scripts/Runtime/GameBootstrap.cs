@@ -700,6 +700,11 @@ namespace LoopBlast.Runtime
 
                 // Only the level list is up; without a picker there is never a frame with no level.
                 FrameForLevelList();
+
+                // Module 47 third follow-up: a dialog closed as the level ended (Pause > Levels) finishes its out motion and
+                // its backdrop fades over the list; without this the panel stayed frozen on screen. The stack is already
+                // empty, so no dialog takes input, and a backdrop is only a picture: the list's taps are never blocked.
+                dialogs.Animate(Time.unscaledDeltaTime);
                 if (PollListDevMenu(pointer))
                 {
                     return;
@@ -1457,6 +1462,24 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook (Module 41): the pause panel view.</summary>
         internal SettingsPanelView PauseView => dialogs.PauseView;
+
+        /// <summary>Test hook (Module 47 third follow-up): whether any dialog is open on the level's stack.</summary>
+        internal bool IsDialogOpen => dialogs.IsOpen;
+
+        /// <summary>Test hook (Module 47 third follow-up): whether the Dev level list is showing (false without one).</summary>
+        internal bool IsLevelListShown => picker != null && picker.IsVisible;
+
+        /// <summary>Test hook (Module 47 third follow-up): a tap on row <paramref name="index"/> of the Dev level list; false without one.</summary>
+        internal bool StartFromLevelList(int index)
+        {
+            if (picker == null || view != null || index < 0 || index >= picker.Levels.Count)
+            {
+                return false;
+            }
+
+            StartFromList(index);
+            return view != null;
+        }
 
         /// <summary>Test hook (Module 42): the level's view (pause button, title, booster bar).</summary>
         internal GameView View => view;
