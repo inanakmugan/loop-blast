@@ -22,8 +22,8 @@ Made for this project (procedurally generated): launch, vanish, refill.
 
 ## Fonts
 
-- Lilita One by Juan Montoreano, SIL Open Font License 1.1. https://fonts.google.com/specimen/Lilita+One
-- Fredoka by The Fredoka Project Authors, SIL Open Font License 1.1. https://github.com/hafontia/Fredoka-One
+- Loop Blast Display, a modified version of Lilita One by Juan Montoreano with the Turkish letters added, SIL Open Font License 1.1. https://fonts.google.com/specimen/Lilita+One
+- Fredoka by The Fredoka Project Authors, with the Turkish letters added, SIL Open Font License 1.1. https://github.com/hafontia/Fredoka-One
 
 ## Code
 

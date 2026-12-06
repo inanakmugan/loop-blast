@@ -154,6 +154,78 @@ MonoBehaviour:
     bottom: 0
     right: 0
     top: 0
+  - file: avatar_01.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_02.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_03.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_04.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_05.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_06.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_07.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_08.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_09.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_10.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_11.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
+  - file: avatar_12.png
+    longestSide: 256
+    left: 0
+    bottom: 0
+    right: 0
+    top: 0
   toyPixelsPerUnit: 60
   toyParts:
   - file: toy_menu_bg.png

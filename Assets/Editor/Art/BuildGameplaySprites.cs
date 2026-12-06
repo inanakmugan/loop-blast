@@ -68,9 +68,10 @@ namespace LoopBlast.EditorTools.Art
             new StaticFontSpec("number font", NumberFontSource, NumberFontPath, NumberCharacters, string.Empty, NumberFontSamplingSize,
                 NumberFontPadding, NumberFontAtlasSize);
 
+        // Module 47 (D82): with the Latin letters of player names, the Turkish ones added to Fredoka included; no fallback font.
         private static readonly StaticFontSpec UiFontSpec =
-            new StaticFontSpec("UI font", NumberFontSource, UiFontPath, StaticFontSpec.PrintableAscii(), UiOptionalCharacters, UiFontSamplingSize,
-                UiFontPadding, UiFontAtlasSize);
+            new StaticFontSpec("UI font", NumberFontSource, UiFontPath, StaticFontSpec.PrintableAscii() + NameCharacters.UiFont(), UiOptionalCharacters,
+                UiFontSamplingSize, UiFontPadding, UiFontAtlasSize);
 
         private const string CommandName = "Build Gameplay Sprites";
         private const string DefaultPlatform = "DefaultTexturePlatform";
@@ -150,6 +151,8 @@ namespace LoopBlast.EditorTools.Art
             {
                 return;
             }
+
+            StaticFontBuilder.EnsureNoFallbacks(uiFont, changes);
 
             var tintedMaterial = EnsureTintedMaterial(changes);
             if (tintedMaterial == null)

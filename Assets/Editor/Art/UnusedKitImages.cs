@@ -20,8 +20,8 @@ namespace LoopBlast.EditorTools.Art
 
         private const string PngExtension = ".png";
 
-        /// <summary>Name prefixes never removed: the toy parts, the icons, the coin pack pictures and the medals.</summary>
-        public static IReadOnlyList<string> ProtectedPrefixes { get; } = new[] { UiKitRecipe.ToyPrefix, "icon_", "coin_pack_", "medal_" };
+        /// <summary>Name prefixes never removed: the toy parts, the icons, the coin pack pictures, the medals and (Module 47) the avatars.</summary>
+        public static IReadOnlyList<string> ProtectedPrefixes { get; } = new[] { UiKitRecipe.ToyPrefix, "icon_", "coin_pack_", "medal_", "avatar_" };
 
         /// <summary>Whether <paramref name="path"/> is a candidate at all: a PNG directly in the kit folder, or the Slot image.</summary>
         public static bool IsCandidate(string path)

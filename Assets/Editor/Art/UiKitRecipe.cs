@@ -10,7 +10,8 @@ namespace LoopBlast.EditorTools.Art
     /// is applied once more after resampling. Module 43 (D78): toy parts go through unchanged (<see cref="ProcessToy"/>),
     /// so their baked soft shadow and their slice borders hold; the toy background is opaque and also goes through
     /// unchanged. Module 46 (D81): the old image kit of D74 to D76 is gone; the kit sprites left are the icons, the coin
-    /// pack pictures and the medals (illustrations, Module 47).
+    /// pack pictures and the medals (illustrations, Module 47). Module 47 (D82): the 12 avatars join them, processed like
+    /// the coin packs.
     /// </summary>
     public static class UiKitRecipe
     {
@@ -84,6 +85,42 @@ namespace LoopBlast.EditorTools.Art
 
             /// <summary>The effects row's sparkle.</summary>
             public const string IconEffects = "icon_effects.png";
+
+            /// <summary>Avatar 1 (Module 47, D82): pink with a bow. The source sheet avatars_sheet.png is never imported.</summary>
+            public const string Avatar01 = "avatar_01.png";
+
+            /// <summary>Avatar 2: blue with headphones.</summary>
+            public const string Avatar02 = "avatar_02.png";
+
+            /// <summary>Avatar 3: green with a sprout.</summary>
+            public const string Avatar03 = "avatar_03.png";
+
+            /// <summary>Avatar 4: yellow with a crown.</summary>
+            public const string Avatar04 = "avatar_04.png";
+
+            /// <summary>Avatar 5: orange with a cap.</summary>
+            public const string Avatar05 = "avatar_05.png";
+
+            /// <summary>Avatar 6: purple with glasses.</summary>
+            public const string Avatar06 = "avatar_06.png";
+
+            /// <summary>Avatar 7: red with a headband.</summary>
+            public const string Avatar07 = "avatar_07.png";
+
+            /// <summary>Avatar 8: teal with a star.</summary>
+            public const string Avatar08 = "avatar_08.png";
+
+            /// <summary>Avatar 9: white with a night cap.</summary>
+            public const string Avatar09 = "avatar_09.png";
+
+            /// <summary>Avatar 10: magenta with a bow tie.</summary>
+            public const string Avatar10 = "avatar_10.png";
+
+            /// <summary>Avatar 11: turquoise with a propeller.</summary>
+            public const string Avatar11 = "avatar_11.png";
+
+            /// <summary>Avatar 12: navy with sunglasses.</summary>
+            public const string Avatar12 = "avatar_12.png";
 
             /// <summary>The menus' toy background (Module 43): opaque, outside any atlas.</summary>
             public const string ToyMenuBg = "toy_menu_bg.png";
@@ -257,7 +294,16 @@ namespace LoopBlast.EditorTools.Art
             Files.IconGear, Files.IconPlus, Files.IconCheck, Files.IconClose, Files.IconResume, Files.IconRestart, Files.IconHome,
             Files.IconSound, Files.IconSoundOff, Files.IconMusic, Files.IconVibration,
             Files.CoinPack1, Files.CoinPack2, Files.CoinPack3, Files.CoinPack4, Files.CoinPack5, Files.CoinPack6, Files.MedalGold,
-            Files.MedalSilver, Files.MedalBronze, Files.IconPause, Files.IconEffects
+            Files.MedalSilver, Files.MedalBronze, Files.IconPause, Files.IconEffects,
+            Files.Avatar01, Files.Avatar02, Files.Avatar03, Files.Avatar04, Files.Avatar05, Files.Avatar06, Files.Avatar07, Files.Avatar08,
+            Files.Avatar09, Files.Avatar10, Files.Avatar11, Files.Avatar12
+        };
+
+        /// <summary>The 12 avatars (Module 47, D82), in UiKitSet.AvatarOf order.</summary>
+        public static IReadOnlyList<string> AvatarFiles { get; } = new[]
+        {
+            Files.Avatar01, Files.Avatar02, Files.Avatar03, Files.Avatar04, Files.Avatar05, Files.Avatar06, Files.Avatar07, Files.Avatar08,
+            Files.Avatar09, Files.Avatar10, Files.Avatar11, Files.Avatar12
         };
 
         /// <summary>Every source file: the kit sprites, then the toy parts.</summary>
