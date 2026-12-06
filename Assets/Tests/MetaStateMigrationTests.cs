@@ -183,5 +183,104 @@ namespace LoopBlast.Tests
             store.Save(state);
             StringAssert.Contains("\"formatVersion\":2", storage.GetString("save"));
         }
+
+        // ---- Module 47 (D82): the profile and the best streak, new keys of format 2 ----
+
+        // A save written by this build reads back with the name, the avatar and the best streak intact.
+        [Test]
+        public void WriteRead_ProfileAndBestStreak_RoundTrip()
+        {
+            var state = MetaState.New(MetaConfig.Default, LevelTierTable.Default, Now)
+                .WithProfile(new PlayerProfile("İnan Şeyma", 7))
+                .WithEvent(new EventProgress("win-streak", 2, 0, 0, false, 10));
+
+            var again = Read(MetaStateMapper.Write(state));
+
+            Assert.AreEqual("İnan Şeyma", again.Profile.Name);
+            Assert.AreEqual(7, again.Profile.AvatarChoice);
+            Assert.AreEqual(2, again.EventOf("win-streak").Points);
+            Assert.AreEqual(10, again.EventOf("win-streak").BestPoints);
+            Assert.AreEqual(MetaState.CurrentFormatVersion, again.FormatVersion, "still format 2");
+        }
+
+        [Test]
+        public void WriteRead_NoAvatarChoice_RoundTrips()
+        {
+            var state = MetaState.New(MetaConfig.Default, LevelTierTable.Default, Now);
+
+            var again = Read(MetaStateMapper.Write(state));
+
+            Assert.AreEqual("Player", again.Profile.Name);
+            Assert.AreEqual(PlayerProfile.NoAvatarChoice, again.Profile.AvatarChoice);
+        }
+
+        // An older format 2 save (Modules 35 to 46) has no profile and no best: the default name, no choice, best = points.
+        [Test]
+        public void Read_OlderVersion2_DefaultProfile_BestStartsAtTheStreak()
+        {
+            var state = Read("{\"formatVersion\":2,\"coins\":620,\"events\":[{\"eventId\":\"win-streak\",\"points\":4,\"freeTiersPaid\":1," +
+                             "\"paidTiersPaid\":0,\"hasPaidTrack\":false}]}");
+
+            Assert.AreEqual("Player", state.Profile.Name);
+            Assert.AreEqual(PlayerProfile.NoAvatarChoice, state.Profile.AvatarChoice);
+            Assert.AreEqual(4, state.EventOf("win-streak").BestPoints, "started at the current streak");
+            Assert.AreEqual(620, state.Wallet.Coins);
+        }
+
+        [Test]
+        public void Read_Version1_DefaultProfile()
+        {
+            var state = Read(Version1(3));
+
+            Assert.AreEqual("Player", state.Profile.Name);
+            Assert.AreEqual(PlayerProfile.NoAvatarChoice, state.Profile.AvatarChoice);
+        }
+
+        // A hand-edited name is cleaned on load; nothing usable left reads as the default name.
+        [TestCase("  Ada<script>  ", "Adascript")]
+        [TestCase("!!!", "Player")]
+        [TestCase("", "Player")]
+        public void Read_SavedName_CleanedByTheRules(string saved, string expected)
+        {
+            var state = Read("{\"formatVersion\":2,\"profile\":{\"name\":\"" + saved + "\",\"avatar\":2}}");
+
+            Assert.AreEqual(expected, state.Profile.Name);
+            Assert.AreEqual(2, state.Profile.AvatarChoice);
+        }
+
+        // A choice past the kit's avatars is kept (the menus show the name's avatar for it); one below "none" is refused.
+        [Test]
+        public void Read_AvatarChoice_PastTheKitKept_BelowNoneRefused()
+        {
+            Assert.AreEqual(40, Read("{\"formatVersion\":2,\"profile\":{\"name\":\"Ada\",\"avatar\":40}}").Profile.AvatarChoice);
+            Assert.Throws<FormatException>(() => Read("{\"formatVersion\":2,\"profile\":{\"name\":\"Ada\",\"avatar\":-2}}"));
+        }
+
+        // A best below the saved points cannot be a state; the store keeps the text as a backup and starts fresh.
+        [Test]
+        public void TextSaveStore_BestBelowPoints_BackupAndFreshStart()
+        {
+            var storage = new DictionaryTextStorage();
+            var bad = "{\"formatVersion\":2,\"events\":[{\"eventId\":\"win-streak\",\"points\":4,\"freeTiersPaid\":1,\"paidTiersPaid\":0," +
+                      "\"hasPaidTrack\":false,\"bestPoints\":2}]}";
+            storage.SetString("save", bad);
+            var store = new TextSaveStore(storage, "save", "save_backup", MetaConfig.Default, LevelTierTable.Default, new FakeClock(Now), _ => { });
+
+            Assert.IsFalse(store.TryLoad(out _));
+            Assert.AreEqual(bad, storage.GetString("save_backup"));
+        }
+
+        // Through the store: a profile saved by this build loads in the next launch.
+        [Test]
+        public void TextSaveStore_Profile_SavedAndLoaded()
+        {
+            var storage = new DictionaryTextStorage();
+            var store = new TextSaveStore(storage, "save", "save_backup", MetaConfig.Default, LevelTierTable.Default, new FakeClock(Now), _ => { });
+            store.Save(MetaState.New(MetaConfig.Default, LevelTierTable.Default, Now).WithProfile(new PlayerProfile("Ada", 11)));
+
+            Assert.IsTrue(store.TryLoad(out var state));
+            Assert.AreEqual("Ada", state.Profile.Name);
+            Assert.AreEqual(11, state.Profile.AvatarChoice);
+        }
     }
 }

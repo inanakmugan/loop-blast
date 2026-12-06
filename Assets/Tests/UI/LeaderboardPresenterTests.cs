@@ -13,13 +13,56 @@ namespace LoopBlast.Tests
         private static readonly string[] Second = { "Otter", "Comet", "Panda", "Rocket", "Pebble", "Falcon", "Muffin", "Tiger" };
 
         private static LeaderboardRoster Roster() =>
-            LeaderboardRoster.Generate(new LeaderboardSettings(3636, 49, 0, 50, First, Second, "You"), LevelTierTable.Default.LevelCount);
+            LeaderboardRoster.Generate(new LeaderboardSettings(3636, 49, 0, 50, First, Second), LevelTierTable.Default.LevelCount);
+
+        // The kit's 12 avatars (UiKitSet.AvatarCount).
+        private const int Avatars = 12;
 
         private static (UiTestSession Test, LeaderboardPresenter Board) WithWins(int wins)
         {
             var test = new UiTestSession();
             test.WinLevels(wins);
-            return (test, new LeaderboardPresenter(Roster(), test.Session));
+            return (test, new LeaderboardPresenter(Roster(), test.Session, Avatars));
+        }
+
+        // Module 47 (D82): the player's row shows the profile name ("Player" for a new player) in place of "You".
+        [Test]
+        public void Rows_PlayerRow_TheProfileName()
+        {
+            var (test, board) = WithWins(3);
+            Assert.AreEqual("Player", board.Rows()[board.PlayerIndex].Entry.Name);
+
+            test.Session.SetPlayerName("Ada");
+
+            Assert.AreEqual("Ada", board.Rows()[board.PlayerIndex].Entry.Name);
+        }
+
+        // Module 47: every other row shows its name's avatar; the player's row the choice, or the name's avatar without one.
+        [Test]
+        public void Rows_AvatarIndex_NameHashOrThePlayersChoice()
+        {
+            var (test, board) = WithWins(3);
+            var rows = board.Rows();
+            for (var i = 0; i < rows.Count; i++)
+            {
+                if (!rows[i].Entry.IsPlayer)
+                {
+                    Assert.AreEqual(AvatarBadge.AvatarIndex(rows[i].Entry.Name, Avatars), rows[i].AvatarIndex, rows[i].Entry.Name);
+                }
+            }
+
+            Assert.AreEqual(AvatarBadge.AvatarIndex("Player", Avatars), rows[board.PlayerIndex].AvatarIndex, "no choice: the name's avatar");
+
+            test.Session.SetAvatarChoice(7);
+
+            Assert.AreEqual(7, board.Rows()[board.PlayerIndex].AvatarIndex);
+            Assert.AreEqual(7, board.PlayerAvatarIndex);
+        }
+
+        [Test]
+        public void Constructor_NoAvatars_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new LeaderboardPresenter(Roster(), new UiTestSession().Session, 0));
         }
 
         [TestCase(0)]

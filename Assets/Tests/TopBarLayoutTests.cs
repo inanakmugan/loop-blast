@@ -4,26 +4,40 @@ using UnityEngine;
 
 namespace LoopBlast.Tests
 {
-    /// <summary>Module 40 (D74): the top bar's parts on one centre line with even spacing, on every aspect (Module 43 sizes).</summary>
+    /// <summary>
+    /// Module 40 (D74): the top bar's parts on one centre line with even spacing, on every aspect (Module 43 sizes).
+    /// Module 47 (D82): the avatar button at the far left, the pills narrower but at least their minimum width, nothing
+    /// overlapping, on every D61 aspect.
+    /// </summary>
     public sealed class TopBarLayoutTests
     {
         private const float Epsilon = 0.001f;
 
-        // UiConfig's defaults (Module 43).
-        private const float Margin = 1f;
-        private const float Gap = 0.7f;
+        // UiConfig's defaults (Module 43; Module 47: margin, gap and the avatar).
+        private const float Margin = 0.5f;
+        private const float Gap = 0.6f;
         private const float PillHeight = 1.4f;
         private const float IconSize = 1.75f;
         private const float Overlap = 0.33f;
         private const float PlusSize = 1.2f;
         private const float SettingsSize = 1.67f;
         private const float PlusInset = 0.4f;
+        private const float AvatarSize = 2.133f;
+        private const float PillMinWidth = 4.9f;
 
-        private static MenuLayout Menu(float width, float height) =>
-            MenuLayout.From(ScreenLayout.Compute(new Vector2(width, height), new Rect(0f, 0f, width, height)), 2.1f);
+        // Lilita One at the top bar's 7.6: 0.76 units per em; a digit is about 0.565 em (Module 43 measure).
+        private const float UnitsPerEm = 0.76f;
+        private const float SixDigitEms = 3.955f * 6f / 7f;
 
-        private static TopBarLayout For(Rect bar) =>
-            TopBarLayout.From(bar, new TopBarSizes(Margin, Gap, PillHeight, IconSize, Overlap, PlusSize, SettingsSize, 0.12f, PlusInset));
+        private static readonly TopBarSizes Sizes =
+            new TopBarSizes(Margin, Gap, PillHeight, IconSize, Overlap, PlusSize, SettingsSize, 0.12f, PlusInset, AvatarSize);
+
+        private static MenuLayout Menu(float width, float height, Rect safe) =>
+            MenuLayout.From(ScreenLayout.Compute(new Vector2(width, height), safe), 2.1f);
+
+        private static MenuLayout Menu(float width, float height) => Menu(width, height, new Rect(0f, 0f, width, height));
+
+        private static TopBarLayout For(Rect bar) => TopBarLayout.From(bar, Sizes);
 
         [TestCase(1080f, 1920f)]
         [TestCase(1080f, 2400f)]
@@ -34,6 +48,7 @@ namespace LoopBlast.Tests
             var parts = For(bar);
             var y = bar.center.y;
 
+            Assert.AreEqual(y, parts.Avatar.y, Epsilon);
             Assert.AreEqual(y, parts.HeartPill.center.y, Epsilon);
             Assert.AreEqual(y, parts.CoinPill.center.y, Epsilon);
             Assert.AreEqual(y, parts.HeartIcon.y, Epsilon);
@@ -46,7 +61,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(parts.HeartPill.size, parts.CoinPill.size, "both pills alike");
         }
 
-        // Margin, gap, gap, margin between what is drawn: heart, heart pill, coin, coin pill, settings.
+        // Margin, gap, gap, gap, margin between what is drawn: avatar, heart, heart pill, coin, coin pill, settings.
         [TestCase(1080f, 1920f)]
         [TestCase(1080f, 2400f)]
         [TestCase(1920f, 1080f)]
@@ -55,10 +70,41 @@ namespace LoopBlast.Tests
             var bar = Menu(width, height).TopBar;
             var parts = For(bar);
 
-            Assert.AreEqual(Margin, parts.HeartIcon.x - IconSize / 2f - bar.xMin, Epsilon, "left margin");
+            Assert.AreEqual(Margin, parts.Avatar.x - AvatarSize / 2f - bar.xMin, Epsilon, "left margin");
+            Assert.AreEqual(Gap, parts.HeartIcon.x - IconSize / 2f - (parts.Avatar.x + AvatarSize / 2f), Epsilon, "avatar to heart");
             Assert.AreEqual(Gap, parts.CoinIcon.x - IconSize / 2f - parts.HeartPill.xMax, Epsilon, "heart to coin");
             Assert.AreEqual(Gap, parts.Settings.x - SettingsSize / 2f - parts.CoinPill.xMax, Epsilon, "coin to settings");
             Assert.AreEqual(Margin, bar.xMax - parts.Settings.x - SettingsSize / 2f, Epsilon, "right margin");
+        }
+
+        // Module 47: on every D61 aspect, with and without the notch and home bar insets, the avatar sits at the far left,
+        // nothing overlaps and both pills keep at least their minimum width (the bar is the 18-unit column everywhere).
+        [TestCase(1080f, 1920f, 0f, 0f)]
+        [TestCase(1170f, 2532f, 0f, 0f)]
+        [TestCase(1170f, 2532f, 141f, 102f)]
+        [TestCase(1080f, 2400f, 0f, 0f)]
+        [TestCase(1080f, 2520f, 0f, 0f)]
+        [TestCase(1920f, 1080f, 0f, 0f)]
+        public void Avatar_FarLeft_NothingOverlaps_PillsAtLeastTheirMinimum(float width, float height, float bottomInset, float topInset)
+        {
+            var bar = Menu(width, height, new Rect(0f, bottomInset, width, height - bottomInset - topInset)).TopBar;
+            var parts = For(bar);
+
+            Assert.AreEqual(2f * Layout.ReferenceHalfWidth, bar.width, Epsilon, "the reference column");
+            Assert.IsTrue(parts.IsClear(Sizes), "in order, inside the bar, nothing overlapping");
+            Assert.Less(parts.Avatar.x, parts.HeartIcon.x, "the avatar first");
+            Assert.GreaterOrEqual(parts.HeartPill.width, PillMinWidth, "heart pill");
+            Assert.GreaterOrEqual(parts.CoinPill.width, PillMinWidth, "coin pill");
+            Assert.LessOrEqual(AvatarSize, bar.height, "the disc fits the bar's height");
+        }
+
+        // Module 47: the pills are what the plan computed: (18 - 1 - 2.133 - 1.67 - 1.8 - 1.09) / 2.
+        [Test]
+        public void PillWidth_ReferenceColumn_AboutFivePointOneFive()
+        {
+            var parts = For(Menu(1080f, 1920f).TopBar);
+
+            Assert.AreEqual(5.1535f, parts.HeartPill.width, Epsilon);
         }
 
         // Module 43: the square "+" sits on the pill's right end, its centre the inset inside it, reaching a little past it.
@@ -75,17 +121,27 @@ namespace LoopBlast.Tests
             Assert.Less(parts.CoinPlus.x + PlusSize / 2f, parts.Settings.x - SettingsSize / 2f, "clear of the settings button");
         }
 
-        // The longest amount (MaxCoins is seven digits) at the default font: 3.955 em of Lilita One, 0.76 units per em
-        // at Module 43's 7.6 (checked against the old 0.85, so it holds with room to spare).
+        // Module 47: the text box holds "MAX", a "29:59" countdown and a six-digit amount at the full font size; only a
+        // seven-digit amount (a wallet past 999,999 coins) falls back on the pill text's auto-size.
         [Test]
-        public void Text_BetweenIconAndPlus_HoldsTheLongestAmount()
+        public void Text_BetweenIconAndPlus_HoldsSixDigitsAtFullSize()
         {
             var parts = For(Menu(1080f, 1920f).TopBar);
 
             Assert.GreaterOrEqual(parts.CoinText.xMin, parts.CoinIcon.x + IconSize / 2f);
             Assert.LessOrEqual(parts.CoinText.xMax, parts.CoinPlus.x - PlusSize / 2f);
-            Assert.GreaterOrEqual(parts.CoinText.width, 3.955f * 0.85f);
+            Assert.GreaterOrEqual(parts.CoinText.width, SixDigitEms * UnitsPerEm);
             Assert.AreEqual(parts.CoinText.width, parts.HeartText.width, Epsilon);
+        }
+
+        // An avatar size of 0 is the bar before Module 47: no room is taken at the left.
+        [Test]
+        public void NoAvatar_PillsTakeTheRoom()
+        {
+            var bar = Menu(1080f, 1920f).TopBar;
+            var without = TopBarLayout.From(bar, new TopBarSizes(Margin, Gap, PillHeight, IconSize, Overlap, PlusSize, SettingsSize, 0.12f, PlusInset));
+
+            Assert.AreEqual(For(bar).HeartPill.width + (AvatarSize + Gap) / 2f, without.HeartPill.width, Epsilon);
         }
     }
 }

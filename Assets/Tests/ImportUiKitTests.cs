@@ -22,12 +22,17 @@ namespace LoopBlast.Tests
     /// </summary>
     public sealed class ImportUiKitTests
     {
-        private const string OutputRoot = "Assets/Tests/TempUiKitImport";
-        private const string OutputFolder = OutputRoot + "/Kit";
-        private const string KitSetPath = OutputRoot + "/UiKit.asset";
-        private const string AtlasPath = OutputRoot + "/UiKit.spriteatlasv2";
-        private const string TierAtlasPath = OutputRoot + "/UiKitTiers.spriteatlasv2";
-        private const string ToyAtlasPath = OutputRoot + "/UiKitToy.spriteatlasv2";
+        // Module 47 fifth follow-up: each case writes into its own folder, Assets/Tests/TempUiKitImport_<guid>, never reused
+        // (TempAssetFolder); a fixed folder recreated per case hit a Windows file lock on a just-deleted .meta.
+        private const string FolderPrefix = "TempUiKitImport";
+        private string outputRoot;
+
+        private string OutputRoot => outputRoot;
+        private string OutputFolder => OutputRoot + "/Kit";
+        private string KitSetPath => OutputRoot + "/UiKit.asset";
+        private string AtlasPath => OutputRoot + "/UiKit.spriteatlasv2";
+        private string TierAtlasPath => OutputRoot + "/UiKitTiers.spriteatlasv2";
+        private string ToyAtlasPath => OutputRoot + "/UiKitToy.spriteatlasv2";
         private const int Margin = 6;
         private const byte HazeAlpha = 10;
 
@@ -41,9 +46,14 @@ namespace LoopBlast.Tests
         private string sourceFolder;
         private UiKitImportConfig config;
 
+        // Folders an earlier or aborted run left behind.
+        [OneTimeSetUp]
+        public void DeleteLeftovers() => TempAssetFolder.DeleteLeftovers(FolderPrefix);
+
         [SetUp]
         public void SetUp()
         {
+            outputRoot = TempAssetFolder.NewPath(FolderPrefix);
             sourceFolder = Path.Combine(Path.GetTempPath(), "LoopBlastUiKitFixture" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(sourceFolder);
             foreach (var name in UiKitRecipe.SpriteFiles)
@@ -72,10 +82,7 @@ namespace LoopBlast.Tests
         public void TearDown()
         {
             UnityEngine.Object.DestroyImmediate(config);
-            if (AssetDatabase.IsValidFolder(OutputRoot))
-            {
-                AssetDatabase.DeleteAsset(OutputRoot);
-            }
+            TempAssetFolder.Delete(OutputRoot);
 
             if (Directory.Exists(sourceFolder))
             {
@@ -136,7 +143,7 @@ namespace LoopBlast.Tests
             StringAssert.DoesNotContain(OutputFolder + "/" + OldKitSource, string.Join("\n", result.Changes));
         }
 
-        private static void AssertSprite(string file, Sprite sprite) =>
+        private void AssertSprite(string file, Sprite sprite) =>
             Assert.AreEqual(OutputFolder + "/" + file, AssetDatabase.GetAssetPath(sprite));
 
         [Test]
@@ -150,6 +157,25 @@ namespace LoopBlast.Tests
             AssertSprite(UiKitRecipe.Files.IconSoundOff, kit.IconSoundOff);
             AssertSprite(UiKitRecipe.Files.IconGear, kit.IconGear);
             AssertSprite(UiKitRecipe.Files.IconCheck, kit.IconCheck);
+        }
+
+        // Module 47 (D82): the 12 avatars reach the kit set in order, as kit sprites packed into the kit atlas.
+        [Test]
+        public void Run_FillsTheAvatars_InTheKitAtlas()
+        {
+            Run();
+
+            var kit = AssetDatabase.LoadAssetAtPath<UiKitSet>(KitSetPath);
+            var packed = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(AtlasPath).GetPackables().Select(AssetDatabase.GetAssetPath).ToArray();
+            Assert.AreEqual(UiKitSet.AvatarCount, UiKitRecipe.AvatarFiles.Count);
+            for (var i = 0; i < UiKitSet.AvatarCount; i++)
+            {
+                AssertSprite(UiKitRecipe.AvatarFiles[i], kit.AvatarOf(i));
+                CollectionAssert.Contains(packed, OutputFolder + "/" + UiKitRecipe.AvatarFiles[i]);
+            }
+
+            Assert.IsNull(kit.AvatarOf(-1));
+            Assert.IsNull(kit.AvatarOf(UiKitSet.AvatarCount));
         }
 
         // Module 42 (D76): the pack pictures by amount, the medals by place, the icons and badges.
@@ -416,7 +442,7 @@ namespace LoopBlast.Tests
 
         private UiImportResult Run() => ImportUiKit.Run(sourceFolder, OutputFolder, KitSetPath, AtlasPath, ToyAtlasPath, config);
 
-        private static void AssertRefused(UiImportResult result, string file)
+        private void AssertRefused(UiImportResult result, string file)
         {
             Assert.IsFalse(result.Succeeded);
             StringAssert.Contains(file, string.Join(" ", result.Errors));

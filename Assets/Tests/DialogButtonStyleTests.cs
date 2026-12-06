@@ -13,6 +13,7 @@ namespace LoopBlast.Tests
         [TestCase(UiButtonKind.Special, DialogButtonImage.Yellow)]
         [TestCase(UiButtonKind.Second, DialogButtonImage.Blue)]
         [TestCase(UiButtonKind.Leave, DialogButtonImage.Red)]
+        [TestCase(UiButtonKind.Cancel, DialogButtonImage.Red)]
         public void ImageOf_Enabled_KindsImage(UiButtonKind kind, DialogButtonImage expected)
         {
             Assert.AreEqual(expected, DialogButtonStyle.ImageOf(kind, true));

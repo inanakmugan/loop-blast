@@ -8,30 +8,40 @@ using UnityEngine;
 namespace LoopBlast.Tests
 {
     /// <summary>
-    /// Module 40 (D74): Loop Blast > Art > Build Display Font, from the repository's Lilita One into a temporary folder
+    /// Module 40 (D74): Loop Blast > Art > Build Display Font, from the repository's display font source (Loop Blast
+    /// Display since Module 47) into a temporary folder
     /// under Assets that TearDown deletes, and its config. The font is checked through its asset path: the test
     /// assembly has no TMP reference.
     /// </summary>
     public sealed class BuildDisplayFontTests
     {
-        private const string OutputRoot = "Assets/Tests/TempDisplayFont";
-        private const string FontPath = OutputRoot + "/Display SDF.asset";
-        private const string MaterialPath = OutputRoot + "/Display.mat";
-        private const string KitSetPath = OutputRoot + "/UiKit.asset";
-
+        // Module 47 fifth follow-up: each case writes into its own folder, Assets/Tests/TempDisplayFont_<guid>, never reused
+        // (TempAssetFolder), so no case writes a .meta path another case has just deleted.
+        private const string FolderPrefix = "TempDisplayFont";
+        private string outputRoot;
         private DisplayFontConfig config;
 
+        private string OutputRoot => outputRoot;
+        private string FontPath => OutputRoot + "/Display SDF.asset";
+        private string MaterialPath => OutputRoot + "/Display.mat";
+        private string KitSetPath => OutputRoot + "/UiKit.asset";
+
+        // Folders an earlier or aborted run left behind.
+        [OneTimeSetUp]
+        public void DeleteLeftovers() => TempAssetFolder.DeleteLeftovers(FolderPrefix);
+
         [SetUp]
-        public void SetUp() => config = ScriptableObject.CreateInstance<DisplayFontConfig>();
+        public void SetUp()
+        {
+            outputRoot = TempAssetFolder.NewPath(FolderPrefix);
+            config = ScriptableObject.CreateInstance<DisplayFontConfig>();
+        }
 
         [TearDown]
         public void TearDown()
         {
             Object.DestroyImmediate(config);
-            if (AssetDatabase.IsValidFolder(OutputRoot))
-            {
-                AssetDatabase.DeleteAsset(OutputRoot);
-            }
+            TempAssetFolder.Delete(OutputRoot);
         }
 
         [Test]
@@ -127,7 +137,7 @@ namespace LoopBlast.Tests
         }
 
         // In memory and, after a fresh import, from the file on disk.
-        private static void AssertOnlyTheFontAndItsParts()
+        private void AssertOnlyTheFontAndItsParts()
         {
             for (var pass = 0; pass < 2; pass++)
             {
