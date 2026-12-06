@@ -274,12 +274,17 @@ when its exit check passes in the Unity Editor.
   blue panel like the Shop, with cream rows and an avatar slot that
   shows an initial disc until Module 47; old kit images and unused
   fields removed through a menu command.
-- Module 47, profile and avatars (D82): the player's avatar at the far
+- Module 47 (Done), profile and avatars (D82, spec:
+  docs/Modules/47-profile-and-avatars.md): the player's avatar at the far
   left of the map top bar, a profile page with the avatar picker, the
-  name through the browser's prompt and two stats, and 12 AI-generated
+  name through an in-game dialog and two stats, and 12 AI-generated
   robot avatars on the Leaderboard. The other illustrations keep their
   glossy look.
-- Module 48, Super bot effect: the Super bot flies over the board and
+- Module 48, home screen proportions (D83): larger top bar text and
+  icons, side buttons with one label, larger and wider spaced level
+  nodes, a taller Play button and a taller tab bar that no longer clips;
+  the settings button without its gloss dot.
+- Module 49, Super bot effect: the Super bot flies over the board and
   fires at the cubes it clears. View only: it follows the simulation
   events and never changes the outcome.
 

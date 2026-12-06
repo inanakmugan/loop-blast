@@ -166,3 +166,49 @@ modified, the import, the save changes and migration, the top bar
 layout, the profile page, the name prompt and its WebGL plugin, the
 Leaderboard change, config fields with defaults, test counts, owner
 steps in order with exact menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Avatars: 12 pictures cut from one generated sheet, imported as kit
+  sprites into the UiKit atlas, shown on toy_avatar_disc untinted. The
+  tinted initial disc and avatarColors were removed.
+- Pick: other Leaderboard names get AvatarBadge's FNV-1a hash modulo 12.
+  The player's choice is kept in the save; a save without one uses the
+  hash of the player's name.
+- Top bar: the avatar button at the far left (topBarMargin 0.5,
+  topBarGap 0.6); the pills keep their text size with a minimum width of
+  4.9 units; a coin count of up to six digits fits at full size.
+- Profile page: the avatar, the name with Edit, a 4 x 3 picker with the
+  current avatar on toy_card_yellow, and cream cards for levels
+  completed and best win streak. Tapping the player's Leaderboard row
+  opens it too.
+- Name: asked through an in-game "Your name" dialog over the profile
+  (the profile hidden under it), not the browser's prompt: a cream field
+  with a blinking caret, a red Cancel (UiButtonKind.Cancel) and a yellow
+  Save. Desktop typing comes from the Input System text event (Enter
+  saves, Backspace deletes a text element, Escape cancels); phones use
+  TouchScreenKeyboard, which shows Unity's own text strip on the Web.
+  iOS Safari may not raise the keyboard; accepted for now. The typing
+  rules (PlayerName.TryAppend and RemoveLast) share PlayerName with the
+  save. The browser prompt plugin, INamePrompt and the Dev test name
+  were removed.
+- Save: format 2 kept; the name, the avatar and the best win streak are
+  new keys with absent-key defaults. The best streak is the highest
+  streak the Win Streak showed. The Leaderboard JSON's playerName and
+  LeaderboardSettings.PlayerName were removed.
+- Fonts: Lilita One and Fredoka lacked I-dot, S-cedilla and G-breve. A
+  LiberationSans fallback was tried and rejected for its look. Instead
+  Tools/Fonts/patch_turkish.py adds the five letters to both fonts as
+  composites of their own glyphs; the Lilita One copy is renamed Loop
+  Blast Display under the OFL Reserved Font Name rule. Both builds
+  require printable ASCII, the Latin-1 letters, the ten Extended-A
+  letters and the Turkish letters; the Latin-1 symbols were dropped so
+  the display atlas fits at 1024 (about 72 percent). CREDITS names the
+  modified font.
+- Fix: Pause > Levels from the Dev level list left the Pause panel
+  frozen over the list, because dialog motions did not run without a
+  level. They now do.
+- Tests: asset tests use a fresh temporary folder per case
+  (TempAssetFolder), ending a flaky Windows meta file lock.
+- Edit Mode 4507 and Play Mode 19 tests green; a WebGL development
+  build was checked by the owner.

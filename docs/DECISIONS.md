@@ -1726,3 +1726,27 @@ every avatar readable; a disc in the avatar's own colour hid it.
 **Rejected.** Redrawing the icons in the flat toy style; avatars made by
 tinting the gameplay Bot; avatars generated one by one; tinted discs
 behind avatars; the profile reached from Settings only.
+
+## D83: Home screen proportions (Module 48)
+
+**Decision.**
+- The map screen uses larger parts, sized by width on the 1080 x 1920
+  reference:
+  - top bar text about 60 px and icons about 115 px, with the pill
+    height kept and a smaller settings button (about 100 px);
+  - side buttons with a 200 px disc and one label;
+  - 225 px level nodes about 415 px apart;
+  - a 470 x 195 px Play button;
+  - a 230 px tab bar with 140 px icons.
+- The top bar has no background band.
+- The settings button keeps its navy round shape without the gloss dot.
+
+**Rationale.** The first map used phone-sized proportions from a
+smaller layout; the parts read small next to the large toy nodes, and
+the tab bar's selected plate clipped at the bottom. Larger text and
+icons with fewer nodes on screen read clearly at arm's length and match
+the finished look of the dialogs. The gloss dot on the dark settings
+disc read as part of the gear.
+
+**Rejected.** A dark top bar band; taller pills; a blue or orange
+settings button; keeping two labels under the side buttons.
