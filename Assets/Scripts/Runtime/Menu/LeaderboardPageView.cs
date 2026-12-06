@@ -13,9 +13,11 @@ namespace LoopBlast.Runtime
     /// places 1 to 3, seen by scrolling up. Module 46 (D81): the page is a blue toy panel like the Shop
     /// (<see cref="UiDialogFrame"/>, no close button) with the purple title plate and "Demo" as a panel note under it; the
     /// ribbon header and the grey band are gone. Rows are cream toy cards at least 150 px high with even gaps, the
-    /// player's yellow (<see cref="LeaderboardRowLayout.CardOf"/>), each with the rank, an avatar slot (a disc tinted by a
-    /// stable hash of the name with its initial, <see cref="AvatarBadge"/>), the name and "N levels" right aligned, all
-    /// cream text. Module 46 follow-up: rows fill the panel's list area, from one stack gap under "Demo" to the face's
+    /// player's yellow (<see cref="LeaderboardRowLayout.CardOf"/>), each with the rank, an avatar slot, the name and
+    /// "N levels" right aligned, all cream text. Module 47 (D82): the slot shows an avatar on the white disc
+    /// (<see cref="AvatarBadgeView"/>; the player's choice on the player's row, the name's avatar on the others, as
+    /// <see cref="LeaderboardRow.AvatarIndex"/> says), the player's row carries the profile name, and a tap on it opens the
+    /// Profile dialog (<see cref="Poll"/>). Module 46 follow-up: rows fill the panel's list area, from one stack gap under "Demo" to the face's
     /// content edge; a row is drawn only while its whole card is inside the list area, so no cover is needed, and at rest
     /// the list settles on whole rows (<see cref="MapScroll.SettleTo"/>), the first card's top on the list area's top.
     /// </summary>
@@ -38,6 +40,7 @@ namespace LoopBlast.Runtime
         private bool isListPress;
         private bool isDragging;
         private float pressY;
+        private bool isPressOnPlayer;
         private float lastPointerY;
         private float dragVelocity;
 
@@ -108,11 +111,15 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 46): the card sprite of row <paramref name="index"/>.</summary>
         internal Sprite CardSpriteOfRow(int index) => rows[index].CardSprite;
 
-        /// <summary>Test hook (Module 46): the avatar disc's sprite of row <paramref name="index"/>.</summary>
+        /// <summary>Test hook (Module 47): the avatar picture of row <paramref name="index"/>.</summary>
         internal Sprite AvatarSpriteOfRow(int index) => rows[index].AvatarSprite;
 
-        /// <summary>Test hook (Module 46): the initial on row <paramref name="index"/>'s avatar disc.</summary>
-        internal string InitialOfRow(int index) => rows[index].InitialText;
+        /// <summary>Test hook (Module 47): the avatar index row <paramref name="index"/> shows.</summary>
+        internal int AvatarIndexOfRow(int index) => rows[index].AvatarIndex;
+
+        /// <summary>Test hook (Module 47): the world centre of the player's row card, or null while it is not drawn.</summary>
+        internal Vector2? PlayerRowWorldCenter =>
+            ShownPlayerRow >= 0 && rows[ShownPlayerRow].IsActive ? (Vector2?)list.TransformPoint(rows[ShownPlayerRow].LocalCenter) : null;
 
         /// <summary>Capture hook (Module 42): scrolls to the first row, so the medals are in view.</summary>
         internal void ScrollToTop()
@@ -190,13 +197,17 @@ namespace LoopBlast.Runtime
             isDragging = false;
         }
 
-        /// <summary>Scrolls with one frame of <paramref name="input"/>: drags that start on the list, and the wheel.</summary>
-        public void Poll(in UiPointer input)
+        /// <summary>
+        /// Scrolls with one frame of <paramref name="input"/>: drags that start on the list, and the wheel. Module 47: returns
+        /// true on the frame a press that did not drag is let go on the player's row card, where it also started (that
+        /// opens the Profile dialog).
+        /// </summary>
+        public bool Poll(in UiPointer input)
         {
             if (!input.HasPointer)
             {
                 CancelPress();
-                return;
+                return false;
             }
 
             var local = (Vector2)root.InverseTransformPoint(new Vector3(input.World.x, input.World.y, 0f));
@@ -213,12 +224,13 @@ namespace LoopBlast.Runtime
                 pressY = local.y;
                 lastPointerY = local.y;
                 dragVelocity = 0f;
-                return;
+                isPressOnPlayer = IsOnPlayerCard(local);
+                return false;
             }
 
             if (!isListPress)
             {
-                return;
+                return false;
             }
 
             if (input.IsHeld && !input.WasReleased)
@@ -237,15 +249,21 @@ namespace LoopBlast.Runtime
                 }
 
                 lastPointerY = local.y;
-                return;
+                return false;
             }
 
             isListPress = false;
             if (isDragging)
             {
                 scroll.Release(dragVelocity);
+                return false;
             }
+
+            return isPressOnPlayer && IsOnPlayerCard(local);
         }
+
+        // Whether a point local to the page lies on the player's row card while that row is drawn (rows sit in the list at the page's origin).
+        private bool IsOnPlayerCard(Vector2 local) => ShownPlayerRow >= 0 && rows[ShownPlayerRow].IsOnCard(local);
 
         /// <summary>Advances the scroll inertia and places the rows.</summary>
         public void Animate(float deltaSeconds)
@@ -277,7 +295,7 @@ namespace LoopBlast.Runtime
         }
 
         // One row (Module 46): a cream or yellow card, the place (a medal with the number on it for 1 to 3), the avatar
-        // disc with the initial, the name and the levels completed.
+        // on its white disc (Module 47), the name and the levels completed.
         private sealed class Row
         {
             private readonly UiConfig config;
@@ -287,8 +305,8 @@ namespace LoopBlast.Runtime
             private readonly SpriteRenderer medal;
             private readonly TextMeshPro rank;
             private readonly TextMeshPro medalNumber;
-            private readonly SpriteRenderer avatar;
-            private readonly TextMeshPro initial;
+            private readonly AvatarBadgeView avatar;
+            private readonly Vector2 faceSize;
             private readonly TextMeshPro name;
             private readonly TextMeshPro levels;
             private readonly LeaderboardRowParts parts;
@@ -318,10 +336,10 @@ namespace LoopBlast.Runtime
                 medalNumber = sprites.MakePanelText(root, "MedalNumber", config.MedalNumberFontSize, textOrder, config);
                 medalNumber.gameObject.SetActive(false);
 
-                avatar = sprites.MakeToy(root, "Avatar", sprites.Kit.ToyAvatarDisc, new Vector2(config.AvatarDiscFaceSize, config.AvatarDiscFaceSize),
-                    parts.AvatarCenter, baseOrder + UiLayout.DialogLayer.ButtonFace);
-                initial = sprites.MakePanelText(root, "Initial", config.AvatarInitialFontSize, textOrder, config);
-                initial.transform.localPosition = parts.AvatarCenter;
+                // Module 47 (D82): the avatar on the white disc in the slot.
+                avatar = AvatarBadgeView.Make(root, "Avatar", sprites, config, config.AvatarDiscFaceSize, baseOrder);
+                avatar.SetLocalPosition(parts.AvatarCenter);
+                this.faceSize = faceSize;
 
                 name = sprites.MakeCardText(root, "Name", fontSize, textOrder, config.CardTextColor);
                 name.alignment = TextAlignmentOptions.Left;
@@ -340,9 +358,25 @@ namespace LoopBlast.Runtime
 
             public Sprite CardSprite => card.Sprite;
 
-            public Sprite AvatarSprite => avatar.sprite;
+            public Sprite AvatarSprite => avatar.PictureSprite;
 
-            public string InitialText => initial.text;
+            public int AvatarIndex => avatar.Index;
+
+            public Vector2 LocalCenter => root.localPosition;
+
+            public bool IsPlayer { get; private set; }
+
+            // Whether a point local to the list lies on this row's card face (only while the row is drawn).
+            public bool IsOnCard(Vector2 listLocal)
+            {
+                if (!IsActive)
+                {
+                    return false;
+                }
+
+                var center = (Vector2)root.localPosition;
+                return Mathf.Abs(listLocal.x - center.x) <= faceSize.x / 2f && Mathf.Abs(listLocal.y - center.y) <= faceSize.y / 2f;
+            }
 
             public void Show(in LeaderboardRow model)
             {
@@ -360,9 +394,10 @@ namespace LoopBlast.Runtime
                     name.fontSize = config.LeaderboardFontSize;
                     name.SetText(shownName);
                     name.fontSize = DialogLayout.FittedFontSize(config.LeaderboardFontSize, name.GetPreferredValues(shownName).x, nameWidth);
-                    avatar.color = config.AvatarColorOf(AvatarBadge.ColorIndex(shownName, config.AvatarColorCount));
-                    initial.SetText(AvatarBadge.Initial(shownName));
                 }
+
+                avatar.Show(model.AvatarIndex);
+                IsPlayer = model.Entry.IsPlayer;
 
                 if (model.Entry.LevelsCompleted != shownLevels)
                 {
@@ -397,6 +432,7 @@ namespace LoopBlast.Runtime
                 shownRank = -1;
                 shownName = null;
                 shownLevels = -1;
+                IsPlayer = false;
                 root.gameObject.SetActive(false);
             }
 

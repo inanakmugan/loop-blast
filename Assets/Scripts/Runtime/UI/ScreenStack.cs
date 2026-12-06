@@ -76,7 +76,13 @@ namespace LoopBlast.UI
         PixelPass = 22,
 
         /// <summary>The "Pass unlocked" rewards dialog over the Pixel Pass screen (Module 37).</summary>
-        EventRewards = 23
+        EventRewards = 23,
+
+        /// <summary>The Profile dialog over the Map or Leaderboard tab (Module 47).</summary>
+        Profile = 24,
+
+        /// <summary>The "Your name" dialog over the Profile dialog (Module 47 third follow-up).</summary>
+        NameEdit = 25
     }
 
     /// <summary>

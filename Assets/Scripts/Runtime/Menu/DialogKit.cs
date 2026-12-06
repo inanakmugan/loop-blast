@@ -20,7 +20,10 @@ namespace LoopBlast.Runtime
         Leave,
 
         /// <summary>What costs coins, or the demo pass: yellow too (D80), keeping its price or coin.</summary>
-        Special
+        Special,
+
+        /// <summary>Cancel beside a yellow Save (Module 47 third follow-up, the name dialog): red, like leaving.</summary>
+        Cancel
     }
 
     /// <summary>

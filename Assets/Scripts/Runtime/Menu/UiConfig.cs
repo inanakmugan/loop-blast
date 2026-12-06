@@ -198,8 +198,8 @@ namespace LoopBlast.Runtime
         [SerializeField] private float edgeFadeBottomHeight = 4.7f;
 
         [Header("Top bar (Modules 40 and 43)")]
-        [SerializeField] private float topBarMargin = 1f;
-        [SerializeField] private float topBarGap = 0.7f;
+        [SerializeField] private float topBarMargin = 0.5f;
+        [SerializeField] private float topBarGap = 0.6f;
         [SerializeField] private float topBarPillHeight = 1.4f;
         [SerializeField] private float topBarIconSize = 1.75f;
         [SerializeField] private float topBarIconOverlap = 0.33f;
@@ -211,6 +211,11 @@ namespace LoopBlast.Runtime
         [SerializeField] private float topBarTextGap = 0.12f;
         [SerializeField] private float topBarFontSize = 7.6f;
         [SerializeField] private float topBarMinFontSize = 5f;
+
+        [Header("Top bar avatar (Module 47, D82)")]
+        [SerializeField] private float topBarAvatarSize = 2.133f;
+        [SerializeField] private float topBarHeartPillMinWidth = 4.9f;
+        [SerializeField] private float topBarCoinPillMinWidth = 4.9f;
         [SerializeField] private float heartCountFontSize = 7.6f;
 
         [Header("Side buttons (Modules 40 and 43)")]
@@ -384,19 +389,89 @@ namespace LoopBlast.Runtime
         [SerializeField] private float leaderboardRankWidth = 1.6f;
         [SerializeField] private float leaderboardColumnGap = 0.3f;
         [SerializeField] private float leaderboardLevelsWidth = 3.4f;
-        [SerializeField] private float avatarDiscFaceSize = 1.4f;
+        [SerializeField] private float avatarDiscFaceSize = 2f;
         [SerializeField] private Vector2 avatarDiscOffset = Vector2.zero;
-        [SerializeField] private float avatarInitialFontSize = 6.67f;
-        [SerializeField] private Color[] avatarColors =
-        {
-            new Color32(0x78, 0x5F, 0xFF, 0xFF), new Color32(0x28, 0x96, 0xEC, 0xFF), new Color32(0x3C, 0xB4, 0x50, 0xFF),
-            new Color32(0xE2, 0x30, 0x46, 0xFF), new Color32(0xF8, 0xA0, 0x24, 0xFF), new Color32(0x1F, 0xB5, 0xC9, 0xFF),
-            new Color32(0xD2, 0x44, 0x9E, 0xFF)
-        };
         [SerializeField] private float dailyClaimedAlpha = 0.45f;
         [SerializeField] private float dailyMinRewardIconSize = 0.75f;
         [SerializeField] private float dailySingleRewardIconSize = 2f;
         [SerializeField] private float streakRewardIconSize = 1.85f;
+
+        [Header("Profile and avatars (Module 47, D82)")]
+        [SerializeField] private float avatarPictureMargin = 0.08f;
+        [SerializeField] private float profileDialogWidth = 16f;
+        [SerializeField] private float profileAvatarSize = 4f;
+        [SerializeField] private float profileNameFontSize = 9.33f;
+        [SerializeField] private float profileNameGap = 0.6f;
+        [SerializeField] private Vector2 profileEditButtonSize = new Vector2(3.6f, 2.133f);
+        [SerializeField] private int pickerColumns = 4;
+        [SerializeField] private float pickerAvatarSize = 2.4f;
+        [SerializeField] private Vector2 pickerGap = new Vector2(0.5f, 0.5f);
+        [SerializeField] private float pickerMarkPadding = 0.2f;
+        [SerializeField] private float profileStatCardHeight = 3f;
+        [SerializeField] private float profileStatValueFontSize = 9.33f;
+
+        [Header("Name dialog (Module 47 third follow-up)")]
+        [SerializeField] private float nameDialogWidth = 14f;
+        [SerializeField] private float nameFieldHeight = 2.4f;
+        [SerializeField] private float nameFieldFontSize = 7.6f;
+        [SerializeField] private float nameFieldPadding = 0.4f;
+        [SerializeField] private float nameCaretWidth = 0.1f;
+        [SerializeField] private float nameCaretHeightFraction = 0.8f;
+        [SerializeField] private float nameCaretGap = 0.06f;
+        [SerializeField] private float nameCaretBlinkSeconds = 0.5f;
+        [SerializeField] private Color nameCaretColor = new Color32(0x16, 0x1C, 0x3A, 0xFF);
+        [SerializeField] private float dialogButtonGap = 0.6f;
+
+        /// <summary>The sizes the "Your name" dialog is laid out with (Module 47 third follow-up; <see cref="NameEditLayout"/>).</summary>
+        public NameEditSizes NameEditSizes => new NameEditSizes(nameDialogWidth, dialogPadding, DialogTitleStackDrop, dialogTitleFaceHeight, dialogStackGap,
+            nameFieldHeight, cardLip, dialogButtonSize, dialogButtonGap);
+
+        /// <summary>Font size of the name being typed on its cream card (navy cream text).</summary>
+        public float NameFieldFontSize => nameFieldFontSize;
+
+        /// <summary>Space inside the name card at its left and right ends; the name and the caret stay inside it.</summary>
+        public float NameFieldPadding => nameFieldPadding;
+
+        /// <summary>Width of the caret bar.</summary>
+        public float NameCaretWidth => nameCaretWidth;
+
+        /// <summary>The caret's height as a share of the name's line height.</summary>
+        public float NameCaretHeightFraction => nameCaretHeightFraction;
+
+        /// <summary>Space between the last character and the caret.</summary>
+        public float NameCaretGap => nameCaretGap;
+
+        /// <summary>How long the caret stays on, then off, while nothing is typed.</summary>
+        public float NameCaretBlinkSeconds => nameCaretBlinkSeconds;
+
+        /// <summary>The caret's colour (navy, as the text on cream).</summary>
+        public Color NameCaretColor => nameCaretColor;
+
+        /// <summary>
+        /// The share of an avatar disc's face kept clear around the picture on each side (Module 47): every avatar, on the
+        /// top bar, the profile, the picker and the Leaderboard, is fitted inside the face less this margin.
+        /// </summary>
+        public float AvatarPictureMargin => avatarPictureMargin;
+
+        /// <summary>Face side of the top bar's avatar button (Module 47: 128 px); its face is the tap area.</summary>
+        public float TopBarAvatarSize => topBarAvatarSize;
+
+        /// <summary>The narrowest the heart pill may be (Module 47), checked by Validate on the reference column.</summary>
+        public float TopBarHeartPillMinWidth => topBarHeartPillMinWidth;
+
+        /// <summary>The narrowest the coin pill may be (Module 47), checked by Validate on the reference column.</summary>
+        public float TopBarCoinPillMinWidth => topBarCoinPillMinWidth;
+
+        /// <summary>The sizes the Profile dialog is laid out with (Module 47; <see cref="ProfileLayout"/>).</summary>
+        public ProfileSizes ProfileSizes => new ProfileSizes(profileDialogWidth, dialogPadding, DialogTitleStackDrop, dialogTitleFaceHeight, dialogStackGap,
+            profileAvatarSize, UiLayout.LineHeight(profileNameFontSize), profileEditButtonSize, profileNameGap, pickerColumns, pickerAvatarSize, pickerGap,
+            pickerMarkPadding, cardLip, profileStatCardHeight);
+
+        /// <summary>Font size of the name on the Profile dialog: a white headline on the panel.</summary>
+        public float ProfileNameFontSize => profileNameFontSize;
+
+        /// <summary>Font size of a stat's number on its cream card (navy).</summary>
+        public float ProfileStatValueFontSize => profileStatValueFontSize;
 
         /// <summary>The shortest a list row's card face may be (ART-STYLE section 5: 150 px), checked by Validate (Module 46).</summary>
         public float MinListRowHeight => minListRowHeight;
@@ -422,17 +497,8 @@ namespace LoopBlast.Runtime
         public float LeaderboardDemoY => LeaderboardRowLayout.DemoCenterY(UiLayout.ShopSize, DialogTitleStackDrop, dialogTitleFaceHeight, dialogStackGap,
             UiLayout.LineHeight(dialogNoteFontSize));
 
-        /// <summary>The avatar disc's face side (Module 46; 84 px, the drawn face at 1:1).</summary>
+        /// <summary>The Leaderboard avatar disc's face side (Module 46; Module 47: 120 px, so the avatar reads at row size).</summary>
         public float AvatarDiscFaceSize => avatarDiscFaceSize;
-
-        /// <summary>Font size of the initial on the avatar disc, white with the panel outline.</summary>
-        public float AvatarInitialFontSize => avatarInitialFontSize;
-
-        /// <summary>How many avatar colours there are (Validate keeps at least one).</summary>
-        public int AvatarColorCount => avatarColors?.Length ?? 0;
-
-        /// <summary>The avatar disc's tint at <paramref name="index"/> (from <see cref="LoopBlast.UI.AvatarBadge.ColorIndex"/>).</summary>
-        public Color AvatarColorOf(int index) => avatarColors[index];
 
         /// <summary>The alpha of a claimed Daily day's card and rewards (Module 46; its check stays opaque).</summary>
         public float DailyClaimedAlpha => dailyClaimedAlpha;
@@ -1007,7 +1073,7 @@ namespace LoopBlast.Runtime
 
         /// <summary>The sizes <see cref="TopBarLayout"/> places.</summary>
         public TopBarSizes TopBarSizes => new TopBarSizes(topBarMargin, topBarGap, topBarPillHeight, topBarIconSize, topBarIconOverlap,
-            topBarPlusSize, topBarSettingsSize, topBarTextGap, topBarPlusInset);
+            topBarPlusSize, topBarSettingsSize, topBarTextGap, topBarPlusInset, topBarAvatarSize);
 
         /// <summary>Height of a side button's small pills.</summary>
         public float SidePillHeight => sidePillHeight;
@@ -1595,8 +1661,120 @@ namespace LoopBlast.Runtime
             ValidateLevelScreen(errors);
             ValidateShopAndLeaderboard(errors);
             ValidatePages(errors);
+            ValidateProfile(errors);
+            ValidateNameEdit(errors);
             return errors;
         }
+
+        // Module 47 third follow-up: the "Your name" dialog: its card and button row inside the face, the typed name at least
+        // the card text minimum, the caret inside the card, a blink above 0.
+        private void ValidateNameEdit(List<string> errors)
+        {
+            Positive(errors, nameof(nameDialogWidth), nameDialogWidth);
+            Positive(errors, nameof(nameFieldHeight), nameFieldHeight);
+            NotNegative(errors, nameof(nameFieldPadding), nameFieldPadding);
+            Positive(errors, nameof(nameCaretWidth), nameCaretWidth);
+            Within(errors, nameof(nameCaretHeightFraction), nameCaretHeightFraction, 0f, 1f);
+            NotNegative(errors, nameof(nameCaretGap), nameCaretGap);
+            Positive(errors, nameof(nameCaretBlinkSeconds), nameCaretBlinkSeconds);
+            Opaque(errors, nameof(nameCaretColor), nameCaretColor);
+            NotNegative(errors, nameof(dialogButtonGap), dialogButtonGap);
+            AtLeast(errors, nameof(nameFieldFontSize), nameFieldFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            if (nameDialogWidth > 2f * Layout.ReferenceHalfWidth)
+            {
+                errors.Add($"{nameof(nameDialogWidth)} {nameDialogWidth} is wider than the reference column.");
+            }
+
+            var layout = NameEditLayout.From(NameEditSizes);
+            if (!layout.FitsWidth)
+            {
+                errors.Add($"The name dialog's buttons ({nameof(dialogButtonSize)} {dialogButtonSize}, {nameof(dialogButtonGap)} {dialogButtonGap}) or its card "
+                    + $"({nameof(nameFieldPadding)} {nameFieldPadding}) do not fit a {nameof(nameDialogWidth)} {nameDialogWidth} face.");
+            }
+
+            // Fourth follow-up: the text is never drawn below the card minimum, so the card must hold a line, and the caret on
+            // it, at the larger of the name's size and that minimum (a broken font size cannot hide a card that is too short).
+            var drawnFontSize = Mathf.Max(nameFieldFontSize, minCardTextFontSize);
+            var line = UiLayout.LineHeight(drawnFontSize);
+            if (line > nameFieldHeight || line * Mathf.Clamp01(nameCaretHeightFraction) > nameFieldHeight)
+            {
+                errors.Add($"{nameof(nameFieldHeight)} {nameFieldHeight} is too short for the name at font size {drawnFontSize} "
+                    + $"(the larger of {nameof(nameFieldFontSize)} {nameFieldFontSize} and {nameof(minCardTextFontSize)} {minCardTextFontSize}).");
+            }
+
+            if (layout.FieldRect.width <= 2f * nameFieldPadding + nameCaretGap + nameCaretWidth)
+            {
+                errors.Add($"{nameof(nameFieldPadding)} {nameFieldPadding} leaves no room for the name and the caret in the name card.");
+            }
+        }
+
+        // Module 47 (D82): the avatar margin, the Leaderboard disc with its lip inside the row card, and the Profile
+        // dialog: its parts inside the face, the picker's marks clear of their neighbours, the text at its minimums and
+        // the dialog inside the 9:16 reference height.
+        private void ValidateProfile(List<string> errors)
+        {
+            Within(errors, nameof(avatarPictureMargin), avatarPictureMargin, 0f, ProfileLayout.MaxPictureMargin);
+            if (!LeaderboardRowLayout.AvatarClearsCard(avatarDiscFaceSize, avatarDiscOffset.y, AvatarDiscLipFraction, leaderboardRowFaceHeight))
+            {
+                errors.Add($"{nameof(avatarDiscFaceSize)} {avatarDiscFaceSize} with its lip ({nameof(avatarDiscOffset)} {avatarDiscOffset}) reaches the "
+                    + $"edge of a {nameof(leaderboardRowFaceHeight)} {leaderboardRowFaceHeight} row card.");
+            }
+
+            Positive(errors, nameof(profileDialogWidth), profileDialogWidth);
+            Positive(errors, nameof(profileAvatarSize), profileAvatarSize);
+            Positive(errors, nameof(profileEditButtonSize) + ".x", profileEditButtonSize.x);
+            Positive(errors, nameof(profileEditButtonSize) + ".y", profileEditButtonSize.y);
+            NotNegative(errors, nameof(profileNameGap), profileNameGap);
+            AtLeastOne(errors, nameof(pickerColumns), pickerColumns);
+            Positive(errors, nameof(pickerAvatarSize), pickerAvatarSize);
+            NotNegative(errors, nameof(pickerGap) + ".x", pickerGap.x);
+            NotNegative(errors, nameof(pickerGap) + ".y", pickerGap.y);
+            NotNegative(errors, nameof(pickerMarkPadding), pickerMarkPadding);
+            Positive(errors, nameof(profileStatCardHeight), profileStatCardHeight);
+            AtLeast(errors, nameof(profileNameFontSize), profileNameFontSize, nameof(minHeadlineFontSize), minHeadlineFontSize);
+            AtLeast(errors, nameof(profileStatValueFontSize), profileStatValueFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
+            if (profileDialogWidth > 2f * Layout.ReferenceHalfWidth)
+            {
+                errors.Add($"{nameof(profileDialogWidth)} {profileDialogWidth} is wider than the reference column.");
+            }
+
+            if (pickerColumns < 1 || !(pickerAvatarSize > 0f))
+            {
+                return;
+            }
+
+            var sizes = ProfileSizes;
+            var layout = ProfileLayout.From(sizes, UiKitSet.AvatarCount);
+            if (!ProfileLayout.MarkClearsNeighbours(sizes))
+            {
+                errors.Add($"{nameof(pickerMarkPadding)} {pickerMarkPadding} with its lip lets the picker's mark reach a neighbour's disc ({nameof(pickerGap)} {pickerGap}).");
+            }
+
+            if (!layout.FitsWidth)
+            {
+                errors.Add($"The Profile dialog's picker ({nameof(pickerColumns)} {pickerColumns}, {nameof(pickerAvatarSize)} {pickerAvatarSize}, {nameof(pickerGap)} "
+                    + $"{pickerGap}), name row ({nameof(profileEditButtonSize)} {profileEditButtonSize}) or stat cards do not fit its face "
+                    + $"({nameof(profileDialogWidth)} {profileDialogWidth}).");
+            }
+
+            if (layout.Height > 2f * Layout.ReferenceHalfHeight)
+            {
+                errors.Add($"The Profile dialog is {layout.Height} tall, more than the 9:16 reference height; check {nameof(profileAvatarSize)}, "
+                    + $"{nameof(pickerAvatarSize)} and {nameof(profileStatCardHeight)}.");
+            }
+
+            if (UiLayout.LineHeight(cardTextFontSize) + UiLayout.LineHeight(profileStatValueFontSize) > profileStatCardHeight)
+            {
+                errors.Add($"{nameof(profileStatCardHeight)} {profileStatCardHeight} is too short for a label at {nameof(cardTextFontSize)} {cardTextFontSize} "
+                    + $"over a number at {nameof(profileStatValueFontSize)} {profileStatValueFontSize}.");
+            }
+        }
+
+        /// <summary>
+        /// The avatar disc's lip under its face as a share of the face, as Tools/ToyKit/toy_kit.py draws toy_avatar_disc
+        /// (Module 46: face 84 px, lip 5 px). Tied to the kit config's entry by a test.
+        /// </summary>
+        public const float AvatarDiscLipFraction = 5f / 84f;
 
         // Module 46 (D81): the pages on the toy kit: the Leaderboard rows and avatar colours, the Daily cards' fade and fit,
         // the Pixel Pass rows, and every page label at least its kind's minimum.
@@ -1610,19 +1788,6 @@ namespace LoopBlast.Runtime
             NotNegative(errors, nameof(leaderboardColumnGap), leaderboardColumnGap);
             Positive(errors, nameof(leaderboardLevelsWidth), leaderboardLevelsWidth);
             Positive(errors, nameof(avatarDiscFaceSize), avatarDiscFaceSize);
-            Positive(errors, nameof(avatarInitialFontSize), avatarInitialFontSize);
-            if (avatarColors == null || avatarColors.Length == 0)
-            {
-                errors.Add($"{nameof(avatarColors)} is empty; the avatar disc needs at least one colour.");
-            }
-            else
-            {
-                for (var i = 0; i < avatarColors.Length; i++)
-                {
-                    Opaque(errors, $"{nameof(avatarColors)}[{i}]", avatarColors[i]);
-                }
-            }
-
             var area = LeaderboardListArea;
             if (!LeaderboardRowLayout.Parts(area.width, leaderboardRowFaceHeight, LeaderboardRowSizes).Fits)
             {
@@ -1683,7 +1848,6 @@ namespace LoopBlast.Runtime
             AtLeast(errors, nameof(passFontSize), passFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
             AtLeast(errors, nameof(streakWinsFontSize), streakWinsFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
             AtLeast(errors, nameof(streakRewardFontSize), streakRewardFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
-            AtLeast(errors, nameof(avatarInitialFontSize), avatarInitialFontSize, nameof(minPanelLineFontSize), minPanelLineFontSize);
             AtLeast(errors, nameof(shopAmountFontSize), shopAmountFontSize, nameof(minCardTextFontSize), minCardTextFontSize);
             AtLeast(errors, nameof(shopTagFontSize), shopTagFontSize, nameof(minNoteFontSize), minNoteFontSize);
             AtLeast(errors, nameof(shopPriceFontSize), shopPriceFontSize, nameof(minNoteFontSize), minNoteFontSize);
@@ -2191,6 +2355,28 @@ namespace LoopBlast.Runtime
             if (!(parts.HeartText.width > 0f))
             {
                 errors.Add($"{nameof(topBarIconSize)}, {nameof(topBarPlusSize)} and {nameof(topBarGap)} leave no room for the text in the top bar's pills.");
+            }
+
+            // Module 47 (D82): the avatar button at the left; the pills keep their minimum widths and nothing overlaps.
+            // The menu column is the 18-unit reference width on every D61 aspect, so this one check covers them all.
+            Positive(errors, nameof(topBarAvatarSize), topBarAvatarSize);
+            Positive(errors, nameof(topBarHeartPillMinWidth), topBarHeartPillMinWidth);
+            Positive(errors, nameof(topBarCoinPillMinWidth), topBarCoinPillMinWidth);
+            if (parts.HeartPill.width < topBarHeartPillMinWidth - TopBarLayout.FitTolerance)
+            {
+                errors.Add($"The heart pill is {parts.HeartPill.width} wide, less than {nameof(topBarHeartPillMinWidth)} {topBarHeartPillMinWidth}; check "
+                    + $"{nameof(topBarMargin)}, {nameof(topBarGap)}, {nameof(topBarAvatarSize)} and {nameof(topBarSettingsSize)}.");
+            }
+
+            if (parts.CoinPill.width < topBarCoinPillMinWidth - TopBarLayout.FitTolerance)
+            {
+                errors.Add($"The coin pill is {parts.CoinPill.width} wide, less than {nameof(topBarCoinPillMinWidth)} {topBarCoinPillMinWidth}; check "
+                    + $"{nameof(topBarMargin)}, {nameof(topBarGap)}, {nameof(topBarAvatarSize)} and {nameof(topBarSettingsSize)}.");
+            }
+
+            if (!parts.IsClear(TopBarSizes))
+            {
+                errors.Add($"The top bar's parts overlap or leave the bar: check {nameof(topBarAvatarSize)}, {nameof(topBarGap)} and {nameof(topBarMargin)}.");
             }
 
             Positive(errors, nameof(sidePillHeight), sidePillHeight);

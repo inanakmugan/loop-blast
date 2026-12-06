@@ -81,6 +81,9 @@ namespace LoopBlast.Runtime
         private CoinPackCardPresenter cardPresenter;
         private DailyRewardsPresenter dailyPresenter;
         private LeaderboardPresenter leaderboardPresenter;
+        private ProfilePresenter profilePresenter;
+        private NameEditPresenter namePresenter;
+        private NameEditInput nameInput;
         private MapArrivalPresenter arrivals;
         private TutorialScript tutorialScript;
         private LeaderboardRoster roster;
@@ -106,6 +109,8 @@ namespace LoopBlast.Runtime
         private WinStreakPageView streakView;
         private PixelPassPageView passView;
         private EventRewardsDialogView eventRewardsView;
+        private ProfileDialogView profileView;
+        private NameEditDialogView nameView;
 
         // The tab slide (Module 36): from one page to the next, with the sign of the tab order.
         private MapTab slideFrom;
@@ -287,6 +292,108 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>Test hook (Module 47): the Profile dialog.</summary>
+        internal ProfileDialogView ProfileView => profileView;
+
+        /// <summary>Test hook (Module 47): a press and release on the top bar's avatar, through the map's own Poll and hit test.</summary>
+        internal void PressTopBarAvatar()
+        {
+            var world = (Vector2)mapView.TopBar.AvatarButton.Root.position;
+            HandleMap(mapView.Poll(new UiPointer(true, world, true, true, false, 0f, false)));
+            HandleMap(mapView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
+        }
+
+        /// <summary>Test hook (Module 47): a press and release on picker avatar <paramref name="index"/>, through the dialog's own Poll.</summary>
+        internal void TapProfileAvatar(int index)
+        {
+            var world = profileView.PickerWorldCenter(index);
+            HandleProfile(profileView.Poll(new UiPointer(true, world, true, true, false, 0f, false)));
+            HandleProfile(profileView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
+        }
+
+        /// <summary>Test hook (Module 47): a press and release on the Profile dialog's Edit button.</summary>
+        internal void TapProfileEdit()
+        {
+            var world = profileView.EditWorldCenter;
+            HandleProfile(profileView.Poll(new UiPointer(true, world, true, true, false, 0f, false)));
+            HandleProfile(profileView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
+        }
+
+        /// <summary>Test hook (Module 47): a press and release on the player's Leaderboard row; false when the row is not drawn.</summary>
+        internal bool TapLeaderboardPlayerRow()
+        {
+            var center = leaderboardView.PlayerRowWorldCenter;
+            if (!center.HasValue || stack.Top != ScreenId.Leaderboard)
+            {
+                return false;
+            }
+
+            var world = center.Value;
+            if (leaderboardView.Poll(new UiPointer(true, world, true, true, false, 0f, false))
+                || leaderboardView.Poll(new UiPointer(true, world, false, false, true, 0f, false)))
+            {
+                OpenProfile();
+            }
+
+            return true;
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Test hook (Module 47 third follow-up, Editor and development builds only): the name dialog.</summary>
+        internal NameEditDialogView NameView => nameView;
+
+        /// <summary>
+        /// Test hook (Editor and development builds only): <paramref name="text"/> typed into the open name dialog one
+        /// character at a time, as the keyboard's text event delivers it (control characters are keys, so they are skipped).
+        /// </summary>
+        internal void TypeName(string text)
+        {
+            if (stack.Top != ScreenId.NameEdit || text == null)
+            {
+                return;
+            }
+
+            foreach (var character in text)
+            {
+                if (!char.IsControl(character))
+                {
+                    namePresenter.Type(character);
+                }
+            }
+        }
+
+        /// <summary>Test hook (Editor and development builds only): Backspace on the open name dialog.</summary>
+        internal void PressNameBackspace()
+        {
+            if (stack.Top == ScreenId.NameEdit)
+            {
+                HandleNameKey(NameEditKey.Backspace);
+            }
+        }
+
+        /// <summary>Test hook (Editor and development builds only): a press and release on the name dialog's Save.</summary>
+        internal void TapNameSave()
+        {
+            var world = nameView.SaveWorldCenter;
+            HandleNameEdit(nameView.Poll(new UiPointer(true, world, true, true, false, 0f, false)));
+            HandleNameEdit(nameView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
+        }
+
+        /// <summary>Test hook (Editor and development builds only): a press and release on the name dialog's Cancel.</summary>
+        internal void TapNameCancel()
+        {
+            var world = nameView.CancelWorldCenter;
+            HandleNameEdit(nameView.Poll(new UiPointer(true, world, true, true, false, 0f, false)));
+            HandleNameEdit(nameView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
+        }
+#endif
+
+        /// <summary>Test hook (Module 47): the player's avatar index now (choice, or the name's avatar).</summary>
+        internal int PlayerAvatarIndex => profilePresenter.AvatarIndex;
+
+        /// <summary>Test hook (Module 47): the Leaderboard's rows as its presenter gives them now.</summary>
+        internal System.Collections.Generic.IReadOnlyList<LeaderboardRow> LeaderboardRows() => leaderboardPresenter.Rows();
+
         /// <summary>Test hook (Module 41 capture): the map's settings button, exactly as a tap on it.</summary>
         internal void PressSettings() => HandleMap(MapAction.Settings);
 
@@ -460,6 +567,12 @@ namespace LoopBlast.Runtime
             streakView = new WinStreakPageView(menuRoot, sprites, uiConfig, UiLayout.Sorting.Dialog);
             passView = new PixelPassPageView(menuRoot, sprites, uiConfig, UiLayout.Sorting.Dialog);
             eventRewardsView = new EventRewardsDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.DialogOver);
+            profileView = new ProfileDialogView(menuRoot, sprites, uiConfig, UiKitSet.AvatarCount, UiLayout.Sorting.Dialog);
+
+            // Module 47 third follow-up: the "Your name" dialog over the profile, with its typing rules and keyboard.
+            namePresenter = new NameEditPresenter(MetaConfig.Default.PlayerNameMaxLength);
+            nameInput = new NameEditInput(namePresenter);
+            nameView = new NameEditDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.DialogOver);
             if (Debug.isDebugBuild)
             {
                 devPanel = new DevPanelView(menuRoot, sprites, uiConfig);
@@ -475,7 +588,13 @@ namespace LoopBlast.Runtime
 
         private void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
 
-        private void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
+        private void OnDisable()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+
+            // Module 47 third follow-up: the name dialog's text subscription never outlives the app root.
+            nameInput?.Detach();
+        }
 
         private void OnApplicationPause(bool isPaused)
         {
@@ -506,7 +625,9 @@ namespace LoopBlast.Runtime
             loop = new LevelLoopPresenter(session);
             shopPresenter = new ShopPresenter(session);
             dailyPresenter = new DailyRewardsPresenter(session);
-            leaderboardPresenter = new LeaderboardPresenter(roster, session);
+            leaderboardPresenter = new LeaderboardPresenter(roster, session, UiKitSet.AvatarCount);
+            profilePresenter = new ProfilePresenter(session, UiKitSet.AvatarCount);
+            profileView?.Invalidate();
             arrivals = new MapArrivalPresenter(tutorialScript, session);
             medallionPresenter = new EventMedallionPresenter(session);
             streakPresenter = new WinStreakScreenPresenter(session);
@@ -606,6 +727,9 @@ namespace LoopBlast.Runtime
                 passView.RefreshTime(passPresenter);
             }
             mapView.TopBar.Refresh(topBarPresenter.Hearts(), Math.Max(0, topBarPresenter.Coins - heldBackCoins));
+
+            // Module 47: the player's avatar, also while the Profile dialog is open over the map (a pick shows at once).
+            mapView.TopBar.ShowAvatar(profilePresenter.AvatarIndex);
             mapView.Animate(deltaSeconds);
             tabBar.Animate(deltaSeconds);
             leaderboardView.Animate(deltaSeconds);
@@ -620,6 +744,13 @@ namespace LoopBlast.Runtime
             streakView.Animate(deltaSeconds);
             passView.Animate(deltaSeconds);
             eventRewardsView.Animate(deltaSeconds);
+            profileView.Animate(deltaSeconds);
+            if (nameInput.PollScreenKeyboard() || nameView.IsShown)
+            {
+                nameView.Refresh(namePresenter);
+            }
+
+            nameView.Animate(deltaSeconds);
             devPanel?.Animate(deltaSeconds);
             UpdateBackdrops();
         }
@@ -806,9 +937,11 @@ namespace LoopBlast.Runtime
                     break;
                 case ScreenId.Leaderboard:
                     HandleMap(mapView.PollTopBar(input));
-                    if (stack.Top == ScreenId.Leaderboard)
+                    if (stack.Top == ScreenId.Leaderboard && leaderboardView.Poll(input))
                     {
-                        leaderboardView.Poll(input);
+                        // Module 47: a tap on the player's own row opens the profile.
+                        Tap();
+                        OpenProfile();
                     }
 
                     break;
@@ -1024,6 +1157,18 @@ namespace LoopBlast.Runtime
                 case ScreenId.CoinPackCard:
                     HandleCard(cardView.Poll(input));
                     break;
+                case ScreenId.Profile:
+                    HandleProfile(profileView.Poll(input));
+                    break;
+                case ScreenId.NameEdit:
+                    // Enter and Backspace count only while the name dialog is on top (typed text arrives through its events).
+                    HandleNameKey(nameInput.PollKeys());
+                    if (stack.Top == ScreenId.NameEdit)
+                    {
+                        HandleNameEdit(nameView.Poll(input));
+                    }
+
+                    break;
                 case ScreenId.Notice:
                     if (noticeView.Poll(input))
                     {
@@ -1078,6 +1223,8 @@ namespace LoopBlast.Runtime
             streakView.ApplyLayout(layout);
             passView.ApplyLayout(layout);
             eventRewardsView.ApplyLayout(layout);
+            profileView.ApplyLayout(layout);
+            nameView.ApplyLayout(layout);
             devPanel?.ApplyLayout(layout);
         }
 
@@ -1092,14 +1239,14 @@ namespace LoopBlast.Runtime
         {
             // The shop is a tab page since Module 36: it never dims the map.
             var alpha = Mathf.Max(Mathf.Max(refillView.Alpha, settingsView.Alpha), Mathf.Max(dailyView.Alpha, Mathf.Max(mapCardView.Alpha, noticeView.Alpha)));
-            alpha = Mathf.Max(alpha, Mathf.Max(streakView.Alpha, passView.Alpha));
+            alpha = Mathf.Max(alpha, Mathf.Max(streakView.Alpha, Mathf.Max(passView.Alpha, profileView.Alpha)));
             if (devPanel != null)
             {
                 alpha = Mathf.Max(alpha, devPanel.Alpha);
             }
 
             ShowBackdrop(backdrop, alpha);
-            ShowBackdrop(backdropOver, Mathf.Max(Mathf.Max(cardView.Alpha, creditsView.Alpha), eventRewardsView.Alpha));
+            ShowBackdrop(backdropOver, Mathf.Max(Mathf.Max(cardView.Alpha, creditsView.Alpha), Mathf.Max(eventRewardsView.Alpha, nameView.Alpha)));
         }
 
         private void ShowBackdrop(SpriteRenderer dim, float alpha)
@@ -1190,6 +1337,12 @@ namespace LoopBlast.Runtime
                 case ScreenId.Notice:
                     CloseNotice();
                     break;
+                case ScreenId.Profile:
+                    CloseProfile();
+                    break;
+                case ScreenId.NameEdit:
+                    CloseNameEdit(false);
+                    break;
                 default:
                     isClosed = false;
                     break;
@@ -1236,6 +1389,9 @@ namespace LoopBlast.Runtime
                 case MapAction.PixelPass:
                     OpenPixelPass();
                     break;
+                case MapAction.Profile:
+                    OpenProfile();
+                    break;
                 case MapAction.Dev:
                     if (devPanel != null && stack.Push(ScreenId.DevPanel))
                     {
@@ -1246,6 +1402,127 @@ namespace LoopBlast.Runtime
                         devPanel.Open();
                     }
 
+                    break;
+            }
+        }
+
+        // Module 47 (D82): the Profile dialog over the Map or the Leaderboard tab.
+        private void OpenProfile()
+        {
+            if (!stack.Push(ScreenId.Profile))
+            {
+                return;
+            }
+
+            profileView.Refresh(profilePresenter);
+            profileView.Open();
+        }
+
+        private void CloseProfile()
+        {
+            stack.Close(ScreenId.Profile);
+            profileView.Close();
+            if (tabs.Current == MapTab.Leaderboard)
+            {
+                // The player's row shows the new name and avatar at once.
+                leaderboardView.Refresh(leaderboardPresenter);
+            }
+        }
+
+        // Module 47 third follow-up: the "Your name" dialog over the profile, which is hidden under it (the Module 41 rule).
+        private void OpenNameEdit()
+        {
+            if (!stack.Push(ScreenId.NameEdit))
+            {
+                return;
+            }
+
+            namePresenter.Begin(profilePresenter.Name);
+            nameView.Invalidate();
+            nameView.Refresh(namePresenter);
+            profileView.SetCovered(true);
+            nameView.Open();
+            nameInput.Attach();
+        }
+
+        // Save renames through the profile (the rules, the save; an empty field keeps the name); Cancel, close and Back do not.
+        private void CloseNameEdit(bool isSaving)
+        {
+            nameInput.Detach();
+            if (isSaving && profilePresenter.Rename(namePresenter.Text))
+            {
+                profileView.Refresh(profilePresenter);
+            }
+
+            stack.Close(ScreenId.NameEdit);
+            nameView.Close();
+            profileView.SetCovered(false);
+        }
+
+        private void HandleNameEdit(NameEditAction action)
+        {
+            if (action == NameEditAction.None || stack.Top != ScreenId.NameEdit)
+            {
+                return;
+            }
+
+            Tap();
+            switch (action)
+            {
+                case NameEditAction.Save:
+                    CloseNameEdit(true);
+                    break;
+                case NameEditAction.Cancel:
+                    CloseNameEdit(false);
+                    break;
+                case NameEditAction.Field:
+                    // A touchscreen gets the device keyboard; a mouse click on the field changes nothing.
+                    if (NameEditInput.IsTouchPointer)
+                    {
+                        nameInput.OpenScreenKeyboard(namePresenter.Text);
+                    }
+
+                    break;
+            }
+        }
+
+        private void HandleNameKey(NameEditKey key)
+        {
+            switch (key)
+            {
+                case NameEditKey.Backspace:
+                    namePresenter.Backspace();
+                    break;
+                case NameEditKey.Enter:
+                    Tap();
+                    CloseNameEdit(true);
+                    break;
+            }
+        }
+
+        private void HandleProfile(ProfileAction action)
+        {
+            if (action == ProfileAction.None || stack.Top != ScreenId.Profile)
+            {
+                return;
+            }
+
+            Tap();
+            switch (action)
+            {
+                case ProfileAction.Edit:
+                    OpenNameEdit();
+                    break;
+                case ProfileAction.Pick:
+                    if (profilePresenter.Pick(profileView.PickedIndex))
+                    {
+                        profileView.Refresh(profilePresenter);
+                        mapView.TopBar.ShowAvatar(profilePresenter.AvatarIndex);
+                    }
+
+                    break;
+                case ProfileAction.Close:
+                    CloseProfile();
                     break;
             }
         }
