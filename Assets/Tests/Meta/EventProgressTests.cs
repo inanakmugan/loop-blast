@@ -296,5 +296,59 @@ namespace LoopBlast.Tests
 
             Assert.Throws<ArgumentException>(() => progress.RecordWin(Streak(), Start, out _));
         }
+
+        // Module 47 (D82): the best win streak rises with the streak and is never lowered.
+        [Test]
+        public void BestPoints_RisesWithWins_StaysAfterALoss()
+        {
+            var def = Streak();
+            var now = Start.AddHours(1);
+
+            var progress = EventProgress.Start(def).RecordWin(def, now, out _).RecordWin(def, now, out _).RecordWin(def, now, out _);
+            Assert.AreEqual(3, progress.BestPoints);
+
+            progress = progress.RecordLoss(def, now);
+            Assert.AreEqual(0, progress.Points);
+            Assert.AreEqual(3, progress.BestPoints, "a loss keeps the best");
+
+            progress = progress.RecordWin(def, now, out _);
+            Assert.AreEqual(3, progress.BestPoints, "a shorter run does not lower it");
+        }
+
+        // Module 47: the streak starts again at 0 after its top checkpoint; the best keeps the top it reached.
+        [Test]
+        public void BestPoints_TopCheckpointRestart_KeepsTheTop()
+        {
+            var def = Streak();
+            var now = Start.AddHours(1);
+            var progress = EventProgress.Start(def);
+            for (var i = 0; i < 4; i++)
+            {
+                progress = progress.RecordWin(def, now, out _);
+            }
+
+            Assert.AreEqual(0, progress.Points, "restarted after the top checkpoint");
+            Assert.AreEqual(4, progress.BestPoints);
+        }
+
+        // Module 47: a new progress, and one built without a best (an older save), start the best at the points.
+        [Test]
+        public void BestPoints_Constructors_StartAtThePoints_RefuseBelow()
+        {
+            Assert.AreEqual(0, EventProgress.Start(Streak()).BestPoints);
+            Assert.AreEqual(2, new EventProgress("streak-1", 2, 1, 0, false).BestPoints);
+            Assert.AreEqual(5, new EventProgress("streak-1", 2, 1, 0, false, 5).BestPoints);
+            Assert.Throws<ArgumentException>(() => new EventProgress("streak-1", 2, 1, 0, false, 1));
+        }
+
+        // Module 47: outside the window nothing changes, the best included.
+        [Test]
+        public void BestPoints_Inactive_Unchanged()
+        {
+            var def = Streak();
+            var progress = new EventProgress("streak-1", 1, 0, 0, false, 3);
+
+            Assert.AreSame(progress, progress.RecordWin(def, End, out _));
+        }
     }
 }

@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 3472a1807d0935e42b8b7992254ad16a
+guid: 057c02bb103096a40b4d41bed1a51b9f
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Lilita One
+  - Loop Blast Display
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

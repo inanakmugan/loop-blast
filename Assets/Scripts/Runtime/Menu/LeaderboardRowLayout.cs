@@ -62,6 +62,17 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
+        /// Whether an avatar disc of face <paramref name="faceSize"/>, moved up by <paramref name="offsetY"/>, with its lip
+        /// (<paramref name="lipFraction"/> of the face) under it, keeps a visible margin to the top and bottom of a row card
+        /// whose face is <paramref name="cardFaceHeight"/> tall (Module 47: the larger avatar disc).
+        /// </summary>
+        public static bool AvatarClearsCard(float faceSize, float offsetY, float lipFraction, float cardFaceHeight)
+        {
+            var half = cardFaceHeight / 2f;
+            return offsetY + faceSize / 2f < half && faceSize / 2f + faceSize * lipFraction - offsetY < half;
+        }
+
+        /// <summary>
         /// Centre of the "Demo" note on a panel of <paramref name="panelSize"/>: one <paramref name="gap"/> under the title
         /// plate's lip (<paramref name="titlePlateDrop"/> is the plate face's centre below the top edge plus its lip).
         /// </summary>

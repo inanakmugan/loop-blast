@@ -100,13 +100,14 @@ namespace LoopBlast.Tests
         }
 
         // Module 46 (D81): the 22 icons, pack pictures and medals left of the old kit, and the 39 toy parts (Module 43's
-        // eighteen, Module 44's eight, Module 45's eleven and Module 46's two).
+        // eighteen, Module 44's eight, Module 45's eleven and Module 46's two). Module 47 (D82): the 12 avatars join the kit
+        // sprites.
         [Test]
-        public void FileNames_SixtyOneDistinct_TwentyTwoKitSprites()
+        public void FileNames_SeventyThreeDistinct_ThirtyFourKitSprites()
         {
-            Assert.AreEqual(61, UiKitRecipe.FileNames.Count);
-            Assert.AreEqual(61, UiKitRecipe.FileNames.Distinct().Count());
-            Assert.AreEqual(22, UiKitRecipe.SpriteFiles.Count);
+            Assert.AreEqual(73, UiKitRecipe.FileNames.Count);
+            Assert.AreEqual(73, UiKitRecipe.FileNames.Distinct().Count());
+            Assert.AreEqual(34, UiKitRecipe.SpriteFiles.Count);
             Assert.AreEqual(39, UiKitRecipe.ToyFiles.Count);
             CollectionAssert.DoesNotContain(UiKitRecipe.ToySpriteFiles, UiKitRecipe.Files.ToyMenuBg);
         }
@@ -117,13 +118,29 @@ namespace LoopBlast.Tests
         {
             foreach (var name in UiKitRecipe.SpriteFiles)
             {
-                Assert.IsTrue(name.StartsWith("icon_") || name.StartsWith("coin_pack_") || name.StartsWith("medal_"), name);
+                Assert.IsTrue(name.StartsWith("icon_") || name.StartsWith("coin_pack_") || name.StartsWith("medal_") || name.StartsWith("avatar_"), name);
             }
 
             foreach (var old in new[] { "menu_bg.png", "path.png", "topbar_pill.png", "dialog_panel.png", "dialog_title.png", "card_inner.png", "badge_blue.png" })
             {
                 CollectionAssert.DoesNotContain(UiKitRecipe.FileNames, old);
             }
+        }
+
+        // Module 47 (D82): the 12 avatars, in AvatarOf order, are kit sprites (kit atlas, not toy parts); the sheet is not imported.
+        [Test]
+        public void AvatarFiles_TwelveKitSprites_SheetNotImported()
+        {
+            Assert.AreEqual(12, UiKitRecipe.AvatarFiles.Count);
+            for (var i = 0; i < UiKitRecipe.AvatarFiles.Count; i++)
+            {
+                var file = UiKitRecipe.AvatarFiles[i];
+                Assert.AreEqual($"avatar_{i + 1:00}.png", file);
+                CollectionAssert.Contains(UiKitRecipe.SpriteFiles, file);
+                Assert.IsFalse(UiKitRecipe.IsToy(file), file);
+            }
+
+            CollectionAssert.DoesNotContain(UiKitRecipe.FileNames, "avatars_sheet.png");
         }
 
         // Module 46: the two new parts are toy parts packed into the toy atlas.

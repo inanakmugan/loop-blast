@@ -10,7 +10,7 @@ namespace LoopBlast.Tests
     public sealed class LeaderboardJsonTests
     {
         private const string Small =
-            "{\"formatVersion\":1,\"seed\":42,\"playerCount\":3,\"minLevels\":2,\"maxLevels\":9,\"playerName\":\"Me\"," +
+            "{\"formatVersion\":1,\"seed\":42,\"playerCount\":3,\"minLevels\":2,\"maxLevels\":9," +
             "\"firstWords\":[\"Mint\",\"Neon\"],\"secondWords\":[\"Otter\",\"Comet\"]}";
 
         [Test]
@@ -22,7 +22,6 @@ namespace LoopBlast.Tests
             Assert.AreEqual(3, settings.PlayerCount);
             Assert.AreEqual(2, settings.MinLevels);
             Assert.AreEqual(9, settings.MaxLevels);
-            Assert.AreEqual("Me", settings.PlayerName);
             CollectionAssert.AreEqual(new[] { "Mint", "Neon" }, settings.FirstWords);
             CollectionAssert.AreEqual(new[] { "Otter", "Comet" }, settings.SecondWords);
         }
@@ -38,22 +37,33 @@ namespace LoopBlast.Tests
         [Test]
         public void Read_MissingWords_ReadsButDoesNotValidate()
         {
-            var settings = LeaderboardJson.Read("{\"formatVersion\":1,\"playerCount\":1,\"maxLevels\":5,\"playerName\":\"Me\"}");
+            var settings = LeaderboardJson.Read("{\"formatVersion\":1,\"playerCount\":1,\"maxLevels\":5}");
 
             Assert.IsNotEmpty(settings.Validate(LevelTierTable.Default.LevelCount));
         }
 
-        // Plan review answer 8: 49 invented players plus you, levels spread evenly from 0 to 50, "You" as the player.
+        // Plan review answer 8: 49 invented players plus you, levels spread evenly from 0 to 50. Module 47: the file no
+        // longer names the player's row (it shows the profile name).
         [Test]
         public void ShippedFile_ReadsAndValidatesForTheCampaign()
         {
-            var settings = LeaderboardJson.Read(SimTestHelpers.ShippedLeaderboardJson());
+            var text = SimTestHelpers.ShippedLeaderboardJson();
+            var settings = LeaderboardJson.Read(text);
 
             CollectionAssert.IsEmpty(settings.Validate(LevelTierTable.Default.LevelCount));
             Assert.AreEqual(49, settings.PlayerCount);
             Assert.AreEqual(0, settings.MinLevels);
             Assert.AreEqual(LevelTierTable.Default.LevelCount, settings.MaxLevels);
-            Assert.AreEqual("You", settings.PlayerName);
+            StringAssert.DoesNotContain("playerName", text);
+        }
+
+        // Module 47: an older file that still names the player reads the same (the key is ignored).
+        [Test]
+        public void Read_OldPlayerNameKey_Ignored()
+        {
+            var settings = LeaderboardJson.Read(Small.Replace("\"maxLevels\":9,", "\"maxLevels\":9,\"playerName\":\"Me\","));
+
+            Assert.AreEqual(3, settings.PlayerCount);
         }
 
         [Test]

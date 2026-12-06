@@ -43,6 +43,20 @@ namespace LoopBlast.Serialization
 
         /// <summary>Tutorial steps done and intro cards seen (format 2, Module 35).</summary>
         public TutorialsDto tutorials = new TutorialsDto();
+
+        /// <summary>The player's name and avatar choice (Module 47); absent in older saves, which read as a new player's. Format stays 2.</summary>
+        public ProfileDto profile = new ProfileDto();
+    }
+
+    /// <summary>JSON shape of <see cref="Meta.PlayerProfile"/> (Module 47).</summary>
+    [Serializable]
+    public sealed class ProfileDto
+    {
+        /// <summary>The name; empty (absent) reads as the default name. Cleaned again by the name rules on load.</summary>
+        public string name = string.Empty;
+
+        /// <summary>The picked avatar's index, or <see cref="Meta.PlayerProfile.NoAvatarChoice"/>; absent reads as no pick.</summary>
+        public int avatar = MetaStateMapper.MissingValue;
     }
 
     /// <summary>JSON shape of <see cref="Meta.TutorialFlags"/>.</summary>
@@ -167,5 +181,8 @@ namespace LoopBlast.Serialization
 
         /// <summary>Whether the paid track is owned.</summary>
         public bool hasPaidTrack;
+
+        /// <summary>The most points reached (Module 47); absent in older saves, which start it at <see cref="points"/>. Format stays 2.</summary>
+        public int bestPoints = MetaStateMapper.MissingValue;
     }
 }

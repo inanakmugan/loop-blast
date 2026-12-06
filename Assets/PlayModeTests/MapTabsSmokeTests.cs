@@ -110,8 +110,11 @@ namespace LoopBlast.PlayModeTests
             Assert.AreSame(kit.ToyCardOf(ToyCardImage.Yellow).Sprite, board.CardSpriteOfRow(board.ShownPlayerRow), "the player's row is yellow");
             var other = board.ShownPlayerRow == 0 ? 1 : 0;
             Assert.AreSame(kit.ToyCardOf(ToyCardImage.Cream).Sprite, board.CardSpriteOfRow(other), "another row is cream");
-            Assert.AreSame(kit.ToyAvatarDisc.Sprite, board.AvatarSpriteOfRow(other), "the avatar slot");
-            Assert.IsNotEmpty(board.InitialOfRow(other), "the name's initial on the disc");
+            // Module 47 (D82): every row's slot shows a kit avatar: the name's on the others, the player's on the player's row.
+            Assert.AreSame(kit.AvatarOf(board.AvatarIndexOfRow(other)), board.AvatarSpriteOfRow(other), "an avatar in the slot");
+            Assert.AreEqual(AvatarBadge.AvatarIndex(LeaderboardRowName(appRoot, other), UiKitSet.AvatarCount), board.AvatarIndexOfRow(other),
+                "the name's avatar");
+            Assert.AreSame(kit.AvatarOf(appRoot.PlayerAvatarIndex), board.AvatarSpriteOfRow(board.ShownPlayerRow), "the player's avatar");
             appRoot.PressCoinPlus();
             Assert.AreEqual(MapTab.Shop, appRoot.CurrentTab, "the coin + goes to the Shop tab");
             yield return WaitFor(() => !appRoot.IsTabSliding);
@@ -129,6 +132,103 @@ namespace LoopBlast.PlayModeTests
 
             Assert.AreEqual(ScreenId.Map, appRoot.TopScreen, "nothing opens by itself the second time today");
         }
+
+        // Module 47 (D82): the top bar's avatar opens the profile; a picked avatar shows on the top bar while the dialog is
+        // still open and is saved; the Leaderboard's player row shows it, and a tap on that row opens the profile again.
+        [UnityTest]
+        public IEnumerator Profile_FromTopBar_PickShowsOnTopBarAndLeaderboard()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            yield return null;
+            appRoot.DismissMapArrivals();
+            Assert.AreEqual(ScreenId.Map, appRoot.TopScreen);
+            var kit = appRoot.Kit;
+            var topBarAvatar = appRoot.Map.TopBar.Avatar;
+            Assert.AreSame(kit.AvatarOf(appRoot.PlayerAvatarIndex), topBarAvatar.PictureSprite, "a new player shows the name's avatar");
+
+            appRoot.PressTopBarAvatar();
+            Assert.AreEqual(ScreenId.Profile, appRoot.TopScreen, "the avatar opens the profile");
+            var profile = appRoot.ProfileView;
+            yield return WaitFor(() => !profile.IsBusy);
+            Assert.AreEqual("Player", profile.ShownName);
+            Assert.AreEqual(appRoot.PlayerAvatarIndex, profile.MarkedIndex, "the current avatar is marked");
+
+            var picked = (appRoot.PlayerAvatarIndex + 1) % UiKitSet.AvatarCount;
+            appRoot.TapProfileAvatar(picked);
+            Assert.AreEqual(picked, appRoot.Session.Profile.AvatarChoice, "the pick is saved");
+            Assert.AreEqual(ScreenId.Profile, appRoot.TopScreen, "the dialog stays open");
+            Assert.AreSame(kit.AvatarOf(picked), topBarAvatar.PictureSprite, "the top bar shows the pick at once");
+            Assert.AreSame(kit.AvatarOf(picked), profile.ShownAvatarSprite, "the large avatar too");
+            Assert.AreEqual(picked, profile.MarkedIndex, "the mark moves");
+
+            appRoot.PressBack();
+            yield return WaitFor(() => appRoot.TopScreen == ScreenId.Map && !profile.IsShown);
+            appRoot.PressTab(MapTab.Leaderboard);
+            yield return WaitFor(() => !appRoot.IsTabSliding);
+            var board = appRoot.Leaderboard;
+            Assert.AreSame(kit.AvatarOf(picked), board.AvatarSpriteOfRow(board.ShownPlayerRow), "the player's row shows the pick");
+            Assert.AreEqual("Player", LeaderboardRowName(appRoot, board.ShownPlayerRow), "the profile name in place of \"You\"");
+
+            Assert.IsTrue(appRoot.TapLeaderboardPlayerRow(), "the player's row is drawn");
+            Assert.AreEqual(ScreenId.Profile, appRoot.TopScreen, "a tap on the player's row opens the profile");
+            appRoot.PressBack();
+            yield return WaitFor(() => appRoot.TopScreen == ScreenId.Leaderboard && !profile.IsShown);
+        }
+
+        // Module 47 third follow-up: Edit on the profile opens the "Your name" dialog over it (the profile hidden); typing
+        // follows the name rules (a symbol refused, Backspace), Save stores the name, and the profile and the Leaderboard
+        // show it. Cancel keeps the name.
+        [UnityTest]
+        public IEnumerator Profile_EditTypeSave_NewNameOnProfileAndLeaderboard()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            yield return null;
+            appRoot.DismissMapArrivals();
+            appRoot.PressTopBarAvatar();
+            var profile = appRoot.ProfileView;
+            yield return WaitFor(() => !profile.IsBusy);
+
+            appRoot.TapProfileEdit();
+            Assert.AreEqual(ScreenId.NameEdit, appRoot.TopScreen, "Edit opens the name dialog");
+            var nameView = appRoot.NameView;
+            yield return WaitFor(() => !nameView.IsBusy);
+            Assert.IsTrue(profile.IsCovered, "the profile is hidden under it");
+            Assert.AreEqual("Player", nameView.ShownText, "the field starts with the current name");
+
+            // Cancel keeps the name.
+            appRoot.TypeName("X");
+            appRoot.TapNameCancel();
+            yield return WaitFor(() => appRoot.TopScreen == ScreenId.Profile && !nameView.IsShown);
+            Assert.AreEqual("Player", appRoot.Session.Profile.Name, "Cancel saves nothing");
+
+            yield return WaitFor(() => !profile.IsBusy);
+            appRoot.TapProfileEdit();
+            yield return WaitFor(() => !nameView.IsBusy);
+            for (var i = 0; i < "Player".Length; i++)
+            {
+                appRoot.PressNameBackspace();
+            }
+
+            appRoot.TypeName("Ada!  Ş");
+            yield return null;
+            Assert.AreEqual("Ada Ş", nameView.ShownText, "the symbol and the double space are refused");
+            appRoot.TapNameSave();
+            yield return WaitFor(() => appRoot.TopScreen == ScreenId.Profile && !nameView.IsShown);
+            Assert.AreEqual("Ada Ş", appRoot.Session.Profile.Name, "saved");
+            yield return WaitFor(() => !profile.IsBusy);
+            Assert.AreEqual("Ada Ş", profile.ShownName, "the profile shows the new name");
+
+            appRoot.PressBack();
+            yield return WaitFor(() => appRoot.TopScreen == ScreenId.Map && !profile.IsShown);
+            appRoot.PressTab(MapTab.Leaderboard);
+            yield return WaitFor(() => !appRoot.IsTabSliding);
+            Assert.AreEqual("Ada Ş", LeaderboardRowName(appRoot, appRoot.Leaderboard.ShownPlayerRow), "the Leaderboard row shows it");
+        }
+
+        // The name the Leaderboard presenter gives row <paramref name="index"/> (the view draws exactly these rows).
+        private static string LeaderboardRowName(AppRoot appRoot, int index) => appRoot.LeaderboardRows()[index].Entry.Name;
 
         private static IEnumerator WaitFor(System.Func<bool> condition)
         {

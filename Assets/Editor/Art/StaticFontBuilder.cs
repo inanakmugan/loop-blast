@@ -53,16 +53,75 @@ namespace LoopBlast.EditorTools.Art
         public int AtlasSize { get; }
 
         /// <summary>Space to tilde, every character a menu string can use.</summary>
-        public static string PrintableAscii()
+        public static string PrintableAscii() => Range(FirstPrintable, LastPrintable, string.Empty);
+
+        /// <summary>
+        /// Every character from <paramref name="first"/> to <paramref name="last"/>, both included, except those in
+        /// <paramref name="skipped"/> (Module 47: the Latin blocks of player names, less what a source font lacks).
+        /// </summary>
+        public static string Range(char first, char last, string skipped)
         {
-            var characters = new char[LastPrintable - FirstPrintable + 1];
-            for (var i = 0; i < characters.Length; i++)
+            var characters = new System.Text.StringBuilder(last - first + 1);
+            for (var c = first; c <= last; c++)
             {
-                characters[i] = (char)(FirstPrintable + i);
+                if (skipped.IndexOf(c) < 0)
+                {
+                    characters.Append(c);
+                }
+
+                if (c == char.MaxValue)
+                {
+                    break;
+                }
             }
 
-            return new string(characters);
+            return characters.ToString();
         }
+    }
+
+    /// <summary>
+    /// The Latin characters of player names (Module 47, D82): what each source font holds of Latin-1 Supplement and
+    /// Latin Extended-A, as read from the fonts' character maps. Module 47 follow-up: Loop Blast Display (Lilita One
+    /// patched) and Fredoka Bold carry the five Turkish letters they lacked (İ, Ş, ş, Ğ, ğ, made from their own glyphs by
+    /// Tools/Fonts/patch_turkish.py), so every Turkish name draws in the game's own faces and no fallback font is used.
+    /// Explicit lists, so a font build asks only for characters its source has and a second run changes nothing; every one
+    /// is required. Second follow-up: only letters. The Latin-1 symbols and punctuation (U+00A0 to U+00BF, and the
+    /// multiplication and division signs) are not built: the name rules keep only letters, digits and spaces, and no UI
+    /// string, data file or the Credits text uses them, while at 1024 they left no room in the display font's atlas.
+    /// </summary>
+    public static class NameCharacters
+    {
+        /// <summary>The first Latin-1 Supplement letter (U+00C0, À).</summary>
+        public const char LatinLettersFirst = 'À';
+
+        /// <summary>The last Latin-1 Supplement letter (U+00FF, ÿ).</summary>
+        public const char LatinLettersLast = 'ÿ';
+
+        /// <summary>The two signs among the Latin-1 letters, not letters: the multiplication sign (U+00D7) and the division sign (U+00F7).</summary>
+        public const string LatinLetterGapSigns = "×÷";
+
+        /// <summary>The Extended-A letters both sources held before the patch: ı Ł ł Œ œ Š š Ÿ Ž ž.</summary>
+        public const string SourceExtendedA = "ıŁłŒœŠšŸŽž";
+
+        /// <summary>The five Turkish letters the patch added to both sources: İ Ş ş Ğ ğ.</summary>
+        public const string TurkishPatch = "İŞşĞğ";
+
+        /// <summary>
+        /// The Turkish alphabet, upper and lower case (29 letters each, with the dotted and dotless i), and the
+        /// circumflex vowels â î û of Turkish spelling: every letter the name rules keep from a Turkish name.
+        /// </summary>
+        public const string TurkishAlphabet =
+            "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ" + "abcçdefgğhıijklmnoöprsştuüvyz"
+            + "ÂâÎîÛû";
+
+        /// <summary>The display font's name characters: the Latin-1 letters, its ten Extended-A letters and the Turkish patch.</summary>
+        public static string DisplayFont() => Letters();
+
+        /// <summary>The UI (cream text) font's name characters: the same letters (both sources hold exactly these).</summary>
+        public static string UiFont() => Letters();
+
+        // U+00C0 to U+00FF less the two signs, then the Extended-A letters and the Turkish patch: 62 + 10 + 5 = 77.
+        private static string Letters() => StaticFontSpec.Range(LatinLettersFirst, LatinLettersLast, LatinLetterGapSigns) + SourceExtendedA + TurkishPatch;
     }
 
     /// <summary>
@@ -132,6 +191,25 @@ namespace LoopBlast.EditorTools.Art
 
             changes.Add($"rebuilt {spec.Path} from {spec.SourcePath} in place (GUID {guid} kept)");
             return rebuilt;
+        }
+
+        /// <summary>
+        /// Empties <paramref name="font"/>'s fallback list (Module 47 follow-up: our fonts carry every name character
+        /// themselves; this also drops the LiberationSans name fallback an earlier build attached). Writes only when the
+        /// list is not already empty.
+        /// </summary>
+        public static void EnsureNoFallbacks(TMP_FontAsset font, List<string> changes)
+        {
+            var table = font.fallbackFontAssetTable;
+            if (table == null || table.Count == 0)
+            {
+                return;
+            }
+
+            font.fallbackFontAssetTable = new List<TMP_FontAsset>();
+            EditorUtility.SetDirty(font);
+            AssetDatabase.SaveAssetIfDirty(font);
+            changes.Add($"{AssetDatabase.GetAssetPath(font)}: fallback list emptied");
         }
 
         private static bool IsUpToDate(TMP_FontAsset existing, string sourceGuid, StaticFontSpec spec) =>

@@ -13,8 +13,17 @@ namespace LoopBlast.Meta
     /// </summary>
     public sealed class EventProgress
     {
-        /// <summary>Creates a state; throws on negative values.</summary>
+        /// <summary>Creates a state whose best is its current points; throws on negative values.</summary>
         public EventProgress(string eventId, int points, int freeTiersPaid, int paidTiersPaid, bool hasPaidTrack)
+            : this(eventId, points, freeTiersPaid, paidTiersPaid, hasPaidTrack, points)
+        {
+        }
+
+        /// <summary>
+        /// Creates a state with its best points (Module 47); throws on negative values or a best below
+        /// <paramref name="points"/>.
+        /// </summary>
+        public EventProgress(string eventId, int points, int freeTiersPaid, int paidTiersPaid, bool hasPaidTrack, int bestPoints)
         {
             if (string.IsNullOrEmpty(eventId))
             {
@@ -26,11 +35,17 @@ namespace LoopBlast.Meta
                 throw new ArgumentException($"Invalid progress for event {eventId}.");
             }
 
+            if (bestPoints < points)
+            {
+                throw new ArgumentException($"Best points {bestPoints} of event {eventId} are below its points {points}.", nameof(bestPoints));
+            }
+
             EventId = eventId;
             Points = points;
             FreeTiersPaid = freeTiersPaid;
             PaidTiersPaid = paidTiersPaid;
             HasPaidTrack = hasPaidTrack;
+            BestPoints = bestPoints;
         }
 
         /// <summary>Fresh progress for <paramref name="def"/>.</summary>
@@ -50,6 +65,12 @@ namespace LoopBlast.Meta
 
         /// <summary>Whether the paid track is unlocked (representative purchase, D24).</summary>
         public bool HasPaidTrack { get; }
+
+        /// <summary>
+        /// The most points ever reached (Module 47, D82: the profile's best win streak). Raised by every win to the
+        /// points it reached, before a repeating rule starts again at 0; never lowered by a loss or that restart.
+        /// </summary>
+        public int BestPoints { get; }
 
         /// <summary>Adds the win points of a Normal level while active and pays every newly reached tier.</summary>
         public EventProgress RecordWin(EventDef def, DateTime nowUtc, out IReadOnlyList<RewardGrant> grants) =>
@@ -81,10 +102,12 @@ namespace LoopBlast.Meta
                 return this;
             }
 
-            var next = With(checked(Points + points), FreeTiersPaid, PaidTiersPaid, HasPaidTrack).PayReached(def, out grants);
+            var reached = checked(Points + points);
+            var next = new EventProgress(EventId, reached, FreeTiersPaid, PaidTiersPaid, HasPaidTrack, Math.Max(BestPoints, reached))
+                .PayReached(def, out grants);
             if (def.Rule.RepeatsAfterTop && def.Tiers.Count > 0 && next.FreeTiersPaid >= def.Tiers.Count)
             {
-                return With(0, 0, 0, HasPaidTrack);
+                return next.With(0, 0, 0, HasPaidTrack);
             }
 
             return next;
@@ -154,8 +177,9 @@ namespace LoopBlast.Meta
             return reached;
         }
 
+        // Keeps the best points (raised when the new points pass them).
         private EventProgress With(int points, int freeTiersPaid, int paidTiersPaid, bool hasPaidTrack) =>
-            new EventProgress(EventId, points, freeTiersPaid, paidTiersPaid, hasPaidTrack);
+            new EventProgress(EventId, points, freeTiersPaid, paidTiersPaid, hasPaidTrack, Math.Max(BestPoints, points));
 
         private EventProgress PayReached(EventDef def, out IReadOnlyList<RewardGrant> grants)
         {

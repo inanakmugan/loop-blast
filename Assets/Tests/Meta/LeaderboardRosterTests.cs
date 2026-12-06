@@ -15,8 +15,8 @@ namespace LoopBlast.Tests
         private static readonly string[] Second = { "Otter", "Comet", "Panda", "Rocket", "Pebble", "Falcon", "Muffin", "Tiger" };
 
         private static LeaderboardSettings Settings(int seed = 7, int count = 49, int min = 0, int max = Campaign, string[] first = null,
-            string[] second = null, string player = "You") =>
-            new LeaderboardSettings(seed, count, min, max, first ?? First, second ?? Second, player);
+            string[] second = null) =>
+            new LeaderboardSettings(seed, count, min, max, first ?? First, second ?? Second);
 
         [Test]
         public void Generate_SameSeed_SameList()
@@ -107,13 +107,13 @@ namespace LoopBlast.Tests
         {
             var roster = LeaderboardRoster.Generate(Settings(), Campaign);
 
-            var rows = roster.WithPlayer(levels);
+            var rows = roster.WithPlayer(levels, "Ada");
 
             Assert.AreEqual(roster.Entries.Count + 1, rows.Count);
             Assert.AreEqual(1, rows.Count(r => r.IsPlayer));
             var player = rows[roster.PlayerIndex(levels)];
             Assert.IsTrue(player.IsPlayer);
-            Assert.AreEqual("You", player.Name);
+            Assert.AreEqual("Ada", player.Name, "Module 47: the player's row carries the profile name");
             Assert.AreEqual(levels, player.LevelsCompleted);
         }
 
@@ -122,7 +122,7 @@ namespace LoopBlast.Tests
         {
             var roster = LeaderboardRoster.Generate(Settings(max: 30), Campaign);
 
-            Assert.IsTrue(roster.WithPlayer(31)[0].IsPlayer);
+            Assert.IsTrue(roster.WithPlayer(31, "Ada")[0].IsPlayer);
         }
 
         [Test]
@@ -130,7 +130,7 @@ namespace LoopBlast.Tests
         {
             var roster = LeaderboardRoster.Generate(Settings(min: 3), Campaign);
 
-            var rows = roster.WithPlayer(0);
+            var rows = roster.WithPlayer(0, "Ada");
 
             Assert.IsTrue(rows[rows.Count - 1].IsPlayer);
         }
@@ -152,8 +152,17 @@ namespace LoopBlast.Tests
             Assert.IsNotEmpty(Settings(first: new string[0]).Validate(Campaign), "no first words");
             Assert.IsNotEmpty(Settings(second: new[] { "Otter", "Otter" }, count: 2).Validate(Campaign), "a word twice");
             Assert.IsNotEmpty(Settings(first: new[] { "Mint", "" }).Validate(Campaign), "an empty word");
-            Assert.IsNotEmpty(Settings(player: " ").Validate(Campaign), "no player name");
-            Assert.IsNotEmpty(Settings(player: "Mint Otter").Validate(Campaign), "player name an invented name");
+        }
+
+        // Module 47 (D82): the player's row shows whatever name the profile holds, an invented name included.
+        [Test]
+        public void WithPlayer_NameOfAnInventedPlayer_StillOnePlayerRow()
+        {
+            var roster = LeaderboardRoster.Generate(Settings(), Campaign);
+
+            var rows = roster.WithPlayer(25, roster.Entries[0].Name);
+
+            Assert.AreEqual(1, rows.Count(r => r.IsPlayer));
         }
 
         [Test]

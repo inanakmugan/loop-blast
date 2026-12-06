@@ -64,6 +64,8 @@ namespace LoopBlast.Meta
         /// <param name="freeRestartLevels">Levels 1..N whose in-level restart records no loss (3, D65).</param>
         /// <param name="coinPacks">Demo shop packs, strictly ascending (1,000 to 100,000, D66; 5,000 Popular, 100,000 Best).</param>
         /// <param name="maxCoins">Wallet cap: credits stop here and packs that would pass it are disabled (9,999,999).</param>
+        /// <param name="defaultPlayerName">A new player's name (Module 47, D82: "Player"); must be a clean name.</param>
+        /// <param name="playerNameMaxLength">Most characters in a player name (12, D82).</param>
         public MetaConfig(
             int startingCoins = 500,
             int winCoins = 40,
@@ -83,8 +85,19 @@ namespace LoopBlast.Meta
             bool isCalendarResetOnMissedDay = false,
             int freeRestartLevels = 3,
             IReadOnlyList<CoinPack> coinPacks = null,
-            int maxCoins = 9999999)
+            int maxCoins = 9999999,
+            string defaultPlayerName = "Player",
+            int playerNameMaxLength = 12)
         {
+            RequireAtLeast(playerNameMaxLength, 1, nameof(playerNameMaxLength));
+            if (!PlayerName.IsValid(defaultPlayerName, playerNameMaxLength))
+            {
+                throw new ArgumentException($"The default player name '{defaultPlayerName}' is not a clean name of 1 to {playerNameMaxLength} characters.",
+                    nameof(defaultPlayerName));
+            }
+
+            DefaultPlayerName = defaultPlayerName;
+            PlayerNameMaxLength = playerNameMaxLength;
             RequireAtLeast(startingCoins, 0, nameof(startingCoins));
             RequireAtLeast(winCoins, 0, nameof(winCoins));
             RequireAtLeast(adRewardMultiplier, 1, nameof(adRewardMultiplier));
@@ -238,6 +251,12 @@ namespace LoopBlast.Meta
         /// the wallet; packs that would pass it are shown disabled.
         /// </summary>
         public int MaxCoins { get; }
+
+        /// <summary>A new player's name, also what an older save without a name reads as (Module 47, D82).</summary>
+        public string DefaultPlayerName { get; }
+
+        /// <summary>The most characters (text elements) in a player name (<see cref="PlayerName"/>).</summary>
+        public int PlayerNameMaxLength { get; }
 
         private static IReadOnlyList<CoinPack> DefaultCoinPacks() => new[]
         {

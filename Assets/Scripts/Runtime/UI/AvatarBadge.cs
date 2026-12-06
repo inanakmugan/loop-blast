@@ -1,10 +1,10 @@
 namespace LoopBlast.UI
 {
     /// <summary>
-    /// The Leaderboard's avatar slot until avatars exist (Module 46, D81): a disc tinted by a stable hash of the player's
-    /// name, with the name's initial on it. The hash is 32-bit FNV-1a over the name's UTF-16 code units, so the same name
-    /// gets the same colour on every run, platform and build (no Random, no string.GetHashCode, whose value is not
-    /// stable across runs). Module 48 replaces the initial with the avatar picture in the same slot.
+    /// Which avatar a name shows (Module 46, D81; Module 47, D82). The hash is 32-bit FNV-1a over the name's UTF-16 code
+    /// units, so the same name gets the same avatar on every run, platform and build (no Random, no string.GetHashCode,
+    /// whose value is not stable across runs). Module 47: the hash picks one of the kit's avatars instead of a disc
+    /// colour, and the initial is gone; the player's own avatar is their choice, or their name's avatar without one.
     /// </summary>
     public static class AvatarBadge
     {
@@ -32,39 +32,25 @@ namespace LoopBlast.UI
         }
 
         /// <summary>
-        /// The colour index of <paramref name="name"/> in a list of <paramref name="colorCount"/> colours: the hash modulo
-        /// the count. Throws when the list is empty (UiConfig validation keeps it filled).
+        /// The avatar of <paramref name="name"/> among <paramref name="avatarCount"/>: the hash modulo the count. Throws when
+        /// there are no avatars (the kit set refuses to start without them).
         /// </summary>
-        public static int ColorIndex(string name, int colorCount)
+        public static int AvatarIndex(string name, int avatarCount)
         {
-            if (colorCount < 1)
+            if (avatarCount < 1)
             {
-                throw new System.ArgumentOutOfRangeException(nameof(colorCount), colorCount, "The avatar colour list is empty.");
+                throw new System.ArgumentOutOfRangeException(nameof(avatarCount), avatarCount, "There are no avatars.");
             }
 
-            return (int)(Hash(name) % (uint)colorCount);
+            return (int)(Hash(name) % (uint)avatarCount);
         }
 
         /// <summary>
-        /// The initial shown on the disc: the first letter or digit of <paramref name="name"/>, upper case (invariant). An
-        /// empty or null name, or one with no letter or digit, gives "": the disc shows without a letter.
+        /// The player's avatar: <paramref name="choice"/> when it is one of the <paramref name="avatarCount"/> avatars,
+        /// otherwise (no choice yet, an older save, a choice the kit has no picture for) the avatar of
+        /// <paramref name="name"/>.
         /// </summary>
-        public static string Initial(string name)
-        {
-            if (name == null)
-            {
-                return string.Empty;
-            }
-
-            for (var i = 0; i < name.Length; i++)
-            {
-                if (char.IsLetterOrDigit(name[i]))
-                {
-                    return char.ToUpperInvariant(name[i]).ToString();
-                }
-            }
-
-            return string.Empty;
-        }
+        public static int PlayerAvatarIndex(int choice, string name, int avatarCount) =>
+            choice >= 0 && choice < avatarCount ? choice : AvatarIndex(name, avatarCount);
     }
 }

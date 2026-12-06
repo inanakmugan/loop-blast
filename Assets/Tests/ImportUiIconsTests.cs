@@ -19,10 +19,15 @@ namespace LoopBlast.Tests
     /// </summary>
     public sealed class ImportUiIconsTests
     {
-        private const string OutputRoot = "Assets/Tests/TempUiIconImport";
-        private const string OutputFolder = OutputRoot + "/Icons";
-        private const string IconSetPath = OutputRoot + "/UiIcons.asset";
-        private const string AtlasPath = OutputRoot + "/UiIcons.spriteatlasv2";
+        // Module 47 fifth follow-up: each case writes into its own folder, Assets/Tests/TempUiIconImport_<guid>, never reused
+        // (TempAssetFolder), so no case writes a .meta path another case has just deleted.
+        private const string FolderPrefix = "TempUiIconImport";
+        private string outputRoot;
+
+        private string OutputRoot => outputRoot;
+        private string OutputFolder => OutputRoot + "/Icons";
+        private string IconSetPath => OutputRoot + "/UiIcons.asset";
+        private string AtlasPath => OutputRoot + "/UiIcons.spriteatlasv2";
         private const int SourceSize = 64;
         private const byte HazeAlpha = 4;
         private const byte BodyAlpha = 220;
@@ -30,10 +35,15 @@ namespace LoopBlast.Tests
         private string sourceFolder;
         private UiIconImportConfig config;
 
+        // Folders an earlier or aborted run left behind.
+        [OneTimeSetUp]
+        public void DeleteLeftovers() => TempAssetFolder.DeleteLeftovers(FolderPrefix);
+
         [SetUp]
         public void SetUp()
         {
-            sourceFolder = Path.Combine(Path.GetTempPath(), "LoopBlastUiIconFixture" + Guid.NewGuid().ToString("N"));
+            outputRoot = TempAssetFolder.NewPath(FolderPrefix);
+            sourceFolder =Path.Combine(Path.GetTempPath(), "LoopBlastUiIconFixture" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(sourceFolder);
             foreach (var name in UiIconRecipe.FileNames)
             {
@@ -47,10 +57,7 @@ namespace LoopBlast.Tests
         public void TearDown()
         {
             UnityEngine.Object.DestroyImmediate(config);
-            if (AssetDatabase.IsValidFolder(OutputRoot))
-            {
-                AssetDatabase.DeleteAsset(OutputRoot);
-            }
+            TempAssetFolder.Delete(OutputRoot);
 
             if (Directory.Exists(sourceFolder))
             {

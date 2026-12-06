@@ -77,8 +77,26 @@ namespace LoopBlast.Tests
             Assert.AreSame(kit.ToyTitlePlateOf(LoopBlast.Meta.DifficultyTier.Normal).Sprite, page.Find("TitlePlate").GetComponent<SpriteRenderer>().sprite);
             Assert.IsNull(page.Find("Ribbon"));
             Assert.IsNull(page.Find("Header"));
-            Assert.AreSame(kit.ToyAvatarDisc.Sprite, page.Find("Rows/Row0/Avatar").GetComponent<SpriteRenderer>().sprite);
+            // Module 47 (D82): the slot is an AvatarBadgeView: the white disc, untinted, and a kit avatar on it.
+            var disc = page.Find("Rows/Row0/Avatar/Disc").GetComponent<SpriteRenderer>();
+            Assert.AreSame(kit.ToyAvatarDisc.Sprite, disc.sprite);
+            Assert.AreEqual(Color.white, disc.color, "untinted");
+            var picture = page.Find("Rows/Row0/Avatar/Picture").GetComponent<SpriteRenderer>().sprite;
+            Assert.IsTrue(IsKitAvatar(picture), "a kit avatar on the disc");
             Assert.AreSame(kit.ToyCardOf(ToyCardImage.Cream).Sprite, page.Find("Rows/Row0/Card").GetComponent<SpriteRenderer>().sprite);
+        }
+
+        private bool IsKitAvatar(Sprite sprite)
+        {
+            for (var i = 0; i < UiKitSet.AvatarCount; i++)
+            {
+                if (sprite != null && sprite == kit.AvatarOf(i))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Module 46 follow-up: the list area starts one stack gap under "Demo" and ends at the face's content edge; no covers.

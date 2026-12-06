@@ -163,11 +163,13 @@
     <Compile Include="$(AssetsDir)Tests/Meta/MetaConfigTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionDailyTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionEventTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionProfileTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaSessionTutorialTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaStateTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/MetaTestSupport.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/PixelPassSeasonsTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/Meta/PlayerNameTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/ProgressionTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/RewardQueueTests.cs" />
     <Compile Include="$(AssetsDir)Tests/Meta/RewardRulesTests.cs" />
@@ -197,8 +199,10 @@
     <Compile Include="$(AssetsDir)Tests/UI/MapArrivalPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/MapPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/MapTabsPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/NameEditPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/PausePresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/PixelPassScreenPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/ProfilePresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/ScreenStackTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/ShopPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/TopBarPresenterTests.cs" />

@@ -67,7 +67,21 @@ namespace LoopBlast.EditorTools.Art
             { UiKitRecipe.Files.MedalSilver, "medalSilver" },
             { UiKitRecipe.Files.MedalBronze, "medalBronze" },
             { UiKitRecipe.Files.IconPause, "iconPause" },
-            { UiKitRecipe.Files.IconEffects, "iconEffects" }
+            { UiKitRecipe.Files.IconEffects, "iconEffects" },
+
+            // Module 47 (D82): the avatars.
+            { UiKitRecipe.Files.Avatar01, "avatar01" },
+            { UiKitRecipe.Files.Avatar02, "avatar02" },
+            { UiKitRecipe.Files.Avatar03, "avatar03" },
+            { UiKitRecipe.Files.Avatar04, "avatar04" },
+            { UiKitRecipe.Files.Avatar05, "avatar05" },
+            { UiKitRecipe.Files.Avatar06, "avatar06" },
+            { UiKitRecipe.Files.Avatar07, "avatar07" },
+            { UiKitRecipe.Files.Avatar08, "avatar08" },
+            { UiKitRecipe.Files.Avatar09, "avatar09" },
+            { UiKitRecipe.Files.Avatar10, "avatar10" },
+            { UiKitRecipe.Files.Avatar11, "avatar11" },
+            { UiKitRecipe.Files.Avatar12, "avatar12" }
         };
 
         // Module 43: toy part -> serialized ToySprite field of UiKitSet (its sprite, room and lip).

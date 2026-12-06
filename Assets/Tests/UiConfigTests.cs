@@ -91,10 +91,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(2.5f, config.LeaderboardRowFaceHeight);
             Assert.AreEqual(0.25f, config.LeaderboardRowGap);
             Assert.AreEqual(2.5f + config.CardLip + 0.25f, config.LeaderboardRowPitch, 1e-5f, "face, lip and gap");
-            Assert.AreEqual(1.4f, config.AvatarDiscFaceSize, "84 px, the drawn face");
-            Assert.AreEqual(6.67f, config.AvatarInitialFontSize);
-            Assert.AreEqual(7, config.AvatarColorCount);
-            Assert.AreEqual((Color)new Color32(0x78, 0x5F, 0xFF, 0xFF), config.AvatarColorOf(0));
+            Assert.AreEqual(2f, config.AvatarDiscFaceSize, "Module 47: 120 px");
             Assert.AreEqual(0.45f, config.DailyClaimedAlpha);
             Assert.AreEqual(6.33f, config.LeaderboardFontSize);
             Assert.AreEqual(6.33f, config.MedalNumberFontSize);
@@ -159,37 +156,143 @@ namespace LoopBlast.Tests
         }
 
         [Test]
-        public void Validate_EmptyAvatarColours_Named()
-        {
-            var serialized = new UnityEditor.SerializedObject(config);
-            serialized.FindProperty("avatarColors").arraySize = 0;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-
-            StringAssert.Contains("avatarColors is empty", string.Join(" ", config.Validate()));
-        }
-
-        [Test]
         public void Validate_BrokenModule46Values_NamesTheFields()
         {
             var serialized = new UnityEditor.SerializedObject(config);
             serialized.FindProperty("leaderboardFontSize").floatValue = 5f;
-            serialized.FindProperty("avatarInitialFontSize").floatValue = 5f;
             serialized.FindProperty("shopTagFontSize").floatValue = 4.4f;
             serialized.FindProperty("leaderboardLevelsWidth").floatValue = 20f;
             serialized.FindProperty("passRowHeight").floatValue = 2f;
             serialized.FindProperty("dailyDayBoxSize").vector2Value = new Vector2(3.4f, 4.6f);
-            serialized.FindProperty("avatarColors").GetArrayElementAtIndex(2).colorValue = new Color(1f, 0f, 0f, 0.5f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var errors = string.Join(" ", config.Validate());
 
             StringAssert.Contains("leaderboardFontSize", errors);
-            StringAssert.Contains("avatarInitialFontSize", errors);
             StringAssert.Contains("shopTagFontSize", errors);
             StringAssert.Contains("leaderboardLevelsWidth", errors);
             StringAssert.Contains("passRowHeight", errors);
             StringAssert.Contains("dailyMinRewardIconSize", errors);
-            StringAssert.Contains("avatarColors[2]", errors);
+        }
+
+        // Module 47 (D82): the avatar colours and the initial are gone with the initial discs.
+        [Test]
+        public void Module47_InitialDiscFieldsRemoved()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            Assert.IsNull(serialized.FindProperty("avatarColors"));
+            Assert.IsNull(serialized.FindProperty("avatarInitialFontSize"));
+        }
+
+        // Module 47 (D82): the profile and avatar defaults, valid together.
+        [Test]
+        public void Defaults_Module47Values()
+        {
+            CollectionAssert.IsEmpty(config.Validate());
+            Assert.AreEqual(2.133f, config.TopBarAvatarSize, "128 px");
+            Assert.AreEqual(4.9f, config.TopBarHeartPillMinWidth);
+            Assert.AreEqual(4.9f, config.TopBarCoinPillMinWidth);
+            Assert.AreEqual(0.5f, config.TopBarSizes.Margin);
+            Assert.AreEqual(0.6f, config.TopBarSizes.Gap);
+            Assert.AreEqual(0.08f, config.AvatarPictureMargin);
+            Assert.AreEqual(9.33f, config.ProfileNameFontSize);
+            Assert.AreEqual(9.33f, config.ProfileStatValueFontSize);
+            var sizes = config.ProfileSizes;
+            Assert.AreEqual(16f, sizes.Width);
+            Assert.AreEqual(4f, sizes.AvatarSize, "240 px");
+            Assert.AreEqual(new Vector2(3.6f, 2.133f), sizes.EditButtonSize);
+            Assert.AreEqual(0.6f, sizes.NameGap);
+            Assert.AreEqual(4, sizes.PickerColumns);
+            Assert.AreEqual(2.4f, sizes.PickerAvatarSize, "144 px");
+            Assert.AreEqual(new Vector2(0.5f, 0.5f), sizes.PickerGap);
+            Assert.AreEqual(0.2f, sizes.MarkPadding);
+            Assert.AreEqual(3f, sizes.StatCardHeight);
+        }
+
+        [Test]
+        public void Validate_BrokenModule47Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("topBarAvatarSize").floatValue = 4f;
+            serialized.FindProperty("topBarHeartPillMinWidth").floatValue = 6f;
+            serialized.FindProperty("pickerMarkPadding").floatValue = 0.6f;
+            serialized.FindProperty("profileNameFontSize").floatValue = 7f;
+            serialized.FindProperty("profileStatCardHeight").floatValue = 1.5f;
+            serialized.FindProperty("avatarPictureMargin").floatValue = 0.4f;
+            serialized.FindProperty("avatarDiscFaceSize").floatValue = 2.4f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("topBarAvatarSize", errors);
+            StringAssert.Contains("topBarHeartPillMinWidth", errors);
+            StringAssert.Contains("pickerMarkPadding", errors);
+            StringAssert.Contains("profileNameFontSize", errors);
+            StringAssert.Contains("profileStatCardHeight", errors);
+            StringAssert.Contains("avatarPictureMargin", errors);
+            StringAssert.Contains("avatarDiscFaceSize", errors);
+        }
+
+        // Module 47 third follow-up: the name dialog's defaults, valid together.
+        [Test]
+        public void Defaults_NameDialog()
+        {
+            CollectionAssert.IsEmpty(config.Validate());
+            var sizes = config.NameEditSizes;
+            Assert.AreEqual(14f, sizes.Width);
+            Assert.AreEqual(2.4f, sizes.FieldHeight, "144 px");
+            Assert.AreEqual(0.6f, sizes.ButtonGap);
+            Assert.AreEqual(config.DialogButtonSize, sizes.ButtonSize);
+            Assert.AreEqual(7.6f, config.NameFieldFontSize);
+            Assert.AreEqual(0.4f, config.NameFieldPadding);
+            Assert.AreEqual(0.1f, config.NameCaretWidth);
+            Assert.AreEqual(0.8f, config.NameCaretHeightFraction);
+            Assert.AreEqual(0.06f, config.NameCaretGap);
+            Assert.AreEqual(0.5f, config.NameCaretBlinkSeconds);
+            Assert.AreEqual((Color)new Color32(0x16, 0x1C, 0x3A, 0xFF), config.NameCaretColor);
+        }
+
+        [Test]
+        public void Validate_BrokenNameDialogValues_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("nameDialogWidth").floatValue = 10f;
+            serialized.FindProperty("nameFieldHeight").floatValue = 1f;
+            serialized.FindProperty("nameFieldFontSize").floatValue = 5f;
+            serialized.FindProperty("nameCaretBlinkSeconds").floatValue = 0f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("nameDialogWidth", errors);
+            StringAssert.Contains("nameFieldHeight", errors);
+            StringAssert.Contains("nameFieldFontSize", errors);
+            StringAssert.Contains("nameCaretBlinkSeconds", errors);
+        }
+
+        // Fourth follow-up: a card too short for a line at the name's size is named on its own, every other value at its default.
+        [Test]
+        public void Validate_NameFieldHeightAloneTooShort_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            const float JustShorterThanTheLine = 0.9f;
+            serialized.FindProperty("nameFieldHeight").floatValue = UiLayout.LineHeight(config.NameFieldFontSize) * JustShorterThanTheLine;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = config.Validate();
+
+            Assert.AreEqual(1, errors.Count, string.Join(" ", errors));
+            StringAssert.Contains("nameFieldHeight", errors[0]);
+        }
+
+        [Test]
+        public void Validate_PickerTooWide_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("pickerColumns").intValue = 6;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains("pickerColumns", string.Join(" ", config.Validate()));
         }
 
         // Module 42 (D76): the old code-drawn ribbon colours are gone with their ribbons.

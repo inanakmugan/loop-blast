@@ -115,6 +115,17 @@ namespace LoopBlast.Tests
         }
 
         // Module 42: the level screen's tier and booster states and the leaderboard's top.
+        // Module 47: the Profile dialog and, its third follow-up, the "Your name" dialog over it, both on the menu scene.
+        [Test]
+        public void Shots_Module47Captures_ProfileAndNameEdit()
+        {
+            Assert.AreEqual("profile", DialogCaptureList.Names.Profile);
+            Assert.AreEqual("name_edit", DialogCaptureList.Names.NameEdit);
+            Assert.AreEqual(CaptureScene.Menu, list.Get(DialogCaptureList.Names.Profile).Scene);
+            Assert.AreEqual(CaptureScene.Menu, list.Get(DialogCaptureList.Names.NameEdit).Scene);
+            Assert.AreEqual(list.PlayLevel, list.Get(DialogCaptureList.Names.NameEdit).Level);
+        }
+
         [Test]
         public void Shots_Module42Captures_PresentWithTheirLevels()
         {

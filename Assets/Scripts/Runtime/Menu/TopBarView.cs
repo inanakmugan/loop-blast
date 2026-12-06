@@ -14,7 +14,8 @@ namespace LoopBlast.Runtime
     /// through. Module 43 (D78): toy navy pills, square orange "+" buttons on the
     /// pills' right ends and the round navy settings button, each placed by its
     /// face. Draws what <see cref="TopBarPresenter"/> returns and rewrites
-    /// text only when a value changed.
+    /// text only when a value changed. Module 47 (D82): the player's avatar
+    /// button at the far left (<see cref="Avatar"/>), the pills narrower.
     /// </summary>
     public sealed class TopBarView
     {
@@ -58,7 +59,19 @@ namespace LoopBlast.Runtime
                 config.TopBarPlusIconFraction);
             Settings = Button("Settings", sprites, sprites.Kit.ToyButtonRoundNavy, sprites.Kit.IconGear, config.TopBarSettingsSize,
                 config.TopBarSettingsIconFraction);
+
+            // Module 47 (D82): the player's avatar on the white disc at the far left; its face is the tap area.
+            Avatar = AvatarBadgeView.MakeButton(root, "Avatar", sprites, config, config.TopBarAvatarSize, ButtonOrder);
         }
+
+        /// <summary>The player's avatar button at the bar's left (Module 47): opens the Profile dialog.</summary>
+        public AvatarBadgeView Avatar { get; }
+
+        /// <summary>The avatar's button (its face is the tap area).</summary>
+        public UiButton AvatarButton => Avatar.Button;
+
+        /// <summary>Shows avatar <paramref name="index"/> on the button; nothing changes when it already shows.</summary>
+        public void ShowAvatar(int index) => Avatar.Show(index);
 
         /// <summary>The "+" of the hearts; hidden at the cap and while unlimited.</summary>
         public UiButton Plus { get; }
@@ -88,6 +101,7 @@ namespace LoopBlast.Runtime
         public void ApplyLayout(in MenuLayout layout)
         {
             var parts = TopBarLayout.From(layout.TopBar, config.TopBarSizes);
+            Avatar.SetLocalPosition(parts.Avatar);
             PlacePill(heartPill, parts.HeartPill);
             PlacePill(coinPill, parts.CoinPill);
             heart.transform.localPosition = parts.HeartIcon;
@@ -124,6 +138,7 @@ namespace LoopBlast.Runtime
             Plus.Animate(deltaSeconds);
             CoinPlus.Animate(deltaSeconds);
             Settings.Animate(deltaSeconds);
+            AvatarButton.Animate(deltaSeconds);
         }
 
         /// <summary>Forgets what is shown, so the next <see cref="Refresh"/> redraws everything (a new session).</summary>
@@ -132,6 +147,9 @@ namespace LoopBlast.Runtime
             shownHearts = null;
             shownCoins = int.MinValue;
         }
+
+        /// <summary>Test hook (Module 47): the avatar button's face centre, local to the bar's parent.</summary>
+        internal Vector2 AvatarCenter => Avatar.Root.localPosition;
 
         private void PlacePill(SpriteRenderer pill, Rect rect) => SpriteLibrary.SetToyFace(pill, pillPart, rect.size, rect.center);
 

@@ -19,7 +19,8 @@ namespace LoopBlast.Runtime
     /// tier title plates, Slot well, the booster disc and its navy and green count badges). Module 45 (D80): the dialog
     /// parts (tier panels, cream card, the blue, red and grey buttons, close, track, fill and knob). Module 46 (D81): the
     /// yellow card and the avatar disc; the old image kit's entries are gone, leaving the icons, coin pack pictures and
-    /// medals (illustrations, Module 47) beside the toy parts.
+    /// medals (illustrations, Module 47) beside the toy parts. Module 47 (D82): the 12 robot avatars
+    /// (<see cref="AvatarOf"/>), kit sprites in the kit atlas.
     /// </summary>
     public sealed class UiKitSet : ScriptableObject
     {
@@ -47,6 +48,20 @@ namespace LoopBlast.Runtime
         [SerializeField] private Sprite medalBronze;
         [SerializeField] private Sprite iconPause;
         [SerializeField] private Sprite iconEffects;
+
+        // Module 47 (D82): the 12 robot avatars, in the order of AvatarOf.
+        [SerializeField] private Sprite avatar01;
+        [SerializeField] private Sprite avatar02;
+        [SerializeField] private Sprite avatar03;
+        [SerializeField] private Sprite avatar04;
+        [SerializeField] private Sprite avatar05;
+        [SerializeField] private Sprite avatar06;
+        [SerializeField] private Sprite avatar07;
+        [SerializeField] private Sprite avatar08;
+        [SerializeField] private Sprite avatar09;
+        [SerializeField] private Sprite avatar10;
+        [SerializeField] private Sprite avatar11;
+        [SerializeField] private Sprite avatar12;
 
         // Module 43 (D78): the toy parts, each with the room and lip of its image.
         [SerializeField] private ToySprite toyBackground;
@@ -294,6 +309,48 @@ namespace LoopBlast.Runtime
             }
         }
 
+        /// <summary>How many avatars the kit has (Module 47, D82): the picker's choices and the Leaderboard's hash range.</summary>
+        public const int AvatarCount = 12;
+
+        /// <summary>
+        /// The avatar at <paramref name="index"/> (Module 47, D82): 0 pink with a bow, 1 blue with headphones, 2 green with
+        /// a sprout, 3 yellow with a crown, 4 orange with a cap, 5 purple with glasses, 6 red with a headband, 7 teal with a
+        /// star, 8 white with a night cap, 9 magenta with a bow tie, 10 turquoise with a propeller, 11 navy with
+        /// sunglasses. Null outside 0..<see cref="AvatarCount"/> - 1.
+        /// </summary>
+        public Sprite AvatarOf(int index)
+        {
+            switch (index)
+            {
+                case 0:
+                    return avatar01;
+                case 1:
+                    return avatar02;
+                case 2:
+                    return avatar03;
+                case 3:
+                    return avatar04;
+                case 4:
+                    return avatar05;
+                case 5:
+                    return avatar06;
+                case 6:
+                    return avatar07;
+                case 7:
+                    return avatar08;
+                case 8:
+                    return avatar09;
+                case 9:
+                    return avatar10;
+                case 10:
+                    return avatar11;
+                case 11:
+                    return avatar12;
+                default:
+                    return null;
+            }
+        }
+
         /// <summary>Sound off.</summary>
         public Sprite IconSoundOff => iconSoundOff;
 
@@ -335,6 +392,18 @@ namespace LoopBlast.Runtime
             Check(missing, medalBronze, nameof(medalBronze));
             Check(missing, iconPause, nameof(iconPause));
             Check(missing, iconEffects, nameof(iconEffects));
+            Check(missing, avatar01, nameof(avatar01));
+            Check(missing, avatar02, nameof(avatar02));
+            Check(missing, avatar03, nameof(avatar03));
+            Check(missing, avatar04, nameof(avatar04));
+            Check(missing, avatar05, nameof(avatar05));
+            Check(missing, avatar06, nameof(avatar06));
+            Check(missing, avatar07, nameof(avatar07));
+            Check(missing, avatar08, nameof(avatar08));
+            Check(missing, avatar09, nameof(avatar09));
+            Check(missing, avatar10, nameof(avatar10));
+            Check(missing, avatar11, nameof(avatar11));
+            Check(missing, avatar12, nameof(avatar12));
             Check(missing, toyBackground.Sprite, nameof(toyBackground));
             Check(missing, toyPill.Sprite, nameof(toyPill));
             Check(missing, toyButtonSquareOrange.Sprite, nameof(toyButtonSquareOrange));

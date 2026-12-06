@@ -24,9 +24,6 @@ namespace LoopBlast.Serialization
         /// <summary>Most levels completed.</summary>
         public int maxLevels;
 
-        /// <summary>The player's row label.</summary>
-        public string playerName = string.Empty;
-
         /// <summary>First halves of the invented names.</summary>
         public string[] firstWords = new string[0];
 

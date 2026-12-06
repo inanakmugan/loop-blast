@@ -17,6 +17,8 @@ namespace LoopBlast.Serialization
     /// Module 35: format 2 adds the tutorial flags. A format 1 save reads with
     /// every level passed counted as seen, and every read state carries the
     /// current format, so the next save writes format 2 and migrates once.
+    /// Module 47: the profile (name, avatar choice) and each event's best points are new keys of format 2; a save
+    /// without them reads the default name, no avatar choice and a best equal to the current points.
     /// </summary>
     public static class MetaStateMapper
     {
@@ -77,7 +79,8 @@ namespace LoopBlast.Serialization
                     points = item.Points,
                     freeTiersPaid = item.FreeTiersPaid,
                     paidTiersPaid = item.PaidTiersPaid,
-                    hasPaidTrack = item.HasPaidTrack
+                    hasPaidTrack = item.HasPaidTrack,
+                    bestPoints = item.BestPoints
                 };
             }
 
@@ -115,7 +118,8 @@ namespace LoopBlast.Serialization
                 },
                 events = events,
                 pendingAttempt = state.PendingAttempt,
-                tutorials = TutorialsToDto(state.Tutorials)
+                tutorials = TutorialsToDto(state.Tutorials),
+                profile = new ProfileDto { name = state.Profile.Name, avatar = state.Profile.AvatarChoice }
             };
         }
 
@@ -227,7 +231,22 @@ namespace LoopBlast.Serialization
             var progression = Progression(dto.progression, fresh.Progression);
             return new MetaState(MetaState.CurrentFormatVersion, wallet, hearts, Boosters(dto.boosters, fresh.Boosters), progression,
                 continues, daily, Events(dto.events), Or(dto.pendingAttempt, MetaState.NoPendingAttempt),
-                Tutorials(dto.tutorials, version, progression));
+                Tutorials(dto.tutorials, version, progression), Profile(dto.profile, config));
+        }
+
+        // Module 47: absent keys are a new player's profile (the default name, no avatar picked), so the format stays 2.
+        // A saved name is cleaned again; nothing usable left reads as the default name. A choice below "none" cannot be
+        // a state; one past the kit's avatars is kept and the menus show the name's avatar for it.
+        private static PlayerProfile Profile(ProfileDto dto, MetaConfig config)
+        {
+            var source = dto ?? new ProfileDto();
+            var avatar = Or(source.avatar, PlayerProfile.NoAvatarChoice);
+            if (avatar < PlayerProfile.NoAvatarChoice)
+            {
+                throw new FormatException($"The save's avatar choice {avatar} is not an avatar.");
+            }
+
+            return new PlayerProfile(PlayerName.OrDefault(source.name, config.DefaultPlayerName, config.PlayerNameMaxLength), avatar);
         }
 
         // Short arrays (a save from before a booster existed) take the new player's values; longer ones cannot be read.
@@ -279,7 +298,10 @@ namespace LoopBlast.Serialization
             for (var i = 0; i < events.Length; i++)
             {
                 var item = source[i] ?? throw new FormatException($"Event progress {i} is empty.");
-                events[i] = new EventProgress(item.eventId, Or(item.points, 0), Or(item.freeTiersPaid, 0), Or(item.paidTiersPaid, 0), item.hasPaidTrack);
+                // Module 47: a save from before the best was kept starts it at the current points.
+                var points = Or(item.points, 0);
+                events[i] = new EventProgress(item.eventId, points, Or(item.freeTiersPaid, 0), Or(item.paidTiersPaid, 0), item.hasPaidTrack,
+                    Or(item.bestPoints, points));
             }
 
             return events;

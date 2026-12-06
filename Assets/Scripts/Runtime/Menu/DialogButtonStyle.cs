@@ -37,6 +37,7 @@ namespace LoopBlast.Runtime
                 case UiButtonKind.Second:
                     return DialogButtonImage.Blue;
                 case UiButtonKind.Leave:
+                case UiButtonKind.Cancel:
                     return DialogButtonImage.Red;
                 default:
                     return DialogButtonImage.Yellow;

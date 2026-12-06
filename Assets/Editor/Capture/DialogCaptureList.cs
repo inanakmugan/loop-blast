@@ -105,6 +105,8 @@ namespace LoopBlast.EditorTools.Capture
             public const string LevelBoostersEmpty = "level_boosters_empty";
             public const string LevelTemporaryRow = "level_temporary_row";
             public const string LeaderboardTop = "leaderboard_top";
+            public const string Profile = "profile";
+            public const string NameEdit = "name_edit";
         }
 
         /// <summary>Prefix of a New feature card image.</summary>
@@ -183,6 +185,8 @@ namespace LoopBlast.EditorTools.Capture
             Add(Names.Leaderboard, menu, PlayLevel, "The Leaderboard tab page");
             Add(Names.LeaderboardTop, menu, PlayLevel, "The Leaderboard scrolled to the top: the gold, silver and bronze medals");
             Add(Names.Notice, menu, PlayLevel, "The notice for a level that could not be loaded, over the map");
+            Add(Names.Profile, menu, PlayLevel, "The Profile dialog opened from the top bar's avatar (Module 47)");
+            Add(Names.NameEdit, menu, PlayLevel, "The \"Your name\" dialog opened by Edit on the profile, the current name and its caret (Module 47)");
             Add(Names.DailyCalendar, menu, PlayLevel, "Daily rewards calendar with today's reward ready to claim");
             foreach (var card in script.MapCards)
             {

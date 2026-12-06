@@ -9,12 +9,25 @@ namespace LoopBlast.UI
     /// <summary>One drawn row of the leaderboard.</summary>
     public readonly struct LeaderboardRow
     {
-        /// <summary>Creates a row.</summary>
+        /// <summary>Creates a row with no avatar decided (index 0).</summary>
         public LeaderboardRow(int rank, LeaderboardEntry entry)
+            : this(rank, entry, 0)
+        {
+        }
+
+        /// <summary>Creates a row showing avatar <paramref name="avatarIndex"/> (Module 47).</summary>
+        public LeaderboardRow(int rank, LeaderboardEntry entry, int avatarIndex)
         {
             Rank = rank;
             Entry = entry;
+            AvatarIndex = avatarIndex;
         }
+
+        /// <summary>
+        /// The avatar the row shows (Module 47, D82): the player's choice (or their name's avatar) on the player's row,
+        /// the avatar of the name on every other row (<see cref="AvatarBadge"/>).
+        /// </summary>
+        public int AvatarIndex { get; }
 
         /// <summary>1-based place.</summary>
         public int Rank { get; }
@@ -34,6 +47,7 @@ namespace LoopBlast.UI
     /// The representative leaderboard (Module 36, D70): the fixed roster of invented players with the player
     /// inserted by levels completed (HighestCompleted, one point per level won, D24), above any tie. The page
     /// labels itself a demo; nothing goes over a network. <see cref="ScrollFor"/> places the player's row in view.
+    /// Module 47 (D82): the player's row carries the profile name, and every row the avatar it shows.
     /// </summary>
     public sealed class LeaderboardPresenter
     {
@@ -51,13 +65,29 @@ namespace LoopBlast.UI
 
         private readonly LeaderboardRoster roster;
         private readonly MetaSession session;
+        private readonly int avatarCount;
 
-        /// <summary>Creates the board from <paramref name="roster"/> for the player of <paramref name="session"/>.</summary>
-        public LeaderboardPresenter(LeaderboardRoster roster, MetaSession session)
+        /// <summary>
+        /// Creates the board from <paramref name="roster"/> for the player of <paramref name="session"/>, each row showing
+        /// one of <paramref name="avatarCount"/> avatars (Module 47: the kit's). Throws when there are no avatars.
+        /// </summary>
+        public LeaderboardPresenter(LeaderboardRoster roster, MetaSession session, int avatarCount)
         {
             this.roster = roster ?? throw new ArgumentNullException(nameof(roster));
             this.session = session ?? throw new ArgumentNullException(nameof(session));
+            if (avatarCount < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(avatarCount), avatarCount, "The leaderboard needs at least one avatar.");
+            }
+
+            this.avatarCount = avatarCount;
         }
+
+        /// <summary>The name on the player's row (Module 47: the profile name, in place of "You").</summary>
+        public string PlayerName => session.State.Profile.Name;
+
+        /// <summary>The avatar on the player's row: their choice, or their name's avatar.</summary>
+        public int PlayerAvatarIndex => AvatarBadge.PlayerAvatarIndex(session.State.Profile.AvatarChoice, PlayerName, avatarCount);
 
         /// <summary>Rows on the board: the invented players and the player.</summary>
         public int RowCount => roster.Entries.Count + 1;
@@ -71,11 +101,13 @@ namespace LoopBlast.UI
         /// <summary>Every row, first place first, the player's included.</summary>
         public IReadOnlyList<LeaderboardRow> Rows()
         {
-            var entries = roster.WithPlayer(PlayerLevels);
+            var entries = roster.WithPlayer(PlayerLevels, PlayerName);
             var rows = new LeaderboardRow[entries.Count];
+            var player = PlayerAvatarIndex;
             for (var i = 0; i < rows.Length; i++)
             {
-                rows[i] = new LeaderboardRow(i + 1, entries[i]);
+                var entry = entries[i];
+                rows[i] = new LeaderboardRow(i + 1, entry, entry.IsPlayer ? player : AvatarBadge.AvatarIndex(entry.Name, avatarCount));
             }
 
             return rows;

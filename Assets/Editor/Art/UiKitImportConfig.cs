@@ -161,7 +161,21 @@ namespace LoopBlast.EditorTools.Art
             new UiKitSpriteEntry(UiKitRecipe.Files.MedalSilver, 192),
             new UiKitSpriteEntry(UiKitRecipe.Files.MedalBronze, 192),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconPause, 128),
-            new UiKitSpriteEntry(UiKitRecipe.Files.IconEffects, 128)
+            new UiKitSpriteEntry(UiKitRecipe.Files.IconEffects, 128),
+
+            // Module 47 (D82): the avatars, cut at 256 x 256; shown up to 240 px on the profile.
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar01, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar02, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar03, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar04, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar05, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar06, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar07, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar08, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar09, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar10, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar11, 256),
+            new UiKitSpriteEntry(UiKitRecipe.Files.Avatar12, 256)
         };
 
         // Module 43 (D78): the toy parts as Tools/ToyKit/toy_kit.py draws them, at 60 px per unit (1080 px across the

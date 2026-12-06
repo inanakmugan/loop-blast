@@ -15,14 +15,20 @@ namespace LoopBlast.EditorTools.Art
     /// ASCII) and its outlined, shadowed material, then both into the <see cref="UiKitSet"/> asset. The material is an
     /// asset rather than made at runtime because TMP's shader compiles the outline and underlay as shader features: a
     /// build keeps only the combinations its materials use. Font, material and references are compared first, so a
-    /// second run changes nothing.
+    /// second run changes nothing. Module 47 (D82): the font also holds the Latin-1 Supplement and Latin Extended-A
+    /// letters of player names (<see cref="NameCharacters.DisplayFont"/>). Module 47 follow-up: it is built from Loop
+    /// Blast Display, Lilita One with the Turkish letters added, so every Turkish name draws in it, and its fallback list
+    /// is kept empty.
     /// </summary>
     public static class BuildDisplayFont
     {
-        /// <summary>The owner's font file; never written.</summary>
-        public const string SourcePath = "Assets/Fonts/LilitaOne-Regular.ttf";
+        /// <summary>
+        /// The font file; never written. Module 47 follow-up: Loop Blast Display, Lilita One with the Turkish letters added
+        /// (renamed because "Lilita" is a Reserved Font Name under the SIL OFL 1.1).
+        /// </summary>
+        public const string SourcePath = "Assets/Fonts/LoopBlastDisplay-Regular.ttf";
 
-        /// <summary>The static TMP font asset.</summary>
+        /// <summary>The static TMP font asset (its name and GUID kept from the Lilita One build, so no reference changes).</summary>
         public const string FontPath = "Assets/Art/Fonts/LilitaOne SDF.asset";
 
         /// <summary>The outlined, shadowed material.</summary>
@@ -75,13 +81,16 @@ namespace LoopBlast.EditorTools.Art
             }
 
             var changes = new List<string>();
-            var spec = new StaticFontSpec(FontLabel, sourcePath, fontPath, StaticFontSpec.PrintableAscii(), string.Empty, config.SamplingSize,
-                config.Padding, config.AtlasSize);
+            // Module 47: the Latin letters of player names, the Turkish ones included; no fallback font.
+            var spec = new StaticFontSpec(FontLabel, sourcePath, fontPath, StaticFontSpec.PrintableAscii() + NameCharacters.DisplayFont(), string.Empty,
+                config.SamplingSize, config.Padding, config.AtlasSize);
             var font = StaticFontBuilder.Ensure(spec, CommandName, changes, false, out var fontError);
             if (fontError != null || font == null)
             {
                 return new UiImportResult(changes, new[] { fontError ?? $"{fontPath} could not be built." });
             }
+
+            StaticFontBuilder.EnsureNoFallbacks(font, changes);
 
             var material = EnsureMaterial(font, materialPath, config, changes);
             UiSpriteImport.EnsureReferences<UiKitSet>(kitSetPath, new Dictionary<string, UnityEngine.Object>

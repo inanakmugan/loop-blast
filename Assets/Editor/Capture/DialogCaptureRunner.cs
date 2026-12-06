@@ -301,6 +301,7 @@ namespace LoopBlast.EditorTools.Capture
             Add("map screens", MapScreens, DialogCaptureList.Names.Map, DialogCaptureList.Names.Settings, DialogCaptureList.Names.Credits,
                 DialogCaptureList.Names.Shop, DialogCaptureList.Names.Leaderboard, DialogCaptureList.Names.LeaderboardTop, DialogCaptureList.Names.Notice);
             Add("credits last page", CreditsLastPage, DialogCaptureList.Names.CreditsPage2);
+            Add("profile", ProfileScreen, DialogCaptureList.Names.Profile, DialogCaptureList.Names.NameEdit);
             Add("daily calendar", DailyCalendar, DialogCaptureList.Names.DailyCalendar);
             foreach (var card in list.MapCards)
             {
@@ -374,6 +375,21 @@ namespace LoopBlast.EditorTools.Capture
             appRoot.ShowLevelFailedNotice(list.PlayLevel);
             yield return MenuDialog(ScreenId.Notice);
             yield return Capture(DialogCaptureList.Names.Notice);
+        }
+
+        // Module 47: the Profile dialog through a tap on the top bar's avatar (the map capture shows the avatar button).
+        private IEnumerator ProfileScreen()
+        {
+            yield return NewPlayer(list.PlayLevel, true, true);
+            appRoot.PressTopBarAvatar();
+            yield return MenuDialog(ScreenId.Profile);
+            yield return Capture(DialogCaptureList.Names.Profile);
+
+            // Module 47 third follow-up: Edit opens the name dialog over the profile.
+            appRoot.TapProfileEdit();
+            yield return MenuDialog(ScreenId.NameEdit);
+            yield return Capture(DialogCaptureList.Names.NameEdit);
+            yield return BackToMap();
         }
 
         // Credits opened as from Settings, then Next pressed up to the last page.

@@ -44,12 +44,33 @@ namespace LoopBlast.Tests
             }
         }
 
-        // Module 46 (D81): the import reads only the names the config lists: the 22 kit sprites and the 39 toy parts, no old kit name.
+        // Module 47 (D82): each avatar is a 256 px kit sprite, not sliced.
+        [Test]
+        public void Defaults_Avatars_NotSliced256()
+        {
+            foreach (var file in UiKitRecipe.AvatarFiles)
+            {
+                Assert.AreEqual(Vector4.zero, config.EntryOf(file).Border, file);
+                Assert.AreEqual(256, config.EntryOf(file).LongestSide, file);
+            }
+        }
+
+        // Module 47: the avatar disc's lip share UiConfig's Leaderboard check uses is the kit entry's (face 84 px, lip 5 px).
+        [Test]
+        public void AvatarDisc_LipFraction_MatchesTheKitEntry()
+        {
+            var entry = config.ToyEntryOf(UiKitRecipe.Files.ToyAvatarDisc);
+            var face = entry.Width - 2 * entry.Room;
+            Assert.AreEqual((float)entry.Lip / face, LoopBlast.Runtime.UiConfig.AvatarDiscLipFraction, 1e-6f);
+        }
+
+        // Module 46 (D81): the import reads only the names the config lists: the 34 kit sprites (Module 47: with the 12
+        // avatars) and the 39 toy parts, no old kit name.
         [Test]
         public void FileNames_ListedNamesOnly_NoOldKitName()
         {
             CollectionAssert.AreEquivalent(UiKitRecipe.FileNames, config.FileNames);
-            Assert.AreEqual(61, config.FileNames.Count);
+            Assert.AreEqual(73, config.FileNames.Count);
             foreach (var old in new[] { "menu_bg.png", "node_current.png", "path.png", "button_play.png", "topbar_pill.png", "dialog_panel.png",
                          "dialog_title.png", "card_inner.png", "slider_knob.png", "badge_green.png", "medallion_frame.png" })
             {

@@ -34,7 +34,10 @@ namespace LoopBlast.Runtime
         WinStreak,
 
         /// <summary>The Pixel Pass medallion (Module 37).</summary>
-        PixelPass
+        PixelPass,
+
+        /// <summary>The player's avatar at the top bar's left (Module 47): open the Profile dialog.</summary>
+        Profile
     }
 
     /// <summary>
@@ -173,8 +176,11 @@ namespace LoopBlast.Runtime
             dailyButton.SetVisible(false);
             Medallions = new EventMedallionsView(page, sprites, config, barButtonOrder);
 
-            buttons = new[] { TopBar.Plus, TopBar.CoinPlus, TopBar.Settings, devButton, dailyButton, Medallions.Streak, Medallions.Pass, playButton };
-            topBarButtons = new[] { TopBar.Plus, TopBar.CoinPlus, TopBar.Settings };
+            buttons = new[]
+            {
+                TopBar.Plus, TopBar.CoinPlus, TopBar.Settings, TopBar.AvatarButton, devButton, dailyButton, Medallions.Streak, Medallions.Pass, playButton
+            };
+            topBarButtons = new[] { TopBar.Plus, TopBar.CoinPlus, TopBar.Settings, TopBar.AvatarButton };
             SetPresenter(mapPresenter);
         }
 
@@ -268,6 +274,11 @@ namespace LoopBlast.Runtime
             if (tapped == null)
             {
                 return MapAction.None;
+            }
+
+            if (tapped == TopBar.AvatarButton)
+            {
+                return MapAction.Profile;
             }
 
             return tapped == TopBar.CoinPlus ? MapAction.Shop : tapped == TopBar.Settings ? MapAction.Settings : MapAction.AddHearts;
@@ -429,6 +440,11 @@ namespace LoopBlast.Runtime
                 if (tapped == TopBar.Settings)
                 {
                     return MapAction.Settings;
+                }
+
+                if (tapped == TopBar.AvatarButton)
+                {
+                    return MapAction.Profile;
                 }
 
                 if (tapped == dailyButton)
