@@ -285,7 +285,7 @@ when its exit check passes in the Unity Editor.
   icons, side buttons with one label, larger and wider spaced level
   nodes, a taller Play button and a taller tab bar that no longer clips;
   the settings button without its gloss dot.
-- Module 49, Super bot effect: the Super bot flies over the board and
+- Module 49, Super bot effect (D84): the Super bot flies over the board and
   fires at the cubes it clears. View only: it follows the simulation
   events and never changes the outcome.
 

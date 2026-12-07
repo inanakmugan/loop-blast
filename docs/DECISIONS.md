@@ -1750,3 +1750,28 @@ disc read as part of the gear.
 
 **Rejected.** A dark top bar band; taller pills; a blue or orange
 settings button; keeping two labels under the side buttons.
+
+## D84: Super bot flight (Module 49)
+
+**Decision.**
+- Using the Super Shooter plays a 2-second flight:
+  - the Super bot launches from the bottom centre;
+  - it sweeps the rows that hold the picked Color row by row in a
+    zigzag, from the bottom up, shooting each Cube of the Color as it
+    passes; the Cube pops when the shot arrives;
+  - it leaves through the top as the Color's Shooters vanish (D40).
+- The flight is view only and cannot be skipped.
+- The sweep time is fixed, so a large board does not lengthen it.
+- Sounds reuse the existing clips, with shot and pop rates capped.
+
+**Rationale.** The booster removed Cubes in one frame, which undersold
+the strongest booster in the game. A short fixed-length flight makes it
+feel powerful without slowing play. Following the simulation's events
+keeps the outcome deterministic. A zigzag sweep matches the "sweeps the
+board" description of the booster.
+
+**Rejected.**
+- A bot spinning in the centre and shooting in every direction.
+- A flight whose length grows with the number of Cubes.
+- A skippable flight.
+- New sound files.
