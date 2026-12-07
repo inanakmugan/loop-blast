@@ -285,8 +285,9 @@ when its exit check passes in the Unity Editor.
   icons, side buttons with one label, larger and wider spaced level
   nodes, a taller Play button and a taller tab bar that no longer clips;
   the settings button without its gloss dot.
-- Module 49, Super bot effect (D84): the Super bot flies over the board and
-  fires at the cubes it clears. View only: it follows the simulation
+- Module 49 (Done), Super bot effect (D84, spec:
+  docs/Modules/49-super-bot-effect.md): the Super bot flies over the
+  board and fires at the cubes it clears. View only: it follows the simulation
   events and never changes the outcome.
 
 ## Phase 9 - Content and release
@@ -297,5 +298,12 @@ when its exit check passes in the Unity Editor.
 - CI on GitHub Actions with a test badge and coverage (done ahead).
 - WebGL build on itch.io with the portrait page template (Module 32).
   An Android build only if a studio asks (D54).
-- README with play link, gameplay video, editor screenshots.
+- Module 50, release check (D85): an audit of what a player build
+  contains, a release build profile and menu command, and an owner
+  play-through of the release build, with fixes.
+- Module 51, portfolio media (D85): Unity Recorder with a scripted demo
+  run for the gameplay video and GIF, and capture-tool screenshots of
+  the map, a level, the Finale, the profile and the Level Editor.
+- Module 52, README and the itch.io page: the play link, the media, an
+  updated status and a technical highlights section; the page text.
 - Exit: public link live; portfolio material ready.

@@ -1775,3 +1775,28 @@ board" description of the booster.
 - A flight whose length grows with the number of Cubes.
 - A skippable flight.
 - New sound files.
+
+## D85: Release plan (Phase 9)
+
+**Decision.**
+- The public build is a release WebGL build on itch.io, made by a menu
+  command from a release build profile; development controls and dev
+  levels are absent from it.
+- Phase 9 runs in three modules:
+  - Module 50, release check: an audit, the release build and an owner
+    play-through, with fixes;
+  - Module 51, portfolio media: gameplay video and screenshots recorded
+    in the Editor with Unity Recorder and a scripted demo run;
+  - Module 52, README and the itch.io page.
+- Media are recorded with Unity Recorder, an Editor-only package that
+  never ships in the build.
+
+**Rationale.** A release build differs from the development builds used
+so far; checking it end to end before it is public avoids a first
+impression with dev buttons or a broken first run. A scripted recording
+gives clean, repeatable 1080 x 1920 video that is easy to remake after
+a change, which screen capture of a browser is not.
+
+**Rejected.**
+- Publishing the development build.
+- Screen-capturing the browser for the portfolio video.
