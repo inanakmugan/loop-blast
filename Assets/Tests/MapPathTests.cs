@@ -9,20 +9,22 @@ namespace LoopBlast.Tests
     {
         private const float Tolerance = 0.0001f;
 
-        // UiConfig's defaults (Module 43).
-        private const float Spacing = 3.65f;
+        // UiConfig's defaults (Module 48 follow-up: 190 px nodes 300 px apart).
+        private const float Spacing = 5f;
         private const int Pieces = 12;
         private const float Overlap = 0.1f;
         private const float PathWidth = 0.9f;
-        private const float NodeSize = 2.73f;
-        private const float FaceHeight = 2.57f;
-        private const float LargestScale = 1.22f * 1.05f;
-        private const float LabelDrop = 1.45f;
-        private const float PillHeight = 0.77f;
-        private const float TabBarHeight = 2.1f;
-        // Module 43 follow-up: the Play button's face sits above the selected tab's icon (top 1.45), its clearance 0.33 and lip 0.23.
-        private const float PlayReach = 1.45f + 0.33f + 0.23f + 2.13f;
-        private const float ScrollPadding = 0.3f;
+        private const float NodeSize = 3f;
+        private const float FaceHeight = 2.82f;
+        private const float CurrentScale = 1.1f;
+        private const float LargestScale = CurrentScale * 1.05f;
+        private const float LabelDrop = 1.6f;
+        private const float PillHeight = 0.85f;
+        private const float TabBarHeight = 3.83f;
+        // Module 43 follow-up: the Play button's face sits above the selected tab's icon (Module 48: top 1.827), its
+        // clearance 0.33 and lip 0.3; the face is 2.77 tall.
+        private const float PlayReach = 1.82675f + 0.33f + 0.3f + 2.77f;
+        private const float RestGap = 0.6f;
 
         [Test]
         public void NodeCenter_SwingsAroundTheCentreLine()
@@ -73,20 +75,31 @@ namespace LoopBlast.Tests
                 var after = MapPath.Piece(i / Pieces, i % Pieces, Pieces, Spacing, Overlap);
                 var turn = Mathf.Abs(Mathf.DeltaAngle(before.Degrees, after.Degrees));
 
-                // Module 43: the closer spacing turns a little more at the swing's ends.
+                // Module 43: the closer spacing turned a little more at the swing's ends; Module 48's wider one turns less.
                 Assert.Less(turn, 10f, $"piece {i}");
                 Assert.Less(PathWidth / 2f * Mathf.Tan(turn / 2f * Mathf.Deg2Rad), Overlap / 2f, $"piece {i}: each end reaches over its half of the wedge");
             }
         }
 
-        // Module 43: about six gaps between the Play button and the top bar on a 9:16 screen, as in the approved draft.
+        // Module 48 follow-up: about four gaps between the Play button and the top bar on a 9:16 screen, so four to five
+        // nodes show at once.
         [Test]
-        public void Spacing_SixGapsAboveThePlayButtonOnTheReferenceScreen()
+        public void Spacing_AboutFourGapsAboveThePlayButtonOnTheReferenceScreen()
         {
-            var band = MenuLayout.FocusBandHeight(2f * Layout.ReferenceHalfHeight, TabBarHeight, PlayReach, ScrollPadding);
+            var band = MenuLayout.BandAbovePlay(2f * Layout.ReferenceHalfHeight, TabBarHeight, PlayReach);
 
-            Assert.GreaterOrEqual(band / Spacing, 6f);
-            Assert.Less(band / Spacing, 7f);
+            Assert.GreaterOrEqual(band / Spacing, 4f);
+            Assert.Less(band / Spacing, 5f);
+        }
+
+        // Module 48 follow-up: the current node reaches its face's lower edge below its centre, or its tier plate's when
+        // it has one and the plate hangs lower.
+        [Test]
+        public void ReachBelow_FaceOrTierPlate()
+        {
+            Assert.AreEqual(FaceHeight / 2f * LargestScale, MapPath.ReachBelow(FaceHeight, LabelDrop, PillHeight, LargestScale, false), Tolerance);
+            Assert.AreEqual((LabelDrop + PillHeight / 2f) * LargestScale, MapPath.ReachBelow(FaceHeight, LabelDrop, PillHeight, LargestScale, true), Tolerance);
+            Assert.AreEqual(2f, MapPath.ReachBelow(4f, 0.1f, 0.1f, 1f, true), Tolerance, "a plate inside the face adds nothing");
         }
 
         [Test]
@@ -133,42 +146,63 @@ namespace LoopBlast.Tests
             Assert.IsFalse(MapPath.LabelClearsNodeBelow(3.5f, FaceHeight, LabelDrop, PillHeight, LargestScale));
         }
 
-        // Module 43 second follow-up: picking a node. A band from y 5 to 20, five nodes with their faces at scale 1.
-        private static readonly Rect PickBand = Rect.MinMaxRect(-9f, 5f, 9f, 20f);
-        private static readonly Vector2[] Faces = { Face, Face, Face, Face, Face };
-        private static readonly float[] Scales = { 1f, 1f, 1f, 1f, 1f };
+        // Module 48 follow-up: the pick band of the 9:16 map, from the Play button's top (9.057 above the safe bottom) to the
+        // top fade's lower edge (27.6), with level 3 current and resting low: its face's lower edge at its largest pulse one
+        // rest gap above the Play button (centre 11.285).
+        private const float PlayTop = 9.05675f;
+        private static readonly Rect PickBand = Rect.MinMaxRect(-9f, PlayTop, 9f, 27.6f);
+        private static readonly float FocusY = MenuLayout.RestFocusY(PlayTop, RestGap, FaceHeight * LargestScale / 2f);
+        private static readonly Vector2[] Faces = { Face, Face, Face, Face, Face, Face, Face };
+        private static readonly float[] Scales = { 1f, 1f, CurrentScale, 1f, 1f, 1f, 1f };
         private static Vector2 Face => new Vector2(NodeSize, FaceHeight);
+        private static readonly Vector2 FocusOnLevel3 = new Vector2(0f, FocusY - 2f * Spacing);
 
         private static Vector2 NodeAt(int level, Vector2 origin) => origin + MapPath.NodeCenter(level - 1, Spacing);
 
+        // The current node and the three coming levels above it are picked: four nodes in the band at 9:16.
         [Test]
-        public void PickLevel_NodeInsideTheBand_Picked()
+        public void PickLevel_CurrentAndTheComingLevels_Picked()
         {
-            var origin = new Vector2(0f, 8f);
+            var origin = FocusOnLevel3;
 
-            Assert.AreEqual(1, MapPath.PickLevel(NodeAt(1, origin), PickBand, origin, Spacing, Faces, Scales));
+            Assert.AreEqual(11.285f, NodeAt(3, origin).y, 1e-3f, "the current node rests low");
+            Assert.AreEqual(3, MapPath.PickLevel(NodeAt(3, origin), PickBand, origin, Spacing, Faces, Scales));
             Assert.AreEqual(4, MapPath.PickLevel(NodeAt(4, origin), PickBand, origin, Spacing, Faces, Scales));
+            Assert.AreEqual(5, MapPath.PickLevel(NodeAt(5, origin), PickBand, origin, Spacing, Faces, Scales));
+            Assert.AreEqual(6, MapPath.PickLevel(NodeAt(6, origin), PickBand, origin, Spacing, Faces, Scales));
+            Assert.Greater(NodeAt(3, origin).y - FaceHeight * CurrentScale / 2f, PickBand.yMin, "the current node wholly inside the band");
         }
 
-        // Below the band (the bottom fade around and under the Play button): seen, not picked, even on the node's face.
+        // Below the band (the bottom fade around and under the Play button): the passed level shows, not picked.
         [Test]
-        public void PickLevel_NodeBelowTheBand_Nothing()
+        public void PickLevel_PassedLevelBelowTheBand_Nothing()
         {
-            var origin = new Vector2(0f, 0f);
+            var origin = FocusOnLevel3;
 
+            Assert.Less(NodeAt(2, origin).y, PickBand.yMin, "level 2 at 6.29 behind the Play button");
+            Assert.AreEqual(0, MapPath.PickLevel(NodeAt(2, origin), PickBand, origin, Spacing, Faces, Scales));
             Assert.AreEqual(0, MapPath.PickLevel(NodeAt(1, origin), PickBand, origin, Spacing, Faces, Scales));
-            Assert.AreEqual(0, MapPath.PickLevel(NodeAt(2, origin), PickBand, origin, Spacing, Faces, Scales), "level 2 at 3.65 is still below");
-            Assert.AreEqual(3, MapPath.PickLevel(NodeAt(3, origin), PickBand, origin, Spacing, Faces, Scales), "level 3 at 7.3 is in the band");
         }
 
         // In the top fade: not picked.
         [Test]
         public void PickLevel_NodeInTheTopFade_Nothing()
         {
-            var origin = new Vector2(0f, 8f);
+            var origin = FocusOnLevel3;
 
-            Assert.Greater(NodeAt(5, origin).y, PickBand.yMax);
-            Assert.AreEqual(0, MapPath.PickLevel(NodeAt(5, origin), PickBand, origin, Spacing, Faces, Scales));
+            Assert.Greater(NodeAt(7, origin).y, PickBand.yMax);
+            Assert.AreEqual(0, MapPath.PickLevel(NodeAt(7, origin), PickBand, origin, Spacing, Faces, Scales));
+        }
+
+        // Module 48: halfway between two nodes 5 apart is off both faces, so nothing is picked.
+        [Test]
+        public void PickLevel_BetweenTwoNodes_Nothing()
+        {
+            var origin = FocusOnLevel3;
+            var between = (NodeAt(3, origin) + NodeAt(4, origin)) / 2f;
+
+            Assert.IsTrue(PickBand.Contains(between));
+            Assert.AreEqual(0, MapPath.PickLevel(between, PickBand, origin, Spacing, Faces, Scales));
         }
 
         // A node half in the band is picked only on its part inside the band.

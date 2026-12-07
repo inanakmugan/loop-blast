@@ -93,8 +93,10 @@ namespace LoopBlast.PlayModeTests
             Assert.IsTrue(appRoot.Map.Medallions.Pass.IsVisible, "the Pixel Pass medallion from level 15");
             Assert.IsFalse(string.IsNullOrEmpty(appRoot.Map.Medallions.TimeLeftShown), "the time left shows");
             var medallions = appRoot.Map.Medallions;
-            Assert.AreEqual(medallions.StarsFontSize, medallions.StreakFontSize, "Module 39 follow-up: the streak number as large as the stars");
-            Assert.AreEqual(medallions.StarsScale, medallions.StreakScale, 1e-4f, "and drawn at the same scale");
+            Assert.AreEqual(medallions.TimeLeftFontSize, medallions.StreakFontSize, "Module 39 follow-up: both labels the same size");
+            Assert.AreEqual(medallions.TimeLeftScale, medallions.StreakScale, 1e-4f, "and drawn at the same scale");
+            Assert.AreEqual(SideButtonLayout.NumberPill(appRoot.UiConfig.MedallionSize, appRoot.UiConfig.SidePillDrop), medallions.TimeLeftCenter,
+                "Module 48: the Pixel Pass's one label on the disc's lower edge");
 
             appRoot.PressWinStreakMedallion();
             Assert.AreEqual(ScreenId.WinStreak, appRoot.TopScreen);
@@ -227,8 +229,12 @@ namespace LoopBlast.PlayModeTests
             won[0].PressResultButton();
             yield return WaitFor(() => !appRoot.IsInLevel);
             appRoot.DismissMapArrivals();
-            yield return WaitFor(() => appRoot.Map.Medallions.StarsShown == "2");
-            Assert.AreEqual("2", appRoot.Map.Medallions.StarsShown, "the Pixel Pass medallion shows the 2 stars");
+            // Module 48 (D83): the medallions show one label each; the streak redraws after the win, the stars are on the page.
+            var streak = appRoot.Session.ProgressOf(appRoot.Session.ActiveEventOf(EventKind.WinStreak)).Points
+                .ToString(System.Globalization.CultureInfo.InvariantCulture);
+            yield return WaitFor(() => appRoot.Map.Medallions.StreakShown == streak);
+            Assert.AreEqual(streak, appRoot.Map.Medallions.StreakShown, "the Win Streak medallion shows the new streak");
+            Assert.IsFalse(string.IsNullOrEmpty(appRoot.Map.Medallions.TimeLeftShown), "the Pixel Pass medallion still shows the time left");
         }
 
         // Plays level_001 from its map node with a recorded winning run and waits for the win screen; the Game scene's

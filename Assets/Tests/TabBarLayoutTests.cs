@@ -4,21 +4,23 @@ using UnityEngine;
 
 namespace LoopBlast.Tests
 {
-    /// <summary>Module 40 (D74): the selected tab rises above the bar with a larger icon over its label; the others show their icon only. Module 43: the toy plate's face.</summary>
+    /// <summary>Module 40 (D74): the selected tab rises above the bar with a larger icon over its label; the others show their icon only. Module 43: the toy plate's face. Module 48: the taller bar and the plate's bottom margin.</summary>
     public sealed class TabBarLayoutTests
     {
         private const float Epsilon = 1e-4f;
 
-        // UiConfig's defaults (Module 43).
-        private const float BarHeight = 2.1f;
-        private const float IconSize = 2f;
+        // UiConfig's defaults (Module 48, D83: a 230 px bar with 140 px icons).
+        private const float BarHeight = 3.83f;
+        private const float IconSize = 2.55f;
         private const float CurrentScale = 1.17f;
-        private const float Lift = 1.33f;
-        private const float Drop = 0.45f;
-        private const float FontSize = 7.3f;
+        private const float Lift = 2.25f;
+        private const float Drop = 0f;
+        private const float FontSize = 9f;
         private const float Raise = 0.67f;
-        private const float SelectedWidth = 4.17f;
-        private const float SelectedHeight = 2.5f;
+        private const float SelectedWidth = 5.3f;
+        private const float SelectedHeight = 3.2f;
+        private const float LowerReach = 0.2533f;
+        private const float BottomMargin = 0.4f;
 
         [Test]
         public void IconSide_CurrentLarger()
@@ -44,7 +46,7 @@ namespace LoopBlast.Tests
         [Test]
         public void LabelClearsIcon_LabelTooHigh_False()
         {
-            Assert.IsFalse(TabBarLayout.LabelClearsIcon(IconSize, CurrentScale, Lift, 0f, FontSize));
+            Assert.IsFalse(TabBarLayout.LabelClearsIcon(IconSize, CurrentScale, Lift, -0.5f, FontSize));
         }
 
         // Module 43: the selected icon overflows the plate's top, as the draft shows; its label sits on the plate.
@@ -56,14 +58,14 @@ namespace LoopBlast.Tests
             Assert.LessOrEqual(IconSize, BarHeight, "a flat icon inside the bar");
         }
 
-        // Module 43 follow-up: the selected icon reaches 1.45 above the bar's top (87 px), above the plate's 0.67.
+        // Module 43 follow-up: the selected icon reaches above the plate (Module 48: 1.827 above the bar's top, 110 px).
         [Test]
         public void SelectedIconTop_AboveThePlate()
         {
             var top = TabBarLayout.SelectedIconTop(BarHeight, Lift, IconSize, CurrentScale);
 
             Assert.AreEqual(-BarHeight / 2f + Lift + IconSize * CurrentScale / 2f, top, Epsilon);
-            Assert.AreEqual(1.45f, top, 1e-3f);
+            Assert.AreEqual(1.82675f, top, 1e-3f);
             Assert.Greater(top, Raise, "the icon overflows the plate");
         }
 
@@ -71,6 +73,31 @@ namespace LoopBlast.Tests
         public void LabelOnPlate_LabelBelowThePlate_False()
         {
             Assert.IsFalse(TabBarLayout.LabelOnPlate(BarHeight, 1f, Raise, SelectedHeight));
+        }
+
+        // Module 48: the selected plate's lowest drawn point (its lip and shadow under the face) stays 24 px above the
+        // bar's bottom, the bottom safe edge.
+        [Test]
+        public void SelectedShapeBottom_AboveTheBottomMargin()
+        {
+            var bar = new Rect(-9f, 0f, 18f, BarHeight);
+            var face = TabBarLayout.SelectedFace(bar, 0f, new Vector2(SelectedWidth, SelectedHeight), Raise);
+
+            var bottom = TabBarLayout.SelectedShapeBottom(face, LowerReach);
+
+            Assert.AreEqual(face.yMin - SelectedHeight * LowerReach, bottom, Epsilon);
+            Assert.GreaterOrEqual(bottom, bar.yMin + BottomMargin, "24 px clear");
+            Assert.AreEqual(0.489f, bottom, 1e-3f, "29 px");
+        }
+
+        // The old 150 px plate on a 230 px bar would float; a plate as tall as the bar plus its raise would reach the edge.
+        [Test]
+        public void SelectedShapeBottom_TooTallPlate_BelowTheMargin()
+        {
+            var bar = new Rect(-9f, 0f, 18f, BarHeight);
+            var face = TabBarLayout.SelectedFace(bar, 0f, new Vector2(SelectedWidth, BarHeight), Raise);
+
+            Assert.Less(TabBarLayout.SelectedShapeBottom(face, LowerReach), bar.yMin + BottomMargin);
         }
 
         [Test]

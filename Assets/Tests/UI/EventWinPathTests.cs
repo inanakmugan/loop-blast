@@ -53,7 +53,7 @@ namespace LoopBlast.Tests
         private static int Stars(MetaSession session) => session.ProgressOf(session.ActiveEventOf(EventKind.PixelPass)).Points;
 
         [Test]
-        public void ReplayOfLevel10AfterReaching15_BothCardsPlusTwoStarsAndTheMedallionShowsThem()
+        public void ReplayOfLevel10AfterReaching15_BothCardsPlusTwoStarsAndThePassPageShowsThem()
         {
             var setup = Launch();
             setup.DevResetEvents();
@@ -66,8 +66,9 @@ namespace LoopBlast.Tests
             CollectionAssert.AreEqual(new[] { EventKind.WinStreak, EventKind.PixelPass }, win.EventCards.Select(c => c.Kind).ToArray());
             Assert.AreEqual("+2", win.EventCards[1].GainText);
             Assert.AreEqual(2, Stars(session), "the stars are recorded");
-            var medallions = new EventMedallionPresenter(session);
-            Assert.AreEqual("2", medallions.StarsText, "the map's medallion shows them");
+            // Module 48 (D83): the stars are on the Pixel Pass page; the map's button shows the time left.
+            Assert.AreEqual(2, new PixelPassScreenPresenter(session).Stars, "the Pixel Pass page shows them");
+            Assert.IsFalse(string.IsNullOrEmpty(new EventMedallionPresenter(session).TimeText), "the button shows the time left");
             Assert.AreEqual(2, Stars(Launch()), "and saved");
             Assert.AreEqual(PassLevel, session.CurrentLevel, "a replay does not move the campaign");
         }

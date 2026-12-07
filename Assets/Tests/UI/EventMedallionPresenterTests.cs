@@ -48,12 +48,13 @@ namespace LoopBlast.Tests
             Assert.IsTrue(medallions.IsStreakShown);
             Assert.AreEqual("6", medallions.StreakText);
             Assert.IsTrue(medallions.IsPassShown);
-            Assert.AreEqual("0", medallions.StarsText);
             Assert.AreEqual("14d 0h", medallions.TimeText, "season 1 starts at the session's start, 14 days long");
         }
 
+        // Module 48 (D83): the Pixel Pass button shows only the time left; after a win the streak redraws, and the star
+        // the win earned is on the Pixel Pass page.
         [Test]
-        public void Refresh_StarsAfterAWin()
+        public void Refresh_AfterAWin_StreakRedrawn_StarOnThePage()
         {
             var t = Events();
             t.WinLevels(14);
@@ -62,7 +63,24 @@ namespace LoopBlast.Tests
             t.WinLevels(1);
 
             Assert.IsTrue(medallions.Refresh());
-            Assert.AreEqual("1", medallions.StarsText);
+            Assert.AreEqual("7", medallions.StreakText);
+            Assert.AreEqual(1, new PixelPassScreenPresenter(t.Session).Stars, "the page shows the star");
+        }
+
+        // Module 48: the time left still redraws the button when its minute changes.
+        [Test]
+        public void Refresh_TimeLeftMinuteChanged_Redrawn()
+        {
+            var t = Events();
+            t.WinLevels(14);
+            var medallions = new EventMedallionPresenter(t.Session);
+            var revision = medallions.Revision;
+
+            t.Clock.Advance(TimeSpan.FromDays(13));
+
+            Assert.IsTrue(medallions.Refresh());
+            Assert.Greater(medallions.Revision, revision);
+            Assert.AreEqual("1d 0h", medallions.TimeText);
         }
 
         [Test]
@@ -114,7 +132,8 @@ namespace LoopBlast.Tests
             Assert.AreEqual(expected, EventTexts.TimeLeftText(TimeSpan.FromMinutes(minutes).Add(TimeSpan.FromSeconds(30))));
         }
 
-        // D71: the medallions follow the highest level reached; a replay of level 10 (Hard) after reaching 15 adds 2 stars.
+        // D71: the medallions follow the highest level reached; a replay of level 10 (Hard) after reaching 15 adds 2 stars
+        // (Module 48: shown on the Pixel Pass page) and a streak win.
         [Test]
         public void Refresh_ReplayOfLevel10AfterReaching15_TwoStars()
         {
@@ -127,7 +146,7 @@ namespace LoopBlast.Tests
             t.Session.RecordWin(10, 100, false);
             medallions.Refresh();
 
-            Assert.AreEqual("2", medallions.StarsText);
+            Assert.AreEqual(2, new PixelPassScreenPresenter(t.Session).Stars);
             Assert.AreEqual("1", medallions.StreakText);
         }
     }
