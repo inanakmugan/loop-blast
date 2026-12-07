@@ -396,7 +396,8 @@ def parts(repo):
     yield "toy_menu_bg", part_menu_bg(repo)
     yield "toy_pill_navy", part_pill_navy()
     yield "toy_button_square_orange", part_simple(72, 72, 18, ORANGE, lip=6, ow=5)
-    yield "toy_button_round_navy", part_simple(100, 100, 50, SETTINGS)
+    # Module 48: no gloss dot, it read as part of the gear
+    yield "toy_button_round_navy", part_simple(100, 100, 50, SETTINGS, gloss=False)
     yield "toy_button_round_blue", part_simple(148, 148, 74, BLUE)
     yield "toy_plate_navy", part_plate_navy()
     yield "toy_badge_red", part_simple(48, 48, 24, RED, lip=4, ow=4, gloss=False, shadow=False)

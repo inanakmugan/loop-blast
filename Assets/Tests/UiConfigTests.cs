@@ -189,7 +189,7 @@ namespace LoopBlast.Tests
         public void Defaults_Module47Values()
         {
             CollectionAssert.IsEmpty(config.Validate());
-            Assert.AreEqual(2.133f, config.TopBarAvatarSize, "128 px");
+            Assert.AreEqual(2.333f, config.TopBarAvatarSize, "Module 48: 140 px");
             Assert.AreEqual(4.9f, config.TopBarHeartPillMinWidth);
             Assert.AreEqual(4.9f, config.TopBarCoinPillMinWidth);
             Assert.AreEqual(0.5f, config.TopBarSizes.Margin);
@@ -686,7 +686,7 @@ namespace LoopBlast.Tests
         [Test]
         public void Defaults_Module36Values()
         {
-            Assert.AreEqual(2.1f, config.TabBarHeight, "Module 43: the toy bar's 126 px");
+            Assert.AreEqual(3.83f, config.TabBarHeight, "Module 48: 230 px");
             Assert.AreEqual(0.2f, config.TabSlideSeconds);
             Assert.AreEqual(4, config.DailyColumns);
             Assert.AreEqual(2, config.DailyRows);
@@ -1220,26 +1220,26 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0.9f, config.EventCardCheckSize);
         }
 
-        // Module 40: the kit map, at Module 43's toy sizes (60 px per unit at 1080 x 1920).
+        // Module 40: the kit map, at Module 48's sizes (60 px per unit at 1080 x 1920).
         [Test]
         public void Defaults_Module40Values()
         {
-            Assert.AreEqual(2.73f, config.NodeSize, "164 px face");
-            Assert.AreEqual(1.22f, config.CurrentNodeScale, "200 px face");
-            Assert.AreEqual(3.65f, config.MapNodeSpacing);
+            Assert.AreEqual(3f, config.NodeSize, "Module 48 follow-up: 180 px face, about 190 px drawn");
+            Assert.AreEqual(1.1f, config.CurrentNodeScale, "Module 48: about 210 px drawn");
+            Assert.AreEqual(5f, config.MapNodeSpacing, "Module 48 follow-up: 300 px");
             Assert.AreEqual(0.15f, config.LockedNodeDim);
             Assert.AreEqual(0.9f, config.PathWidth, "54 px");
             Assert.AreEqual(12, config.PathPiecesPerGap);
             Assert.AreEqual(1.6f, config.EdgeFadeTopHeight);
-            Assert.AreEqual(4.7f, config.EdgeFadeBottomHeight, "Module 43 follow-up: up behind the raised Play button");
-            Assert.AreEqual(2.47f, config.MedallionSize, "148 px face");
+            Assert.AreEqual(5.8f, config.EdgeFadeBottomHeight, "Module 48: up behind the taller Play button");
+            Assert.AreEqual(3.33f, config.MedallionSize, "Module 48: 200 px face");
             Assert.AreEqual(1.9f, config.DevButtonDiameter);
             Assert.AreEqual(0.8f, config.MedallionIconFraction);
             Assert.AreEqual(0.04f, config.MedallionIconLift);
             Assert.AreEqual(0.38f, config.DailyBadgeOffset);
             Assert.AreEqual(0.67f, config.TabRaise, "40 px");
-            Assert.AreEqual(2f, config.TabIconSize, "120 px");
-            Assert.AreEqual(4.17f, config.TabSelectedWidth, "250 px face");
+            Assert.AreEqual(2.55f, config.TabIconSize, "Module 48: 153 px box");
+            Assert.AreEqual(5.3f, config.TabSelectedWidth, "Module 48: 318 px face");
             Assert.AreEqual((Color)new Color32(0xFF, 0xB0, 0x3A, 0xFF), config.HardLabelColor);
             Assert.AreEqual((Color)new Color32(0xFF, 0x6B, 0x6B, 0xFF), config.VeryHardLabelColor);
         }
@@ -1248,27 +1248,28 @@ namespace LoopBlast.Tests
         [Test]
         public void Defaults_Module43Values()
         {
-            Assert.AreEqual(new Vector2(8.33f, 2.13f), config.PlayButtonSize, "500 x 128 px face");
+            Assert.AreEqual(new Vector2(8f, 2.77f), config.PlayButtonSize, "Module 48: 480 x 166 px face");
             Assert.AreEqual(0.33f, config.PlayIconClearance, "20 px");
-            Assert.AreEqual(0.23f, config.PlayButtonLip, "14 px");
-            Assert.AreEqual(1.45f + 0.33f + 0.23f, config.PlayButtonFaceLift, 1e-3f, "above the selected icon, its clearance and the lip");
-            Assert.AreEqual(14f, config.PlayButtonFontSize, "84 px");
-            Assert.AreEqual(0.3f, config.MapScrollPadding);
-            Assert.AreEqual(6.6f, config.NodeGlowSize);
+            Assert.AreEqual(0.3f, config.PlayButtonLip, "Module 48: 14 px of the 128 px face, scaled with it");
+            Assert.AreEqual(1.82675f + 0.33f + 0.3f, config.PlayButtonFaceLift, 1e-3f, "above the selected icon, its clearance and the lip");
+            Assert.AreEqual(15f, config.PlayButtonFontSize, "Module 48 follow-up: about 90 px letters");
+            Assert.AreEqual(0.6f, config.CurrentNodeRestGap, "Module 48 follow-up: one dialog stack gap");
+            Assert.AreEqual(config.DialogStackGap, config.CurrentNodeRestGap, "the same as the dialog stack gap");
+            Assert.AreEqual(7.25f, config.NodeGlowSize, "Module 48: with the node");
             Assert.AreEqual(new Color(1f, 1f, 1f, 0.75f), config.NodeGlowColor);
-            Assert.AreEqual(2.5f, config.TabSelectedHeight, "150 px face");
+            Assert.AreEqual(3.2f, config.TabSelectedHeight, "Module 48: 192 px face");
             Assert.AreEqual((Color)new Color32(0x0E, 0x10, 0x28, 0xFF), config.TabBarFillColor);
-            Assert.AreEqual(0.4f, config.TopBarPlusInset);
-            Assert.AreEqual(2.57f, config.NodeFaceHeight);
+            Assert.AreEqual(0.46f, config.TopBarPlusInset, "Module 48: with the plus");
+            Assert.AreEqual(2.82f, config.NodeFaceHeight, "Module 48 follow-up: 3.0 x 188/200");
             Assert.AreEqual(1.4f, config.TopBarPillHeight, "84 px face");
-            Assert.AreEqual(1.2f, config.TopBarPlusSize, "72 px face");
-            Assert.AreEqual(1.67f, config.TopBarSettingsSize, "100 px face");
-            Assert.AreEqual(7.6f, config.TopBarFontSize, "46 px");
-            Assert.AreEqual(0.77f, config.SidePillHeight, "46 px plate face");
-            Assert.AreEqual(2.07f, config.SidePillMinWidth, "124 px plate face");
-            Assert.AreEqual(1.45f, config.NodeLabelDrop, "the plate over the node's lower edge");
-            Assert.AreEqual(9.2f, config.NodeNumberFontSize);
-            Assert.AreEqual(1.5f, config.NodeCheckSize);
+            Assert.AreEqual(1.37f, config.TopBarPlusSize, "Module 48: 82 px face");
+            Assert.AreEqual(1.4f, config.TopBarSettingsSize, "Module 48: 84 px face, about 96 px drawn");
+            Assert.AreEqual(10f, config.TopBarFontSize, "Module 48: 60 px");
+            Assert.AreEqual(0.95f, config.SidePillHeight, "Module 48: 57 px plate face");
+            Assert.AreEqual(2.83f, config.SidePillMinWidth, "Module 48: 170 px plate face");
+            Assert.AreEqual(1.6f, config.NodeLabelDrop, "the plate over the node's lower edge");
+            Assert.AreEqual(10.1f, config.NodeNumberFontSize);
+            Assert.AreEqual(1.65f, config.NodeCheckSize);
             Assert.AreEqual((Color)new Color32(0x28, 0xCE, 0xEC, 0xFF), config.EdgeFadeTopColor, "the gradient's top");
             Assert.AreEqual((Color)new Color32(0x22, 0x6E, 0xE2, 0xFF), config.EdgeFadeBottomColor, "the gradient's bottom");
         }
@@ -1295,7 +1296,7 @@ namespace LoopBlast.Tests
             serialized.FindProperty("playButtonSize").vector2Value = new Vector2(20f, 0f);
             serialized.FindProperty("playIconClearance").floatValue = -0.5f;
             serialized.FindProperty("playButtonLip").floatValue = -0.1f;
-            serialized.FindProperty("mapScrollPadding").floatValue = -1f;
+            serialized.FindProperty("currentNodeRestGap").floatValue = -1f;
             serialized.FindProperty("nodeGlowSize").floatValue = 0f;
             serialized.FindProperty("nodeGlowColor").colorValue = new Color(1f, 1f, 1f, 2f);
             serialized.FindProperty("tabSelectedHeight").floatValue = 0.5f;
@@ -1310,7 +1311,7 @@ namespace LoopBlast.Tests
             StringAssert.Contains("playButtonSize", errors);
             StringAssert.Contains("playIconClearance", errors);
             StringAssert.Contains("playButtonLip", errors);
-            StringAssert.Contains("mapScrollPadding", errors);
+            StringAssert.Contains("currentNodeRestGap", errors);
             StringAssert.Contains("nodeGlowSize", errors);
             StringAssert.Contains("nodeGlowColor", errors);
             StringAssert.Contains("tabSelectedHeight", errors);
@@ -1332,7 +1333,7 @@ namespace LoopBlast.Tests
             var errors = string.Join("\n", config.Validate());
 
             StringAssert.Contains("below its plate", errors);
-            StringAssert.Contains("for the current node above the Play button", errors);
+            StringAssert.Contains("resting current node", errors);
         }
 
         // Module 43 follow-up: the Play button's face and lip clear the selected tab's icon at the defaults, and the
@@ -1375,6 +1376,106 @@ namespace LoopBlast.Tests
             }
         }
 
+        // Module 48 (D83): the home screen proportions, valid together.
+        [Test]
+        public void Defaults_Module48Values()
+        {
+            CollectionAssert.IsEmpty(config.Validate());
+            Assert.AreEqual(2f, config.TopBarIconSize, "120 px box");
+            Assert.AreEqual(8.7f, config.HeartCountFontSize, "with the heart");
+            Assert.AreEqual(6.67f, config.SidePillFontSize, "40 px");
+            Assert.AreEqual(2.27f, config.NodeLabelMinWidth, "Module 48 follow-up: scaled with the node");
+            Assert.AreEqual(3.46f, config.NodeLabelMaxWidth);
+            Assert.AreEqual(5.9f, config.NodeLabelFontSize);
+            Assert.AreEqual(0.85f, config.NodeLabelPillHeight);
+            Assert.AreEqual(2.25f, config.TabIconLift);
+            Assert.AreEqual(9f, config.TabFontSize, "Module 48 follow-up: 54 px");
+            Assert.AreEqual(0f, config.TabLabelDrop, "on the bar's centre line, clear of the larger icon");
+            Assert.AreEqual(2.1f, config.TabStripHeight, "the strip's drawn 126 px");
+            Assert.AreEqual(0.4f, config.TabBottomMargin, "24 px");
+            Assert.AreEqual(config.PlayButtonFaceLift - config.PlayButtonLip - config.PlayIconClearance, config.TabSelectedReach, 1e-4f,
+                "the selected icon reaches higher than the plate");
+        }
+
+        // Module 48: the second side label and the stars are gone.
+        [Test]
+        public void Module48_SecondSideLabelRemoved()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            Assert.IsNull(serialized.FindProperty("sidePillGap"));
+            Assert.IsNull(serialized.FindProperty("mapScrollPadding"), "follow-up: replaced by currentNodeRestGap");
+        }
+
+        // The selected tab's reach under its face is the drawn one: toy_tab_selected's lip and room under its face.
+        [Test]
+        public void TabSelectedLowerReach_MatchesTheToyKit()
+        {
+            var kit = ScriptableObject.CreateInstance<LoopBlast.EditorTools.Art.UiKitImportConfig>();
+            try
+            {
+                var entry = kit.ToyEntryOf(LoopBlast.EditorTools.Art.UiKitRecipe.Files.ToyTabSelected);
+
+                Assert.AreEqual((entry.Lip + entry.Room) / entry.Face.Rect.height, config.TabSelectedLowerReach, 1e-3f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(kit);
+            }
+        }
+
+        // The panel lip the page rule uses is the drawn one: toy_panel_blue's lip at 60 px per unit.
+        [Test]
+        public void DialogPanelLip_MatchesTheToyKit()
+        {
+            var kit = ScriptableObject.CreateInstance<LoopBlast.EditorTools.Art.UiKitImportConfig>();
+            try
+            {
+                var entry = kit.ToyEntryOf(LoopBlast.EditorTools.Art.UiKitRecipe.Files.ToyPanelBlue);
+
+                Assert.AreEqual(entry.Lip / kit.ToyPixelsPerUnit * config.DialogPanelScale, config.DialogPanelLipHeight, 1e-3f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(kit);
+            }
+        }
+
+        // Spec section 4: a plate too close to the bottom edge, a side label reaching the Play button, nodes swinging into
+        // the side buttons and a Shop panel too tall for its page are each named.
+        [TestCase("tabSelectedHeight", 3.5f, "raised plate reaches")]
+        [TestCase("tabBottomMargin", 0.8f, "raised plate reaches")]
+        [TestCase("medallionGap", 13f, "lowest label reaches the Play button")]
+        [TestCase("nodeLabelMaxWidth", 5f, "past the side buttons")]
+        [TestCase("nodeSize", 5f, "past the side buttons")]
+        [TestCase("dialogTitleFaceHeight", 3f, "does not fit its page area")]
+        [TestCase("currentNodeRestGap", 20f, "past the pick band")]
+        public void Validate_MapScreenDoesNotFit_Named(string field, float value, string expected)
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty(field).floatValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            StringAssert.Contains(expected, string.Join("\n", config.Validate()));
+        }
+
+        [Test]
+        public void Validate_BrokenModule48Values_NamesTheFields()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("nodeLabelMinWidth").floatValue = 0f;
+            serialized.FindProperty("tabStripHeight").floatValue = 5f;
+            serialized.FindProperty("tabSelectedLowerReach").floatValue = 2f;
+            serialized.FindProperty("dialogPanelLip").floatValue = -1f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join("\n", config.Validate());
+
+            StringAssert.Contains("nodeLabelMinWidth", errors);
+            StringAssert.Contains("tabStripHeight", errors);
+            StringAssert.Contains("tabSelectedLowerReach", errors);
+            StringAssert.Contains("dialogPanelLip", errors);
+        }
+
         [Test]
         public void Validate_BrokenModule40Values_NamesTheFields()
         {
@@ -1409,7 +1510,7 @@ namespace LoopBlast.Tests
             StringAssert.Contains("tabSelectedWidth", errors);
         }
 
-        // The current node's tier plate, at its largest pulse, may not reach the node below it (Module 43: 3.65 just fits).
+        // The current node's tier plate, at its largest pulse, may not reach the node below it (Module 48 follow-up: 3.75 is the least).
         [Test]
         public void Validate_NodesTooClose_NamesTheSpacing()
         {
@@ -1425,8 +1526,8 @@ namespace LoopBlast.Tests
         {
             var serialized = new UnityEditor.SerializedObject(config);
             serialized.FindProperty("tabCurrentIconScale").floatValue = 0.5f;
-            // Module 43: at the toy tab's sizes a drop of 0 still clears the icon, so a negative drop names the field.
-            serialized.FindProperty("tabLabelDrop").floatValue = -0.5f;
+            // Module 48: a drop a little above the centre line is allowed; one past half the bar's height names the field.
+            serialized.FindProperty("tabLabelDrop").floatValue = -2.5f;
             serialized.FindProperty("medallionIconFraction").floatValue = 2f;
             serialized.FindProperty("winCoinFontSize").floatValue = 0f;
             serialized.FindProperty("eventCardCheckSize").floatValue = 20f;

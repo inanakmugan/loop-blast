@@ -209,6 +209,52 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(2, appRoot.Map.GlowLevel, "Module 43: the glow moved to it");
             Assert.AreSame(kit.ToyPathGold.Sprite, appRoot.Map.PathPiece(1).sprite, "Module 43: the path up to it is gold");
             Assert.AreSame(kit.ToyPathCream.Sprite, appRoot.Map.PathPiece(2).sprite, "Module 43: cream beyond it");
+
+            // Module 48: after the marker's 415 px move the new current node is in view, inside the pick band.
+            while (appRoot.Map.IsMarkerMoving && frames < MaxFrames)
+            {
+                frames++;
+                yield return null;
+            }
+
+            Assert.IsTrue(appRoot.Map.PickBand.Contains(appRoot.Map.NodeWorldCenter(2)), "the new current node in view after the win");
+        }
+
+        // Module 48 (D83): opening the map shows the current node in view, inside the pick band, above the Play button.
+        [UnityTest]
+        public IEnumerator Menu_MapOpened_CurrentNodeInView()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            yield return null;
+
+            var current = appRoot.Map.ShownCurrentLevel;
+            Assert.Greater(current, 0, "a current node");
+            var center = appRoot.Map.NodeWorldCenter(current);
+            Assert.IsTrue(appRoot.Map.PickBand.Contains(center), "the current node inside the pick band");
+            Assert.Greater(center.y, appRoot.Map.PlayButtonWorldCenter.y, "above the Play button");
+        }
+
+        // Module 48 follow-up: after opening the map the current node rests low, its lowest point (face or tier plate, at
+        // its largest pulse) one rest gap (one dialog stack gap) above the Play button's top edge.
+        [UnityTest]
+        public IEnumerator Menu_MapOpened_CurrentNodeRestsOneStackGapAbovePlay()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");
+            var frames = 0;
+            do
+            {
+                frames++;
+                yield return null;
+            }
+            while (appRoot.Map.IsMarkerMoving && frames < MaxFrames);
+
+            var current = appRoot.Map.ShownCurrentLevel;
+            Assert.Greater(current, 0, "a current node");
+            var lowest = appRoot.Map.NodeWorldCenter(current).y - appRoot.Map.ReachBelowOf(current);
+            Assert.AreEqual(appRoot.UiConfig.DialogStackGap, appRoot.UiConfig.CurrentNodeRestGap, "the rest gap is one stack gap");
+            Assert.AreEqual(appRoot.Map.PlayTopWorld + appRoot.UiConfig.CurrentNodeRestGap, lowest, 1e-3f, "one stack gap above Play");
         }
 
         // Module 43 (D78): a press on the Play button starts the current level, as a tap on the current node does.
@@ -237,11 +283,12 @@ namespace LoopBlast.PlayModeTests
         }
 
         // Module 43 second follow-up: the current node scrolled down under the Play button, into the bottom fade, still
-        // shows but a tap on it opens nothing.
+        // shows but a tap on it opens nothing. Module 48 follow-up: level 2 resting just above the Play button puts the
+        // passed level 1 there, one 300 px step lower.
         [UnityTest]
         public IEnumerator Menu_FadedNodeBelowThePlayButton_TapOpensNothing()
         {
-            const int CenterLevel = 5;
+            const int CenterLevel = 2;
             const int WaitFrames = 30;
             var appRoot = Object.FindAnyObjectByType<AppRoot>();
             Assert.IsNotNull(appRoot, "the Menu scene has its AppRoot");

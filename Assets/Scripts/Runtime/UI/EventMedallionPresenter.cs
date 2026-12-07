@@ -7,7 +7,8 @@ namespace LoopBlast.UI
 {
     /// <summary>
     /// The two event medallions of the Map tab (Module 37, D71): from each event's unlock level, the Win Streak with
-    /// the current streak, and the Pixel Pass (while a season runs) with its stars and the time left. <see cref="Refresh"/>
+    /// the current streak, and the Pixel Pass (while a season runs) with the time left (Module 48, D83: one label per
+    /// button; the stars are on the Pixel Pass page). <see cref="Refresh"/>
     /// runs every frame and rebuilds a text only when its number changed, so a frame without a change formats and
     /// allocates nothing; <see cref="Revision"/> tells the view when to redraw.
     /// </summary>
@@ -15,7 +16,6 @@ namespace LoopBlast.UI
     {
         private readonly MetaSession session;
         private int shownStreak = -1;
-        private int shownStars = -1;
         private long shownMinutes = -1;
 
         /// <summary>Creates the medallions over <paramref name="session"/> and reads them once.</summary>
@@ -33,9 +33,6 @@ namespace LoopBlast.UI
 
         /// <summary>The current streak as the medallion writes it.</summary>
         public string StreakText { get; private set; } = string.Empty;
-
-        /// <summary>The season's stars as the medallion writes it.</summary>
-        public string StarsText { get; private set; } = string.Empty;
 
         /// <summary>The season's time left ("3d 4h", "5h 12m").</summary>
         public string TimeText { get; private set; } = string.Empty;
@@ -74,14 +71,6 @@ namespace LoopBlast.UI
 
             if (pass != null)
             {
-                var stars = PointsOf(pass);
-                if (stars != shownStars)
-                {
-                    shownStars = stars;
-                    StarsText = stars.ToString(CultureInfo.InvariantCulture);
-                    Revision++;
-                }
-
                 var minutes = EventTexts.WholeMinutes(session.RemainingOf(pass));
                 if (minutes != shownMinutes)
                 {

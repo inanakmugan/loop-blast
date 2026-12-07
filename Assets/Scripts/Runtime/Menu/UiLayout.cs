@@ -78,8 +78,11 @@ namespace LoopBlast.Runtime
         /// <summary>Size of the coin-pack card.</summary>
         public static readonly Vector2 CoinCardSize = new Vector2(14f, 14f);
 
-        /// <summary>Size of the demo shop.</summary>
-        public static readonly Vector2 ShopSize = new Vector2(16f, 24f);
+        /// <summary>
+        /// Size of the demo shop, also the Leaderboard panel. Module 48: the tallest that fits, with its title plate, between
+        /// the selected tab and the top bar at 9:16 (UiConfig.Validate through <see cref="MapScreenFit"/>).
+        /// </summary>
+        public static readonly Vector2 ShopSize = new Vector2(16f, 22.07f);
 
         /// <summary>Size of a one-line notice.</summary>
         public static readonly Vector2 NoticeSize = new Vector2(15f, 9f);

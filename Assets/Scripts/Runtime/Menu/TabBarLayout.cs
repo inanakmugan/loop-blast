@@ -47,6 +47,12 @@ namespace LoopBlast.Runtime
             new Rect(centerX - faceSize.x / 2f, tabBar.yMax + raise - faceSize.y, faceSize.x, faceSize.y);
 
         /// <summary>
+        /// The lowest drawn point of the selected tab (Module 48): under its <paramref name="face"/>, the lip and shadow reach
+        /// <paramref name="lowerReach"/> times the face height further down.
+        /// </summary>
+        public static float SelectedShapeBottom(Rect face, float lowerReach) => face.yMin - face.height * lowerReach;
+
+        /// <summary>
         /// Whether the selected tab's label centre (<paramref name="labelDrop"/> below the centre of a bar
         /// <paramref name="tabBarHeight"/> tall) is on its plate, which is <paramref name="faceHeight"/> tall and raised by
         /// <paramref name="raise"/>.

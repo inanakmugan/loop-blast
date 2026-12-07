@@ -1199,7 +1199,7 @@ namespace LoopBlast.Runtime
             var cameraTransform = menuCamera.transform;
             cameraTransform.position = new Vector3(screen.CameraPosition.x, screen.CameraPosition.y, cameraTransform.position.z);
 
-            var layout = MenuLayout.From(screen, uiConfig.TabBarHeight);
+            var layout = MenuLayout.From(screen, uiConfig.TabBarHeight, uiConfig.TabStripHeight, uiConfig.TabSelectedReach);
             var visible = layout.Visible;
             pageWidth = visible.width;
 

@@ -77,6 +77,13 @@ namespace LoopBlast.Runtime
             (labelDrop + plateHeight / 2f) * scale + faceHeight / 2f <= spacing;
 
         /// <summary>
+        /// How far a node at <paramref name="scale"/> reaches below its centre (Module 48 follow-up): its face's lower edge,
+        /// or, when it has a tier plate (<paramref name="hasTierPlate"/>), the lower of the face's and the plate's.
+        /// </summary>
+        public static float ReachBelow(float faceHeight, float labelDrop, float plateHeight, float scale, bool hasTierPlate) =>
+            (hasTierPlate ? Mathf.Max(faceHeight / 2f, labelDrop + plateHeight / 2f) : faceHeight / 2f) * scale;
+
+        /// <summary>
         /// The level a tap at <paramref name="world"/> picks, or 0 (Module 43 second follow-up): only inside
         /// <paramref name="band"/> (<see cref="MenuLayout.PickBand"/>), and only on a node's face at its scale. The path's
         /// content has its level 1 at <paramref name="contentOrigin"/>; <paramref name="faces"/> and

@@ -61,8 +61,9 @@ namespace LoopBlast.Runtime
     /// current node has a soft glow behind it (one renderer, moved from node to
     /// node); the path is gold up to the current node and cream beyond it; the
     /// yellow Play button floats above the tab bar and does exactly what a tap on
-    /// the current node does; it is hidden when every level is won. The path
-    /// centres its node above the button (<see cref="MenuLayout.PathFocusY"/>).
+    /// the current node does; it is hidden when every level is won. Module 48 follow-up: the current node
+    /// rests just above the button, its lowest point one rest gap above the button's top (<see cref="MenuLayout.RestFocusY"/>);
+    /// passed levels go below it.
     /// Module 43 second follow-up: a node is picked only inside <see cref="MenuLayout.PickBand"/>, from the Play
     /// button's top to the top fade; nodes in the faded edges show but take no tap, while a drag still scrolls from
     /// anywhere in the viewport.
@@ -363,11 +364,11 @@ namespace LoopBlast.Runtime
             var play = layout.PlayButton(config.PlayButtonSize, config.PlayButtonFaceLift);
             playButton.SetLocalPosition(play.center);
             playTop = play.yMax;
-            focusY = layout.PathFocusY(playTop, config.MapScrollPadding);
+            focusY = MenuLayout.RestFocusY(playTop, config.CurrentNodeRestGap, config.CurrentNodeReachBelow(false));
             dailyButton.SetLocalPosition(layout.SideButton(true, DailySlot, config.MedallionSize, config.MedallionGap));
             devButton?.SetLocalPosition(layout.SideButton(true, DevSlot, config.MedallionSize, config.MedallionGap));
             Medallions.ApplyLayout(layout);
-            scroll.SetBounds(0f, Math.Max(0, nodes.Length - 1) * config.MapNodeSpacing);
+            scroll.SetBounds(MinScroll, MaxScroll);
             PlaceContent();
         }
 
@@ -561,7 +562,27 @@ namespace LoopBlast.Runtime
             ScaleNodes();
         }
 
-        private float ScrollOf(int level) => Mathf.Clamp(level - 1, 0, Math.Max(0, nodes.Length - 1)) * config.MapNodeSpacing;
+        // Module 48 follow-up: the scroll that rests <paramref name="level"/> just above the Play button. The focus line holds a
+        // node without a tier plate; a Hard or Very Hard node rests higher by what its plate adds under the face.
+        private float ScrollOf(int level)
+        {
+            var clamped = Mathf.Clamp(level, 1, Math.Max(1, nodes.Length));
+            return Mathf.Clamp((clamped - 1) * config.MapNodeSpacing - TierLift(clamped), MinScroll, MaxScroll);
+        }
+
+        // From level 1 resting on the focus line (lower when it has a tier plate) to the last level resting on it.
+        private float MinScroll => nodes.Length > 0 ? Math.Min(0f, -TierLift(1)) : 0f;
+
+        private float MaxScroll => Math.Max(0, nodes.Length - 1) * config.MapNodeSpacing;
+
+        // How much higher than the focus line <paramref name="level"/>'s node rests: its tier plate's extra reach.
+        private float TierLift(int level) => ReachBelowOf(level) - config.CurrentNodeReachBelow(false);
+
+        /// <summary>Test hook (Module 48 follow-up): how far <paramref name="level"/>'s node reaches below its centre when current.</summary>
+        internal float ReachBelowOf(int level) => config.CurrentNodeReachBelow(MapPresenter.TierLabel(presenter.NodeOf(level).Tier).Length > 0);
+
+        /// <summary>Test hook (Module 48 follow-up): the Play button's top edge in world units.</summary>
+        internal float PlayTopWorld => page.TransformPoint(new Vector3(0f, playTop, 0f)).y;
 
         private void PlaceContent()
         {
@@ -769,7 +790,8 @@ namespace LoopBlast.Runtime
                 root.localScale = new Vector3(scale, scale, 1f);
             }
 
-            // "Hard" or "Very Hard" on a navy toy plate over the node's lower edge, as wide as the words need.
+            // "Hard" or "Very Hard" on a navy toy plate over the node's lower edge, as wide as the words need. Module 48: never
+            // wider than NodeLabelMaxWidth (a longer label shrinks), so the plate stays clear of the side buttons.
             private void MakeTierLabel(string text, Color color)
             {
                 var labelRoot = new GameObject("TierLabel").transform;
@@ -778,7 +800,16 @@ namespace LoopBlast.Runtime
                 var label = sprites.MakeDisplayText(labelRoot, "Label", config.NodeLabelFontSize, UiLayout.Sorting.NodeText);
                 label.color = color;
                 label.SetText(text);
-                var width = KitSlice.PillWidth(label.GetPreferredValues(text).x, config.PillTextPadding, config.SidePillMinWidth);
+                var textWidth = label.GetPreferredValues(text).x;
+                var fontSize = KitSlice.FitFontSize(config.NodeLabelFontSize, textWidth, config.PillTextPadding, config.NodeLabelMaxWidth,
+                    UiConfig.MinTextFontSize);
+                if (fontSize < config.NodeLabelFontSize)
+                {
+                    label.fontSize = fontSize;
+                    textWidth = label.GetPreferredValues(text).x;
+                }
+
+                var width = KitSlice.PillWidth(textWidth, config.PillTextPadding, config.NodeLabelMinWidth, config.NodeLabelMaxWidth);
                 sprites.MakePlate(labelRoot, "Face", new Vector2(width, config.NodeLabelPillHeight), Vector2.zero, UiLayout.Sorting.NodeIcon);
             }
 
