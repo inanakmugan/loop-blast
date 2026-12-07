@@ -71,7 +71,103 @@ namespace LoopBlast.Tests
             Assert.AreEqual(0.2f, config.TubeRiseSeconds, Tolerance);
             Assert.AreEqual(0.45f, config.AddTrayFlySeconds, Tolerance);
             Assert.AreEqual(16, config.PuffPoolCap);
-            Assert.AreEqual(2.15f, config.SuperFlyoverSeconds, Tolerance);
+        }
+
+        // Module 49 (D84): a 2-second flight of launch, sweep and exit, and the plan's defaults.
+        [Test]
+        public void Defaults_SuperBot_MatchThePlan()
+        {
+            Assert.AreEqual(2f, config.SuperBotTotalSeconds, Tolerance);
+            Assert.AreEqual(0.35f, config.SuperBotLaunchSeconds, Tolerance);
+            Assert.AreEqual(1.3f, config.SuperBotSweepSeconds, Tolerance);
+            Assert.AreEqual(0.35f, config.SuperBotExitSeconds, Tolerance);
+            Assert.AreEqual(0.08f, config.SuperBotTurnSeconds, Tolerance);
+            Assert.AreEqual(0.4f, config.SuperBotMaxTurnShare, Tolerance);
+            Assert.AreEqual(5, config.SuperBotMaxPasses);
+            Assert.AreEqual(0.12f, config.SuperBotShotSeconds, Tolerance);
+            Assert.AreEqual(11f, config.SuperBotShotSoundsPerSecond, Tolerance);
+            Assert.AreEqual(11f, config.SuperBotPopSoundsPerSecond, Tolerance);
+            Assert.AreEqual(8, config.SuperBotPitchSteps.Count);
+            Assert.AreEqual(120, config.SuperShotPoolSize);
+            Assert.AreEqual(0.3f, config.CameraPullSeconds, Tolerance);
+        }
+
+        [Test]
+        public void SuperBotTiming_Defaults_AddUpToTheTotal()
+        {
+            Assert.AreEqual(config.SuperBotTotalSeconds, config.SuperBotTiming.TotalSeconds, 1e-5f);
+            Assert.AreEqual(config.SuperBotMaxPasses, config.SuperBotTiming.MaxPasses);
+        }
+
+        [Test]
+        public void Validate_SuperBotPartsNotAddingUpToTheTotal_ReportsIt()
+        {
+            JsonUtility.FromJsonOverwrite("{\"superBotSweepSeconds\":1.5}", config);
+
+            var errors = config.Validate();
+
+            Assert.AreEqual(1, errors.Count);
+            StringAssert.Contains("superBotTotalSeconds", errors[0]);
+        }
+
+        [Test]
+        public void Validate_SuperBotShotLongerThanTheExit_ReportsIt()
+        {
+            JsonUtility.FromJsonOverwrite("{\"superBotShotSeconds\":0.5}", config);
+
+            var errors = config.Validate();
+
+            Assert.AreEqual(1, errors.Count);
+            StringAssert.Contains("superBotShotSeconds", errors[0]);
+        }
+
+        [TestCase("superBotTurnSeconds", "0")]
+        [TestCase("superBotMaxFrameSeconds", "0")]
+        [TestCase("superBotMaxTurnShare", "0")]
+        [TestCase("superBotMaxTurnShare", "1")]
+        [TestCase("superBotMaxPasses", "0")]
+        [TestCase("superBotHeightCells", "-1")]
+        [TestCase("superBotTurnBulgeCells", "-1")]
+        [TestCase("superBotExitDriftCells", "-1")]
+        [TestCase("superBotTiltDegrees", "-1")]
+        [TestCase("superBotSizeScale", "0")]
+        [TestCase("superBotSquash", "1")]
+        [TestCase("superBotShotSoundsPerSecond", "0")]
+        [TestCase("superBotPopSoundsPerSecond", "0")]
+        [TestCase("superShotPoolSize", "0")]
+        public void Validate_BadSuperBotValue_ReportsIt(string field, string value)
+        {
+            JsonUtility.FromJsonOverwrite("{\"" + field + "\":" + value + "}", config);
+
+            var errors = config.Validate();
+
+            Assert.AreEqual(1, errors.Count, string.Join("\n", errors));
+            StringAssert.Contains(field, errors[0]);
+        }
+
+        // Each time is positive; changing the launch alone also breaks the total, so two errors.
+        [Test]
+        public void Validate_SuperBotLaunchZero_ReportsItAndTheTotal()
+        {
+            JsonUtility.FromJsonOverwrite("{\"superBotLaunchSeconds\":0}", config);
+
+            var errors = config.Validate();
+
+            Assert.AreEqual(2, errors.Count, string.Join("\n", errors));
+            StringAssert.Contains("superBotLaunchSeconds", errors[0]);
+        }
+
+        [TestCase("[]")]
+        [TestCase("[1.0, 0.0]")]
+        [TestCase("[1.0, 3.5]")]
+        public void Validate_BadSuperBotPitchSteps_ReportsIt(string steps)
+        {
+            JsonUtility.FromJsonOverwrite("{\"superBotPitchSteps\":" + steps + "}", config);
+
+            var errors = config.Validate();
+
+            Assert.AreEqual(1, errors.Count, string.Join("\n", errors));
+            StringAssert.Contains("superBotPitchSteps", errors[0]);
         }
 
         // Module 25: the Plank breaks like Ice; a landing Hammer punches it a little; a flight turns once.

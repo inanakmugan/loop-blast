@@ -742,6 +742,9 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void NoteCubeDestroyed(Coord cell) => hasCube[cell.X, cell.Y] = false;
 
+        /// <summary>True while a Cube is drawn at Cell (x, y) (Module 49 Play Mode test: the flight's end state).</summary>
+        public bool IsCubeShown(int x, int y) => cubeAt[x, y] != null && cubeAt[x, y].IsShown;
+
         // No projectile is flying to the Cell any more: it shows a Cube if the events left one there (a Pipe refilled
         // it while the hit was in flight, R4) and no refill flight is still bringing it; that Cube scales in like a
         // refill landing, in the refill's Colour. A Cell that was hit was revealed first (D39) and a refill never

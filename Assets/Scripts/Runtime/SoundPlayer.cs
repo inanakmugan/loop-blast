@@ -88,6 +88,52 @@ namespace LoopBlast.Runtime
                 return;
             }
 
+            var spread = config.Cue(cue).PitchSpread;
+            Start(cue, 1f + spread * (float)(2.0 * random.NextDouble() - 1.0));
+        }
+
+        /// <summary>
+        /// Starts <paramref name="cue"/> at exactly <paramref name="pitch"/> instead of a random one (Module 49: the
+        /// Super bot's shot and pop sounds step through a fixed sequence), under the same limits and volume.
+        /// </summary>
+        public void Play(SoundCue cue, float pitch)
+        {
+            if (cue != SoundCue.None)
+            {
+                Start(cue, pitch);
+            }
+        }
+
+        /// <summary>
+        /// Stops every voice still playing <paramref name="cue"/>, then plays it (Module 49: the long super_shooter
+        /// clip of one use never overlaps the next use's).
+        /// </summary>
+        public void PlayAlone(SoundCue cue)
+        {
+            if (cue == SoundCue.None)
+            {
+                return;
+            }
+
+            var now = Time.unscaledTimeAsDouble;
+            for (var i = 0; i < voices.Length; i++)
+            {
+                if (limiter.IsBusy(i, now) && limiter.CueAt(i) == cue)
+                {
+                    if (voices[i] != null)
+                    {
+                        voices[i].Stop();
+                    }
+
+                    limiter.Free(i);
+                }
+            }
+
+            Play(cue);
+        }
+
+        private void Start(SoundCue cue, float pitch)
+        {
             var settings = config.Cue(cue);
             var clip = settings.Clip;
             if (clip == null)
@@ -95,8 +141,6 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            var spread = settings.PitchSpread;
-            var pitch = 1f + spread * (float)(2.0 * random.NextDouble() - 1.0);
             var duration = clip.length / Mathf.Max(pitch, Mathf.Epsilon);
             if (!limiter.TryStart(
                     cue, Time.unscaledTimeAsDouble, duration, settings.MinIntervalSeconds, settings.MaxVoices, settings.Priority, out var voice))

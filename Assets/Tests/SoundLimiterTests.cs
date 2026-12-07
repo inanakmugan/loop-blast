@@ -20,6 +20,20 @@ namespace LoopBlast.Tests
             Assert.IsTrue(limiter.IsBusy(0, 1.0));
         }
 
+        // Module 49: PlayAlone frees the voice of a still-playing cue, so the long super_shooter clip never doubles.
+        [Test]
+        public void Free_BusyVoice_IsFreeAndTheCueCanTakeItAgain()
+        {
+            var limiter = new SoundLimiter(1);
+            limiter.TryStart(SoundCue.SuperShooter, 0.0, Long, Interval, 1, 2, out var voice);
+
+            limiter.Free(voice);
+
+            Assert.IsFalse(limiter.IsBusy(voice, 1.0));
+            Assert.AreEqual(SoundCue.None, limiter.CueAt(voice));
+            Assert.IsTrue(limiter.TryStart(SoundCue.SuperShooter, 1.0, Long, Interval, 1, 2, out _), "its one voice is free again");
+        }
+
         [Test]
         public void TryStart_InsideMinimumInterval_IsDropped()
         {

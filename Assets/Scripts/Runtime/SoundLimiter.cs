@@ -103,6 +103,18 @@ namespace LoopBlast.Runtime
         /// <summary>The cue <paramref name="voice"/> last started, or None after a stop.</summary>
         public SoundCue CueAt(int voice) => voiceCue[voice];
 
+        /// <summary>
+        /// Frees <paramref name="voice"/> at once (its source was stopped); the cue's last start is kept, so its
+        /// minimum interval still counts from it.
+        /// </summary>
+        public void Free(int voice)
+        {
+            voiceCue[voice] = SoundCue.None;
+            voiceStart[voice] = 0.0;
+            voiceEnd[voice] = 0.0;
+            voicePriority[voice] = 0;
+        }
+
         /// <summary>Frees every voice and forgets every cue's last start (restart, back to the level list).</summary>
         public void StopAll()
         {

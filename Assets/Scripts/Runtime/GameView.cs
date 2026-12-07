@@ -29,12 +29,13 @@ namespace LoopBlast.Runtime
     /// events go to <see cref="SlotsView"/>, and its Bots wait at the row's cells.
     /// With <see cref="DefersResult"/> the revealed result is handed to the owner
     /// instead of the overlay.
+    /// Module 49: a Super Shooter use plays the Super bot flight (<see cref="SuperBotView"/>). The use tick's removed
+    /// Cubes become its shots; every other event of that tick is held and shown when the exit starts, and until then
+    /// the Queue, the launched Bots and the tray counter show the state before the use. The view holds the
+    /// simulation for the whole flight (<see cref="ISimHold"/>) and every level tap is ignored meanwhile.
     /// </summary>
-    public sealed class GameView : ISimEventSink
+    public sealed class GameView : ISimEventSink, ISimHold
     {
-        // The Bot image faces up; facing along a heading is the heading's angle less a quarter turn.
-        private const float QuarterTurnDegrees = 90f;
-
         private readonly Camera camera;
         private readonly SpriteRenderer background;
         private readonly Transform botRoot;
@@ -53,18 +54,17 @@ namespace LoopBlast.Runtime
         private readonly List<BotView> bots = new List<BotView>();
         private readonly PendingTrays pendingTrays = new PendingTrays();
         private readonly ProgressTween zoomTween;
-        private SuperFlyover flyover;
         private float zoomFrom = 1f;
         private float zoomTarget = 1f;
         private float zoom = 1f;
         private readonly List<LinkConnectorView> links = new List<LinkConnectorView>();
         private readonly BoosterCounts boosterCounts = new BoosterCounts();
         private readonly BoosterModeState mode = new BoosterModeState();
-        private readonly SuperShooterSweep sweep = new SuperShooterSweep();
-        private readonly List<Coord> dueCubes = new List<Coord>();
-        private readonly List<int> sweptElements = new List<int>();
-        private readonly List<PipeStageChanged> sweptStages = new List<PipeStageChanged>();
-        private readonly BotView superShooterBot;
+
+        // Module 49: the Super bot flight, and the use tick's events it holds back until its exit starts.
+        private readonly SuperBotView superBot;
+        private readonly List<SimEvent> heldEvents = new List<SimEvent>();
+        private ColorId pickedColor;
         private UI.BoosterStripPresenter strip;
         private readonly SpriteLibrary sprites;
 
@@ -79,6 +79,7 @@ namespace LoopBlast.Runtime
         private readonly List<float> arcs = new List<float>();
         private float botSize;
         private int boardWidth;
+        private int boardHeight;
         private SimState state;
         private BoosterMode shownMode;
 
@@ -117,7 +118,7 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Multiplier for the camera's orthographic size: a slight pull-back during
-        /// the colour pick and the Super Shooter flyover, eased in and out over
+        /// the colour pick and the Super bot flight, eased in and out over
         /// CameraPullSeconds (Module 22).
         /// </summary>
         public float CameraZoom => zoom;
@@ -150,7 +151,7 @@ namespace LoopBlast.Runtime
             Queue = new QueueView(parent, effects);
             botRoot = new GameObject("Bots").transform;
             botRoot.SetParent(parent, false);
-            superShooterBot = new BotView(botRoot, "SuperShooterBot", effectsConfig, levelId, sprites);
+            superBot = new SuperBotView(botRoot, effects.Root, effectsConfig, levelId, sprites, Board, sound);
             Hud = new HudView(parent, Conveyor.TrayCounterAnchor, effectsConfig, levelId, sprites, uiConfig);
             BoosterBar = new BoosterBarView(parent, sprites, uiConfig);
             HandBanner = new ModeBannerView(parent, "HandBanner", ModeBannerView.HandTitle, true, sprites);
@@ -219,6 +220,8 @@ namespace LoopBlast.Runtime
             paletteColors = PaletteColors.Parse(level.Palette);
             strip = boosterStrip ?? throw new ArgumentNullException(nameof(boosterStrip));
             boardWidth = level.Board.Width;
+            boardHeight = level.Board.Height;
+            superBot.Reserve(boardWidth * boardHeight);
             botSize = Layout.ConveyorBotSize(sprites.Art.BotBodyWidthFraction);
             Board.Build(level, paletteColors);
             Queue.Build(level, paletteColors);
@@ -251,6 +254,10 @@ namespace LoopBlast.Runtime
         public void Rebuild(SimState newState)
         {
             state = newState ?? throw new ArgumentNullException(nameof(newState));
+
+            // A Super bot flight cut short ends first, so the belt below snaps to the new run's speed (Module 49).
+            superBot.Clear();
+            heldEvents.Clear();
             visualPath = BotPath(state, screenLayout);
             Conveyor.SetPath(visualPath);
             Conveyor.SnapSpeed(BeltSpeed());
@@ -277,11 +284,6 @@ namespace LoopBlast.Runtime
 
             boosterCounts.Reset(strip);
             mode.Reset();
-            sweep.Clear();
-            sweptElements.Clear();
-            sweptStages.Clear();
-            superShooterBot.ResetMotion();
-            superShooterBot.Hide();
             Queue.Reset(state.Queue);
             Slots.Build(state.SlotCount);
             Slots.SetWarning(state.SlotsFullWarningActive);
@@ -319,7 +321,7 @@ namespace LoopBlast.Runtime
 
         /// <summary>Whether the green "+" of <paramref name="kind"/> may open Booster purchase now (no mode, level running).</summary>
         public bool CanOfferPurchase(BoosterKind kind) =>
-            mode.Mode == BoosterMode.None && !IsLevelOver && BoosterState(kind) == UI.BoosterButtonState.Empty;
+            mode.Mode == BoosterMode.None && !IsLevelOver && !superBot.IsActive && BoosterState(kind) == UI.BoosterButtonState.Empty;
 
         /// <summary>A purchase during the level: <paramref name="kind"/> now has <paramref name="count"/> (the inventory's count).</summary>
         public void SetBoosterCount(BoosterKind kind, int count)
@@ -337,6 +339,8 @@ namespace LoopBlast.Runtime
         {
             effects.Clear();
             shots.Clear();
+            superBot.Clear();
+            heldEvents.Clear();
         }
 
         /// <summary>
@@ -354,6 +358,53 @@ namespace LoopBlast.Runtime
             }
 
             var isRefusedPick = mode.Handle(simEvent);
+            if (simEvent is SuperShooterUsed used)
+            {
+                // Module 49: the Super bot flight starts collecting; the Queue keeps drawing the state before the use.
+                pickedColor = used.Color;
+                heldEvents.Clear();
+                superBot.BeginCollect(paletteColors[used.Color.Value]);
+                Queue.SetHeld(true);
+                ApplyMode();
+                return;
+            }
+
+            if (superBot.IsCollecting)
+            {
+                CollectForFlight(simEvent);
+                return;
+            }
+
+            Show(simEvent, isRefusedPick, false);
+        }
+
+        // Module 49: an event of the use tick, after SuperShooterUsed. The Cubes the use removed are the flight's shots
+        // (the Board forgets them now; they stay drawn until their shot lands); the use's own Surprise reveals flip at
+        // once; every other event of the tick (the D40 Shooter changes, Queue, Slots, Pipes, Ice, Keys, warning,
+        // Finale, Won or Lost) is held, in order, until the exit starts.
+        private void CollectForFlight(SimEvent simEvent)
+        {
+            if (simEvent is CubeDestroyed destroyed && destroyed.ShooterId < 0)
+            {
+                Board.NoteCubeDestroyed(destroyed.Cell);
+                superBot.AddCell(destroyed.Cell);
+                return;
+            }
+
+            if (simEvent is SurpriseRevealed revealed && revealed.Color == pickedColor)
+            {
+                sound.Play(SoundCues.ForEvent(simEvent));
+                Board.RevealSurprise(revealed.Cell, revealed.Color);
+                return;
+            }
+
+            heldEvents.Add(simEvent);
+        }
+
+        // Shows one event: its cue and its picture. isReplay marks an event held back by the Super bot flight and
+        // shown at its exit (Module 49).
+        private void Show(SimEvent simEvent, bool isRefusedPick, bool isReplay)
+        {
             sound.Play(SoundCues.ForEvent(simEvent));
 
             switch (simEvent)
@@ -363,8 +414,8 @@ namespace LoopBlast.Runtime
                     Board.NoteCubeDestroyed(destroyed.Cell);
                     if (destroyed.ShooterId < 0)
                     {
-                        // Super Shooter: already gone in the simulation, hidden by the sweep.
-                        sweep.Add(destroyed.Cell);
+                        // A Super Shooter Cube outside a flight (never expected): it pops at once.
+                        Board.SweepCube(destroyed.Cell);
                     }
                     else
                     {
@@ -383,16 +434,8 @@ namespace LoopBlast.Runtime
                     Board.RefillCube(refilled.Cell, refilled.Color, refilled.PipeElementId, refilled.TotalLeft);
                     break;
                 case PipeStageChanged stageChanged:
-                    // A Pipe that Super Shooter drains changes when the sweep ends, like a removed one (D40, D47).
-                    if (sweep.IsActive)
-                    {
-                        sweptStages.Add(stageChanged);
-                    }
-                    else
-                    {
-                        Board.SetPipeStage(stageChanged.ElementId, stageChanged.NewColor, stageChanged.TotalLeft);
-                    }
-
+                    // A Pipe that Super Shooter drains changes when the flight's exit starts (D40, D47, Module 49).
+                    Board.SetPipeStage(stageChanged.ElementId, stageChanged.NewColor, stageChanged.TotalLeft);
                     break;
                 case ElementHit hit:
                     // The number changes now; the squash, the debris and a last hit's removal wait for the projectile.
@@ -445,11 +488,11 @@ namespace LoopBlast.Runtime
                     Board.BreakPlank(plankBroken.ElementId, state.BoardView);
                     break;
                 case ElementRemoved removedElement:
-                    // A last hit or refill has already hidden its element; the Pipe that
-                    // Super Shooter drains hides when the sweep ends (D40). Hiding twice is harmless.
-                    if (sweep.IsActive)
+                    // A last hit or refill hides its element when its projectile or flight lands; the Pipe that Super
+                    // Shooter drains hides when the flight's exit starts (D40, Module 49). Hiding twice is harmless.
+                    if (isReplay && state.BoardView.Elements[removedElement.ElementId].Type == ElementType.Pipe)
                     {
-                        sweptElements.Add(removedElement.ElementId);
+                        Board.HideElement(removedElement.ElementId);
                     }
 
                     break;
@@ -515,16 +558,6 @@ namespace LoopBlast.Runtime
                     Queue.BeginShuffle(shuffled.Moves);
                     Queue.Refresh(state.Queue);
                     break;
-                case SuperShooterUsed _:
-                    // The gold Bot flies over the Board; its Colour's Cubes pop under it (Module 22).
-                    sweep.Begin(
-                        boardWidth, effectsConfig.SuperApproachSeconds, effectsConfig.SuperFlightSeconds, effectsConfig.SuperExitSeconds,
-                        effectsConfig.SuperSweepCubeDelay);
-                    flyover = new SuperFlyover(
-                        Layout.SuperShooterBotPosition, Board.Extent, effectsConfig.SuperArcHeightCells * Board.CellSize,
-                        effectsConfig.SuperApproachSeconds, effectsConfig.SuperFlightSeconds, effectsConfig.SuperExitSeconds);
-                    PlaceSuperShooterBot();
-                    break;
                 case TraysAdded _:
                     // The counter keeps the old count until a Tray lands on the Gate stack (view only, capped).
                     var token = pendingTrays.Add(effectsConfig.AddTrayCounterMaxDelaySeconds);
@@ -541,10 +574,14 @@ namespace LoopBlast.Runtime
                     Conveyor.BeginFinaleWave();
                     break;
                 case ShooterRemoved removed:
-                    // Left at 0 by Super Shooter: it shrinks away with a puff, like a spent Bot (Module 22).
+                    // Left at 0 by Super Shooter: it shrinks away with a puff, like a spent Bot (Module 22). A replayed
+                    // Queue entry already began its vanish while the held Queue still showed it (ReleaseFlight).
                     if (removed.EntryId >= 0)
                     {
-                        Queue.VanishRemoved(removed.EntryId);
+                        if (!isReplay)
+                        {
+                            Queue.VanishRemoved(removed.EntryId);
+                        }
                     }
                     else
                     {
@@ -581,7 +618,7 @@ namespace LoopBlast.Runtime
                     Slots.SetWarning(warning.Active);
                     break;
                 case Won _:
-                    // The overlay waits for the last projectiles, pops and a running flyover (view only, capped); see Animate.
+                    // The overlay waits for the last projectiles, pops and a running flight (view only, capped); see Animate.
                     mode.Reset();
                     PauseButton.SetVisible(false);
                     isRevealWon = true;
@@ -601,46 +638,13 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Advances the view-only animations by <paramref name="deltaSeconds"/>:
-        /// the belt scroll, the Super Shooter flyover, Door and refill animations,
+        /// the belt scroll, the Super bot flight, Door and refill animations,
         /// Shuffle lerps, the refusal shake, the Hand-mode pulse, the camera
         /// pull-back, held-back Trays and the result reveal. Never touches the simulation.
         /// </summary>
         public void Animate(float deltaSeconds)
         {
-            dueCubes.Clear();
-            sweep.Advance(deltaSeconds, dueCubes);
-            for (var i = 0; i < dueCubes.Count; i++)
-            {
-                Board.SweepCube(dueCubes[i]);
-            }
-
-            if (dueCubes.Count > 0)
-            {
-                // The flyover's pops sound like hit pops, through the same rate limit.
-                sound.Play(SoundCue.CubePop);
-            }
-
-            if (sweep.IsActive)
-            {
-                PlaceSuperShooterBot();
-            }
-            else
-            {
-                superShooterBot.Hide();
-                for (var i = 0; i < sweptElements.Count; i++)
-                {
-                    Board.HideElement(sweptElements[i]);
-                }
-
-                sweptElements.Clear();
-                for (var i = 0; i < sweptStages.Count; i++)
-                {
-                    Board.SetPipeStage(sweptStages[i].ElementId, sweptStages[i].NewColor, sweptStages[i].TotalLeft);
-                }
-
-                sweptStages.Clear();
-            }
-
+            AnimateFlight(deltaSeconds);
             AnimateZoom();
             if (pendingTrays.Advance(deltaSeconds) > 0)
             {
@@ -662,7 +666,7 @@ namespace LoopBlast.Runtime
             Queue.Animate(deltaSeconds);
 
             // Shots handled this frame fire in RefreshContinuous, so they count as in flight too.
-            var isBusy = shots.Count > 0 || effects.ActiveProjectiles > 0 || effects.ActivePops > 0 || sweep.IsActive;
+            var isBusy = shots.Count > 0 || effects.ActiveProjectiles > 0 || effects.ActivePops > 0 || superBot.IsActive;
             if (resultReveal.Advance(deltaSeconds, isBusy))
             {
                 if (DefersResult)
@@ -731,6 +735,19 @@ namespace LoopBlast.Runtime
         {
             var shooters = state.Shooters;
             EnsureBots(shooters.Count);
+            if (IsFlightFrozen)
+            {
+                // Module 49: until the flight's exit the launched Bots, their links and the tray counter keep showing
+                // the state before the use (no tick runs meanwhile); only running squashes and vanishes play on.
+                for (var i = 0; i < bots.Count; i++)
+                {
+                    bots[i].RefreshMotion();
+                }
+
+                RefreshBoosterBar();
+                return;
+            }
+
             var lapOffset = alpha * state.Speed;
             var wrapLap = state.Phase == SimPhase.Finale;
             var gap = state.Config.TrayGapUnits * visualPath.WorldPerUnitOnEdges;
@@ -878,18 +895,43 @@ namespace LoopBlast.Runtime
             ApplyMode();
         }
 
+        /// <summary>
+        /// Module 49: true while the simulation must not tick, from the Super Shooter use until its flight has ended
+        /// (SimDriver checks it after every tick and before every frame).
+        /// </summary>
+        public bool IsHoldingSim => superBot.IsActive;
+
+        /// <summary>
+        /// Module 49: true from a colour pick waiting for its result until the Super bot flight has ended; every level
+        /// tap (Queue, Slots, boosters, board, mode close, pause) does nothing then.
+        /// </summary>
+        public bool IsInputHeld => superBot.IsActive || (mode.Mode == BoosterMode.ColorPick && mode.IsAwaitingResult);
+
+        /// <summary>True while a Super bot flight plays (Module 49 Play Mode test).</summary>
+        public bool IsFlightPlaying => superBot.IsActive;
+
+        /// <summary>Seconds since the current Super bot flight launched (Module 49 Play Mode test).</summary>
+        public float FlightElapsed => superBot.Elapsed;
+
         private bool IsLevelOver => state == null || state.Phase == SimPhase.Won || state.Phase == SimPhase.Lost;
 
+        // Until the flight's exit starts, the Queue, the launched Bots and the tray counter show the state before the use.
+        private bool IsFlightFrozen => superBot.IsActive && !superBot.IsExitStarted;
+
         // The track's target speed in lap units per second: the simulation's lap speed while the level
-        // runs (doubled in the Finale), 0 once it is won or lost.
-        private float BeltSpeed() => IsLevelOver ? 0f : state.Speed * state.Config.TicksPerSecond;
+        // runs (doubled in the Finale), 0 once it is won or lost or while the Super bot flight holds the ticks.
+        private float BeltSpeed() => IsLevelOver || superBot.IsActive ? 0f : state.Speed * state.Config.TicksPerSecond;
 
         private bool CanPress(BoosterKind kind) =>
-            mode.Mode == BoosterMode.None && !IsLevelOver && boosterCounts.Available(kind) > 0 && strip.IsUnlocked(BoosterKinds.IdOf(kind));
+            mode.Mode == BoosterMode.None && !IsLevelOver && !superBot.IsActive && boosterCounts.Available(kind) > 0 &&
+            strip.IsUnlocked(BoosterKinds.IdOf(kind));
 
         private void ApplyMode()
         {
             var current = mode.Mode;
+
+            // The booster bar stays hidden from the colour pick until the Super bot flight has ended.
+            BoosterBar.SetVisible(current != BoosterMode.ColorPick && !superBot.IsActive);
             if (current == shownMode)
             {
                 return;
@@ -899,7 +941,64 @@ namespace LoopBlast.Runtime
             Queue.SetHandMode(current == BoosterMode.Hand);
             HandBanner.Show(current == BoosterMode.Hand);
             PickBanner.Show(current == BoosterMode.ColorPick);
-            BoosterBar.SetVisible(current != BoosterMode.ColorPick);
+        }
+
+        // Module 49: starts the flight once the use tick's events are all routed, advances it, and at its exit shows
+        // the held events; at its end the belt and the booster bar come back.
+        private void AnimateFlight(float deltaSeconds)
+        {
+            if (superBot.IsCollecting)
+            {
+                LaunchFlight();
+            }
+
+            superBot.Advance(deltaSeconds, out var hasExitStarted, out var hasEnded);
+            if (hasExitStarted)
+            {
+                ReleaseFlight();
+            }
+
+            if (hasEnded)
+            {
+                Conveyor.SnapSpeed(BeltSpeed());
+                ApplyMode();
+            }
+        }
+
+        private void LaunchFlight()
+        {
+            var extent = Board.Extent;
+            var launcher = Layout.SuperShooterBotPosition + effectsConfig.SuperBotLauncherOffset;
+
+            // Above the visible top even with the camera pulled back, by a whole bot.
+            var visible = screenLayout.VisibleRect;
+            var exitY = visible.center.y + (visible.yMax - visible.center.y) * Layout.ColorPickZoom +
+                        Layout.QueueBotSize * effectsConfig.SuperBotSizeScale;
+            var frame = new UI.SuperBotFrame(
+                extent.xMin, extent.yMax, Board.CellSize, new UI.SuperBotPoint(launcher.x, launcher.y), exitY);
+            superBot.Launch(boardWidth, boardHeight, frame);
+            Conveyor.SnapSpeed(0f);
+        }
+
+        // The exit starts: Queue entries the use left at 0 at the front vanish where the held Queue still shows them,
+        // then the Queue, the Bots and the tray counter follow the state again and the held events play in order.
+        private void ReleaseFlight()
+        {
+            for (var i = 0; i < heldEvents.Count; i++)
+            {
+                if (heldEvents[i] is ShooterRemoved removed && removed.EntryId >= 0)
+                {
+                    Queue.VanishRemoved(removed.EntryId);
+                }
+            }
+
+            Queue.SetHeld(false);
+            for (var i = 0; i < heldEvents.Count; i++)
+            {
+                Show(heldEvents[i], false, true);
+            }
+
+            heldEvents.Clear();
         }
 
         private void RefreshBoosterBar()
@@ -980,20 +1079,10 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // The gold Bot on its flyover path, turned along its heading (the image faces up), fading out over the exit.
-        private void PlaceSuperShooterBot()
-        {
-            var elapsed = sweep.Elapsed;
-            var heading = flyover.Heading(elapsed);
-            var angle = heading.sqrMagnitude > 0f ? BotPose.FacingBoardAngle(heading) - QuarterTurnDegrees : 0f;
-            var fade = flyover.ExitFade(elapsed);
-            superShooterBot.ShowSuper(flyover.Position(elapsed), Layout.QueueBotSize * fade, angle, fade);
-        }
-
-        // Eases the camera into its pull-back while the colour pick or the flyover runs, and back out after.
+        // Eases the camera into its pull-back while the colour pick or the Super bot flight runs, and back out after.
         private void AnimateZoom()
         {
-            var target = mode.Mode == BoosterMode.ColorPick || sweep.IsActive ? Layout.ColorPickZoom : 1f;
+            var target = mode.Mode == BoosterMode.ColorPick || superBot.IsActive ? Layout.ColorPickZoom : 1f;
             if (!Mathf.Approximately(target, zoomTarget))
             {
                 zoomFrom = zoom;
@@ -1004,8 +1093,8 @@ namespace LoopBlast.Runtime
             zoom = zoomTween.IsRunning ? Mathf.Lerp(zoomFrom, zoomTarget, EffectCurves.EaseInOut(zoomTween.Value)) : zoomTarget;
         }
 
-        // The result overlay waits at most this long: past a running flyover when the level ends during one (Module 22).
-        private float RevealCap() => sweep.Remaining + effectsConfig.WinRevealMaxDelaySeconds;
+        // The result overlay waits at most this long: past a running Super bot flight when the level ends in one (Module 49).
+        private float RevealCap() => superBot.Remaining + effectsConfig.WinRevealMaxDelaySeconds;
 
         private void OnTrayLanded(int token)
         {

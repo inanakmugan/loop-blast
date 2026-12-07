@@ -14,7 +14,7 @@ namespace LoopBlast.Runtime
         /// <summary>A Bot fires, at the muzzle flash.</summary>
         Shot = 0,
 
-        /// <summary>A Cube pops where its projectile lands, or under the Super Shooter flyover; also a Hard Pixel's removal.</summary>
+        /// <summary>A Cube pops where its projectile or a Super bot shot lands; also a Hard Pixel's removal.</summary>
         CubePop,
 
         /// <summary>A projectile lands on a Hard Pixel, Door or Snake without removing a Hard Pixel.</summary>
@@ -50,7 +50,7 @@ namespace LoopBlast.Runtime
         /// <summary>The Slots-full warning turned on.</summary>
         SlotsFull,
 
-        /// <summary>The Super Shooter flyover started.</summary>
+        /// <summary>The Super bot's sweep started (Module 49).</summary>
         SuperShooter,
 
         /// <summary>The Add Tray flight landed.</summary>

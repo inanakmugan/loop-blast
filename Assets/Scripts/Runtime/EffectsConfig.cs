@@ -15,6 +15,11 @@ namespace LoopBlast.Runtime
     [CreateAssetMenu(menuName = "Loop Blast/Effects Config", fileName = "EffectsConfig")]
     public sealed class EffectsConfig : ScriptableObject
     {
+        // Validation bounds, not tunables: launch + sweep + exit may differ from the total by float rounding only,
+        // and no pitch step may play a clip faster than three times its speed.
+        private const float SuperBotTotalTolerance = 1e-4f;
+        private const float SuperBotMaxPitch = 3f;
+
         [Header("Shot")]
         [SerializeField] private float projectileSeconds = 0.10f;
         [SerializeField] private float projectileSizeCells = 1.2f;
@@ -119,12 +124,29 @@ namespace LoopBlast.Runtime
         [SerializeField] private Color finaleWaveColor = Color.white;
 
         [Header("Super Shooter")]
-        [SerializeField] private float superApproachSeconds = 0.3f;
-        [SerializeField] private float superFlightSeconds = 1.6f;
-        [SerializeField] private float superExitSeconds = 0.25f;
-        [SerializeField] private float superArcHeightCells = 2f;
-        [SerializeField] private float superSweepCubeDelay = 0.015f;
         [SerializeField] private float cameraPullSeconds = 0.3f;
+
+        [Header("Super bot (Module 49)")]
+        [SerializeField] private float superBotTotalSeconds = 2f;
+        [SerializeField] private float superBotLaunchSeconds = 0.35f;
+        [SerializeField] private float superBotSweepSeconds = 1.3f;
+        [SerializeField] private float superBotExitSeconds = 0.35f;
+        [SerializeField] private float superBotTurnSeconds = 0.08f;
+        [SerializeField] private float superBotMaxTurnShare = 0.4f;
+        [SerializeField] private int superBotMaxPasses = 5;
+        [SerializeField] private float superBotShotSeconds = 0.12f;
+        [SerializeField] private float superBotHeightCells = 0.6f;
+        [SerializeField] private float superBotTurnBulgeCells = 0.8f;
+        [SerializeField] private float superBotExitDriftCells = 2f;
+        [SerializeField] private float superBotTiltDegrees = 10f;
+        [SerializeField] private float superBotSizeScale = 1.2f;
+        [SerializeField] private float superBotSquash = 0.15f;
+        [SerializeField] private Vector2 superBotLauncherOffset = Vector2.zero;
+        [SerializeField] private float superBotMaxFrameSeconds = 0.1f;
+        [SerializeField] private float superBotShotSoundsPerSecond = 11f;
+        [SerializeField] private float superBotPopSoundsPerSecond = 11f;
+        [SerializeField] private float[] superBotPitchSteps = { 1f, 1.03f, 1.06f, 1.09f, 1.12f, 1.09f, 1.06f, 1.03f };
+        [SerializeField] private int superShotPoolSize = 120;
 
         [Header("Slots and Tube")]
         [SerializeField] private float slotWarnPulseSeconds = 0.6f;
@@ -437,23 +459,79 @@ namespace LoopBlast.Runtime
         /// <summary>The colour chevrons brighten to as the wave passes.</summary>
         public Color FinaleWaveColor => finaleWaveColor;
 
-        /// <summary>Seconds the gold Bot takes from its launcher to the Board's left side.</summary>
-        public float SuperApproachSeconds => superApproachSeconds;
-
-        /// <summary>Seconds the gold Bot takes to fly across the Board.</summary>
-        public float SuperFlightSeconds => superFlightSeconds;
-
-        /// <summary>Seconds the gold Bot takes to leave past the Board's right side, shrinking and fading.</summary>
-        public float SuperExitSeconds => superExitSeconds;
-
-        /// <summary>How far above the Board's top the flight arc's control point lies, in Cells.</summary>
-        public float SuperArcHeightCells => superArcHeightCells;
-
-        /// <summary>Delay between consecutive Cube pops down one column under the flying Bot.</summary>
-        public float SuperSweepCubeDelay => superSweepCubeDelay;
-
         /// <summary>Seconds the camera takes to ease into or out of its Super Shooter pull-back.</summary>
         public float CameraPullSeconds => cameraPullSeconds;
+
+        /// <summary>Seconds of the whole Super bot flight (D84); launch, sweep and exit must add up to it.</summary>
+        public float SuperBotTotalSeconds => superBotTotalSeconds;
+
+        /// <summary>Seconds the Super bot rises from the launcher to the start of its first pass.</summary>
+        public float SuperBotLaunchSeconds => superBotLaunchSeconds;
+
+        /// <summary>Seconds of every pass and turn together; fixed, so a large board does not lengthen the flight.</summary>
+        public float SuperBotSweepSeconds => superBotSweepSeconds;
+
+        /// <summary>Seconds the Super bot takes to leave through the top; the Color's Shooters change as it starts.</summary>
+        public float SuperBotExitSeconds => superBotExitSeconds;
+
+        /// <summary>Seconds of one turn between passes, before <see cref="SuperBotMaxTurnShare"/> caps it.</summary>
+        public float SuperBotTurnSeconds => superBotTurnSeconds;
+
+        /// <summary>The largest share of the sweep all turns together may take.</summary>
+        public float SuperBotMaxTurnShare => superBotMaxTurnShare;
+
+        /// <summary>The most passes of a sweep; more rows are grouped into this many bands of neighbouring rows.</summary>
+        public int SuperBotMaxPasses => superBotMaxPasses;
+
+        /// <summary>Seconds a Super bot shot flies to its Cube; at most the exit, so every pop ends inside the flight.</summary>
+        public float SuperBotShotSeconds => superBotShotSeconds;
+
+        /// <summary>How far above a pass row's centre the Super bot flies, in Cells.</summary>
+        public float SuperBotHeightCells => superBotHeightCells;
+
+        /// <summary>How far past the board edge a turn bulges, in Cells.</summary>
+        public float SuperBotTurnBulgeCells => superBotTurnBulgeCells;
+
+        /// <summary>How far the exit drifts in the last pass's direction, in Cells.</summary>
+        public float SuperBotExitDriftCells => superBotExitDriftCells;
+
+        /// <summary>How far the Super bot leans toward its motion, in degrees.</summary>
+        public float SuperBotTiltDegrees => superBotTiltDegrees;
+
+        /// <summary>The Super bot's size, in Queue Bot sizes.</summary>
+        public float SuperBotSizeScale => superBotSizeScale;
+
+        /// <summary>Peak stretch of the launch: the bot is (1 - this) wide and (1 + this) tall mid-rise.</summary>
+        public float SuperBotSquash => superBotSquash;
+
+        /// <summary>Added to the launcher, the bottom centre of the Conveyor, in world units.</summary>
+        public Vector2 SuperBotLauncherOffset => superBotLauncherOffset;
+
+        /// <summary>
+        /// The most flight time one frame may advance: after a hidden tab or a lost focus the flight resumes where it
+        /// was instead of jumping ahead.
+        /// </summary>
+        public float SuperBotMaxFrameSeconds => superBotMaxFrameSeconds;
+
+        /// <summary>Most shot sounds per second of flight; shots beyond it fly silently.</summary>
+        public float SuperBotShotSoundsPerSecond => superBotShotSoundsPerSecond;
+
+        /// <summary>Most pop sounds per second of flight; pops beyond it are silent.</summary>
+        public float SuperBotPopSoundsPerSecond => superBotPopSoundsPerSecond;
+
+        /// <summary>The fixed pitch sequence of the shot and pop sounds, indexed by shot number (no random pitch).</summary>
+        public IReadOnlyList<float> SuperBotPitchSteps => superBotPitchSteps;
+
+        /// <summary>
+        /// Super bot shots built when the Game scene starts; when more are in flight at once the oldest lands at once
+        /// and is reused. The default covers the measured peak of every shipped level (114, dev_big40).
+        /// </summary>
+        public int SuperShotPoolSize => superShotPoolSize;
+
+        /// <summary>The flight's numbers for the engine-free path and shot schedule (Module 49).</summary>
+        public UI.SuperBotTiming SuperBotTiming => new UI.SuperBotTiming(
+            superBotLaunchSeconds, superBotSweepSeconds, superBotExitSeconds, superBotTurnSeconds, superBotMaxTurnShare, superBotMaxPasses,
+            superBotShotSeconds, superBotHeightCells, superBotTurnBulgeCells, superBotExitDriftCells, superBotTiltDegrees, superBotSquash);
 
         /// <summary>Seconds of one pulse of the Slots-full warning.</summary>
         public float SlotWarnPulseSeconds => slotWarnPulseSeconds;
@@ -496,9 +574,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>Tray flights at once; beyond it the counter updates without one.</summary>
         public int TrayFlightPoolCap => trayFlightPoolCap;
-
-        /// <summary>Seconds of the whole Super Shooter flyover: approach, across, exit.</summary>
-        public float SuperFlyoverSeconds => superApproachSeconds + superFlightSeconds + superExitSeconds;
 
         /// <summary>Projectiles in flight at once; beyond it a shot lands without one.</summary>
         public int ProjectilePoolCap => projectilePoolCap;
@@ -743,12 +818,8 @@ namespace LoopBlast.Runtime
             Positive(errors, nameof(snakeRetractSeconds), snakeRetractSeconds);
             Positive(errors, nameof(finaleWaveSeconds), finaleWaveSeconds);
             Positive(errors, nameof(finaleWaveWidth), finaleWaveWidth);
-            Positive(errors, nameof(superApproachSeconds), superApproachSeconds);
-            Positive(errors, nameof(superFlightSeconds), superFlightSeconds);
-            Positive(errors, nameof(superExitSeconds), superExitSeconds);
-            NotNegative(errors, nameof(superArcHeightCells), superArcHeightCells);
-            NotNegative(errors, nameof(superSweepCubeDelay), superSweepCubeDelay);
             Positive(errors, nameof(cameraPullSeconds), cameraPullSeconds);
+            ValidateSuperBot(errors);
             Positive(errors, nameof(slotWarnPulseSeconds), slotWarnPulseSeconds);
             Unit(errors, nameof(slotWarnMinMix), slotWarnMinMix);
             Positive(errors, nameof(tubeRiseSeconds), tubeRiseSeconds);
@@ -800,6 +871,66 @@ namespace LoopBlast.Runtime
             AtLeastOne(errors, nameof(maxDebrisPerPop), maxDebrisPerPop);
             AtLeastOne(errors, nameof(tweenCapacity), tweenCapacity);
             return errors;
+        }
+
+        // Module 49: every time positive, the parts adding up to the total, shots landing before the flight ends.
+        private void ValidateSuperBot(List<string> errors)
+        {
+            Positive(errors, nameof(superBotTotalSeconds), superBotTotalSeconds);
+            Positive(errors, nameof(superBotLaunchSeconds), superBotLaunchSeconds);
+            Positive(errors, nameof(superBotSweepSeconds), superBotSweepSeconds);
+            Positive(errors, nameof(superBotExitSeconds), superBotExitSeconds);
+            Positive(errors, nameof(superBotTurnSeconds), superBotTurnSeconds);
+            Positive(errors, nameof(superBotShotSeconds), superBotShotSeconds);
+            Positive(errors, nameof(superBotMaxFrameSeconds), superBotMaxFrameSeconds);
+            var parts = superBotLaunchSeconds + superBotSweepSeconds + superBotExitSeconds;
+            if (!(Mathf.Abs(parts - superBotTotalSeconds) <= SuperBotTotalTolerance))
+            {
+                errors.Add(
+                    $"superBotLaunchSeconds + superBotSweepSeconds + superBotExitSeconds must equal {nameof(superBotTotalSeconds)} " +
+                    $"{superBotTotalSeconds} (is {parts}).");
+            }
+
+            if (!(superBotShotSeconds <= superBotExitSeconds))
+            {
+                errors.Add($"{nameof(superBotShotSeconds)} must not exceed {nameof(superBotExitSeconds)} {superBotExitSeconds} (is {superBotShotSeconds}).");
+            }
+
+            if (!(superBotMaxTurnShare > 0f && superBotMaxTurnShare < 1f))
+            {
+                errors.Add($"{nameof(superBotMaxTurnShare)} must be above 0 and below 1 (is {superBotMaxTurnShare}).");
+            }
+
+            AtLeastOne(errors, nameof(superBotMaxPasses), superBotMaxPasses);
+            NotNegative(errors, nameof(superBotHeightCells), superBotHeightCells);
+            NotNegative(errors, nameof(superBotTurnBulgeCells), superBotTurnBulgeCells);
+            NotNegative(errors, nameof(superBotExitDriftCells), superBotExitDriftCells);
+            NotNegative(errors, nameof(superBotTiltDegrees), superBotTiltDegrees);
+            Positive(errors, nameof(superBotSizeScale), superBotSizeScale);
+            if (!(superBotSquash >= 0f && superBotSquash < 1f))
+            {
+                errors.Add($"{nameof(superBotSquash)} must be at least 0 and below 1 (is {superBotSquash}).");
+            }
+
+            Positive(errors, nameof(superBotShotSoundsPerSecond), superBotShotSoundsPerSecond);
+            Positive(errors, nameof(superBotPopSoundsPerSecond), superBotPopSoundsPerSecond);
+            if (superBotPitchSteps == null || superBotPitchSteps.Length == 0)
+            {
+                errors.Add($"{nameof(superBotPitchSteps)} must hold at least one step.");
+            }
+            else
+            {
+                for (var i = 0; i < superBotPitchSteps.Length; i++)
+                {
+                    var step = superBotPitchSteps[i];
+                    if (!(step > 0f && step <= SuperBotMaxPitch))
+                    {
+                        errors.Add($"{nameof(superBotPitchSteps)}[{i}] must be above 0 and at most {SuperBotMaxPitch} (is {step}).");
+                    }
+                }
+            }
+
+            AtLeastOne(errors, nameof(superShotPoolSize), superShotPoolSize);
         }
 
         private static void Positive(List<string> errors, string name, float value)
