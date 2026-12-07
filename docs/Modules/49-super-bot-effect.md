@@ -142,3 +142,31 @@ modified, the flight and its timing, how the view reads the events, the
 win-flow wait, sounds, pooling, config fields with defaults, test
 counts, owner steps in order with exact menu paths, deviations with
 reasons.
+
+## Resolved during implementation
+
+- The view already played a Module 22 flyover (an arc with pops, no
+  shots). Module 49 replaced it; SuperFlyover, SuperShooterSweep and
+  their tests were removed.
+- Flight at the defaults: launch 0.35 s, sweep 1.3 s, exit 0.35 s. Up to
+  superBotMaxPasses (5) rows get one pass each; more rows are split into
+  5 bands of near-equal size, flown at their middle row, firing at every
+  Cube of the band. Turns are capped at 40 percent of the sweep, so the
+  sweep lasts 1.3 s on every board.
+- The simulation is held for the flight (ISimHold on SimDriver), as an
+  open dialog holds it. The Conveyor stands still, the use tick's other
+  events are buffered and play at the exit, and each tick's event list
+  matches a run without the view (Play Mode test). The flight clock is
+  capped per frame (superBotMaxFrameSeconds), so after a hidden tab the
+  flight resumes and no simulation time is banked.
+- Level taps, pause and Escape are refused from the colour pick to the
+  end of the flight; the win reveal waits for the flight.
+- Sounds: launch at take-off, super_shooter at the sweep start (played
+  alone, so a quick second use restarts it), shot and cube_pop at most
+  11 per second with fixed pitch steps, vanish once at the exit.
+- Shots are pooled (superShotPoolSize 120, from a measured peak of 114
+  on dev_big40); the campaign peak is 48. Pops keep the existing pool.
+- Every value lives in EffectsConfig; the sweep path, shot schedule,
+  pose, pitch steps and sound rate gate are engine-free in LoopBlast.UI.
+- Edit Mode 4592 and Play Mode 22 tests green; the owner played level 18
+  and dev_big40.
