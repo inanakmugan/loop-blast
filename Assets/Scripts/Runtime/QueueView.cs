@@ -66,6 +66,7 @@ namespace LoopBlast.Runtime
         private float pulseTime;
         private int shakeEntryId = -1;
         private float shakeElapsed;
+        private bool isHeld;
 
         // Where the rows are drawn and cut off on this screen (Module 27); 9:16 until the first ApplyLayout.
         private ScreenLayout screen = ScreenLayout.Reference;
@@ -232,6 +233,7 @@ namespace LoopBlast.Runtime
         /// <summary>Shows <paramref name="state"/> from scratch: normal layout, no animation in progress.</summary>
         public void Reset(QueueState state)
         {
+            isHeld = false;
             isHandMode = false;
             scrollOffset = 0f;
             shakeEntryId = -1;
@@ -567,9 +569,27 @@ namespace LoopBlast.Runtime
             ? screen.HandCellCenter(column, row, columnCount, scrollOffset)
             : screen.QueueCellCenter(column, row, columnCount);
 
+        /// <summary>
+        /// Module 49: while held, the Queue keeps drawing what it last drew (the Super bot flight shows the state
+        /// before the use until its exit); releasing re-lays it out from the current state at once.
+        /// </summary>
+        public void SetHeld(bool isHeldNow)
+        {
+            if (isHeld == isHeldNow)
+            {
+                return;
+            }
+
+            isHeld = isHeldNow;
+            if (!isHeld)
+            {
+                LayOut();
+            }
+        }
+
         private void LayOut()
         {
-            if (queue == null)
+            if (queue == null || isHeld)
             {
                 return;
             }

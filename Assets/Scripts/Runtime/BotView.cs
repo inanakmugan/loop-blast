@@ -321,13 +321,16 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Shows the gold Super Shooter Bot on its flyover (Module 22): at
-        /// <paramref name="position"/>, turned <paramref name="angle"/> degrees, at
-        /// <paramref name="alpha"/> as it fades out over the exit.
+        /// Shows the gold Super bot on its flight (Module 49): at <paramref name="position"/>, leaning
+        /// <paramref name="angle"/> degrees, at <paramref name="alpha"/>, squashed by <paramref name="squash"/> in its
+        /// own axes (x across, y along the way it faces; one when at rest). It never runs a Module 22 motion.
         /// </summary>
-        public void ShowSuper(Vector2 position, float size, float angle, float alpha)
+        public void ShowSuper(Vector2 position, float size, float angle, float alpha, Vector2 squash)
         {
             Show(position, Look.Super, Color.white, 0, alpha, size, angle, false);
+            var worldScale = BotSquash.WorldAxisScale(angle, squash);
+            motion.localScale = new Vector3(worldScale.x, worldScale.y, 1f);
+            motion.localPosition = Vector3.zero;
         }
 
         /// <summary>

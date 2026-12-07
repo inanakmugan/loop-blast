@@ -13,6 +13,8 @@ namespace LoopBlast.Runtime
     /// Module 32: while paused (any open dialog of the level) no tick runs and
     /// the frame clock is not even told about the frame, so no time is banked
     /// and the outcome after resuming is the one of a run without the pause.
+    /// Module 49: a hold (<see cref="SetHold"/>, the Super bot flight) works the same way, and the frame that
+    /// started it runs no further tick.
     /// </summary>
     public sealed class SimDriver
     {
@@ -23,6 +25,12 @@ namespace LoopBlast.Runtime
         // Test hook (Module 30 Play Mode smoke test): inputs stamped with the tick they are applied at.
         private IReadOnlyList<(int Tick, SimInput Input)> script;
         private int scriptNext;
+
+        // Test hook (Module 49 Play Mode test): every routed event with its tick, in order.
+        private List<SimEvent> recorder;
+
+        // Module 49: the Super bot flight holds the ticks; null when nothing can hold them.
+        private ISimHold hold;
 
         /// <summary>The simulation being driven.</summary>
         public Sim Sim { get; private set; }
@@ -41,6 +49,15 @@ namespace LoopBlast.Runtime
 
         /// <summary>Pauses or resumes; a restart (<see cref="Reset"/>) keeps the state, the dialogs own it.</summary>
         public void SetPaused(bool isPaused) => IsPaused = isPaused;
+
+        /// <summary>
+        /// Module 49: while <paramref name="source"/> holds, <see cref="Advance"/> runs no tick and banks no time,
+        /// exactly as while paused, and a frame stops after the tick whose events started the hold.
+        /// </summary>
+        public void SetHold(ISimHold source) => hold = source;
+
+        /// <summary>True while the view holds the ticks (the Super bot flight).</summary>
+        public bool IsHeld => hold != null && hold.IsHoldingSim;
 
         /// <summary>
         /// Creates a driver that routes every event to <paramref name="view"/> and runs at most
@@ -103,6 +120,12 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
+        /// Test hook (Module 49 Play Mode test, not used in play): from now on every event routed to the view is also
+        /// added to <paramref name="events"/>, in order (each carries its tick). Null stops recording.
+        /// </summary>
+        internal void SetRecorder(List<SimEvent> events) => recorder = events;
+
+        /// <summary>
         /// Adds <paramref name="deltaSeconds"/> of frame time and runs every whole
         /// tick it covers, up to the clock's limit. Pending input goes
         /// to the first tick; each tick's events are routed before the next Step,
@@ -110,7 +133,7 @@ namespace LoopBlast.Runtime
         /// </summary>
         public void Advance(double deltaSeconds)
         {
-            if (!IsRunning || IsPaused)
+            if (!IsRunning || IsPaused || IsHeld)
             {
                 return;
             }
@@ -123,6 +146,7 @@ namespace LoopBlast.Runtime
                 pending.Clear();
                 for (var i = 0; i < events.Count; i++)
                 {
+                    recorder?.Add(events[i]);
                     view.Handle(events[i]);
                 }
 
@@ -131,6 +155,12 @@ namespace LoopBlast.Runtime
                 {
                     IsRunning = false;
                     clock.Freeze();
+                    return;
+                }
+
+                if (IsHeld)
+                {
+                    // Module 49: this tick started a hold; the rest of the frame's ticks are dropped, not banked.
                     return;
                 }
             }

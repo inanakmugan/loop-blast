@@ -466,7 +466,8 @@ namespace LoopBlast.Runtime
             {
                 autoRestartSeconds = 0f;
                 // No input while a booster mode is open: taps on the Queue and Slots do not reach the game then either.
-                if (view.Mode == BoosterMode.None && !view.Overlay.IsVisible && autoplay.TryChoose(driver.Sim.State, out var autoInput))
+                if (view.Mode == BoosterMode.None && !view.Overlay.IsVisible && !view.IsInputHeld &&
+                    autoplay.TryChoose(driver.Sim.State, out var autoInput))
                 {
                     driver.Enqueue(autoInput);
                 }
@@ -529,6 +530,9 @@ namespace LoopBlast.Runtime
                 dialogs.SetTier(tier);
                 eventTee = new TutorialEventTee(view);
                 driver = new SimDriver(eventTee, simConfig.MaxStepsPerFrame);
+
+                // Module 49: the Super bot flight holds the ticks like a pause.
+                driver.SetHold(view);
                 tapInput = new TapInput(
                     viewCamera, view.Overlay, view.Slots, view.Queue, view.BoosterBar, view.HandBanner, view.PickBanner, view.Board,
                     view.PauseButton, devMenu);
@@ -754,7 +758,7 @@ namespace LoopBlast.Runtime
             // The last dialog closed (Resume, Escape, a restart): the level runs on from the tick it was held at.
             SyncPause();
             dialogs.Animate(Time.unscaledDeltaTime);
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && OpenPause())
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !view.IsInputHeld && OpenPause())
             {
                 // Back with no dialog open opens the pause panel (Module 32); nothing else this frame.
                 SyncPause();
@@ -766,6 +770,12 @@ namespace LoopBlast.Runtime
             if (!TutorialTapGate.Passes(tap, tutorial))
             {
                 // Module 35: a forced step accepts a gameplay tap only on its target; anything else does nothing.
+                tap = Tap.None;
+            }
+
+            if (view.IsInputHeld && IsLevelTap(tap.Kind))
+            {
+                // Module 49: from the colour pick until the Super bot flight ends, level taps (pause too) do nothing.
                 tap = Tap.None;
             }
 
@@ -892,6 +902,26 @@ namespace LoopBlast.Runtime
             view.RefreshContinuous(driver.Alpha);
         }
 
+        // Module 49: the taps a Super bot flight blocks; the development buttons (Levels, Auto, Dev) and the result
+        // buttons (not shown during a flight) are not among them.
+        private static bool IsLevelTap(TapKind kind)
+        {
+            switch (kind)
+            {
+                case TapKind.Slot:
+                case TapKind.TemporarySlot:
+                case TapKind.Column:
+                case TapKind.Booster:
+                case TapKind.HandEntry:
+                case TapKind.BoardCell:
+                case TapKind.CloseMode:
+                case TapKind.Pause:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         // The level's result is revealed (Module 33): the win screen, or the continue offer for a loss that can be
         // continued (Out of space always; Locked only when a front-row Lock can open), else straight to the decline.
         private void OpenResult()
@@ -976,7 +1006,8 @@ namespace LoopBlast.Runtime
         // Opens the pause panel while the level runs; false once it is won or lost (the result overlay rules then).
         private bool OpenPause()
         {
-            if (view == null || driver == null || !driver.IsRunning || dialogs.IsOpen)
+            // Module 49: not from the colour pick until the Super bot flight has ended.
+            if (view == null || driver == null || !driver.IsRunning || dialogs.IsOpen || view.IsInputHeld)
             {
                 return false;
             }
@@ -1693,12 +1724,14 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Test hook (Module 35): a tap on Queue column or Slot <paramref name="index"/> through the same tutorial gate
-        /// as a real tap. False, sending nothing, when the gate refuses it or the level is not running.
+        /// as a real tap, and the Super bot flight's input hold (Module 49). False, sending nothing, when a gate refuses
+        /// it or the level is not running.
         /// </summary>
         internal bool PressGameplayTap(TapKind kind, int index)
         {
             var tap = new Tap(kind, index);
-            if (driver == null || !driver.IsRunning || dialogs.IsOpen || !TutorialTapGate.Passes(tap, tutorial))
+            if (driver == null || !driver.IsRunning || dialogs.IsOpen || !TutorialTapGate.Passes(tap, tutorial) ||
+                (view.IsInputHeld && IsLevelTap(kind)))
             {
                 return false;
             }
