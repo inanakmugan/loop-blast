@@ -27,6 +27,28 @@ namespace LoopBlast.Runtime
         /// <summary>Width of a pill around text <paramref name="textWidth"/> wide: the padding on both sides, at least <paramref name="minWidth"/>.</summary>
         public static float PillWidth(float textWidth, float padding, float minWidth) => Mathf.Max(minWidth, textWidth + 2f * padding);
 
+        /// <summary>
+        /// A pill no wider than <paramref name="maxWidth"/> (Module 48): <see cref="PillWidth"/>, capped.
+        /// </summary>
+        public static float PillWidth(float textWidth, float padding, float minWidth, float maxWidth) =>
+            Mathf.Min(maxWidth, PillWidth(textWidth, padding, minWidth));
+
+        /// <summary>
+        /// The font size at which text <paramref name="textWidth"/> wide at <paramref name="fontSize"/> fits inside a pill of
+        /// <paramref name="maxWidth"/> with its padding (Module 48): <paramref name="fontSize"/> when it already fits,
+        /// smaller in proportion otherwise, never below <paramref name="minFontSize"/>.
+        /// </summary>
+        public static float FitFontSize(float fontSize, float textWidth, float padding, float maxWidth, float minFontSize)
+        {
+            var room = maxWidth - 2f * padding;
+            if (!(textWidth > room) || !(textWidth > 0f))
+            {
+                return fontSize;
+            }
+
+            return Mathf.Max(minFontSize, fontSize * room / textWidth);
+        }
+
         /// <summary>The uniform scale that makes a picture of <paramref name="natural"/> size cover <paramref name="area"/>, cropping what overhangs.</summary>
         public static float CoverScale(Vector2 natural, Vector2 area) => Mathf.Max(area.x / natural.x, area.y / natural.y);
     }

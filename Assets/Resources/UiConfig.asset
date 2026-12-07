@@ -24,7 +24,7 @@ MonoBehaviour:
   backdropColor: {r: 0, g: 0, b: 0, a: 0.55}
   heartColor: {r: 1, g: 0.3529412, b: 0.43137255, a: 1}
   lockedNodeDim: 0.15
-  currentNodeScale: 1.22
+  currentNodeScale: 1.1
   currentPulseScale: 1.05
   currentPulseSeconds: 0.9
   dialogInSeconds: 0.25
@@ -34,7 +34,7 @@ MonoBehaviour:
   dialogOutEndScale: 0.9
   pressSquashScale: 0.92
   pressSquashSeconds: 0.08
-  mapNodeSpacing: 3.65
+  mapNodeSpacing: 5
   mapScrollWheelStep: 2
   mapScrollDecay: 6
   mapDragThreshold: 0.25
@@ -70,14 +70,14 @@ MonoBehaviour:
   featurePictureBox: 5
   featurePictureCapacity: 6
   boosterHintSeconds: 6
-  tabBarHeight: 2.1
-  tabFontSize: 7.3
+  tabBarHeight: 3.83
+  tabFontSize: 9
   tabRaise: 0.67
   tabSlideSeconds: 0.2
-  tabIconSize: 2
+  tabIconSize: 2.55
   tabCurrentIconScale: 1.17
-  tabIconLift: 1.33
-  tabLabelDrop: 0.45
+  tabIconLift: 2.25
+  tabLabelDrop: 0
   dailyDialogSize: {x: 16, y: 20}
   dailyColumns: 4
   dailyRows: 2
@@ -98,7 +98,7 @@ MonoBehaviour:
   passNextColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
   passReachedColor: {r: 0.49411765, g: 0.8509804, b: 0.34117648, a: 1}
   passLockedDim: 0.45
-  medallionSize: 2.47
+  medallionSize: 3.33
   medallionGap: 1.37
   eventScreenSize: {x: 17, y: 26}
   passRowHeight: 3
@@ -134,14 +134,16 @@ MonoBehaviour:
   streakWinsFontSize: 6.33
   lineIconSize: 1.3
   lineIconGap: 0.3
-  nodeSize: 2.73
-  nodeFaceHeight: 2.57
-  nodeCheckSize: 1.5
-  nodeNumberFontSize: 9.2
+  nodeSize: 3
+  nodeFaceHeight: 2.82
+  nodeCheckSize: 1.65
+  nodeNumberFontSize: 10.1
   nodeNumberLift: 0
-  nodeLabelFontSize: 5.4
-  nodeLabelPillHeight: 0.77
-  nodeLabelDrop: 1.45
+  nodeLabelFontSize: 5.9
+  nodeLabelPillHeight: 0.85
+  nodeLabelDrop: 1.6
+  nodeLabelMinWidth: 2.27
+  nodeLabelMaxWidth: 3.46
   hardLabelColor: {r: 1, g: 0.6901961, b: 0.22745098, a: 1}
   veryHardLabelColor: {r: 1, g: 0.41960785, b: 0.41960785, a: 1}
   pathWidth: 0.9
@@ -151,41 +153,43 @@ MonoBehaviour:
   edgeFadeTopColor: {r: 0.15686275, g: 0.80784315, b: 0.9254902, a: 1}
   edgeFadeBottomColor: {r: 0.13333334, g: 0.43137255, b: 0.8862745, a: 1}
   edgeFadeTopHeight: 1.6
-  edgeFadeBottomHeight: 4.7
+  edgeFadeBottomHeight: 5.8
   topBarMargin: 0.5
   topBarGap: 0.6
   topBarPillHeight: 1.4
-  topBarIconSize: 1.75
+  topBarIconSize: 2
   topBarIconOverlap: 0.33
-  topBarPlusSize: 1.2
+  topBarPlusSize: 1.37
   topBarPlusIconFraction: 0.64
-  topBarPlusInset: 0.4
-  topBarSettingsSize: 1.67
+  topBarPlusInset: 0.46
+  topBarSettingsSize: 1.4
   topBarSettingsIconFraction: 0.7
   topBarTextGap: 0.12
-  topBarFontSize: 7.6
+  topBarFontSize: 10
   topBarMinFontSize: 5
-  topBarAvatarSize: 2.133
+  topBarAvatarSize: 2.333
   topBarHeartPillMinWidth: 4.9
   topBarCoinPillMinWidth: 4.9
-  heartCountFontSize: 7.6
-  sidePillHeight: 0.77
-  sidePillMinWidth: 2.07
-  sidePillFontSize: 5
+  heartCountFontSize: 8.7
+  sidePillHeight: 0.95
+  sidePillMinWidth: 2.83
+  sidePillFontSize: 6.67
   sidePillDrop: 0
-  sidePillGap: 0.08
   badgeFontSize: 5.7
   devButtonDiameter: 1.9
   devFontSize: 5
-  tabSelectedWidth: 4.17
-  tabSelectedHeight: 2.5
+  tabSelectedWidth: 5.3
+  tabSelectedHeight: 3.2
   tabBarFillColor: {r: 0.05490196, g: 0.0627451, b: 0.15686275, a: 1}
-  playButtonSize: {x: 8.33, y: 2.13}
+  tabStripHeight: 2.1
+  tabSelectedLowerReach: 0.2533
+  tabBottomMargin: 0.4
+  playButtonSize: {x: 8, y: 2.77}
   playIconClearance: 0.33
-  playButtonLip: 0.23
-  playButtonFontSize: 14
-  mapScrollPadding: 0.3
-  nodeGlowSize: 6.6
+  playButtonLip: 0.3
+  playButtonFontSize: 15
+  currentNodeRestGap: 0.6
+  nodeGlowSize: 7.25
   nodeGlowColor: {r: 1, g: 1, b: 1, a: 0.75}
   kitButtonFontSize: 8.67
   kitButtonPadding: 0.55
@@ -299,6 +303,7 @@ MonoBehaviour:
   rowIconSize: 1
   sliderKnobFaceSize: 1.067
   dialogTitleLip: 0.167
+  dialogPanelLip: 0.233
   cardLip: 0.1
   minHeadlineFontSize: 9.33
   minPanelLineFontSize: 6.67
@@ -339,3 +344,13 @@ MonoBehaviour:
   pickerMarkPadding: 0.2
   profileStatCardHeight: 3
   profileStatValueFontSize: 9.33
+  nameDialogWidth: 14
+  nameFieldHeight: 2.4
+  nameFieldFontSize: 7.6
+  nameFieldPadding: 0.4
+  nameCaretWidth: 0.1
+  nameCaretHeightFraction: 0.8
+  nameCaretGap: 0.06
+  nameCaretBlinkSeconds: 0.5
+  nameCaretColor: {r: 0.08627451, g: 0.10980392, b: 0.22745098, a: 1}
+  dialogButtonGap: 0.6

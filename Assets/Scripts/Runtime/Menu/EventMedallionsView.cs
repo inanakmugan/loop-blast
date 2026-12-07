@@ -7,16 +7,15 @@ namespace LoopBlast.Runtime
 {
     /// <summary>
     /// The two event medallions of the Map tab (Module 37, D71) in a column under the top bar on the left: the Win
-    /// Streak and below it the Pixel Pass. Module 40 (D74): the number on a small pill over the button's lower edge and,
-    /// for the Pixel Pass, the time left on a second pill under it. Module 43 (D78): the round blue toy button with the
+    /// Streak and below it the Pixel Pass. Module 40 (D74): a small pill over the button's lower edge. Module 43 (D78): the round blue toy button with the
     /// icon inside its face, the numbers on navy toy plates. Built once with the map page; a medallion that is not unlocked is hidden and the one below moves up.
-    /// Draws an <see cref="EventMedallionPresenter"/>, redrawing only when its revision moves.
+    /// Draws an <see cref="EventMedallionPresenter"/>, redrawing only when its revision moves. Module 48 (D83): one label
+    /// per button, on the disc's lower edge: the Win Streak's count, the Pixel Pass's time left (its stars are on its page).
     /// </summary>
     public sealed class EventMedallionsView
     {
         private readonly UiConfig config;
         private readonly PillLabel streakPill;
-        private readonly PillLabel starsPill;
         private readonly PillLabel timePill;
         private int shownRevision = -1;
         private MenuLayout layout;
@@ -29,12 +28,10 @@ namespace LoopBlast.Runtime
             Streak = Frame(parent, "WinStreakMedallion", sprites.Icons.Streak, sprites, config, baseOrder);
             Pass = Frame(parent, "PixelPassMedallion", sprites.Icons.Star, sprites, config, baseOrder);
 
-            // Both numbers come from one helper, so the streak and the stars are always drawn alike (Module 39 follow-up).
-            var number = SideButtonLayout.NumberPill(config.MedallionSize, config.SidePillDrop);
-            streakPill = new PillLabel(Streak.Root, "Streak", sprites, config, number, baseOrder + UiLayout.DialogLayer.Text);
-            starsPill = new PillLabel(Pass.Root, "Stars", sprites, config, number, baseOrder + UiLayout.DialogLayer.Text);
-            var time = SideButtonLayout.TimePill(config.MedallionSize, config.SidePillDrop, config.SidePillHeight, config.SidePillGap);
-            timePill = new PillLabel(Pass.Root, "TimeLeft", sprites, config, time, baseOrder + UiLayout.DialogLayer.Text);
+            // Both labels come from one helper, so the streak and the time left are always drawn alike (Module 39 follow-up).
+            var label = SideButtonLayout.NumberPill(config.MedallionSize, config.SidePillDrop);
+            streakPill = new PillLabel(Streak.Root, "Streak", sprites, config, label, baseOrder + UiLayout.DialogLayer.Text);
+            timePill = new PillLabel(Pass.Root, "TimeLeft", sprites, config, label, baseOrder + UiLayout.DialogLayer.Text);
             Streak.SetVisible(false);
             Pass.SetVisible(false);
         }
@@ -48,24 +45,26 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 39 follow-up): the Win Streak number's font size.</summary>
         internal float StreakFontSize => streakPill.Text.fontSize;
 
-        /// <summary>Test hook (Module 39 follow-up): the Pixel Pass number's font size.</summary>
-        internal float StarsFontSize => starsPill.Text.fontSize;
+        /// <summary>Test hook (Module 48): the Pixel Pass label's font size.</summary>
+        internal float TimeLeftFontSize => timePill.Text.fontSize;
 
         /// <summary>Test hook (Module 39 follow-up): the Win Streak number's world scale (y).</summary>
         internal float StreakScale => streakPill.Text.transform.lossyScale.y;
 
-        /// <summary>Test hook (Module 39 follow-up): the Pixel Pass number's world scale (y).</summary>
-        internal float StarsScale => starsPill.Text.transform.lossyScale.y;
+        /// <summary>Test hook (Module 48): the Pixel Pass label's world scale (y).</summary>
+        internal float TimeLeftScale => timePill.Text.transform.lossyScale.y;
 
         /// <summary>Test hook (Module 43): the Win Streak number's plate.</summary>
         internal Sprite StreakPlateSprite => streakPill.Plate.sprite;
 
-        /// <summary>Test hook: the Pixel Pass stars as drawn, as text.</summary>
-        internal string StarsShown => starsPill.Text.text;
+        /// <summary>Test hook (Module 48): the Win Streak count as drawn.</summary>
+        internal string StreakShown => streakPill.Text.text;
 
         /// <summary>Test hook: the Pixel Pass time left as drawn.</summary>
         internal string TimeLeftShown => timePill.Text.text;
 
+        /// <summary>Test hook (Module 48): the Pixel Pass label's centre, local to its button.</summary>
+        internal Vector2 TimeLeftCenter => timePill.Text.transform.localPosition;
         /// <summary>Places the column for <paramref name="menuLayout"/>.</summary>
         public void ApplyLayout(in MenuLayout menuLayout)
         {
@@ -86,7 +85,6 @@ namespace LoopBlast.Runtime
             Streak.SetVisible(presenter.IsStreakShown);
             streakPill.Set(presenter.StreakText);
             Pass.SetVisible(presenter.IsPassShown);
-            starsPill.Set(presenter.StarsText);
             timePill.Set(presenter.TimeText);
             Place();
         }

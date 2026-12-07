@@ -19,12 +19,13 @@ namespace LoopBlast.Runtime
     /// the tab bar and the top bar; the top bar has no band behind it, so the path
     /// shows up to the screen's edges while taps still count only in
     /// <see cref="Viewport"/>; the top bar's parts are <see cref="TopBarLayout"/>'s. Module 43 (D78): the Play button
-    /// returns, floating over the path above the tab bar (<see cref="PlayButton"/>); the path centres its node above it
-    /// (<see cref="PathFocusY"/>) while taps still count in the whole viewport.
+    /// returns, floating over the path above the tab bar (<see cref="PlayButton"/>); Module 48 follow-up: the current node
+    /// rests just above it (<see cref="RestFocusY"/>) while taps still count in the whole viewport. Module 48 (D83): the tab bar's toy strip keeps
+    /// its drawn height at the bar's top with the solid below it, and the pages start above the selected tab.
     /// </summary>
     public readonly struct MenuLayout
     {
-        private MenuLayout(Rect visible, Rect safe, float tabBarHeight)
+        private MenuLayout(Rect visible, Rect safe, float tabBarHeight, float stripHeight, float pageLift)
         {
             Visible = visible;
             Safe = safe;
@@ -33,23 +34,30 @@ namespace LoopBlast.Runtime
             TopBar = new Rect(Column.xMin, Column.yMax - UiLayout.TopBarHeight, Column.width, UiLayout.TopBarHeight);
             TabBar = new Rect(Column.xMin, Column.yMin, Column.width, Mathf.Max(0f, tabBarHeight));
             Viewport = Rect.MinMaxRect(Column.xMin, TabBar.yMax, Column.xMax, TopBar.yMin);
-            PageArea = Rect.MinMaxRect(Column.xMin, TabBar.yMax, Column.xMax, TopBar.yMin);
+            PageArea = Rect.MinMaxRect(Column.xMin, Mathf.Min(TabBar.yMax + Mathf.Max(0f, pageLift), TopBar.yMin), Column.xMax, TopBar.yMin);
+            TabStrip = Rect.MinMaxRect(Visible.xMin, TabBar.yMax - Mathf.Clamp(stripHeight, 0f, TabBar.height), Visible.xMax, TabBar.yMax);
         }
 
         /// <summary>The map's bottom tab bar (Module 36): on the bottom safe edge, the column's width; height 0 without tabs.</summary>
         public Rect TabBar { get; }
 
-        /// <summary>Where a full-screen tab page (Shop, Leaderboard) lives: between the tab bar and the top bar.</summary>
+        /// <summary>
+        /// Where a full-screen tab page (Shop, Leaderboard) lives: between the tab bar and the top bar. Module 48: it starts
+        /// above the selected tab's reach (its icon over the raised plate), so a page never covers the selected tab.
+        /// </summary>
         public Rect PageArea { get; }
 
         /// <summary>What the tab bar covers: across the screen, from its bottom up to the bar's top.</summary>
         public Rect TabBand => Rect.MinMaxRect(Visible.xMin, Visible.yMin, Visible.xMax, TabBar.yMax);
 
-        /// <summary>The toy tab bar's strip (Module 43): across the screen at the bar's own height.</summary>
-        public Rect TabStrip => Rect.MinMaxRect(Visible.xMin, TabBar.yMin, Visible.xMax, TabBar.yMax);
+        /// <summary>
+        /// The toy tab bar's strip (Module 43): across the screen at the bar's top. Module 48: at the strip's own drawn
+        /// height, so its light top edge keeps its thickness on the taller bar.
+        /// </summary>
+        public Rect TabStrip { get; }
 
-        /// <summary>The solid under the strip, down to the screen's bottom (empty without a bottom safe inset).</summary>
-        public Rect TabFill => Rect.MinMaxRect(Visible.xMin, Visible.yMin, Visible.xMax, TabBar.yMin);
+        /// <summary>The solid under the strip, down to the screen's bottom (the rest of the bar and any bottom safe inset).</summary>
+        public Rect TabFill => Rect.MinMaxRect(Visible.xMin, Visible.yMin, Visible.xMax, TabStrip.yMin);
 
         /// <summary>
         /// The map's Play button face (Module 43, D78): <paramref name="faceSize"/>, centred on the column, its bottom
@@ -77,11 +85,11 @@ namespace LoopBlast.Runtime
         private const float ClearanceTolerance = 1e-4f;
 
         /// <summary>
-        /// The height the path centres its focus node in (Module 43): the middle of the band from
-        /// <paramref name="playTop"/> plus <paramref name="padding"/> up to the top bar, so the node sits clear of the
-        /// Play button.
+        /// Where the current node's centre rests (Module 48 follow-up, replacing Module 43's centred focus): its lowest point,
+        /// <paramref name="reachBelow"/> under its centre, <paramref name="gap"/> above the Play button's top
+        /// <paramref name="playTop"/>. Passed levels go below it, behind the button; the coming levels show above it.
         /// </summary>
-        public float PathFocusY(float playTop, float padding) => (playTop + padding + TopBar.yMin) / 2f;
+        public static float RestFocusY(float playTop, float gap, float reachBelow) => playTop + gap + reachBelow;
 
         /// <summary>
         /// Where a tap may pick a map node (Module 43 second follow-up): across the column, from the Play button's top
@@ -93,11 +101,12 @@ namespace LoopBlast.Runtime
             Rect.MinMaxRect(Column.xMin, isPlayShown ? playTop : BottomFade(bottomFadeHeight).yMax, Column.xMax, TopFade(topFadeHeight).yMin);
 
         /// <summary>
-        /// The height of that band on a column <paramref name="height"/> tall, with the Play button reaching
-        /// <paramref name="playReach"/> (gap and face) above a tab bar <paramref name="tabBarHeight"/> tall.
+        /// The height of the band between the Play button's top and the top bar on a column <paramref name="height"/>
+        /// tall, with the Play button reaching <paramref name="playReach"/> (gap and face) above a tab bar
+        /// <paramref name="tabBarHeight"/> tall (Module 48 follow-up: no padding, the band the path's nodes show in).
         /// </summary>
-        public static float FocusBandHeight(float height, float tabBarHeight, float playReach, float padding) =>
-            height - UiLayout.TopBarHeight - tabBarHeight - playReach - padding;
+        public static float BandAbovePlay(float height, float tabBarHeight, float playReach) =>
+            height - UiLayout.TopBarHeight - tabBarHeight - playReach;
 
         /// <summary>Centre of tab button <paramref name="index"/> of <paramref name="count"/>, evenly across the column.</summary>
         public Vector2 TabButton(int index, int count) =>
@@ -150,10 +159,14 @@ namespace LoopBlast.Runtime
         public Vector2 DialogCenter => Safe.center;
 
         /// <summary>The layout for <paramref name="screen"/> without a tab bar (a level's dialogs).</summary>
-        public static MenuLayout From(in ScreenLayout screen) => new MenuLayout(screen.VisibleRect, screen.SafeRect, 0f);
+        public static MenuLayout From(in ScreenLayout screen) => new MenuLayout(screen.VisibleRect, screen.SafeRect, 0f, 0f, 0f);
 
-        /// <summary>The map's layout for <paramref name="screen"/> with a bottom tab bar <paramref name="tabBarHeight"/> tall (Module 36).</summary>
-        public static MenuLayout From(in ScreenLayout screen, float tabBarHeight) =>
-            new MenuLayout(screen.VisibleRect, screen.SafeRect, tabBarHeight);
+        /// <summary>
+        /// The map's layout for <paramref name="screen"/> with a bottom tab bar <paramref name="tabBarHeight"/> tall (Module 36),
+        /// its toy strip <paramref name="stripHeight"/> tall at its top, and the pages starting <paramref name="pageLift"/>
+        /// above it, clear of the selected tab (Module 48).
+        /// </summary>
+        public static MenuLayout From(in ScreenLayout screen, float tabBarHeight, float stripHeight, float pageLift) =>
+            new MenuLayout(screen.VisibleRect, screen.SafeRect, tabBarHeight, stripHeight, pageLift);
     }
 }
