@@ -280,7 +280,8 @@ when its exit check passes in the Unity Editor.
   name through an in-game dialog and two stats, and 12 AI-generated
   robot avatars on the Leaderboard. The other illustrations keep their
   glossy look.
-- Module 48, home screen proportions (D83): larger top bar text and
+- Module 48 (Done), home screen proportions (D83, spec:
+  docs/Modules/48-home-screen-proportions.md): larger top bar text and
   icons, side buttons with one label, larger and wider spaced level
   nodes, a taller Play button and a taller tab bar that no longer clips;
   the settings button without its gloss dot.

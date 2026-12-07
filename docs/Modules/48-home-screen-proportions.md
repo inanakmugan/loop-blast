@@ -121,3 +121,35 @@ Plain text, also written to Claude outputs/report.md: files changed,
 every UiConfig field changed with old and new values, the side label
 change, the tab bar fit, test counts, owner steps in order with exact
 menu paths, deviations with reasons.
+
+## Resolved during implementation
+
+- Top bar: topBarFontSize 10 (60 px), topBarIconSize 2.0, the plus 1.37,
+  avatar 2.333, settings 1.4 (84 px face); the pill height and the bar
+  height are kept. Up to four digits fit at full size.
+- Side buttons: medallionSize 3.33 (200 px), one chip of 170 x 57 px with
+  40 px text. Pixel Pass shows only its time left; StarsText and
+  sidePillGap were removed.
+- Map, after a first pass at 225 px nodes 415 px apart read crowded with
+  the winding path: nodeSize 3.0 (about 190 px drawn), currentNodeScale
+  1.1 (about 210 px), mapNodeSpacing 5.0 (300 px), PathSwing 2.6 kept.
+  Tier plates have a minimum and a maximum width (a longer label
+  shrinks); the widest part keeps 34 px from the side discs.
+- The current node rests currentNodeRestGap (0.6) above Play, measured
+  from its face or tier plate at the pulse's largest scale; coming
+  levels show above it and passed levels fade behind Play, unpickable.
+  Four nodes are pickable at 9:16. mapScrollPadding was removed.
+- Play: face 8.0 x 2.77 units, font 15.
+- Tab bar: 3.83 units on the bottom safe edge with the strip at its
+  drawn 2.1 units and a solid below; the solid also fills a home bar.
+  Icons 2.55 units, labels font 9 (54 px), the selected plate's lowest
+  pixel 29 px above the safe edge.
+- Pages: PageArea starts above the selected tab; ShopSize 16 x 22.07.
+  The Leaderboard shows 6 rows, the Shop 3 rows of 2 packs.
+- The round navy toy button (settings, Dev) was redrawn without its
+  gloss dot.
+- MapScreenFit checks the top bar, side columns, nodes and tier plates,
+  the resting node, Play, the tab bar and the page area on every D61
+  aspect with and without safe insets; Validate runs it on 9:16.
+- A passed level's faded tier tag can show just under Play; accepted.
+- Edit Mode 4548 and Play Mode 21 tests green.
