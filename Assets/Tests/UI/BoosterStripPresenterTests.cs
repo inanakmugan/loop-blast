@@ -119,5 +119,55 @@ namespace LoopBlast.Tests
             Assert.AreEqual(1, intro.Count);
             Assert.AreEqual(Reward.BoosterReward(BoosterId.AddTray, 1), intro[0].Reward);
         }
+
+        // Module 50: free play at level 6: Add Tray and Hand unlocked there start with the free set, the later two locked.
+        [Test]
+        public void FreePlay_UnlocksOfThePlayedLevel_FreeCountsNoPlus()
+        {
+            var strip = BoosterStripPresenter.FreePlay(UnlockSchedule.Default, 6, 3);
+
+            Assert.IsTrue(strip.IsFreePlay);
+            Assert.IsFalse(strip.IsDev);
+            Assert.IsFalse(strip.CanOfferPurchase);
+            Assert.AreEqual(3, strip.StartCount(BoosterId.AddTray));
+            Assert.AreEqual(3, strip.StartCount(BoosterId.Hand));
+            Assert.AreEqual(BoosterButtonState.Available, strip.Button(BoosterId.Hand, 3).State);
+            Assert.AreEqual(BoosterButtonState.Available, strip.Button(BoosterId.Hand, 0).State, "at 0 no green \"+\"");
+            Assert.AreEqual(0, strip.StartCount(BoosterId.Shuffle));
+            Assert.AreEqual(BoosterButtonState.Locked, strip.Button(BoosterId.Shuffle, 0).State);
+            Assert.AreEqual("Lv 8", strip.Button(BoosterId.Shuffle, 0).LockText);
+            Assert.IsFalse(strip.Spend(BoosterId.Hand), "nothing is spent");
+            Assert.AreEqual(3, strip.StartCount(BoosterId.Hand), "a restart starts from the same count");
+        }
+
+        // Module 50: a free play level past the current one follows its own unlocks, not the player's.
+        [Test]
+        public void FreePlay_PastTheCurrentLevel_ItsOwnUnlocks()
+        {
+            var t = new UiTestSession();
+            var strip = BoosterStripPresenter.FreePlay(t.Session.Schedule, 11, t.Session.Config.FreePlayBoosterCount);
+
+            for (var i = 0; i < BoosterIds.Count; i++)
+            {
+                Assert.IsTrue(strip.IsUnlocked((BoosterId)i), ((BoosterId)i).ToString());
+            }
+
+            Assert.AreEqual(0, t.Session.State.Boosters.Count(BoosterId.SuperShooter), "the inventory is untouched");
+        }
+
+        [Test]
+        public void FreePlay_BadArguments_Throw()
+        {
+            Assert.Throws<System.ArgumentNullException>(() => BoosterStripPresenter.FreePlay(null, 1, 3));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => BoosterStripPresenter.FreePlay(UnlockSchedule.Default, 0, 3));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => BoosterStripPresenter.FreePlay(UnlockSchedule.Default, 1, -1));
+        }
+
+        [Test]
+        public void CanOfferPurchase_InventoryOnly()
+        {
+            Assert.IsTrue(BoosterStripPresenter.Inventory(new UiTestSession().Session).CanOfferPurchase);
+            Assert.IsFalse(BoosterStripPresenter.Dev(new[] { 1, 1, 1, 1 }).CanOfferPurchase);
+        }
     }
 }

@@ -144,5 +144,14 @@ namespace LoopBlast.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new MetaConfig(maxCoins: 0));
             Assert.Throws<ArgumentOutOfRangeException>(() => new MetaConfig(startingCoins: 500, maxCoins: 499));
         }
+
+        // Module 50: the free play booster set.
+        [Test]
+        public void FreePlayBoosterCount_DefaultThreeKeptAndValidated()
+        {
+            Assert.AreEqual(3, MetaConfig.Default.FreePlayBoosterCount);
+            Assert.AreEqual(0, new MetaConfig(freePlayBoosterCount: 0).FreePlayBoosterCount);
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MetaConfig(freePlayBoosterCount: -1));
+        }
     }
 }

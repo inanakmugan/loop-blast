@@ -182,6 +182,30 @@ namespace LoopBlast.Tests
         public void SnakeCase_Text_LowerWordsJoined(string text, string expected) =>
             Assert.AreEqual(expected, DialogCaptureList.SnakeCase(text));
 
+        // Module 50: Level Select on the menu, then the free play level and its two cards, after the wins and before the intro cards.
+        [Test]
+        public void Shots_Module50Captures_LevelSelectAndFreePlay()
+        {
+            var names = new List<string>();
+            foreach (var shot in list.Shots)
+            {
+                names.Add(shot.Name);
+            }
+
+            Assert.AreEqual("level_select", DialogCaptureList.Names.LevelSelect);
+            Assert.AreEqual(CaptureScene.Menu, list.Get(DialogCaptureList.Names.LevelSelect).Scene);
+            Assert.AreEqual(CaptureScene.Game, list.Get(DialogCaptureList.Names.LevelFreePlay).Scene);
+            Assert.Greater(list.FreePlayLevel, list.PlayLevel, "a level past the current one");
+            Assert.Less(list.FreePlayLevel, LevelTierTable.Default.LevelCount, "its Next level exists");
+            Assert.AreEqual(list.FreePlayLevel, list.Get(DialogCaptureList.Names.FreePlayWin).Level);
+            Assert.AreEqual(list.FreePlayLevel + 1, list.Get(DialogCaptureList.Names.FreePlayLoss).Level);
+            var first = names.IndexOf(DialogCaptureList.Names.LevelSelect);
+            Assert.AreEqual(names.IndexOf(DialogCaptureList.Names.WinVeryHard) + 1, first);
+            Assert.AreEqual(first + 1, names.IndexOf(DialogCaptureList.Names.LevelFreePlay));
+            Assert.AreEqual(first + 2, names.IndexOf(DialogCaptureList.Names.FreePlayWin));
+            Assert.AreEqual(first + 3, names.IndexOf(DialogCaptureList.Names.FreePlayLoss));
+        }
+
         [TestCase("win_plain", true)]
         [TestCase("tutorial_level_1", true)]
         [TestCase("Win_plain", false)]
