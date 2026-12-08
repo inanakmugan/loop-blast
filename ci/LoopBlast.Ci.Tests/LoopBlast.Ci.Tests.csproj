@@ -64,6 +64,7 @@
     <Compile Include="$(AssetsDir)Tests/ExposureMapTests.cs" />
     <Compile Include="$(AssetsDir)Tests/FinaleTests.cs" />
     <Compile Include="$(AssetsDir)Tests/FiringTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/FirstRunTests.cs" />
     <Compile Include="$(AssetsDir)Tests/HammerTests.cs" />
     <Compile Include="$(AssetsDir)Tests/HandTests.cs" />
     <Compile Include="$(AssetsDir)Tests/HardPixelTests.cs" />
@@ -105,6 +106,7 @@
     <Compile Include="$(AssetsDir)Tests/RandomPolicyTests.cs" />
     <Compile Include="$(AssetsDir)Tests/RayGeometryTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ReferenceLevelTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/ReleaseLevelsTests.cs" />
     <Compile Include="$(AssetsDir)Tests/SettingsStoreTests.cs" />
     <Compile Include="$(AssetsDir)Tests/ShuffleTests.cs" />
     <Compile Include="$(AssetsDir)Tests/SimConfigDataTests.cs" />
@@ -190,11 +192,16 @@
     <Compile Include="$(AssetsDir)Tests/UI/EventMedallionPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/EventRewardsPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/EventWinPathTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/FreePlayMetaTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/FreePlayResultPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/HeartRefillPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LeaderboardPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LevelIntroPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LevelLoopEventTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LevelLoopPresenterTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/LevelModeRulesTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/LevelSelectLayoutTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/LevelSelectPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/LossWarningPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/MapArrivalPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/MapPresenterTests.cs" />

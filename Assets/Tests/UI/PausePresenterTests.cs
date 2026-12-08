@@ -56,6 +56,29 @@ namespace LoopBlast.Tests
             Assert.AreEqual("Version 2.3", presenter.VersionText);
         }
 
+        // Module 50: the map's settings panel offers Level Select in every build; a level's pause panel never does.
+        [Test]
+        public void HasLevelSelect_MapOnly()
+        {
+            Assert.IsTrue(PausePresenter.ForMap("1.0", Step).HasLevelSelect);
+            Assert.IsFalse(PausePresenter.ForLevel(LevelRun.Campaign, "1.0", Step).HasLevelSelect);
+            Assert.IsFalse(PausePresenter.ForLevel(LevelRun.FreePlay, "1.0", Step).HasLevelSelect);
+            Assert.AreEqual("Level Select", PausePresenter.LevelSelectLabel);
+        }
+
+        // Module 50: a free play level's pause panel: Resume, Restart, and Return to Level Select.
+        [Test]
+        public void ForLevel_FreePlay_ReturnGoesToLevelSelect()
+        {
+            var presenter = PausePresenter.ForLevel(LevelRun.FreePlay, "1.0", Step);
+
+            Assert.IsTrue(presenter.HasResume);
+            Assert.IsTrue(presenter.HasRestart);
+            Assert.IsTrue(presenter.HasReturn);
+            Assert.AreEqual(PausePresenter.LevelSelectLabel, presenter.ReturnLabel);
+            Assert.IsFalse(presenter.HasCredits);
+        }
+
         [TestCase(0f, 0f)]
         [TestCase(0.024f, 0f)]
         [TestCase(0.025f, 0.05f)]

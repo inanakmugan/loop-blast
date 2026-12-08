@@ -12,12 +12,20 @@ namespace LoopBlast.Runtime
     /// on every tier, on the toy title plate of the level's tier (purple, Hard red, Very Hard magenta), centred at the
     /// top and moved with the title row; the plate widens through its slice when the label is long. The label is
     /// measured only when the level changes, never per frame.
+    /// Module 50: a free play level shows a small "Free play" tag, white on a navy plate, beside the title plate on its
+    /// right (the 9:16 gap under the plate is the Conveyor's top band), built once and hidden otherwise.
     /// </summary>
     public sealed class HudView
     {
+        /// <summary>The tag of a free play level (Module 50).</summary>
+        public const string FreePlayText = "Free play";
+
         private readonly TextMeshPro levelLabel;
         private readonly TextMeshPro trayCounter;
         private readonly SpriteRenderer plate;
+        private readonly Transform freePlayTag;
+        private readonly SpriteRenderer freePlayPlate;
+        private readonly float freePlayWidth;
         private readonly UiKitSet kit;
         private readonly EffectsConfig config;
         private readonly UiConfig uiConfig;
@@ -54,6 +62,27 @@ namespace LoopBlast.Runtime
             levelLabel.color = Layout.TextColor;
             levelLabel.transform.localPosition = uiConfig.TitlePlateCenter + new Vector2(0f, uiConfig.TitleLabelLift);
 
+            // Module 50: measured once here; placed beside the plate whenever the plate's width changes.
+            freePlayTag = new GameObject("FreePlayTag").transform;
+            freePlayTag.SetParent(Root, false);
+            var tagLabel = sprites.MakeDisplayText(freePlayTag, "Label", uiConfig.FreePlayTagFontSize, Layout.Sorting.TitleText);
+            tagLabel.color = Layout.TextColor;
+            tagLabel.SetText(FreePlayText);
+            var textWidth = tagLabel.GetPreferredValues(FreePlayText).x;
+            var fontSize = KitSlice.FitFontSize(uiConfig.FreePlayTagFontSize, textWidth, uiConfig.PillTextPadding, uiConfig.FreePlayTagMaxWidth,
+                UiConfig.MinTextFontSize);
+            if (fontSize < uiConfig.FreePlayTagFontSize)
+            {
+                tagLabel.fontSize = fontSize;
+                textWidth = tagLabel.GetPreferredValues(FreePlayText).x;
+            }
+
+            freePlayWidth = KitSlice.PillWidth(textWidth, uiConfig.PillTextPadding, uiConfig.FreePlayTagPillHeight, uiConfig.FreePlayTagMaxWidth);
+            freePlayPlate = sprites.MakePlate(freePlayTag, "Face", new Vector2(freePlayWidth, uiConfig.FreePlayTagPillHeight), Vector2.zero,
+                Layout.Sorting.TitlePlate);
+            freePlayTag.gameObject.SetActive(false);
+            PlaceFreePlayTag();
+
             trayCounter = sprites.MakeNumberText(root, "TrayCounter", Layout.GateCounterFontSize, Layout.Sorting.Hud);
             trayCounter.fontStyle = FontStyles.Bold;
             trayCounter.transform.localPosition = trayCounterAnchor;
@@ -67,6 +96,35 @@ namespace LoopBlast.Runtime
 
         /// <summary>The title row's root; it moves with the title row.</summary>
         private Transform Root { get; }
+
+        /// <summary>Whether the "Free play" tag shows (Module 50).</summary>
+        public bool IsFreePlayShown => freePlayTag.gameObject.activeSelf;
+
+        /// <summary>The "Free play" tag's plate rect in the title row (Module 50; the fit checks read it).</summary>
+        public Rect FreePlayTagRect
+        {
+            get
+            {
+                var center = (Vector2)freePlayTag.localPosition;
+                var size = new Vector2(freePlayWidth, uiConfig.FreePlayTagPillHeight);
+                return new Rect(center - size / 2f, size);
+            }
+        }
+
+        /// <summary>The title plate's face rect in the title row (Module 50; the fit checks read it).</summary>
+        public Rect PlateRect => new Rect(uiConfig.TitlePlateCenter - PlateFaceSize / 2f, PlateFaceSize);
+
+        /// <summary>The tag's plate (Module 50).</summary>
+        public SpriteRenderer FreePlayPlate => freePlayPlate;
+
+        /// <summary>Shows or hides the "Free play" tag (Module 50); a campaign or development run hides it.</summary>
+        public void SetFreePlay(bool isFreePlay)
+        {
+            if (freePlayTag.gameObject.activeSelf != isFreePlay)
+            {
+                freePlayTag.gameObject.SetActive(isFreePlay);
+            }
+        }
 
         /// <summary>The title plate's face size now (Module 44): its drawn height, as wide as the label needs.</summary>
         public Vector2 PlateFaceSize => new Vector2(plateWidth, uiConfig.TitlePlateFaceHeight);
@@ -134,7 +192,23 @@ namespace LoopBlast.Runtime
             ApplyPunch();
         }
 
-        private void PlacePlate() => SpriteLibrary.SetToyFace(plate, kit.ToyTitlePlateOf(tier), PlateFaceSize, uiConfig.TitlePlateCenter);
+        private void PlacePlate()
+        {
+            SpriteLibrary.SetToyFace(plate, kit.ToyTitlePlateOf(tier), PlateFaceSize, uiConfig.TitlePlateCenter);
+            PlaceFreePlayTag();
+        }
+
+        // Module 50: right of the plate by the gap, centred on the plate's row.
+        private void PlaceFreePlayTag()
+        {
+            if (freePlayTag == null)
+            {
+                return;
+            }
+
+            var x = uiConfig.TitlePlateCenter.x + plateWidth / 2f + uiConfig.FreePlayTagGap + freePlayWidth / 2f;
+            freePlayTag.localPosition = new Vector3(x, uiConfig.TitlePlateCenter.y, 0f);
+        }
 
         private void ApplyPunch()
         {

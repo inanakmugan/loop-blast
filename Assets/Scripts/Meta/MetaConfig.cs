@@ -66,6 +66,7 @@ namespace LoopBlast.Meta
         /// <param name="maxCoins">Wallet cap: credits stop here and packs that would pass it are disabled (9,999,999).</param>
         /// <param name="defaultPlayerName">A new player's name (Module 47, D82: "Player"); must be a clean name.</param>
         /// <param name="playerNameMaxLength">Most characters in a player name (12, D82).</param>
+        /// <param name="freePlayBoosterCount">Uses of each unlocked booster a free play level starts with (3, Module 50); never saved.</param>
         public MetaConfig(
             int startingCoins = 500,
             int winCoins = 40,
@@ -87,9 +88,12 @@ namespace LoopBlast.Meta
             IReadOnlyList<CoinPack> coinPacks = null,
             int maxCoins = 9999999,
             string defaultPlayerName = "Player",
-            int playerNameMaxLength = 12)
+            int playerNameMaxLength = 12,
+            int freePlayBoosterCount = 3)
         {
             RequireAtLeast(playerNameMaxLength, 1, nameof(playerNameMaxLength));
+            RequireAtLeast(freePlayBoosterCount, 0, nameof(freePlayBoosterCount));
+            FreePlayBoosterCount = freePlayBoosterCount;
             if (!PlayerName.IsValid(defaultPlayerName, playerNameMaxLength))
             {
                 throw new ArgumentException($"The default player name '{defaultPlayerName}' is not a clean name of 1 to {playerNameMaxLength} characters.",
@@ -257,6 +261,12 @@ namespace LoopBlast.Meta
 
         /// <summary>The most characters (text elements) in a player name (<see cref="PlayerName"/>).</summary>
         public int PlayerNameMaxLength { get; }
+
+        /// <summary>
+        /// Uses of each booster unlocked at the level played that a free play level (Module 50) starts and restarts with.
+        /// Free play never spends or saves them; the inventory is untouched.
+        /// </summary>
+        public int FreePlayBoosterCount { get; }
 
         private static IReadOnlyList<CoinPack> DefaultCoinPacks() => new[]
         {

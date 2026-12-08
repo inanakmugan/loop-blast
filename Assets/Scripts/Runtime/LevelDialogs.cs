@@ -48,7 +48,13 @@ namespace LoopBlast.Runtime
         DefeatedMap,
 
         /// <summary>A New Feature or booster intro card was tapped closed (Module 35): the next card, or play.</summary>
-        IntroCardClosed
+        IntroCardClosed,
+
+        /// <summary>The free play result card's Next level (a win) or Try again (a loss) (Module 50).</summary>
+        FreePlayMain,
+
+        /// <summary>The free play result card's Level Select (Module 50).</summary>
+        FreePlayLevelSelect
     }
 
     /// <summary>
@@ -68,6 +74,7 @@ namespace LoopBlast.Runtime
     /// call, with presenters it builds; this class only shows them and reports taps.
     /// Module 35: the New Feature and booster intro cards of a level start (one
     /// <see cref="IntroCardView"/>, closed by one tap, not by Escape).
+    /// Module 50: the free play result card (<see cref="FreePlayResultView"/>), closed only by its buttons.
     /// </summary>
     public sealed class LevelDialogs
     {
@@ -84,6 +91,7 @@ namespace LoopBlast.Runtime
         private readonly LossWarningView warningView;
         private readonly DefeatedCardView defeatedView;
         private readonly IntroCardView introView;
+        private readonly FreePlayResultView freePlayView;
         private BoosterPurchasePresenter purchase;
         private CoinPackCardPresenter card;
         private WinScreenPresenter win;
@@ -117,6 +125,7 @@ namespace LoopBlast.Runtime
             warningView = new LossWarningView(root, sprites, config, Layout.Sorting.LevelDialogOver);
             defeatedView = new DefeatedCardView(root, sprites, config, Layout.Sorting.LevelDialog);
             introView = new IntroCardView(root, sprites, config, effects, Layout.Sorting.LevelDialog);
+            freePlayView = new FreePlayResultView(root, sprites, config, Layout.Sorting.LevelDialog);
             stack.ShowFull(ScreenId.Level);
         }
 
@@ -150,6 +159,9 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 41): the continue offer view.</summary>
         internal ContinueOfferView ContinueView => continueView;
 
+        /// <summary>Test hook (Module 50): the free play result card.</summary>
+        internal FreePlayResultView FreePlayView => freePlayView;
+
         /// <summary>Places the dialogs on the safe rect and the backdrops over the visible rect of <paramref name="layout"/>.</summary>
         public void ApplyLayout(in ScreenLayout layout)
         {
@@ -162,6 +174,7 @@ namespace LoopBlast.Runtime
             warningView.ApplyLayout(menu);
             defeatedView.ApplyLayout(menu);
             introView.ApplyLayout(menu);
+            freePlayView.ApplyLayout(menu);
             Cover(backdrop, menu.Visible);
             Cover(backdropOver, menu.Visible);
         }
@@ -177,6 +190,7 @@ namespace LoopBlast.Runtime
             warningView.ApplyTier(tier);
             defeatedView.ApplyTier(tier);
             introView.ApplyTier(tier);
+            freePlayView.ApplyTier(tier);
         }
 
         /// <summary>
@@ -308,6 +322,9 @@ namespace LoopBlast.Runtime
                     return warningView;
                 case ScreenId.Defeated:
                     return defeatedView;
+                case ScreenId.FreePlayWin:
+                case ScreenId.FreePlayLoss:
+                    return freePlayView;
                 case ScreenId.FeatureCard:
                 case ScreenId.BoosterCard:
                     return introView;
@@ -351,6 +368,31 @@ namespace LoopBlast.Runtime
             defeatedView.Configure(presenter ?? throw new ArgumentNullException(nameof(presenter)));
             defeatedView.Open();
         }
+
+        /// <summary>Opens the free play result card for <paramref name="presenter"/> (Module 50): a win's or a loss's.</summary>
+        public void OpenFreePlayResult(FreePlayResultPresenter presenter)
+        {
+            if (presenter == null)
+            {
+                throw new ArgumentNullException(nameof(presenter));
+            }
+
+            if (!stack.Push(presenter.IsWon ? ScreenId.FreePlayWin : ScreenId.FreePlayLoss))
+            {
+                return;
+            }
+
+            freePlayView.Configure(presenter);
+            freePlayView.Open();
+        }
+
+        /// <summary>Test hook (Module 50): the free play result card's main button (Next level or Try again), exactly as a tap on it.</summary>
+        internal LevelDialogEvent PressFreePlayMain() =>
+            stack.Top == ScreenId.FreePlayWin || stack.Top == ScreenId.FreePlayLoss ? LevelDialogEvent.FreePlayMain : LevelDialogEvent.None;
+
+        /// <summary>Test hook (Module 50): the free play result card's Level Select, exactly as a tap on it.</summary>
+        internal LevelDialogEvent PressFreePlayLevelSelect() =>
+            stack.Top == ScreenId.FreePlayWin || stack.Top == ScreenId.FreePlayLoss ? LevelDialogEvent.FreePlayLevelSelect : LevelDialogEvent.None;
 
         /// <summary>
         /// The back action (Escape): closes the top dialog that a back may close (pause, purchase, the card, the warning
@@ -402,6 +444,9 @@ namespace LoopBlast.Runtime
                     return PollWarning(input);
                 case ScreenId.Defeated:
                     return PollDefeated(input);
+                case ScreenId.FreePlayWin:
+                case ScreenId.FreePlayLoss:
+                    return PollFreePlay(input);
                 case ScreenId.FeatureCard:
                 case ScreenId.BoosterCard:
                     if (!introView.Poll(input))
@@ -429,8 +474,9 @@ namespace LoopBlast.Runtime
             warningView.Animate(deltaSeconds);
             defeatedView.Animate(deltaSeconds);
             introView.Animate(deltaSeconds);
+            freePlayView.Animate(deltaSeconds);
             var baseAlpha = Mathf.Max(Mathf.Max(Mathf.Max(pauseView.Alpha, purchaseView.Alpha), Mathf.Max(winView.Alpha, defeatedView.Alpha)),
-                introView.Alpha);
+                Mathf.Max(introView.Alpha, freePlayView.Alpha));
             ShowBackdrop(backdrop, Mathf.Max(baseAlpha, continueView.Alpha));
             ShowBackdrop(backdropOver, Mathf.Max(cardView.Alpha, warningView.Alpha));
         }
@@ -661,6 +707,21 @@ namespace LoopBlast.Runtime
             }
         }
 
+        private LevelDialogEvent PollFreePlay(in UiPointer input)
+        {
+            switch (freePlayView.Poll(input))
+            {
+                case FreePlayResultAction.Main:
+                    sound.Play(SoundCue.UiTap);
+                    return LevelDialogEvent.FreePlayMain;
+                case FreePlayResultAction.LevelSelect:
+                    sound.Play(SoundCue.UiTap);
+                    return LevelDialogEvent.FreePlayLevelSelect;
+                default:
+                    return LevelDialogEvent.None;
+            }
+        }
+
         private void OpenCard(CoinPackCardPresenter presenter)
         {
             if (!stack.Push(ScreenId.CoinPackCard))
@@ -707,6 +768,10 @@ namespace LoopBlast.Runtime
                     break;
                 case ScreenId.Defeated:
                     defeatedView.Close();
+                    break;
+                case ScreenId.FreePlayWin:
+                case ScreenId.FreePlayLoss:
+                    freePlayView.Close();
                     break;
                 case ScreenId.FeatureCard:
                 case ScreenId.BoosterCard:

@@ -39,20 +39,48 @@ namespace LoopBlast.EditorTools
                 return;
             }
 
+            var changes = new List<string>();
+            if (!Apply(changes, out var error))
+            {
+                FailLoudly(error);
+                return;
+            }
+
+            if (changes.Count == 0)
+            {
+                Debug.Log($"{CommandName}: already up to date ({TemplateSetting}, {PageColorVariable} and {BarColorVariable} set).");
+                return;
+            }
+
+            foreach (var change in changes)
+            {
+                Debug.Log($"{CommandName}: {change}");
+            }
+        }
+
+        /// <summary>
+        /// Selects the template and writes its two colours, comparing first; adds one line to
+        /// <paramref name="changes"/> per value it changed and saves only when there is one. Returns false with
+        /// <paramref name="error"/> when the template folder or UiConfig is missing (nothing changed) or the saved
+        /// values do not read back. Shared by this command and Loop Blast > Build > WebGL Release (Module 50).
+        /// </summary>
+        internal static bool Apply(List<string> changes, out string error)
+        {
+            error = null;
             if (!AssetDatabase.IsValidFolder(TemplateFolder))
             {
-                FailLoudly($"{TemplateFolder} not found. Nothing was changed.");
-                return;
+                error = $"{TemplateFolder} not found. Nothing was changed.";
+                return false;
             }
 
             var uiConfig = AssetDatabase.LoadAssetAtPath<UiConfig>(SceneSetup.UiConfigPath);
             if (uiConfig == null)
             {
-                FailLoudly($"{SceneSetup.UiConfigPath} not found; run Loop Blast > Setup Menu Scene first. Nothing was changed.");
-                return;
+                error = $"{SceneSetup.UiConfigPath} not found; run Loop Blast > Setup Menu Scene first. Nothing was changed.";
+                return false;
             }
 
-            var changes = new List<string>();
+            var before = changes.Count;
             if (PlayerSettings.WebGL.template != TemplateSetting)
             {
                 changes.Add($"WebGL template {PlayerSettings.WebGL.template} -> {TemplateSetting}");
@@ -63,11 +91,9 @@ namespace LoopBlast.EditorTools
             var bar = Hex(uiConfig.ButtonColor);
             SetVariable(PageColorVariable, page, changes);
             SetVariable(BarColorVariable, bar, changes);
-
-            if (changes.Count == 0)
+            if (changes.Count == before)
             {
-                Debug.Log($"{CommandName}: already up to date ({TemplateSetting}, {PageColorVariable} {page}, {BarColorVariable} {bar}).");
-                return;
+                return true;
             }
 
             AssetDatabase.SaveAssets();
@@ -75,14 +101,11 @@ namespace LoopBlast.EditorTools
                 || PlayerSettings.GetTemplateCustomValue(PageColorVariable) != page
                 || PlayerSettings.GetTemplateCustomValue(BarColorVariable) != bar)
             {
-                FailLoudly("After saving, the Player Settings do not hold the template and its colours; check Player Settings > Resolution and Presentation.");
-                return;
+                error = "After saving, the Player Settings do not hold the template and its colours; check Player Settings > Resolution and Presentation.";
+                return false;
             }
 
-            foreach (var change in changes)
-            {
-                Debug.Log($"{CommandName}: {change}");
-            }
+            return true;
         }
 
         private static void SetVariable(string name, string value, List<string> changes)

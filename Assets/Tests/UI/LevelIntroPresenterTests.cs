@@ -160,5 +160,48 @@ namespace LoopBlast.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new BoosterHintPresenter(BoosterId.Hand, 0f));
         }
+
+        // Module 50: in free play the booster card shows without "1 free" and leaves the campaign's entry waiting.
+        [Test]
+        public void BoosterCard_FreePlay_TakesNoEntry()
+        {
+            var test = StartedAt(6);
+            var intro = LevelIntroPresenter.ForLevel(TutorialFixtures.Valid(), test.Session, 6, LevelMode.FreePlay);
+
+            Assert.IsTrue(intro.TryOpenNext());
+
+            Assert.AreEqual(BoosterId.Hand, intro.Current.Booster.Booster);
+            Assert.AreEqual(0, intro.Current.FreeAmount);
+            Assert.AreEqual(2, test.Session.Rewards.Count, "both entries still wait");
+            intro.CloseCurrent();
+            Assert.IsFalse(test.Session.Tutorials.IsBoosterCardSeen(BoosterId.Hand, 6), "Module 50 follow-up: free play saves no booster card flag");
+            Assert.AreEqual(1, LevelIntroPresenter.ForLevel(TutorialFixtures.Valid(), test.Session, 6).Waiting, "the campaign still has the card");
+        }
+
+        // Module 50 follow-up: New Feature cards still save their flag in free play.
+        [Test]
+        public void FeatureCard_FreePlay_SavesItsFlag()
+        {
+            var test = new UiTestSession();
+            var intro = LevelIntroPresenter.ForLevel(TutorialFixtures.Valid(), test.Session, 16, LevelMode.FreePlay);
+
+            Assert.IsTrue(intro.TryOpenNext());
+            intro.CloseCurrent();
+
+            Assert.IsTrue(test.Session.Tutorials.IsFeatureCardSeen(Feature.Door, 16));
+        }
+
+        // Module 50: the campaign overload is the campaign mode.
+        [Test]
+        public void BoosterCard_CampaignMode_TakesItsEntry()
+        {
+            var test = StartedAt(6);
+            var intro = LevelIntroPresenter.ForLevel(TutorialFixtures.Valid(), test.Session, 6, LevelMode.Campaign);
+
+            Assert.IsTrue(intro.TryOpenNext());
+
+            Assert.AreEqual(1, intro.Current.FreeAmount);
+            Assert.AreEqual(1, test.Session.Rewards.Count);
+        }
     }
 }

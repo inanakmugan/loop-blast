@@ -95,7 +95,7 @@ namespace LoopBlast.Runtime
         private readonly UiPress press = new UiPress();
         private readonly MapScroll scroll;
         private MapPresenter presenter;
-        private Node[] nodes = new Node[0];
+        private MapNodeParts[] nodes = new MapNodeParts[0];
         private Vector2[] nodeFaces = new Vector2[0];
         private float[] nodeScales = new float[0];
         private SpriteRenderer[] pathPieces = new SpriteRenderer[0];
@@ -415,6 +415,16 @@ namespace LoopBlast.Runtime
             PlaceContent();
         }
 
+        /// <summary>
+        /// Puts the path back at <paramref name="position"/> (Module 50: the map after free play is the map as it was
+        /// before it, clamped to the path's ends).
+        /// </summary>
+        public void RestoreScroll(float position)
+        {
+            scroll.JumpTo(position);
+            PlaceContent();
+        }
+
         /// <summary>Handles one frame of <paramref name="input"/>; the top bar's "+" and the buttons count on release.</summary>
         public MapAction Poll(in UiPointer input)
         {
@@ -681,12 +691,12 @@ namespace LoopBlast.Runtime
                 }
             }
 
-            nodes = new Node[count];
+            nodes = new MapNodeParts[count];
             nodeFaces = new Vector2[count];
             nodeScales = new float[count];
             for (var i = 0; i < count; i++)
             {
-                nodes[i] = new Node(content, sprites, config, i + 1, NodeCenter(i), presenter.NodeOf(i + 1).Tier);
+                nodes[i] = new MapNodeParts(content, sprites, config, i + 1, NodeCenter(i), presenter.NodeOf(i + 1).Tier, MapNodeOrders.Map);
                 nodeScales[i] = nodes[i].Scale;
             }
 
@@ -704,122 +714,5 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // One node's renderers; built once. Its root is the face's centre.
-        private sealed class Node
-        {
-            private readonly SpriteLibrary sprites;
-            private readonly UiConfig config;
-            private readonly Transform root;
-            private readonly SpriteRenderer pad;
-            private readonly SpriteRenderer check;
-            private readonly TextMeshPro number;
-            private readonly DifficultyTier tier;
-
-            public Node(Transform parent, SpriteLibrary sprites, UiConfig config, int level, Vector2 center, DifficultyTier tier)
-            {
-                this.sprites = sprites;
-                this.config = config;
-                this.tier = tier;
-                Level = level;
-                root = new GameObject("Node" + level).transform;
-                root.SetParent(parent, false);
-                root.localPosition = center;
-
-                pad = sprites.MakeToy(root, "Pad", sprites.Kit.ToyNodeOf(MapNodeState.Locked, tier), FaceBox, Vector2.zero, UiLayout.Sorting.Node);
-                var lift = new Vector2(0f, config.NodeNumberLift);
-                check = sprites.MakeSprite(root, "Check", sprites.Kit.IconCheck, Color.white, UiLayout.Sorting.NodeIcon);
-                check.transform.localScale = SpriteLibrary.FitInside(check.sprite, config.NodeCheckSize);
-                check.transform.localPosition = lift;
-                number = sprites.MakeDisplayText(root, "Number", config.NodeNumberFontSize, UiLayout.Sorting.NodeText);
-                number.color = config.ButtonTextColor;
-                number.transform.localPosition = lift;
-                number.SetText(level.ToString(System.Globalization.CultureInfo.InvariantCulture));
-
-                var text = MapPresenter.TierLabel(tier);
-                if (text.Length > 0)
-                {
-                    MakeTierLabel(text, MapNodeStyle.LabelColor(tier, config.HardLabelColor, config.VeryHardLabelColor));
-                }
-            }
-
-            public int Level { get; }
-
-            public Transform Root => root;
-
-            public MapNodeState State { get; private set; } = (MapNodeState)(-1);
-
-            public float Scale { get; private set; } = 1f;
-
-            /// <summary>The node's face at scale 1, from its toy image's aspect.</summary>
-            public Vector2 FaceSize { get; private set; }
-
-            /// <summary>Test hook (Module 40): the pad's image now.</summary>
-            public Sprite PadSprite => pad.sprite;
-
-            /// <summary>Test hook (Module 40): whether the check shows.</summary>
-            public bool IsCheckShown => check.gameObject.activeSelf;
-
-            // A toy node is placed by its face's width; its height follows the image.
-            private Vector2 FaceBox => new Vector2(config.NodeSize, config.NodeSize);
-
-            public void Show(MapNodeState state)
-            {
-                if (state == State)
-                {
-                    return;
-                }
-
-                State = state;
-                var part = sprites.Kit.ToyNodeOf(state, tier);
-                SpriteLibrary.SetToyFace(pad, part, FaceBox, Vector2.zero);
-                var face = part.Face.Rect;
-                FaceSize = new Vector2(config.NodeSize, config.NodeSize * face.height / face.width);
-                SetActive(check.gameObject, MapNodeStyle.HasCheck(state));
-                SetActive(number.gameObject, MapNodeStyle.IsNumberShown(state));
-                number.alpha = MapNodeStyle.NumberAlpha(state, config.LockedNodeDim);
-            }
-
-            public void SetScale(float scale)
-            {
-                if (scale == Scale)
-                {
-                    return;
-                }
-
-                Scale = scale;
-                root.localScale = new Vector3(scale, scale, 1f);
-            }
-
-            // "Hard" or "Very Hard" on a navy toy plate over the node's lower edge, as wide as the words need. Module 48: never
-            // wider than NodeLabelMaxWidth (a longer label shrinks), so the plate stays clear of the side buttons.
-            private void MakeTierLabel(string text, Color color)
-            {
-                var labelRoot = new GameObject("TierLabel").transform;
-                labelRoot.SetParent(root, false);
-                labelRoot.localPosition = new Vector3(0f, -config.NodeLabelDrop, 0f);
-                var label = sprites.MakeDisplayText(labelRoot, "Label", config.NodeLabelFontSize, UiLayout.Sorting.NodeText);
-                label.color = color;
-                label.SetText(text);
-                var textWidth = label.GetPreferredValues(text).x;
-                var fontSize = KitSlice.FitFontSize(config.NodeLabelFontSize, textWidth, config.PillTextPadding, config.NodeLabelMaxWidth,
-                    UiConfig.MinTextFontSize);
-                if (fontSize < config.NodeLabelFontSize)
-                {
-                    label.fontSize = fontSize;
-                    textWidth = label.GetPreferredValues(text).x;
-                }
-
-                var width = KitSlice.PillWidth(textWidth, config.PillTextPadding, config.NodeLabelMinWidth, config.NodeLabelMaxWidth);
-                sprites.MakePlate(labelRoot, "Face", new Vector2(width, config.NodeLabelPillHeight), Vector2.zero, UiLayout.Sorting.NodeIcon);
-            }
-
-            private static void SetActive(GameObject go, bool isActive)
-            {
-                if (go.activeSelf != isActive)
-                {
-                    go.SetActive(isActive);
-                }
-            }
-        }
     }
 }

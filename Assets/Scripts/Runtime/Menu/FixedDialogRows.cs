@@ -196,6 +196,35 @@ namespace LoopBlast.Runtime
             card.Add(new DialogSpan("the heart", Defeated.HeartY, UiLayout.DefeatedHeartSize));
         }
 
+        /// <summary>The free play result card (Module 50), on the Defeated card's size: the subtitle, the note's card, the buttons.</summary>
+        public static class FreePlayResult
+        {
+            /// <summary>"Level complete" or "Level failed", where the Defeated card has "Defeated".</summary>
+            public const float SubtitleY = Defeated.SubtitleY;
+
+            /// <summary>The card holding the note.</summary>
+            public const float CardY = 1.2f;
+
+            /// <summary>The note card's face height: one line of card text with room around it.</summary>
+            public const float CardHeight = 2.6f;
+
+            /// <summary>The note on the card.</summary>
+            public const float NoteY = CardY;
+
+            /// <summary>The two buttons (or Level Select alone).</summary>
+            public const float ButtonsY = Defeated.ButtonsY;
+        }
+
+        /// <summary>The column of the free play result card (Module 50), with the card's contents.</summary>
+        public static void FreePlayResultColumn(UiConfig config, List<DialogSpan> column, List<DialogSpan> card, out DialogSpan cardSpan)
+        {
+            cardSpan = Card("note card", FreePlayResult.CardY, FreePlayResult.CardHeight, config);
+            column.Add(Text("the subtitle", FreePlayResult.SubtitleY, config.PanelHeadlineFontSize));
+            column.Add(cardSpan);
+            column.Add(Button("the two buttons", FreePlayResult.ButtonsY, config.DialogButtonSize.y));
+            card.Add(Text("the note", FreePlayResult.NoteY, config.CardTextFontSize));
+        }
+
         /// <summary>The column of the notice (no card).</summary>
         public static void NoticeColumn(UiConfig config, List<DialogSpan> column)
         {

@@ -13,7 +13,10 @@ namespace LoopBlast.UI
         LevelList,
 
         /// <summary>The Game scene started on its own: there is no map, so Return is hidden.</summary>
-        Direct
+        Direct,
+
+        /// <summary>A free play level from Level Select (Module 50): Restart in place, Return goes back to Level Select.</summary>
+        FreePlay
     }
 
     /// <summary>
@@ -46,6 +49,9 @@ namespace LoopBlast.UI
 
         /// <summary>Credits button of the settings panel.</summary>
         public const string CreditsLabel = "Credits";
+
+        /// <summary>The settings panel's Level Select button, and the Return button of a free play level (Module 50).</summary>
+        public const string LevelSelectLabel = "Level Select";
 
         /// <summary>Sound toggle row.</summary>
         public const string SoundLabel = "Sound";
@@ -105,10 +111,13 @@ namespace LoopBlast.UI
         public bool HasReturn => IsInLevel && Run != LevelRun.Direct;
 
         /// <summary>The Return button's label.</summary>
-        public string ReturnLabel => Run == LevelRun.LevelList ? LevelsLabel : MapLabel;
+        public string ReturnLabel => Run == LevelRun.LevelList ? LevelsLabel : Run == LevelRun.FreePlay ? LevelSelectLabel : MapLabel;
 
         /// <summary>Credits shows (settings panel).</summary>
         public bool HasCredits => !IsInLevel;
+
+        /// <summary>The Level Select button shows (the map's settings panel, every build, Module 50).</summary>
+        public bool HasLevelSelect => !IsInLevel;
 
         /// <summary>"Version 1.0".</summary>
         public string VersionText { get; }
