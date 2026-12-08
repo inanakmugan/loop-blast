@@ -1800,3 +1800,31 @@ a change, which screen capture of a browser is not.
 **Rejected.**
 - Publishing the development build.
 - Screen-capturing the browser for the portfolio video.
+
+## D86: Level Select and free play (Module 50)
+
+**Decision.**
+- Every build, the public one included, has Settings > Level Select:
+  campaign levels 1 to 50 that start in free play.
+- Free play never changes campaign or economy state:
+  - no heart is spent and the heart gate does not apply;
+  - no coins, rewards, continue, event points or progress;
+  - no pending attempt.
+- Free play gives 3 free uses of each booster unlocked at the level
+  played; nothing is written to the save.
+- Tutorial steps and New Feature cards seen in free play save their
+  flags; booster intro cards do not, so the campaign still shows them
+  with their free booster.
+- The mode is carried by the level request and decided in one rules
+  table; it is never stored in the save.
+
+**Rationale.** Loop Blast is a portfolio project: a reviewer should
+reach a Hard level, an element or the Super bot without playing the
+campaign, and without changing a player's own progress. Keeping free
+play as a request mode with one rules table makes the separation easy
+to check and to test.
+
+**Rejected.**
+- A hidden unlock for the level list.
+- Free play counting as normal play.
+- A free play flag stored in the save.

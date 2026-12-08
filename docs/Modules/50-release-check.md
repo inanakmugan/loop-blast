@@ -105,3 +105,45 @@ each item's state and fix, the build profile settings, the build
 command and a sample build report, the first-run state, files changed,
 test counts, owner steps in order with exact menu paths, deviations
 with reasons.
+
+## Resolved during implementation
+
+- Audit: every development control (the Dev button and panel, the Dev
+  level list, Auto, the fps readout, Dev booster counts, the Dev clock,
+  the test hooks' callers) was already unreachable in a release build.
+  DevGate wraps the AppRoot gates so tests can force the flag off. The
+  "left unfinished" startup log now runs only in development builds.
+- Dev levels: Unity packs all of Resources, so the 19 dev_ levels
+  (about 0.12 MB) ship inside the data. No release path can request
+  them; ReleaseLevelsTests guards the campaign ids and the build report
+  counts them. This replaces "absent" in D85.
+- Release build: the profile is defined in code (ReleaseBuildSettings),
+  because Unity 6000.3 has no public API to create or configure a Build
+  Profiles asset. Loop Blast > Build > WebGL Release applies Development
+  off, Brotli with the decompression fallback off (as on Gate Rush's
+  itch.io page), explicitly thrown exceptions, data caching, the page
+  template, company Inan Akmugan and product Loop Blast, and Disk Size
+  LTO for the build only; it writes Builds/WebGL-Release-report.txt.
+  The first build took 43 minutes and downloads 15.85 MB (wasm 8.1 MB,
+  data 7.6 MB). Stripping stays Minimal.
+- Tools/Serve/serve-webgl.ts serves the build locally with
+  Content-Encoding br and the right content types.
+- First run: level 1 with its tutorial, Player, 500 coins, 5 of 5
+  hearts, no boosters, one snapshot written. Version 1.0.
+- The owner's play-through of the release build found no problems. It
+  added a request: reviewers must reach any level, which became Level
+  Select with free play (D86).
+- Level Select: a Settings button in every build opens levels 1 to 50
+  as tier-coloured nodes (the current level yellow with the glow, won
+  levels checked) in a scrolling 5-column grid, 16 x 21 units.
+- Free play: a LevelMode on the LevelRequest, never saved. LevelModeRules
+  is the one table every meta write on the level path asks. No heart
+  gate or heart loss, no coins, rewards, continue, events, progress or
+  pending attempt; 3 free boosters per unlocked booster, nothing saved;
+  tutorial steps and New Feature cards save their seen flags, booster
+  intro cards do not. Win and loss cards (Next level, Try again, Level
+  Select); Next level loads the next level inside the running Game
+  scene, so a camera renders on every frame; Pause returns to Level
+  Select; a Free play tag beside the title plate. The tier tags on the
+  Level Select nodes stay small by the owner's choice.
+- Edit Mode 4683 and Play Mode 26 tests green.

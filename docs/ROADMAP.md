@@ -298,9 +298,10 @@ when its exit check passes in the Unity Editor.
 - CI on GitHub Actions with a test badge and coverage (done ahead).
 - WebGL build on itch.io with the portrait page template (Module 32).
   An Android build only if a studio asks (D54).
-- Module 50, release check (D85): an audit of what a player build
-  contains, a release build profile and menu command, and an owner
-  play-through of the release build, with fixes.
+- Module 50 (Done), release check (D85, D86, spec:
+  docs/Modules/50-release-check.md): an audit of what a player build
+  contains, a release build command, an owner play-through of the
+  release build, and a public Level Select with free play.
 - Module 51, portfolio media (D85): Unity Recorder with a scripted demo
   run for the gameplay video and GIF, and capture-tool screenshots of
   the map, a level, the Finale, the profile and the Level Editor.
