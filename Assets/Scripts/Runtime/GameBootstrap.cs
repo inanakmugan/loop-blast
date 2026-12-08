@@ -143,8 +143,12 @@ namespace LoopBlast.Runtime
         private Rect lastSafeArea;
         private ScreenLayout screenLayout = ScreenLayout.Reference;
 
-        // A campaign level hosted by the map: its result goes to the host.
-        private bool IsCampaign => host != null && !request.IsDevPicker;
+        // Module 50: the run's mode, from the host's request; a Game scene started on its own runs as Development. Every
+        // meta write below asks LevelModeRules about this mode, never the mode itself.
+        private LevelMode Mode => host != null ? request.Mode : LevelMode.Development;
+
+        // A level hosted by the map (campaign or free play): its result goes to the host as dialogs.
+        private bool IsHosted => LevelModeRules.IsHostedResult(Mode);
 
         // The host is a MonoBehaviour (AppRoot); Unity's null check says whether it was destroyed already.
         private bool IsHostAlive => host is UnityEngine.Object hostObject ? hostObject != null : host != null;
@@ -302,12 +306,12 @@ namespace LoopBlast.Runtime
 
             // Module 35: built once, hidden; only campaign levels (hosted, not the level list) teach (D69).
             tutorialOverlay = new TutorialOverlayView(transform, sprites, uiConfig);
-            if (host != null && !request.IsDevPicker && host.Session != null)
+            if (host != null && LevelModeRules.SavesTutorialFlags(Mode) && host.Session != null)
             {
                 tutorialScript = TutorialScriptLoader.Load(host.Session.Schedule, uiConfig);
             }
 
-            var isPickerActive = host != null ? request.IsDevPicker : IsPickerActive();
+            var isPickerActive = host != null ? LevelModeRules.ShowsLevelList(Mode) : IsPickerActive();
             if (PerfTools.IsCreated(Debug.isDebugBuild))
             {
                 // Under this object, so they outlive restarts; hidden until a level starts.
@@ -438,8 +442,8 @@ namespace LoopBlast.Runtime
         private void ShowDevTools(bool arePerfToolsShown, bool isInLevel)
         {
             fpsReadout?.Show(isInLevel && IsFpsShown());
-            devMenu?.SetItems(picker != null && isInLevel, arePerfToolsShown && autoplay != null && !IsCampaign,
-                host != null && request.IsDevPicker);
+            devMenu?.SetItems(picker != null && isInLevel, arePerfToolsShown && autoplay != null && !IsHosted,
+                host != null && LevelModeRules.ShowsLevelList(Mode));
         }
 
         // Every way autoplay is switched; the rule forgets its round-robin position each time.
@@ -491,13 +495,22 @@ namespace LoopBlast.Runtime
             return true;
         }
 
-        // A campaign level uses the saved inventory unless the map's Dev boosters toggle was on; every other run (level
-        // list, direct start) keeps the D34 development counts and ignores unlocks.
+        // A campaign level uses the saved inventory unless the map's Dev boosters toggle was on; a free play level the fixed
+        // free set of MetaConfig at its own unlocks (Module 50, nothing spent or saved); every other run (level list,
+        // direct start) keeps the D34 development counts and ignores unlocks.
         private BoosterStripPresenter MakeBoosterStrip()
         {
-            if (IsCampaign && !request.IsDevBoosters && host.Session != null)
+            if (host != null && host.Session != null)
             {
-                return BoosterStripPresenter.Inventory(host.Session);
+                if (LevelModeRules.SpendsBoosters(Mode) && !request.IsDevBoosters)
+                {
+                    return BoosterStripPresenter.Inventory(host.Session);
+                }
+
+                if (LevelModeRules.IsFreePlay(Mode))
+                {
+                    return BoosterStripPresenter.FreePlay(host.Session.Schedule, request.Level, host.Session.Config.FreePlayBoosterCount);
+                }
             }
 
             var counts = simConfig.BoosterCounts;
@@ -526,7 +539,8 @@ namespace LoopBlast.Runtime
                 strip = MakeBoosterStrip();
                 view.Build(level, strip);
                 var tier = TierOf(levelToLoad);
-                view.SetLevelContext(tier, IsCampaign);
+                view.SetLevelContext(tier, IsHosted);
+                view.Hud.SetFreePlay(LevelModeRules.IsFreePlay(Mode));
                 dialogs.SetTier(tier);
                 eventTee = new TutorialEventTee(view);
                 driver = new SimDriver(eventTee, simConfig.MaxStepsPerFrame);
@@ -550,11 +564,51 @@ namespace LoopBlast.Runtime
             sound.StartMusic();
         }
 
+        // Module 50 follow-up: the free play win card's Next level. The host moves its request to the next level, and the
+        // level loads here in place, the way the level list switches levels: the same Game scene, camera, view, pools,
+        // driver and input; the view is built again for the new level (pools only grow when it needs more), then the level
+        // context (title, tier, Free play tag, the free booster set at the new level's unlocks) and a restart, which brings
+        // that level's intro cards and steps. No frame renders without a camera. After the last level the host leaves for
+        // Level Select instead. A level file that fails to load goes to the host as a failed load, as at the scene start.
+        private void PlayNextFreeLevel()
+        {
+            if (!host.TryNextFreeLevel(request.Level, out var next))
+            {
+                isLeaving = true;
+                return;
+            }
+
+            request = next;
+            LevelData nextLevel;
+            try
+            {
+                nextLevel = LevelLoader.Load(request.LevelName);
+            }
+            catch (Exception exception) when (exception is ArgumentException || exception is FormatException
+                || exception is InvalidOperationException || exception is System.IO.FileNotFoundException)
+            {
+                Debug.LogError($"Level '{request.LevelName}' could not be started: {exception.Message}");
+                isLeaving = true;
+                host.LevelFailedToLoad();
+                return;
+            }
+
+            level = nextLevel;
+            strip = MakeBoosterStrip();
+            view.Build(level, strip);
+            var tier = TierOf(request.LevelName);
+            view.SetLevelContext(tier, IsHosted);
+            view.Hud.SetFreePlay(LevelModeRules.IsFreePlay(Mode));
+            dialogs.SetTier(tier);
+            UpdateScreenLayout(true);
+            Restart();
+        }
+
         // The tier that tints the level UI: the request's on a campaign level; otherwise the campaign table's for a
         // level_NNN file (the in-memory session of a scene run on its own), Normal for every other level.
         private DifficultyTier TierOf(string levelToLoad)
         {
-            if (IsCampaign)
+            if (IsHosted)
             {
                 return request.Tier;
             }
@@ -798,7 +852,7 @@ namespace LoopBlast.Runtime
                     return;
                 case TapKind.ResultSecondary:
                     sound.Play(SoundCue.UiTap);
-                    if (IsCampaign)
+                    if (LevelModeRules.RecordsResult(Mode))
                     {
                         host.MapAfterLoss();
                     }
@@ -833,7 +887,7 @@ namespace LoopBlast.Runtime
                     break;
                 case TapKind.Booster:
                     var kind = (BoosterKind)tap.Index;
-                    if (driver.IsRunning && view.CanOfferPurchase(kind) && !strip.IsDev)
+                    if (driver.IsRunning && view.CanOfferPurchase(kind) && strip.CanOfferPurchase)
                     {
                         // The green "+" of a booster at 0 (D65): Booster purchase, which pauses the level.
                         sound.Play(SoundCue.UiTap);
@@ -890,7 +944,7 @@ namespace LoopBlast.Runtime
 
             // Module 33: a campaign level, and a level list run without Auto, open the result flow's dialogs instead of
             // the overlay; Auto and a direct run keep the overlay (Auto restarts from it).
-            view.DefersResult = IsCampaign || (picker != null && !isAutoOn);
+            view.DefersResult = IsHosted || (picker != null && !isAutoOn);
             view.Animate(Time.deltaTime);
             if (view.TakeResultDue())
             {
@@ -929,15 +983,27 @@ namespace LoopBlast.Runtime
             var state = driver.Sim.State;
             if (state.Phase == SimPhase.Won)
             {
-                if (IsCampaign)
+                if (LevelModeRules.PaysRewards(Mode))
                 {
                     dialogs.OpenWin(new WinScreenPresenter(host.Session, request.Level, uiConfig.AdWaitSeconds));
+                }
+                else if (IsHosted)
+                {
+                    // Module 50: free play pays nothing; the free play win card.
+                    dialogs.OpenFreePlayResult(FreePlayResultPresenter.Won(request.Level, host.Session.Tiers.LevelCount));
                 }
                 else
                 {
                     view.ShowResultOverlay();
                 }
 
+                return;
+            }
+
+            if (IsHosted && !LevelModeRules.OffersContinue(Mode))
+            {
+                // Module 50: free play has no continue, no warning and no heart: the free play loss card at once.
+                dialogs.OpenFreePlayResult(FreePlayResultPresenter.Lost(request.Level, host.Session.Tiers.LevelCount));
                 return;
             }
 
@@ -950,14 +1016,16 @@ namespace LoopBlast.Runtime
             }
 
             var kind = reason == LossReason.Stall ? LossKind.Locked : LossKind.OutOfSpace;
-            dialogs.OpenContinue(IsCampaign ? ContinueOfferPresenter.ForCampaign(host.Session, kind) : ContinueOfferPresenter.ForDevelopment(kind));
+            dialogs.OpenContinue(LevelModeRules.OffersContinue(Mode)
+                ? ContinueOfferPresenter.ForCampaign(host.Session, kind)
+                : ContinueOfferPresenter.ForDevelopment(kind));
         }
 
         // The continue is declined (or cannot be offered): on a campaign level the loss warning, skipped when nothing
         // would be lost; a level list run shows the loss overlay as before (no warning, no Defeated card).
         private void Decline()
         {
-            if (!IsCampaign)
+            if (!LevelModeRules.WarnsBeforeLoss(Mode))
             {
                 dialogs.CloseAll();
                 view.ShowResultOverlay();
@@ -1012,7 +1080,7 @@ namespace LoopBlast.Runtime
                 return false;
             }
 
-            var run = IsCampaign ? LevelRun.Campaign : picker != null ? LevelRun.LevelList : LevelRun.Direct;
+            var run = LevelModeRules.PauseRun(Mode, picker != null);
             var presenter = PausePresenter.ForLevel(run, Application.version, uiConfig.SliderStep);
             presenter.Load(settings.IsMuted, settings.MusicVolume, settings.EffectsVolume);
             dialogs.OpenPause(presenter);
@@ -1047,14 +1115,14 @@ namespace LoopBlast.Runtime
         private void BeginIntro()
         {
             EndIntro();
-            if (!IsCampaign || tutorialScript == null || host.Session == null)
+            if (!LevelModeRules.SavesTutorialFlags(Mode) || tutorialScript == null || host.Session == null)
             {
                 return;
             }
 
             tutorial = TutorialPresenter.ForLevel(tutorialScript, host.Session, request.Level);
             eventTee.Tutorial = tutorial;
-            intro = LevelIntroPresenter.ForLevel(tutorialScript, host.Session, request.Level);
+            intro = LevelIntroPresenter.ForLevel(tutorialScript, host.Session, request.Level, Mode);
             if (!OpenNextIntroCard())
             {
                 tutorial.Begin(driver.Sim.State.Tick);
@@ -1244,7 +1312,7 @@ namespace LoopBlast.Runtime
             switch (dialogEvent)
             {
                 case LevelDialogEvent.Restart:
-                    if (IsCampaign)
+                    if (LevelModeRules.WarnsBeforeLoss(Mode))
                     {
                         WarnThen(LossAction.Restart);
                     }
@@ -1255,7 +1323,7 @@ namespace LoopBlast.Runtime
 
                     break;
                 case LevelDialogEvent.Return:
-                    if (IsCampaign)
+                    if (LevelModeRules.WarnsBeforeLoss(Mode))
                     {
                         WarnThen(LossAction.Leave);
                     }
@@ -1269,8 +1337,29 @@ namespace LoopBlast.Runtime
                     dialogs.CloseAll();
 
                     // The host unloads the scene for the map; the level stays held until then.
-                    isLeaving = IsCampaign;
+                    isLeaving = LevelModeRules.RecordsResult(Mode);
                     PressResultPrimary();
+                    break;
+                case LevelDialogEvent.FreePlayMain:
+                    // Module 50: the card decides (the capture tool opens a win card on a level that is not won): Next level
+                    // loads the next free play level in place, Try again restarts in place.
+                    var shown = dialogs.FreePlayView.Shown;
+                    var isNext = shown != null && shown.IsWon;
+                    dialogs.CloseAll();
+                    if (isNext)
+                    {
+                        PlayNextFreeLevel();
+                    }
+                    else
+                    {
+                        Restart();
+                    }
+
+                    break;
+                case LevelDialogEvent.FreePlayLevelSelect:
+                    dialogs.CloseAll();
+                    isLeaving = true;
+                    host.LeaveToLevelSelect(request.Level);
                     break;
                 case LevelDialogEvent.ContinueAccepted:
                     // The level runs on from the tick after its loss; the next frame (no dialog left) steps it.
@@ -1345,11 +1434,12 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // The pause panel's Restart: through the host's level loop on a campaign level (free on 1 to 3), else at once.
+        // The pause panel's Restart: through the host's level loop on a campaign level (free on 1 to 3), else at once
+        // (free play too, Module 50: nothing is recorded).
         private void PauseRestart()
         {
             dialogs.CloseAll();
-            if (!IsCampaign)
+            if (!LevelModeRules.RecordsResult(Mode))
             {
                 Restart();
                 return;
@@ -1365,15 +1455,23 @@ namespace LoopBlast.Runtime
             isLeaving = true;
         }
 
-        // The pause panel's Return: the map on a campaign level (free on 1 to 3), the list in a level list run.
+        // The pause panel's Return: the map on a campaign level (free on 1 to 3), Level Select in free play (Module 50),
+        // the list in a level list run.
         private void PauseReturn()
         {
             dialogs.CloseAll();
-            if (IsCampaign)
+            if (LevelModeRules.RecordsResult(Mode))
             {
                 // The host unloads the scene; the level stays held until then, so nothing more happens in it.
                 isLeaving = true;
                 host.ReturnToMapFromPause();
+                return;
+            }
+
+            if (IsHosted)
+            {
+                isLeaving = true;
+                host.LeaveToLevelSelect(request.Level);
                 return;
             }
 
@@ -1410,7 +1508,7 @@ namespace LoopBlast.Runtime
         // The Won event of a campaign level: the host records the win once, as the result presentation starts.
         private void ReportWin()
         {
-            if (isWinReported || !IsCampaign || driver.IsRunning || driver.Sim.State.Phase != SimPhase.Won)
+            if (isWinReported || !LevelModeRules.RecordsResult(Mode) || driver.IsRunning || driver.Sim.State.Phase != SimPhase.Won)
             {
                 return;
             }
@@ -1422,7 +1520,7 @@ namespace LoopBlast.Runtime
         // The result's main button: Continue to the map or Retry through the heart check when hosted, else restart.
         private void PressResultPrimary()
         {
-            if (!IsCampaign)
+            if (!LevelModeRules.RecordsResult(Mode))
             {
                 Restart();
                 return;
@@ -1496,6 +1594,41 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook (Module 47 third follow-up): whether any dialog is open on the level's stack.</summary>
         internal bool IsDialogOpen => dialogs.IsOpen;
+
+        /// <summary>Test hook (Module 50): the free play result card.</summary>
+        internal FreePlayResultView FreePlayView => dialogs.FreePlayView;
+
+        /// <summary>Test hook (Module 50): whether the level screen shows the "Free play" tag.</summary>
+        internal bool IsFreePlayTagShown => view != null && view.Hud.IsFreePlayShown;
+
+        /// <summary>Test hook (Module 50): the level's HUD (the title plate and the "Free play" tag).</summary>
+        internal HudView Hud => view?.Hud;
+
+        /// <summary>Test hook (Module 50): the level's booster strip.</summary>
+        internal BoosterStripPresenter BoosterStrip => strip;
+
+        /// <summary>Test hook (Module 50): the free play result card's Next level or Try again, exactly as a tap on it.</summary>
+        internal void PressFreePlayMain() => HandleDialogEvent(dialogs.PressFreePlayMain());
+
+        /// <summary>Test hook (Module 50): the free play result card's Level Select, exactly as a tap on it.</summary>
+        internal void PressFreePlayLevelSelect() => HandleDialogEvent(dialogs.PressFreePlayLevelSelect());
+
+        /// <summary>
+        /// Test hook (Module 50 capture): the free play result card as the result opens it, won or lost, without playing the
+        /// level out. False off a free play level or while a dialog is open.
+        /// </summary>
+        internal bool ShowFreePlayResultForCapture(bool isWon)
+        {
+            if (!IsHosted || LevelModeRules.PaysRewards(Mode) || driver == null || dialogs.IsOpen)
+            {
+                return false;
+            }
+
+            var count = host.Session.Tiers.LevelCount;
+            dialogs.OpenFreePlayResult(isWon ? FreePlayResultPresenter.Won(request.Level, count) : FreePlayResultPresenter.Lost(request.Level, count));
+            SyncPause();
+            return true;
+        }
 
         /// <summary>Test hook (Module 47 third follow-up): whether the Dev level list is showing (false without one).</summary>
         internal bool IsLevelListShown => picker != null && picker.IsVisible;
@@ -1630,7 +1763,7 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook (Module 41 capture): whether the booster button of <paramref name="kind"/> opens Booster purchase now (its "+" at 0).</summary>
         internal bool CanOfferBoosterPurchase(BoosterKind kind) =>
-            driver != null && driver.IsRunning && view.CanOfferPurchase(kind) && !strip.IsDev;
+            driver != null && driver.IsRunning && view.CanOfferPurchase(kind) && strip.CanOfferPurchase;
 
         /// <summary>Test hook (Module 41 capture): a tap on the booster button of <paramref name="kind"/> that uses it, as the tap does; false when it cannot be used now.</summary>
         internal bool UseBooster(BoosterKind kind)
@@ -1665,7 +1798,7 @@ namespace LoopBlast.Runtime
         /// </summary>
         internal bool ShowWinForCapture()
         {
-            if (!IsCampaign || isWinReported || driver == null || dialogs.IsOpen)
+            if (!LevelModeRules.PaysRewards(Mode) || isWinReported || driver == null || dialogs.IsOpen)
             {
                 return false;
             }
@@ -1684,7 +1817,7 @@ namespace LoopBlast.Runtime
         /// </summary>
         internal bool ShowContinueOfferForCapture(LossKind kind)
         {
-            if (!IsCampaign || driver == null || dialogs.IsOpen)
+            if (!LevelModeRules.OffersContinue(Mode) || driver == null || dialogs.IsOpen)
             {
                 return false;
             }

@@ -25,6 +25,9 @@ namespace LoopBlast.Runtime
         /// <summary>The Credits button (settings panel).</summary>
         Credits,
 
+        /// <summary>The Level Select button (settings panel, Module 50).</summary>
+        LevelSelect,
+
         /// <summary>The music slider moved; <see cref="SettingsPanelView.Raw"/> holds its position.</summary>
         MusicMoved,
 
@@ -47,18 +50,20 @@ namespace LoopBlast.Runtime
     /// buttons with their icons, the sound rows on a card, the round Sound toggle.
     /// Module 45 (D80): the toy buttons, the rows on a cream card with navy labels
     /// and navy icons, the toy sliders and switch, the version line white.
+    /// Module 50: the settings panel's Level Select button, between the rows card and Credits, in every build.
     /// </summary>
     public sealed class SettingsPanelView : DialogView
     {
         private const int SoundRows = 3;
 
-        // At most: Resume, Restart, Return, the rows card, Credits, the version line.
-        private const int MaxParts = 6;
+        // At most: Resume, Restart, Return, the rows card, Level Select, Credits, the version line.
+        private const int MaxParts = 7;
 
         private readonly UiButton resume;
         private readonly UiButton restart;
         private readonly UiButton leave;
         private readonly UiButton sound;
+        private readonly UiButton levelSelect;
         private readonly UiButton credits;
         private readonly UiSlider music;
         private readonly UiSlider effects;
@@ -84,6 +89,7 @@ namespace LoopBlast.Runtime
             resume = Button("Resume", config.WideButtonSize, PausePresenter.ResumeLabel, UiButtonKind.Main, kit.IconResume);
             restart = Button("Restart", config.WideButtonSize, PausePresenter.RestartLabel, UiButtonKind.Second, kit.IconRestart);
             leave = Button("Return", config.WideButtonSize, PausePresenter.MapLabel, UiButtonKind.Second, kit.IconHome);
+            levelSelect = Button("LevelSelect", config.WideButtonSize, PausePresenter.LevelSelectLabel, UiButtonKind.Second);
             credits = Button("Credits", config.WideButtonSize, PausePresenter.CreditsLabel, UiButtonKind.Second);
             rowsCard = Card("RowsCard", 0f, UiLayout.RowsCardSize.x, UiLayout.PanelRowSpacing);
             // Module 41 follow-up: the switch is a picture under an invisible button (the tap and the squash), as wide
@@ -103,7 +109,7 @@ namespace LoopBlast.Runtime
             music = new UiSlider(Root, "Music", sprites, config, baseOrder);
             effects = new UiSlider(Root, "Effects", sprites, config, baseOrder);
             version = Line("Version", 0f, config.DialogNoteFontSize);
-            dialogButtons = new[] { resume, restart, leave, sound, credits, CloseButton };
+            dialogButtons = new[] { resume, restart, leave, sound, levelSelect, credits, CloseButton };
         }
 
         /// <summary>The slider position of the last MusicMoved, MusicReleased, EffectsMoved or EffectsReleased.</summary>
@@ -128,6 +134,7 @@ namespace LoopBlast.Runtime
 
             // Module 45 follow-up: the rows card's part holds its lip, the stack starts under the plate's lip.
             var rowsPart = AddPart(true, DialogLayout.CardPart(rowsHeight, Config.CardLip), ref count);
+            var levelSelectPart = AddPart(presenter.HasLevelSelect, buttonPart, ref count);
             var creditsPart = AddPart(presenter.HasCredits, buttonPart, ref count);
             var versionPart = AddPart(true, UiLayout.LineHeight(Config.DialogNoteFontSize), ref count);
             var height = DialogLayout.Stack(partHeights, count, Config.DialogStackGap, Config.DialogTitleStackDrop, Config.DialogTitleFaceHeight,
@@ -136,6 +143,7 @@ namespace LoopBlast.Runtime
             PlaceButton(resume, resumePart);
             PlaceButton(restart, restartPart);
             PlaceButton(leave, leavePart);
+            PlaceButton(levelSelect, levelSelectPart);
             PlaceButton(credits, creditsPart);
             version.transform.localPosition = new Vector2(0f, partCenters[versionPart]);
 
@@ -159,6 +167,12 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook: the Credits button.</summary>
         internal UiButton CreditsButton => credits;
+
+        /// <summary>The Level Select button (Module 50; shown on the map's settings panel only).</summary>
+        public UiButton LevelSelectButton => levelSelect;
+
+        /// <summary>The panel's height now (Module 50: public for the fit checks).</summary>
+        public float PanelHeight => Size.y;
 
         /// <summary>Test hook: the version line's centre.</summary>
         internal float VersionY => version.transform.localPosition.y;
@@ -234,6 +248,11 @@ namespace LoopBlast.Runtime
             if (tapped == sound)
             {
                 return SettingsAction.ToggleSound;
+            }
+
+            if (tapped == levelSelect)
+            {
+                return SettingsAction.LevelSelect;
             }
 
             return tapped == credits ? SettingsAction.Credits : SettingsAction.Resume;

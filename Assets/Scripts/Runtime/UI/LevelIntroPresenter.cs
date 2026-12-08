@@ -80,25 +80,40 @@ namespace LoopBlast.UI
     public sealed class LevelIntroPresenter
     {
         private readonly MetaSession session;
+        private readonly bool isTakingGrants;
+        private readonly bool isSavingBoosterCards;
         private readonly List<FeatureCard> featureCards = new List<FeatureCard>();
         private readonly List<BoosterCard> boosterCards = new List<BoosterCard>();
         private int nextFeature;
         private int nextBooster;
 
-        private LevelIntroPresenter(MetaSession session)
+        private LevelIntroPresenter(MetaSession session, bool isTakingGrants, bool isSavingBoosterCards)
         {
             this.session = session;
+            this.isTakingGrants = isTakingGrants;
+            this.isSavingBoosterCards = isSavingBoosterCards;
         }
 
-        /// <summary>The cards of campaign level <paramref name="level"/> not yet seen, in order.</summary>
-        public static LevelIntroPresenter ForLevel(TutorialScript script, MetaSession session, int level)
+        /// <summary>The cards of campaign level <paramref name="level"/> not yet seen, in order (a campaign run).</summary>
+        public static LevelIntroPresenter ForLevel(TutorialScript script, MetaSession session, int level) =>
+            ForLevel(script, session, level, LevelMode.Campaign);
+
+        /// <summary>
+        /// The cards of campaign level <paramref name="level"/> not yet seen, in order, for a run of <paramref name="mode"/>
+        /// (Module 50): a booster card takes its BoosterIntro grant only where <see cref="LevelModeRules.TakesBoosterIntroGrant"/>
+        /// says so; in free play it shows no "1 free" and leaves any waiting grant queued. Closing a booster card saves its
+        /// seen flag only where <see cref="LevelModeRules.SavesBoosterCardFlag"/> says so (the campaign), so a card seen in
+        /// free play still shows in the campaign; New Feature cards save theirs in both.
+        /// </summary>
+        public static LevelIntroPresenter ForLevel(TutorialScript script, MetaSession session, int level, LevelMode mode)
         {
             if (script == null)
             {
                 throw new ArgumentNullException(nameof(script));
             }
 
-            var presenter = new LevelIntroPresenter(session ?? throw new ArgumentNullException(nameof(session)));
+            var presenter = new LevelIntroPresenter(session ?? throw new ArgumentNullException(nameof(session)),
+                LevelModeRules.TakesBoosterIntroGrant(mode), LevelModeRules.SavesBoosterCardFlag(mode));
             var flags = session.Tutorials;
             foreach (var card in script.FeatureCardsAt(session.Schedule, level))
             {
@@ -153,7 +168,7 @@ namespace LoopBlast.UI
             if (nextBooster < boosterCards.Count)
             {
                 var card = boosterCards[nextBooster++];
-                var amount = session.TryTakeBoosterIntro(card.Booster, out var grant) ? grant.Reward.Amount : 0;
+                var amount = isTakingGrants && session.TryTakeBoosterIntro(card.Booster, out var grant) ? grant.Reward.Amount : 0;
                 Current = IntroCard.ForBooster(card, amount);
                 return true;
             }
@@ -173,7 +188,11 @@ namespace LoopBlast.UI
             Current = null;
             if (card.IsBooster)
             {
-                session.MarkBoosterCardSeen(card.Booster.Booster);
+                if (isSavingBoosterCards)
+                {
+                    session.MarkBoosterCardSeen(card.Booster.Booster);
+                }
+
                 HintBooster = card.Booster.Booster;
                 return;
             }

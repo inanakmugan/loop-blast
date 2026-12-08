@@ -107,6 +107,10 @@ namespace LoopBlast.EditorTools.Capture
             public const string LeaderboardTop = "leaderboard_top";
             public const string Profile = "profile";
             public const string NameEdit = "name_edit";
+            public const string LevelSelect = "level_select";
+            public const string LevelFreePlay = "level_free_play";
+            public const string FreePlayWin = "free_play_win";
+            public const string FreePlayLoss = "free_play_loss";
         }
 
         /// <summary>Prefix of a New feature card image.</summary>
@@ -231,6 +235,18 @@ namespace LoopBlast.EditorTools.Capture
             Add(Names.WinHard, game, HardLevel, "Win screen of the first Hard level (tier tint)");
             Add(Names.WinVeryHard, game, VeryHardLevel, "Win screen of the first Very Hard level (tier tint)");
 
+            // Module 50: Level Select over Settings, then a level past the current one in free play and its two cards.
+            FreePlayLevel = First(DifficultyTier.Normal, PlayLevel + 1, tiers.LevelCount - 1);
+            if (FreePlayLevel == 0)
+            {
+                FreePlayLevel = PlayLevel;
+            }
+
+            Add(Names.LevelSelect, menu, PlayLevel, "Level Select over Settings: the grid scrolled to the current level, marked yellow with the glow");
+            Add(Names.LevelFreePlay, game, FreePlayLevel, "A level past the current one in free play: the \"Free play\" tag beside the title plate");
+            Add(Names.FreePlayWin, game, FreePlayLevel, "The free play win card: Level complete, Next level and Level Select, no rewards");
+            Add(Names.FreePlayLoss, game, FreePlayLevel + 1, "The free play loss card of the next level: Level failed, Try again and Level Select");
+
             for (var level = 1; level <= tiers.LevelCount; level++)
             {
                 var cards = new List<IntroCardShot>();
@@ -284,6 +300,12 @@ namespace LoopBlast.EditorTools.Capture
 
         /// <summary>The Pixel Pass captures: the first Normal level with the pass on. 0 when none.</summary>
         public int PassLevel { get; }
+
+        /// <summary>
+        /// The free play captures (Module 50): the first Normal level past <see cref="PlayLevel"/> that has a level after it
+        /// (its Next level plays that one), else <see cref="PlayLevel"/>.
+        /// </summary>
+        public int FreePlayLevel { get; }
 
         /// <summary>The first Hard level; 0 when none.</summary>
         public int HardLevel { get; }

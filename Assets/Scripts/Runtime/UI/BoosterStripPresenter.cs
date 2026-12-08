@@ -58,6 +58,9 @@ namespace LoopBlast.UI
     /// the accepting event). The development mode (D34, the Dev boosters toggle
     /// and every run without the map) uses fixed counts, ignores unlocks, never
     /// offers "+" and never touches the save.
+    /// Module 50: the free play strip (<see cref="FreePlay"/>) starts every unlocked booster at a fixed count from
+    /// MetaConfig, follows the unlocks of the level played, never offers "+" and never touches the save
+    /// (<see cref="LevelModeRules"/>).
     /// </summary>
     public sealed class BoosterStripPresenter
     {
@@ -66,16 +69,60 @@ namespace LoopBlast.UI
 
         private readonly MetaSession session;
         private readonly int[] devCounts;
+        private readonly UnlockSchedule freePlaySchedule;
+        private readonly int freePlayLevel;
 
-        private BoosterStripPresenter(MetaSession session, int[] devCounts)
+        private BoosterStripPresenter(MetaSession session, int[] devCounts, UnlockSchedule freePlaySchedule = null, int freePlayLevel = 0)
         {
             this.session = session;
             this.devCounts = devCounts;
+            this.freePlaySchedule = freePlaySchedule;
+            this.freePlayLevel = freePlayLevel;
         }
 
         /// <summary>The strip over the saved inventory of <paramref name="session"/>.</summary>
         public static BoosterStripPresenter Inventory(MetaSession session) =>
             new BoosterStripPresenter(session ?? throw new ArgumentNullException(nameof(session)), null);
+
+        /// <summary>
+        /// The free play strip of campaign level <paramref name="level"/> (Module 50): every booster that
+        /// <paramref name="schedule"/> unlocks at that level starts (and restarts) with <paramref name="count"/> uses, the
+        /// others show "Lv N"; nothing is spent, bought or saved. Throws on a null schedule, a level below 1 or a negative count.
+        /// </summary>
+        public static BoosterStripPresenter FreePlay(UnlockSchedule schedule, int level, int count)
+        {
+            if (schedule == null)
+            {
+                throw new ArgumentNullException(nameof(schedule));
+            }
+
+            if (level < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(level), level, "A free play level is 1 or above.");
+            }
+
+            if (count < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(count), count, "A booster count cannot be negative.");
+            }
+
+            var counts = new int[BoosterIds.Count];
+            for (var i = 0; i < counts.Length; i++)
+            {
+                counts[i] = count;
+            }
+
+            return new BoosterStripPresenter(null, counts, schedule, level);
+        }
+
+        /// <summary>Whether this is the free play strip (Module 50).</summary>
+        public bool IsFreePlay => freePlaySchedule != null;
+
+        /// <summary>
+        /// Whether a booster at 0 offers Booster purchase (the green "+"): only the inventory strip
+        /// (<see cref="LevelModeRules.OffersBoosterPurchase"/>).
+        /// </summary>
+        public bool CanOfferPurchase => !IsDev && !IsFreePlay;
 
         /// <summary>The development strip: <paramref name="counts"/> (in BoosterId order) at every start, no unlocks.</summary>
         public static BoosterStripPresenter Dev(IReadOnlyList<int> counts)
@@ -95,24 +142,47 @@ namespace LoopBlast.UI
         }
 
         /// <summary>Whether this is the development strip.</summary>
-        public bool IsDev => devCounts != null;
+        public bool IsDev => devCounts != null && !IsFreePlay;
 
-        /// <summary>The count a level start or restart begins with: the inventory now, or the development count.</summary>
-        public int StartCount(BoosterId id) => IsDev ? devCounts[(int)id] : session.State.Boosters.Count(id);
+        /// <summary>
+        /// The count a level start or restart begins with: the inventory now, the development count, or the free play
+        /// count (0 on a booster still locked at the level played).
+        /// </summary>
+        public int StartCount(BoosterId id)
+        {
+            if (IsFreePlay)
+            {
+                return IsUnlocked(id) ? devCounts[(int)id] : 0;
+            }
 
-        /// <summary>Whether <paramref name="id"/> can be used at all in this level (always in development).</summary>
-        public bool IsUnlocked(BoosterId id) => IsDev || BoosterInventory.IsUnlocked(id, session.Schedule, session.CurrentLevel);
+            return IsDev ? devCounts[(int)id] : session.State.Boosters.Count(id);
+        }
+
+        /// <summary>
+        /// Whether <paramref name="id"/> can be used at all in this level: always in development, at the level played in
+        /// free play, at the current level otherwise.
+        /// </summary>
+        public bool IsUnlocked(BoosterId id)
+        {
+            if (IsFreePlay)
+            {
+                return BoosterInventory.IsUnlocked(id, freePlaySchedule, freePlayLevel);
+            }
+
+            return IsDev || BoosterInventory.IsUnlocked(id, session.Schedule, session.CurrentLevel);
+        }
 
         /// <summary>The button of <paramref name="id"/> with <paramref name="available"/> uses left that are not in flight.</summary>
         public BoosterButton Button(BoosterId id, int available)
         {
-            var unlockLevel = IsDev ? 0 : session.Schedule.LevelOf(BoosterIds.FeatureOf(id));
+            var schedule = IsFreePlay ? freePlaySchedule : session?.Schedule;
+            var unlockLevel = IsDev ? 0 : schedule.LevelOf(BoosterIds.FeatureOf(id));
             BoosterButtonState state;
             if (!IsUnlocked(id))
             {
                 state = BoosterButtonState.Locked;
             }
-            else if (!IsDev && available <= 0)
+            else if (CanOfferPurchase && available <= 0)
             {
                 state = BoosterButtonState.Empty;
             }
@@ -126,9 +196,9 @@ namespace LoopBlast.UI
 
         /// <summary>
         /// The simulation accepted a use of <paramref name="id"/>: one is taken from the inventory (nothing in
-        /// development). False when nothing was taken.
+        /// development or free play, <see cref="LevelModeRules.SpendsBoosters"/>). False when nothing was taken.
         /// </summary>
-        public bool Spend(BoosterId id) => !IsDev && session.TryUseBooster(id);
+        public bool Spend(BoosterId id) => session != null && session.TryUseBooster(id);
     }
 
     /// <summary>What a Booster purchase tap led to.</summary>

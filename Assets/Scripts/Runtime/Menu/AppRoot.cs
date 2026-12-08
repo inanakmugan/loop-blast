@@ -36,6 +36,10 @@ namespace LoopBlast.Runtime
     /// Win Streak and Pixel Pass screens and the "Pass unlocked" dialog, pushed over the
     /// Map tab; and the Dev panel's event items, with a Dev clock offset for Next season
     /// that exists only in the Editor and development builds.
+    /// Module 50: Settings > Level Select in every build, and free play: a level started from it runs with a
+    /// <see cref="LevelMode.FreePlay"/> request; every meta write of the level path asks <see cref="LevelModeRules"/>, so
+    /// free play never starts an attempt, records a result or touches the economy. Leaving it brings the map back with
+    /// Settings and Level Select open, the map's scroll and marker exactly as they were.
     /// </summary>
     public sealed class AppRoot : MonoBehaviour, ILevelHost
     {
@@ -85,6 +89,7 @@ namespace LoopBlast.Runtime
         private NameEditPresenter namePresenter;
         private NameEditInput nameInput;
         private MapArrivalPresenter arrivals;
+        private LevelSelectPresenter levelSelectPresenter;
         private TutorialScript tutorialScript;
         private LeaderboardRoster roster;
 
@@ -111,6 +116,13 @@ namespace LoopBlast.Runtime
         private EventRewardsDialogView eventRewardsView;
         private ProfileDialogView profileView;
         private NameEditDialogView nameView;
+        private LevelSelectDialogView levelSelectView;
+
+        // Module 50: after free play, the level Level Select reopens on (0: none), and the map's scroll kept from before
+        // free play started.
+        private int levelSelectReturnLevel;
+        private bool isMapScrollKept;
+        private float keptMapScroll;
 
         // The tab slide (Module 36): from one page to the next, with the sign of the tab order.
         private MapTab slideFrom;
@@ -409,6 +421,50 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 41 capture): the Credits page over Settings.</summary>
         internal CreditsDialogView Credits => creditsView;
 
+        /// <summary>Test hook (Module 50): the settings panel.</summary>
+        internal SettingsPanelView SettingsView => settingsView;
+
+        /// <summary>Test hook (Module 50): the Level Select dialog.</summary>
+        internal LevelSelectDialogView LevelSelectView => levelSelectView;
+
+        /// <summary>Test hook (Module 50): the settings panel's Level Select button, exactly as a tap on it.</summary>
+        internal void PressLevelSelect()
+        {
+            if (stack.Top == ScreenId.Settings)
+            {
+                HandleSettings(SettingsAction.LevelSelect);
+            }
+        }
+
+        /// <summary>Test hook (Module 50): a press and release on <paramref name="level"/>'s Level Select node, through the dialog's own Poll.</summary>
+        internal void TapLevelSelectNode(int level)
+        {
+            if (stack.Top != ScreenId.LevelSelect)
+            {
+                return;
+            }
+
+            var world = levelSelectView.NodeWorldCenter(level);
+            HandleLevelSelect(levelSelectView.Poll(new UiPointer(true, world, true, true, false, 0f, false)));
+            HandleLevelSelect(levelSelectView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
+        }
+
+        /// <summary>Test hook (Module 50): the Level Select dialog's close, through the dialog's own Poll.</summary>
+        internal void TapLevelSelectClose()
+        {
+            if (stack.Top != ScreenId.LevelSelect)
+            {
+                return;
+            }
+
+            var world = levelSelectView.CloseWorldCenter;
+            HandleLevelSelect(levelSelectView.Poll(new UiPointer(true, world, true, true, false, 0f, false)));
+            HandleLevelSelect(levelSelectView.Poll(new UiPointer(true, world, false, false, true, 0f, false)));
+        }
+
+        /// <summary>Test hook (Module 50): the request of the level running or last run.</summary>
+        internal LevelRequest Request => request;
+
         /// <summary>Test hook (Module 41 capture): the map's daily rewards button, exactly as a tap on it.</summary>
         internal void PressDaily() => HandleMap(MapAction.Daily);
 
@@ -517,7 +573,7 @@ namespace LoopBlast.Runtime
             settingsStore = new SettingsStore(storage, SaveKeys.Settings, Debug.LogWarning);
             settings = settingsStore.Load();
             CreateSession();
-            if (Debug.isDebugBuild)
+            if (DevGate.IsStartupDiagnosticsLogged(Debug.isDebugBuild))
             {
                 // Module 36: the time zone check. In a WebGL player .NET may say UTC while the browser knows better.
                 var browser = systemClock.IsBrowserOffsetUsed ? systemClock.BrowserOffset.ToString() : "none (not a WebGL player)";
@@ -541,7 +597,7 @@ namespace LoopBlast.Runtime
             sprites = new SpriteLibrary(spriteMaterial, gameplaySprites, uiIcons, effectsConfig, uiKit);
             // Module 43 (D78): the toy gradient behind every menu tab.
             background = sprites.MakeSprite(menuRoot, "Background", uiKit.ToyBackground.Sprite, Color.white, UiLayout.Sorting.Background);
-            mapView = new MapView(menuRoot, sprites, uiConfig, mapPresenter, Debug.isDebugBuild);
+            mapView = new MapView(menuRoot, sprites, uiConfig, mapPresenter, DevGate.HasDevPanel(Debug.isDebugBuild));
             backdrop = sprites.MakeSquare(menuRoot, "Backdrop", uiConfig.BackdropColor, Vector2.one, UiLayout.Sorting.Backdrop);
             backdrop.gameObject.SetActive(false);
             backdropOver = sprites.MakeSquare(menuRoot, "BackdropOver", uiConfig.BackdropColor, Vector2.one, UiLayout.Sorting.BackdropOver);
@@ -573,7 +629,10 @@ namespace LoopBlast.Runtime
             namePresenter = new NameEditPresenter(MetaConfig.Default.PlayerNameMaxLength);
             nameInput = new NameEditInput(namePresenter);
             nameView = new NameEditDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.DialogOver);
-            if (Debug.isDebugBuild)
+
+            // Module 50: Level Select over Settings, every node built once here.
+            levelSelectView = new LevelSelectDialogView(menuRoot, sprites, uiConfig, UiLayout.Sorting.DialogOver, levelSelectPresenter);
+            if (DevGate.HasDevPanel(Debug.isDebugBuild))
             {
                 devPanel = new DevPanelView(menuRoot, sprites, uiConfig);
             }
@@ -615,7 +674,8 @@ namespace LoopBlast.Runtime
         private void CreateSession()
         {
             session = new MetaSession(clock, store, MetaConfig.Default, UnlockSchedule.Default, LevelTierTable.Default, eventCatalog);
-            if (session.RecoveredLossLevel != MetaState.NoPendingAttempt)
+            // Module 50: the loss is recorded either way; only development builds say so in the console.
+            if (session.RecoveredLossLevel != MetaState.NoPendingAttempt && DevGate.IsStartupDiagnosticsLogged(Debug.isDebugBuild))
             {
                 Debug.Log($"Level {session.RecoveredLossLevel} was left unfinished last time; it counted as a loss.");
             }
@@ -632,6 +692,7 @@ namespace LoopBlast.Runtime
             medallionPresenter = new EventMedallionPresenter(session);
             streakPresenter = new WinStreakScreenPresenter(session);
             passPresenter = new PixelPassScreenPresenter(session);
+            levelSelectPresenter = new LevelSelectPresenter(session, uiConfig.LevelSelectColumns);
             mapView?.Medallions.Invalidate();
             previousCurrentLevel = session.CurrentLevel;
         }
@@ -751,6 +812,7 @@ namespace LoopBlast.Runtime
             }
 
             nameView.Animate(deltaSeconds);
+            levelSelectView.Animate(deltaSeconds);
             devPanel?.Animate(deltaSeconds);
             UpdateBackdrops();
         }
@@ -1154,6 +1216,9 @@ namespace LoopBlast.Runtime
                     }
 
                     break;
+                case ScreenId.LevelSelect:
+                    HandleLevelSelect(levelSelectView.Poll(input));
+                    break;
                 case ScreenId.CoinPackCard:
                     HandleCard(cardView.Poll(input));
                     break;
@@ -1225,6 +1290,7 @@ namespace LoopBlast.Runtime
             eventRewardsView.ApplyLayout(layout);
             profileView.ApplyLayout(layout);
             nameView.ApplyLayout(layout);
+            levelSelectView.ApplyLayout(layout);
             devPanel?.ApplyLayout(layout);
         }
 
@@ -1246,7 +1312,8 @@ namespace LoopBlast.Runtime
             }
 
             ShowBackdrop(backdrop, alpha);
-            ShowBackdrop(backdropOver, Mathf.Max(Mathf.Max(cardView.Alpha, creditsView.Alpha), Mathf.Max(eventRewardsView.Alpha, nameView.Alpha)));
+            ShowBackdrop(backdropOver, Mathf.Max(Mathf.Max(Mathf.Max(cardView.Alpha, creditsView.Alpha), Mathf.Max(eventRewardsView.Alpha, nameView.Alpha)),
+                levelSelectView.Alpha));
         }
 
         private void ShowBackdrop(SpriteRenderer dim, float alpha)
@@ -1309,6 +1376,9 @@ namespace LoopBlast.Runtime
                     break;
                 case ScreenId.Credits:
                     CloseCredits();
+                    break;
+                case ScreenId.LevelSelect:
+                    CloseLevelSelect();
                     break;
                 case ScreenId.Shop:
                 case ScreenId.Leaderboard:
@@ -1740,6 +1810,10 @@ namespace LoopBlast.Runtime
                     }
 
                     break;
+                case SettingsAction.LevelSelect:
+                    Tap();
+                    OpenLevelSelect(0);
+                    break;
                 case SettingsAction.ToggleSound:
                     settingsPresenter.ToggleSound();
                     settingsView.Refresh(settingsPresenter);
@@ -1876,6 +1950,61 @@ namespace LoopBlast.Runtime
             settingsView.SetCovered(false);
         }
 
+        // Module 50: Level Select over Settings (Settings hidden under it, the Module 41 rule), scrolled to focusLevel's
+        // row (the current level for 0).
+        private void OpenLevelSelect(int focusLevel)
+        {
+            if (stack.Top != ScreenId.Settings || !stack.Push(ScreenId.LevelSelect))
+            {
+                return;
+            }
+
+            settingsView.SetCovered(true);
+            levelSelectView.Refresh(levelSelectPresenter, focusLevel);
+            levelSelectView.Open();
+        }
+
+        private void CloseLevelSelect()
+        {
+            stack.Close(ScreenId.LevelSelect);
+            levelSelectView.Close();
+            settingsView.SetCovered(false);
+        }
+
+        private void HandleLevelSelect(int picked)
+        {
+            if (picked == LevelSelectDialogView.NothingPicked || stack.Top != ScreenId.LevelSelect)
+            {
+                return;
+            }
+
+            Tap();
+            if (picked == LevelSelectDialogView.ClosePicked)
+            {
+                CloseLevelSelect();
+                return;
+            }
+
+            StartFreePlay(picked);
+        }
+
+        // Module 50: a level from Level Select in free play. No attempt starts (no heart check, no intro grants, no pending
+        // attempt): the level loop is not asked. The map's scroll is kept so it comes back exactly as it was; the marker
+        // fields stay, so the map neither walks nor re-centres. Level Select and Settings close now and reopen on return.
+        private void StartFreePlay(int level)
+        {
+            if (IsInLevel || !levelSelectPresenter.TryPick(level, out var picked))
+            {
+                return;
+            }
+
+            keptMapScroll = mapView.ScrollPosition;
+            isMapScrollKept = true;
+            CloseLevelSelect();
+            CloseSettings();
+            LoadGame(LevelRequest.FreePlay(picked, session.Tiers.TierOf(picked), PerfTools.IsFpsShown(Debug.isDebugBuild, isFpsOn)));
+        }
+
         private void OpenCard(CoinPackCardPresenter presenter)
         {
             if (!stack.Push(ScreenId.CoinPackCard))
@@ -1945,7 +2074,7 @@ namespace LoopBlast.Runtime
                 case PlayOutcome.Started:
                     previousCurrentLevel = currentBefore;
                     lastPlayedLevel = level;
-                    LoadGame(LevelRequest.Campaign(level, session.Tiers.TierOf(level), Debug.isDebugBuild && isDevBoosters,
+                    LoadGame(LevelRequest.Campaign(level, session.Tiers.TierOf(level), DevGate.IsDevBoostersOn(Debug.isDebugBuild, isDevBoosters),
                         PerfTools.IsFpsShown(Debug.isDebugBuild, isFpsOn)));
                     break;
                 case PlayOutcome.NeedsHearts:
@@ -1969,11 +2098,17 @@ namespace LoopBlast.Runtime
             {
                 isLoading = false;
                 Debug.LogError($"The {GameSceneName} scene is not in the build scene list; run Loop Blast > Setup Menu Scene.");
-                if (!request.IsDevPicker)
+                if (LevelModeRules.IsHostedResult(request.Mode))
                 {
-                    // The attempt never reached a level: cancelled without a loss, like a level file that failed to load.
-                    pendingNoticeLevel = loop.ActiveLevel;
-                    loop.CancelAttempt();
+                    // The attempt never reached a level: cancelled without a loss, like a level file that failed to load
+                    // (free play has no attempt to cancel, Module 50).
+                    pendingNoticeLevel = request.Level;
+                    isMapScrollKept = false;
+                    if (LevelModeRules.RecordsResult(request.Mode))
+                    {
+                        loop.CancelAttempt();
+                    }
+
                     ShowPendingNotice();
                 }
             }
@@ -2001,13 +2136,13 @@ namespace LoopBlast.Runtime
             if (bootstrap == null)
             {
                 Debug.LogError($"The {GameSceneName} scene has no GameBootstrap; run Loop Blast > Setup Game Scene.");
-                if (request.IsDevPicker)
+                if (LevelModeRules.IsHostedResult(request.Mode))
                 {
-                    LeaveLevel();
+                    LevelFailedToLoad();
                 }
                 else
                 {
-                    LevelFailedToLoad();
+                    LeaveLevel();
                 }
 
                 return;
@@ -2038,9 +2173,26 @@ namespace LoopBlast.Runtime
             unloading = null;
             gameScene = default;
             SceneManager.SetActiveScene(gameObject.scene);
+            var isFromFreePlay = LevelModeRules.IsFreePlay(request.Mode);
             SetMenuShown(true);
             UpdateLayout(true);
             OpenMap();
+            if (isFromFreePlay && isMapScrollKept)
+            {
+                // The map exactly as before free play: same scroll, no walk (the marker fields were never moved).
+                mapView.RestoreScroll(keptMapScroll);
+            }
+
+            isMapScrollKept = false;
+            if (levelSelectReturnLevel > 0)
+            {
+                // Module 50: back to Level Select over Settings, scrolled to the level just played.
+                var level = levelSelectReturnLevel;
+                levelSelectReturnLevel = 0;
+                OpenSettings();
+                OpenLevelSelect(level);
+            }
+
             if (pendingRefillLevel > 0)
             {
                 var level = pendingRefillLevel;
@@ -2079,7 +2231,7 @@ namespace LoopBlast.Runtime
         /// <inheritdoc />
         public void LevelWon(int ticks)
         {
-            if (!request.IsDevPicker)
+            if (LevelModeRules.RecordsResult(request.Mode))
             {
                 loop.RecordWin(ticks);
             }
@@ -2095,7 +2247,7 @@ namespace LoopBlast.Runtime
         /// <inheritdoc />
         public bool RetryAfterLoss()
         {
-            if (request.IsDevPicker)
+            if (!LevelModeRules.RecordsResult(request.Mode))
             {
                 return true;
             }
@@ -2113,7 +2265,7 @@ namespace LoopBlast.Runtime
         /// <inheritdoc />
         public void AcceptLoss()
         {
-            if (!request.IsDevPicker)
+            if (LevelModeRules.RecordsResult(request.Mode))
             {
                 loop.AcceptLoss();
             }
@@ -2122,7 +2274,7 @@ namespace LoopBlast.Runtime
         /// <inheritdoc />
         public void MapAfterLoss()
         {
-            if (!request.IsDevPicker)
+            if (LevelModeRules.RecordsResult(request.Mode))
             {
                 loop.ChooseAfterLoss(LossChoice.Map);
             }
@@ -2133,7 +2285,7 @@ namespace LoopBlast.Runtime
         /// <inheritdoc />
         public bool RestartFromPause()
         {
-            if (request.IsDevPicker)
+            if (!LevelModeRules.RecordsResult(request.Mode))
             {
                 return true;
             }
@@ -2151,7 +2303,7 @@ namespace LoopBlast.Runtime
         /// <inheritdoc />
         public void ReturnToMapFromPause()
         {
-            if (!request.IsDevPicker)
+            if (LevelModeRules.RecordsResult(request.Mode))
             {
                 loop.LeaveToMap();
             }
@@ -2162,9 +2314,13 @@ namespace LoopBlast.Runtime
         /// <inheritdoc />
         public void LevelFailedToLoad()
         {
-            if (!request.IsDevPicker)
+            if (LevelModeRules.IsHostedResult(request.Mode))
             {
-                pendingNoticeLevel = loop.ActiveLevel;
+                pendingNoticeLevel = request.Level;
+            }
+
+            if (LevelModeRules.RecordsResult(request.Mode))
+            {
                 loop.CancelAttempt();
             }
 
@@ -2174,12 +2330,36 @@ namespace LoopBlast.Runtime
         /// <inheritdoc />
         public void LeaveLevel()
         {
-            if (!request.IsDevPicker)
+            if (LevelModeRules.RecordsResult(request.Mode))
             {
                 loop.Abandon();
             }
 
             UnloadGame();
+        }
+
+        /// <inheritdoc />
+        public void LeaveToLevelSelect(int level)
+        {
+            levelSelectReturnLevel = level;
+            UnloadGame();
+        }
+
+        /// <inheritdoc />
+        public bool TryNextFreeLevel(int level, out LevelRequest next)
+        {
+            if (LevelModeRules.IsFreePlay(request.Mode) && level >= 1 && level < session.Tiers.LevelCount)
+            {
+                // Module 50 follow-up: the Game scene stays loaded and loads the next level in place; only the request moves.
+                var nextLevel = level + 1;
+                request = LevelRequest.FreePlay(nextLevel, session.Tiers.TierOf(nextLevel), request.IsFpsShown);
+                next = request;
+                return true;
+            }
+
+            next = request;
+            LeaveToLevelSelect(level);
+            return false;
         }
     }
 }

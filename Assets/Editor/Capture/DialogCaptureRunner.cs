@@ -332,6 +332,8 @@ namespace LoopBlast.EditorTools.Capture
             Add("hard win", () => Win(DialogCaptureList.Names.WinHard, list.HardLevel, EventSetup.None), DialogCaptureList.Names.WinHard);
             Add("very hard win", () => Win(DialogCaptureList.Names.WinVeryHard, list.VeryHardLevel, EventSetup.None),
                 DialogCaptureList.Names.WinVeryHard);
+            Add("free play", FreePlay, DialogCaptureList.Names.LevelSelect, DialogCaptureList.Names.LevelFreePlay, DialogCaptureList.Names.FreePlayWin,
+                DialogCaptureList.Names.FreePlayLoss);
             foreach (var level in list.IntroLevels)
             {
                 var names = new string[level.Cards.Count];
@@ -560,6 +562,73 @@ namespace LoopBlast.EditorTools.Capture
             Game().PressDialogBuy();
             yield return GameDialog(ScreenId.CoinPackCard);
             yield return Capture(DialogCaptureList.Names.BoosterPurchaseCoinPack);
+        }
+
+        // Module 50: Settings > Level Select, a level past the current one in free play, its win card, then Next level and
+        // the next level's loss card; Level Select at the end leaves for the map with Level Select open.
+        private IEnumerator FreePlay()
+        {
+            yield return NewPlayer(list.PlayLevel, true, true);
+            appRoot.PressSettings();
+            yield return MenuDialog(ScreenId.Settings);
+            appRoot.PressLevelSelect();
+            yield return MenuDialog(ScreenId.LevelSelect);
+            yield return Capture(DialogCaptureList.Names.LevelSelect);
+
+            var level = list.FreePlayLevel;
+            appRoot.TapLevelSelectNode(level);
+            yield return FreePlayLevel(level);
+            yield return Capture(DialogCaptureList.Names.LevelFreePlay);
+
+            if (!Game().ShowFreePlayResultForCapture(true))
+            {
+                throw new CaptureSkip("the free play level did not open its win card");
+            }
+
+            yield return GameDialog(ScreenId.FreePlayWin);
+            yield return Capture(DialogCaptureList.Names.FreePlayWin);
+
+            // Next level loads the next level in place (Module 50 follow-up); any intro card it opens is tapped closed as a
+            // player would, so the loss card can open over the running level.
+            Game().PressFreePlayMain();
+            yield return FreePlayLevel(level + 1);
+            yield return CloseIntroCards();
+            if (!Game().ShowFreePlayResultForCapture(false))
+            {
+                throw new CaptureSkip("the next free play level did not open its loss card");
+            }
+
+            yield return GameDialog(ScreenId.FreePlayLoss);
+            yield return Capture(DialogCaptureList.Names.FreePlayLoss);
+            Game().PressFreePlayLevelSelect();
+            yield return Until("the map with Level Select after free play", () => !appRoot.IsInLevel && appRoot.TopScreen == ScreenId.LevelSelect);
+        }
+
+        // Every New feature or New booster card open on the level, tapped closed one by one after it came in.
+        private IEnumerator CloseIntroCards()
+        {
+            var presses = Enum.GetValues(typeof(ScreenId)).Length;
+            while (presses-- > 0 && (Game().TopDialog == ScreenId.FeatureCard || Game().TopDialog == ScreenId.BoosterCard))
+            {
+                yield return Motion(ui.DialogInSeconds);
+                Game().PressIntroCard();
+                yield return Frames(1);
+            }
+
+            yield return Until("the level with no dialog", () => !Game().IsDialogOpen);
+            yield return Motion(ui.DialogOutSeconds);
+        }
+
+        // A free play level of the app root's request has started (in place after Next level, Module 50 follow-up).
+        private IEnumerator FreePlayLevel(int level)
+        {
+            yield return Until($"free play level {level} to start", () =>
+            {
+                var game = FindGame();
+                return appRoot.Request.Mode == LevelMode.FreePlay && appRoot.Request.Level == level && game != null && game.Driver != null
+                       && game.Level != null;
+            });
+            yield return Frames(config.SettleFrames);
         }
 
         private IEnumerator LossFlow()

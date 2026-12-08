@@ -649,6 +649,107 @@ namespace LoopBlast.Runtime
         }
     }
 
+    /// <summary>What a frame of input on the free play result card asked for (Module 50).</summary>
+    public enum FreePlayResultAction
+    {
+        /// <summary>Nothing.</summary>
+        None,
+
+        /// <summary>Next level (a win) or Try again (a loss).</summary>
+        Main,
+
+        /// <summary>Back to Level Select.</summary>
+        LevelSelect
+    }
+
+    /// <summary>
+    /// The free play result card (Module 50) on the Defeated card's size and tier tint: "Level N", "Level complete" or
+    /// "Level failed", the note on a cream card, and Next level or Try again beside Level Select (Level Select alone and
+    /// centred after the last level's win). Closed only by its buttons. Draws <see cref="FreePlayResultPresenter"/>.
+    /// </summary>
+    public sealed class FreePlayResultView : DialogView
+    {
+        private readonly TextMeshPro subtitle;
+        private readonly TextMeshPro note;
+        private readonly UiButton nextButton;
+        private readonly UiButton retryButton;
+        private readonly UiButton levelSelectButton;
+        private readonly UiButton[] dialogButtons;
+        private UiButton mainButton;
+
+        /// <summary>Creates the hidden card under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>.</summary>
+        public FreePlayResultView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder)
+            : base(parent, "FreePlayResult", sprites, config, UiLayout.DefeatedSize, string.Empty, baseOrder)
+        {
+            SetCloseVisible(false);
+            subtitle = Headline("Subtitle", new Vector2(0f, FixedDialogRows.FreePlayResult.SubtitleY), config.PanelHeadlineFontSize);
+            Card("NoteCard", FixedDialogRows.FreePlayResult.CardY, CardWidth, FixedDialogRows.FreePlayResult.CardHeight);
+            note = CardLine("Note", FixedDialogRows.FreePlayResult.NoteY, config.CardTextFontSize);
+            nextButton = Button("Next", config.DialogButtonSize, FreePlayResultPresenter.NextLabel, UiButtonKind.Main, sprites.Kit.IconResume);
+            retryButton = Button("Retry", config.DialogButtonSize, FreePlayResultPresenter.RetryLabel, UiButtonKind.Main, sprites.Kit.IconRestart);
+            levelSelectButton = Button("LevelSelect", config.DialogButtonSize, FreePlayResultPresenter.LevelSelectLabel, UiButtonKind.Second,
+                sprites.Kit.IconHome);
+            mainButton = nextButton;
+            dialogButtons = new[] { nextButton, retryButton, levelSelectButton };
+        }
+
+        /// <summary>The card shown now, or null.</summary>
+        public FreePlayResultPresenter Shown { get; private set; }
+
+        /// <summary>The subtitle now.</summary>
+        public string SubtitleText => subtitle.text;
+
+        /// <summary>The note now.</summary>
+        public string NoteText => note.text;
+
+        /// <summary>Whether the main button (Next level or Try again) shows.</summary>
+        public bool IsMainShown => mainButton.Root.gameObject.activeSelf;
+
+        /// <summary>The main button's world centre (a test's tap).</summary>
+        public Vector2 MainWorldCenter => mainButton.Root.position;
+
+        /// <summary>The Level Select button's world centre (a test's tap).</summary>
+        public Vector2 LevelSelectWorldCenter => levelSelectButton.Root.position;
+
+        /// <summary>Shows <paramref name="presenter"/>'s card.</summary>
+        public void Configure(FreePlayResultPresenter presenter)
+        {
+            Shown = presenter ?? throw new System.ArgumentNullException(nameof(presenter));
+            SetTitle(presenter.TitleText);
+            subtitle.SetText(presenter.SubtitleText);
+            note.SetText(presenter.NoteText);
+            mainButton = presenter.IsWon ? nextButton : retryButton;
+            nextButton.SetVisible(presenter.IsWon && presenter.HasMain);
+            retryButton.SetVisible(!presenter.IsWon);
+            var y = FixedDialogRows.FreePlayResult.ButtonsY;
+            if (presenter.HasMain)
+            {
+                mainButton.SetLocalPosition(new Vector2(-UiLayout.DialogButtonSpacing / 2f, y));
+                levelSelectButton.SetLocalPosition(new Vector2(UiLayout.DialogButtonSpacing / 2f, y));
+            }
+            else
+            {
+                levelSelectButton.SetLocalPosition(new Vector2(0f, y));
+            }
+        }
+
+        /// <summary>Handles one frame of <paramref name="input"/>; nothing while coming in or going out.</summary>
+        public FreePlayResultAction Poll(in UiPointer input)
+        {
+            if (IsBusy)
+            {
+                Press.Cancel();
+                return FreePlayResultAction.None;
+            }
+
+            var tapped = Press.Poll(input, dialogButtons);
+            return tapped == null ? FreePlayResultAction.None : tapped == levelSelectButton ? FreePlayResultAction.LevelSelect : FreePlayResultAction.Main;
+        }
+
+        /// <summary>Advances the motion and the press squash.</summary>
+        public void Animate(float deltaSeconds) => AnimateDialog(deltaSeconds, dialogButtons);
+    }
+
     /// <summary>
     /// One event card of the win screen (Module 37): a card with the event's name and its gain on the top line, a bar
     /// in the event's colour that fills from the old value to the new one, the goal ("1/3" wins, "Tier N") at the bar's

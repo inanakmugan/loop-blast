@@ -82,7 +82,16 @@ namespace LoopBlast.UI
         Profile = 24,
 
         /// <summary>The "Your name" dialog over the Profile dialog (Module 47 third follow-up).</summary>
-        NameEdit = 25
+        NameEdit = 25,
+
+        /// <summary>The Level Select dialog over the map's settings panel (Module 50).</summary>
+        LevelSelect = 26,
+
+        /// <summary>The free play win card of a level (Module 50): Next level, Level Select.</summary>
+        FreePlayWin = 27,
+
+        /// <summary>The free play loss card of a level (Module 50): Try again, Level Select.</summary>
+        FreePlayLoss = 28
     }
 
     /// <summary>

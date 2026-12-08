@@ -427,6 +427,77 @@ namespace LoopBlast.Runtime
         [SerializeField] private Color nameCaretColor = new Color32(0x16, 0x1C, 0x3A, 0xFF);
         [SerializeField] private float dialogButtonGap = 0.6f;
 
+        [Header("Level Select and free play (Module 50)")]
+        [SerializeField] private Vector2 levelSelectPanelSize = new Vector2(16f, 21f);
+        [SerializeField] private int levelSelectColumns = 5;
+        [SerializeField] private float levelSelectNodeScale = 0.6f;
+        [SerializeField] private float levelSelectColumnPitch = 2.9f;
+        [SerializeField] private float levelSelectRowPitch = 2.9f;
+        [SerializeField] private float levelSelectGlowSize = 4.6f;
+        [SerializeField] private float levelSelectCheckSize = 1.1f;
+        [SerializeField] private Vector2 levelSelectCheckOffset = new Vector2(1.15f, 1.05f);
+        [SerializeField] private float freePlayTagFontSize = 5f;
+        [SerializeField] private float freePlayTagGap = 0.25f;
+        [SerializeField] private float freePlayTagMaxWidth = 3.2f;
+        [SerializeField] private float freePlayTagPillHeight = 0.9f;
+
+        /// <summary>The Level Select dialog's size (Module 50): the blue toy panel with its title plate and close.</summary>
+        public Vector2 LevelSelectPanelSize => levelSelectPanelSize;
+
+        /// <summary>Columns of the Level Select grid.</summary>
+        public int LevelSelectColumns => levelSelectColumns;
+
+        /// <summary>A Level Select node's scale against a map node (<see cref="NodeSize"/> wide at 1).</summary>
+        public float LevelSelectNodeScale => levelSelectNodeScale;
+
+        /// <summary>The distance between two Level Select column centres, in the dialog.</summary>
+        public float LevelSelectColumnPitch => levelSelectColumnPitch;
+
+        /// <summary>The distance between two Level Select row centres, in the dialog.</summary>
+        public float LevelSelectRowPitch => levelSelectRowPitch;
+
+        /// <summary>The glow behind the current Level Select node, in map node units (before <see cref="LevelSelectNodeScale"/>).</summary>
+        public float LevelSelectGlowSize => levelSelectGlowSize;
+
+        /// <summary>The longer side of a won node's check, in map node units (it sits beside the number).</summary>
+        public float LevelSelectCheckSize => levelSelectCheckSize;
+
+        /// <summary>The check's centre from the node's centre, in map node units (the node's top right).</summary>
+        public Vector2 LevelSelectCheckOffset => levelSelectCheckOffset;
+
+        /// <summary>
+        /// How far a Level Select row reaches above its node centres, in the dialog: the node's face or the glow, whichever
+        /// is taller, scaled.
+        /// </summary>
+        public float LevelSelectRowAbove => Mathf.Max(nodeFaceHeight, levelSelectGlowSize) / 2f * levelSelectNodeScale;
+
+        /// <summary>How far a Level Select row reaches below its node centres: the tier plate's bottom, the face or the glow, scaled.</summary>
+        public float LevelSelectRowBelow =>
+            Mathf.Max(Mathf.Max(nodeFaceHeight, levelSelectGlowSize) / 2f, nodeLabelDrop + nodeLabelPillHeight / 2f) * levelSelectNodeScale;
+
+        /// <summary>A Level Select node's widest part (its face or the glow), in the dialog.</summary>
+        public float LevelSelectNodeReachWidth => Mathf.Max(nodeSize, levelSelectGlowSize) * levelSelectNodeScale;
+
+        /// <summary>The Level Select list area (Module 50): under the note, inside the panel face's padding, as the Leaderboard's.</summary>
+        public Rect LevelSelectListArea => LeaderboardRowLayout.ListArea(levelSelectPanelSize, dialogPadding, DialogTitleStackDrop, dialogTitleFaceHeight,
+            dialogStackGap, UiLayout.LineHeight(dialogNoteFontSize));
+
+        /// <summary>The Level Select note's centre (Module 50), as the Leaderboard's "Demo".</summary>
+        public float LevelSelectNoteY => LeaderboardRowLayout.DemoCenterY(levelSelectPanelSize, DialogTitleStackDrop, dialogTitleFaceHeight, dialogStackGap,
+            UiLayout.LineHeight(dialogNoteFontSize));
+
+        /// <summary>Font size of the level screen's "Free play" tag (Module 50).</summary>
+        public float FreePlayTagFontSize => freePlayTagFontSize;
+
+        /// <summary>The gap between the title plate's right edge and the "Free play" tag.</summary>
+        public float FreePlayTagGap => freePlayTagGap;
+
+        /// <summary>The widest the "Free play" tag's plate grows (a longer word shrinks), so it stays clear of the Dev button.</summary>
+        public float FreePlayTagMaxWidth => freePlayTagMaxWidth;
+
+        /// <summary>Height of the "Free play" tag's navy plate.</summary>
+        public float FreePlayTagPillHeight => freePlayTagPillHeight;
+
         /// <summary>The sizes the "Your name" dialog is laid out with (Module 47 third follow-up; <see cref="NameEditLayout"/>).</summary>
         public NameEditSizes NameEditSizes => new NameEditSizes(nameDialogWidth, dialogPadding, DialogTitleStackDrop, dialogTitleFaceHeight, dialogStackGap,
             nameFieldHeight, cardLip, dialogButtonSize, dialogButtonGap);
@@ -1725,7 +1796,65 @@ namespace LoopBlast.Runtime
             ValidatePages(errors);
             ValidateProfile(errors);
             ValidateNameEdit(errors);
+            ValidateLevelSelect(errors);
             return errors;
+        }
+
+        // Module 50: the Level Select grid fits its list area across and holds at least two whole rows; the "Free play" tag
+        // stays between the narrowest title plate and the Dev button, inside the reference width and height.
+        private void ValidateLevelSelect(List<string> errors)
+        {
+            Positive(errors, nameof(levelSelectPanelSize) + ".x", levelSelectPanelSize.x);
+            Positive(errors, nameof(levelSelectPanelSize) + ".y", levelSelectPanelSize.y);
+            AtLeastOne(errors, nameof(levelSelectColumns), levelSelectColumns);
+            Positive(errors, nameof(levelSelectNodeScale), levelSelectNodeScale);
+            Positive(errors, nameof(levelSelectColumnPitch), levelSelectColumnPitch);
+            Positive(errors, nameof(levelSelectRowPitch), levelSelectRowPitch);
+            Positive(errors, nameof(levelSelectGlowSize), levelSelectGlowSize);
+            Positive(errors, nameof(levelSelectCheckSize), levelSelectCheckSize);
+            Positive(errors, nameof(freePlayTagFontSize), freePlayTagFontSize);
+            MinText(errors, nameof(freePlayTagFontSize), freePlayTagFontSize);
+            NotNegative(errors, nameof(freePlayTagGap), freePlayTagGap);
+            Positive(errors, nameof(freePlayTagMaxWidth), freePlayTagMaxWidth);
+            Positive(errors, nameof(freePlayTagPillHeight), freePlayTagPillHeight);
+
+            var area = LevelSelectListArea;
+            if (!LoopBlast.UI.LevelSelectLayout.FitsWidth(levelSelectColumns, levelSelectColumnPitch, LevelSelectNodeReachWidth, area.width))
+            {
+                errors.Add($"{levelSelectColumns} Level Select columns {levelSelectColumnPitch} apart with nodes {LevelSelectNodeReachWidth} wide do not fit "
+                    + $"the list area ({area.width} wide): check {nameof(levelSelectColumnPitch)}, {nameof(levelSelectNodeScale)} and {nameof(levelSelectGlowSize)}.");
+            }
+
+            var above = LevelSelectRowAbove;
+            var below = LevelSelectRowBelow;
+            if (levelSelectRowPitch < above + below - 1e-4f)
+            {
+                errors.Add($"{nameof(levelSelectRowPitch)} {levelSelectRowPitch} is below a row's reach ({above + below}): rows would overlap.");
+            }
+
+            if (levelSelectRowPitch > 0f && LoopBlast.UI.LevelSelectLayout.WholeRowsShown(levelSelectRowPitch, above, below, area.height) < 2)
+            {
+                errors.Add($"The Level Select list area ({area.height} tall) holds fewer than two whole rows of {nameof(levelSelectRowPitch)} {levelSelectRowPitch}.");
+            }
+
+            var checkReach = Mathf.Max(Mathf.Abs(levelSelectCheckOffset.x), Mathf.Abs(levelSelectCheckOffset.y)) + levelSelectCheckSize / 2f;
+            if (checkReach * levelSelectNodeScale > Mathf.Max(above, below) + 1e-4f)
+            {
+                errors.Add($"{nameof(levelSelectCheckOffset)} {levelSelectCheckOffset} with {nameof(levelSelectCheckSize)} {levelSelectCheckSize} puts the check outside its row.");
+            }
+
+            var tagLeft = titlePlateMinWidth / 2f + freePlayTagGap;
+            var devLeft = Layout.DevButtonPosition.x - Layout.DevButtonSize.x / 2f;
+            if (!(tagLeft + freePlayTagMaxWidth <= devLeft && tagLeft + freePlayTagMaxWidth <= Layout.ReferenceHalfWidth))
+            {
+                errors.Add($"{nameof(freePlayTagGap)} {freePlayTagGap} and {nameof(freePlayTagMaxWidth)} {freePlayTagMaxWidth} beside a {nameof(titlePlateMinWidth)} "
+                    + $"{titlePlateMinWidth} plate reach the Dev button or the reference edge.");
+            }
+
+            if (titlePlateCenter.y + freePlayTagPillHeight / 2f > Layout.ReferenceHalfHeight || freePlayTagPillHeight > titlePlateFaceHeight)
+            {
+                errors.Add($"{nameof(freePlayTagPillHeight)} {freePlayTagPillHeight} is taller than the title plate or leaves the reference area.");
+            }
         }
 
         // Module 47 third follow-up: the "Your name" dialog: its card and button row inside the face, the typed name at least
@@ -2176,6 +2305,10 @@ namespace LoopBlast.Runtime
             card.Clear();
             FixedDialogRows.DefeatedColumn(this, column, card, out var defeatedCard);
             Fits(errors, FixedDialogRows.Problem("The Defeated card", UiLayout.DefeatedSize, this, column, card, defeatedCard));
+            column.Clear();
+            card.Clear();
+            FixedDialogRows.FreePlayResultColumn(this, column, card, out var freePlayCard);
+            Fits(errors, FixedDialogRows.Problem("The free play result card", UiLayout.DefeatedSize, this, column, card, freePlayCard));
             column.Clear();
             FixedDialogRows.NoticeColumn(this, column);
             Fits(errors, FixedDialogRows.Problem("The notice", UiLayout.NoticeSize, this, column, null, default));
