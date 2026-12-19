@@ -36,8 +36,8 @@ namespace LoopBlast.EditorTools
         /// <summary>The UiConfig asset GameBootstrap and the app root read (Module 31); created with its defaults when missing.</summary>
         public const string UiConfigPath = "Assets/Resources/UiConfig.asset";
 
-        /// <summary>The music loop assigned to SoundConfig.</summary>
-        public const string MusicClipPath = AudioImportSettings.MusicFolder + "/music_once_upon_a_time.wav";
+        /// <summary>The music loop assigned to SoundConfig ("Midnight Drive", a 48-bar loop; see CREDITS.md).</summary>
+        public const string MusicClipPath = AudioImportSettings.MusicFolder + "/music_midnight_drive.wav";
 
         /// <summary>URP 17.3.0 ships this material in its Runtime/Materials folder.</summary>
         public const string SpriteMaterialPath =

@@ -4,8 +4,8 @@ Third-party assets used in Loop Blast. Everything listed here is either public d
 
 Music
 
-- "Once Upon a Time (loop)" by TAD, CC0. https://opengameart.org/content/once-upon-a-time-loop
-File: Assets/Audio/Music/music_once_upon_a_time.wav (loop seam crossfaded, loudness normalised).
+- "Midnight Drive" by congus-bongus, CC0. https://opengameart.org/content/midnight-drive
+File: Assets/Audio/Music/music_midnight_drive.wav (bars 65-112 of the song, 1:35.8-2:47.6, as a 48-bar loop; loop seam crossfaded over one row, 94 ms; loudness matched to -18 LUFS).
 
 Sound effects
 
@@ -14,7 +14,7 @@ Kenney (www.kenney.nl), CC0. Trimmed, levelled and padded with leading silence f
 - Interface Sounds: shot, ui_tap (click_002), cube_pop (select_002), park (drop_001), key_fly (maximize_006), tube_advance (maximize_008), surprise_flip (switch_005), slots_full (error_006), booster (confirmation_003)
 - Impact Sounds: element_hit (impactTin_medium_000), ice_break (impactGlass_light_003)
 - RPG Audio: unlock (metalClick)
-- Sci-Fi Sounds: super_shooter (thrusterFire_001, shortened with a fade-out)
+- Sci-Fi Sounds: super_shooter (thrusterFire_000, a crossfaded loop for the Super bot's jet)
 - Digital Audio: tray_added (powerUp2)
 - Music Jingles: win (jingles_STEEL00), loss (jingles_STEEL04)
 
