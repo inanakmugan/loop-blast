@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using LoopBlast.Meta;
 using LoopBlast.Runtime;
+using LoopBlast.TestSupport;
 using LoopBlast.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -83,8 +84,8 @@ namespace LoopBlast.PlayModeTests
 
             // Module 46 (D81): today's day is the yellow toy card, the days ahead the cream one.
             var kit = appRoot.Kit;
-            Assert.AreSame(kit.ToyCardOf(ToyCardImage.Yellow).Sprite, appRoot.DailyView.CardSpriteOf(0), "today's day on the yellow card");
-            Assert.AreSame(kit.ToyCardOf(ToyCardImage.Cream).Sprite, appRoot.DailyView.CardSpriteOf(1), "a day ahead on the cream card");
+            SpriteAssert.SameAsset(kit.ToyCardOf(ToyCardImage.Yellow).Sprite, appRoot.DailyView.CardSpriteOf(0), "today's day on the yellow card");
+            SpriteAssert.SameAsset(kit.ToyCardOf(ToyCardImage.Cream).Sprite, appRoot.DailyView.CardSpriteOf(1), "a day ahead on the cream card");
 
             var coins = appRoot.Session.State.Wallet.Coins;
             appRoot.PressDailyClaim();
@@ -107,14 +108,14 @@ namespace LoopBlast.PlayModeTests
             Assert.IsTrue(board.IsRowInView(board.ShownPlayerRow), "exit check 4: the player's row is in view");
 
             // Module 46 (D81): the player's row is yellow, the others cream; every row has the avatar disc.
-            Assert.AreSame(kit.ToyCardOf(ToyCardImage.Yellow).Sprite, board.CardSpriteOfRow(board.ShownPlayerRow), "the player's row is yellow");
+            SpriteAssert.SameAsset(kit.ToyCardOf(ToyCardImage.Yellow).Sprite, board.CardSpriteOfRow(board.ShownPlayerRow), "the player's row is yellow");
             var other = board.ShownPlayerRow == 0 ? 1 : 0;
-            Assert.AreSame(kit.ToyCardOf(ToyCardImage.Cream).Sprite, board.CardSpriteOfRow(other), "another row is cream");
+            SpriteAssert.SameAsset(kit.ToyCardOf(ToyCardImage.Cream).Sprite, board.CardSpriteOfRow(other), "another row is cream");
             // Module 47 (D82): every row's slot shows a kit avatar: the name's on the others, the player's on the player's row.
-            Assert.AreSame(kit.AvatarOf(board.AvatarIndexOfRow(other)), board.AvatarSpriteOfRow(other), "an avatar in the slot");
+            SpriteAssert.SameAsset(kit.AvatarOf(board.AvatarIndexOfRow(other)), board.AvatarSpriteOfRow(other), "an avatar in the slot");
             Assert.AreEqual(AvatarBadge.AvatarIndex(LeaderboardRowName(appRoot, other), UiKitSet.AvatarCount), board.AvatarIndexOfRow(other),
                 "the name's avatar");
-            Assert.AreSame(kit.AvatarOf(appRoot.PlayerAvatarIndex), board.AvatarSpriteOfRow(board.ShownPlayerRow), "the player's avatar");
+            SpriteAssert.SameAsset(kit.AvatarOf(appRoot.PlayerAvatarIndex), board.AvatarSpriteOfRow(board.ShownPlayerRow), "the player's avatar");
             appRoot.PressCoinPlus();
             Assert.AreEqual(MapTab.Shop, appRoot.CurrentTab, "the coin + goes to the Shop tab");
             yield return WaitFor(() => !appRoot.IsTabSliding);
@@ -145,7 +146,7 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(ScreenId.Map, appRoot.TopScreen);
             var kit = appRoot.Kit;
             var topBarAvatar = appRoot.Map.TopBar.Avatar;
-            Assert.AreSame(kit.AvatarOf(appRoot.PlayerAvatarIndex), topBarAvatar.PictureSprite, "a new player shows the name's avatar");
+            SpriteAssert.SameAsset(kit.AvatarOf(appRoot.PlayerAvatarIndex), topBarAvatar.PictureSprite, "a new player shows the name's avatar");
 
             appRoot.PressTopBarAvatar();
             Assert.AreEqual(ScreenId.Profile, appRoot.TopScreen, "the avatar opens the profile");
@@ -158,8 +159,8 @@ namespace LoopBlast.PlayModeTests
             appRoot.TapProfileAvatar(picked);
             Assert.AreEqual(picked, appRoot.Session.Profile.AvatarChoice, "the pick is saved");
             Assert.AreEqual(ScreenId.Profile, appRoot.TopScreen, "the dialog stays open");
-            Assert.AreSame(kit.AvatarOf(picked), topBarAvatar.PictureSprite, "the top bar shows the pick at once");
-            Assert.AreSame(kit.AvatarOf(picked), profile.ShownAvatarSprite, "the large avatar too");
+            SpriteAssert.SameAsset(kit.AvatarOf(picked), topBarAvatar.PictureSprite, "the top bar shows the pick at once");
+            SpriteAssert.SameAsset(kit.AvatarOf(picked), profile.ShownAvatarSprite, "the large avatar too");
             Assert.AreEqual(picked, profile.MarkedIndex, "the mark moves");
 
             appRoot.PressBack();
@@ -167,7 +168,7 @@ namespace LoopBlast.PlayModeTests
             appRoot.PressTab(MapTab.Leaderboard);
             yield return WaitFor(() => !appRoot.IsTabSliding);
             var board = appRoot.Leaderboard;
-            Assert.AreSame(kit.AvatarOf(picked), board.AvatarSpriteOfRow(board.ShownPlayerRow), "the player's row shows the pick");
+            SpriteAssert.SameAsset(kit.AvatarOf(picked), board.AvatarSpriteOfRow(board.ShownPlayerRow), "the player's row shows the pick");
             Assert.AreEqual("Player", LeaderboardRowName(appRoot, board.ShownPlayerRow), "the profile name in place of \"You\"");
 
             Assert.IsTrue(appRoot.TapLeaderboardPlayerRow(), "the player's row is drawn");

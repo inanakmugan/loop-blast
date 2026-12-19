@@ -1,5 +1,6 @@
 using LoopBlast.Meta;
 using LoopBlast.Runtime;
+using LoopBlast.TestSupport;
 using LoopBlast.UI;
 using NUnit.Framework;
 using UnityEditor;
@@ -66,8 +67,8 @@ namespace LoopBlast.Tests
             {
                 var tier = t.Tiers.TierOf(level);
                 var state = level == 1 ? MapNodeState.Current : MapNodeState.Won;
-                Assert.AreSame(kit.ToyNodeOf(state, tier).Sprite, view.NodeSprite(level), $"level {level}");
-                Assert.AreNotSame(kit.ToyNodeOf(MapNodeState.Locked, DifficultyTier.Normal).Sprite, view.NodeSprite(level), "never grey");
+                SpriteAssert.SameAsset(kit.ToyNodeOf(state, tier).Sprite, view.NodeSprite(level), $"level {level}");
+                SpriteAssert.NotSameAsset(kit.ToyNodeOf(MapNodeState.Locked, DifficultyTier.Normal).Sprite, view.NodeSprite(level), "never grey");
                 Assert.IsTrue(view.IsNodeNumberShown(level), "every node shows its number");
                 Assert.IsFalse(view.IsNodeCheckShown(level), "nothing won yet");
             }
@@ -94,7 +95,7 @@ namespace LoopBlast.Tests
             Assert.IsFalse(view.IsNodeCheckShown(4));
             Assert.IsFalse(view.IsNodeCheckShown(5), "beyond the current level: no check, same look otherwise");
             Assert.AreEqual(4, view.GlowLevel);
-            Assert.AreSame(kit.ToyNodeOf(MapNodeState.Current, t.Tiers.TierOf(4)).Sprite, view.NodeSprite(4));
+            SpriteAssert.SameAsset(kit.ToyNodeOf(MapNodeState.Current, t.Tiers.TierOf(4)).Sprite, view.NodeSprite(4));
         }
 
         [Test]

@@ -4,6 +4,7 @@ using LoopBlast.Core;
 using LoopBlast.Meta;
 using LoopBlast.Runtime;
 using LoopBlast.Simulation;
+using LoopBlast.TestSupport;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -95,11 +96,11 @@ namespace LoopBlast.PlayModeTests
             // Module 39 (D73): the image icons on the top bar and the tab bar.
             var icons = appRoot.Icons;
             Assert.IsNotNull(icons, "AppRoot has the UI icon set");
-            Assert.AreSame(icons.Coin, appRoot.Map.TopBar.CoinIcon.sprite, "the top bar coin");
-            Assert.AreSame(icons.Heart, appRoot.Map.TopBar.HeartIcon.sprite, "the top bar heart");
-            Assert.AreSame(icons.TabShop, appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Shop).sprite, "the Shop tab icon");
-            Assert.AreSame(icons.TabMap, appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Map).sprite, "the Map tab icon");
-            Assert.AreSame(icons.TabLeaderboard, appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Leaderboard).sprite, "the Leaderboard tab icon");
+            SpriteAssert.SameAsset(icons.Coin, appRoot.Map.TopBar.CoinIcon.sprite, "the top bar coin");
+            SpriteAssert.SameAsset(icons.Heart, appRoot.Map.TopBar.HeartIcon.sprite, "the top bar heart");
+            SpriteAssert.SameAsset(icons.TabShop, appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Shop).sprite, "the Shop tab icon");
+            SpriteAssert.SameAsset(icons.TabMap, appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Map).sprite, "the Map tab icon");
+            SpriteAssert.SameAsset(icons.TabLeaderboard, appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Leaderboard).sprite, "the Leaderboard tab icon");
             Assert.Greater(appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Map).transform.localScale.x,
                 appRoot.TabBar.IconOf(LoopBlast.UI.MapTab.Shop).transform.localScale.x, "the current tab's icon is larger");
 
@@ -107,36 +108,36 @@ namespace LoopBlast.PlayModeTests
             var kit = appRoot.Kit;
             Assert.IsNotNull(kit, "AppRoot has the UI kit");
             CollectionAssert.IsEmpty(kit.MissingEntries());
-            Assert.AreSame(kit.ToyBackground.Sprite, appRoot.Background.sprite, "the toy background");
-            Assert.AreSame(kit.ToyNodeOf(LoopBlast.UI.MapNodeState.Current, DifficultyTier.Normal).Sprite, appRoot.Map.NodeSprite(1), "the current node");
-            Assert.AreSame(kit.ToyNodeOf(LoopBlast.UI.MapNodeState.Locked, DifficultyTier.Normal).Sprite, appRoot.Map.NodeSprite(2), "a locked node");
+            SpriteAssert.SameAsset(kit.ToyBackground.Sprite, appRoot.Background.sprite, "the toy background");
+            SpriteAssert.SameAsset(kit.ToyNodeOf(LoopBlast.UI.MapNodeState.Current, DifficultyTier.Normal).Sprite, appRoot.Map.NodeSprite(1), "the current node");
+            SpriteAssert.SameAsset(kit.ToyNodeOf(LoopBlast.UI.MapNodeState.Locked, DifficultyTier.Normal).Sprite, appRoot.Map.NodeSprite(2), "a locked node");
             Assert.IsFalse(appRoot.Map.IsNodeCheckShown(1));
-            Assert.AreSame(kit.ToyPathCream.Sprite, appRoot.Map.PathPiece(1).sprite, "cream ahead of the current node");
+            SpriteAssert.SameAsset(kit.ToyPathCream.Sprite, appRoot.Map.PathPiece(1).sprite, "cream ahead of the current node");
             Assert.AreEqual(1, appRoot.Map.GlowLevel, "the glow behind the current node");
-            Assert.AreSame(kit.ToyGlow.Sprite, appRoot.Map.GlowSprite);
+            SpriteAssert.SameAsset(kit.ToyGlow.Sprite, appRoot.Map.GlowSprite);
             Assert.IsTrue(appRoot.Map.IsPlayButtonShown, "the Play button");
-            Assert.AreSame(kit.ToyButtonYellow.Sprite, appRoot.Map.PlayButtonSprite, "the yellow Play button");
+            SpriteAssert.SameAsset(kit.ToyButtonYellow.Sprite, appRoot.Map.PlayButtonSprite, "the yellow Play button");
             Assert.AreEqual(appRoot.UiConfig.EdgeFadeTopColor, appRoot.Map.EdgeFades.TopRamp.color, "the fade under the top bar");
             Assert.AreEqual(appRoot.UiConfig.EdgeFadeBottomColor, appRoot.Map.EdgeFades.BottomRamp.color, "the fade above the tab bar");
             foreach (var tier in new[] { DifficultyTier.Hard, DifficultyTier.VeryHard })
             {
                 var level = FirstLevelOf(appRoot, tier);
-                Assert.AreSame(kit.ToyNodeOf(LoopBlast.UI.MapNodeState.Locked, tier).Sprite, appRoot.Map.NodeSprite(level), $"locked {tier} level {level}");
+                SpriteAssert.SameAsset(kit.ToyNodeOf(LoopBlast.UI.MapNodeState.Locked, tier).Sprite, appRoot.Map.NodeSprite(level), $"locked {tier} level {level}");
             }
 
-            Assert.AreSame(kit.ToyButtonRoundBlue.Sprite, appRoot.Map.Medallions.Streak.FaceSprite, "the Win Streak button");
-            Assert.AreSame(kit.ToyButtonRoundBlue.Sprite, appRoot.Map.Medallions.Pass.FaceSprite, "the Pixel Pass button");
-            Assert.AreSame(kit.ToyPlate.Sprite, appRoot.Map.Medallions.StreakPlateSprite, "the Win Streak plate");
-            Assert.AreSame(kit.ToyButtonRoundBlue.Sprite, appRoot.Map.DailyButtonSprite, "the Daily button");
-            Assert.AreSame(kit.ToyPlate.Sprite, appRoot.Map.DailyPlate.sprite, "the Daily plate");
-            Assert.AreSame(kit.ToyBadge.Sprite, appRoot.Map.DailyBadgeFace.sprite, "the Daily badge");
-            Assert.AreSame(kit.ToyPill.Sprite, appRoot.Map.TopBar.HeartPill.sprite, "the heart pill");
-            Assert.AreSame(kit.ToyPill.Sprite, appRoot.Map.TopBar.CoinPill.sprite, "the coin pill");
-            Assert.AreSame(kit.ToyButtonRoundNavy.Sprite, appRoot.Map.TopBar.Settings.FaceSprite, "the settings button");
-            Assert.AreSame(kit.ToyButtonSquareOrange.Sprite, appRoot.Map.TopBar.CoinPlus.FaceSprite, "the coin +");
-            Assert.AreSame(kit.ToyButtonSquareOrange.Sprite, appRoot.Map.TopBar.Plus.FaceSprite, "the hearts +");
-            Assert.AreSame(kit.ToyTabBar.Sprite, appRoot.TabBar.Bar.sprite, "the tab bar");
-            Assert.AreSame(kit.ToyTabSelected.Sprite, appRoot.TabBar.Selected.sprite, "the selected tab");
+            SpriteAssert.SameAsset(kit.ToyButtonRoundBlue.Sprite, appRoot.Map.Medallions.Streak.FaceSprite, "the Win Streak button");
+            SpriteAssert.SameAsset(kit.ToyButtonRoundBlue.Sprite, appRoot.Map.Medallions.Pass.FaceSprite, "the Pixel Pass button");
+            SpriteAssert.SameAsset(kit.ToyPlate.Sprite, appRoot.Map.Medallions.StreakPlateSprite, "the Win Streak plate");
+            SpriteAssert.SameAsset(kit.ToyButtonRoundBlue.Sprite, appRoot.Map.DailyButtonSprite, "the Daily button");
+            SpriteAssert.SameAsset(kit.ToyPlate.Sprite, appRoot.Map.DailyPlate.sprite, "the Daily plate");
+            SpriteAssert.SameAsset(kit.ToyBadge.Sprite, appRoot.Map.DailyBadgeFace.sprite, "the Daily badge");
+            SpriteAssert.SameAsset(kit.ToyPill.Sprite, appRoot.Map.TopBar.HeartPill.sprite, "the heart pill");
+            SpriteAssert.SameAsset(kit.ToyPill.Sprite, appRoot.Map.TopBar.CoinPill.sprite, "the coin pill");
+            SpriteAssert.SameAsset(kit.ToyButtonRoundNavy.Sprite, appRoot.Map.TopBar.Settings.FaceSprite, "the settings button");
+            SpriteAssert.SameAsset(kit.ToyButtonSquareOrange.Sprite, appRoot.Map.TopBar.CoinPlus.FaceSprite, "the coin +");
+            SpriteAssert.SameAsset(kit.ToyButtonSquareOrange.Sprite, appRoot.Map.TopBar.Plus.FaceSprite, "the hearts +");
+            SpriteAssert.SameAsset(kit.ToyTabBar.Sprite, appRoot.TabBar.Bar.sprite, "the tab bar");
+            SpriteAssert.SameAsset(kit.ToyTabSelected.Sprite, appRoot.TabBar.Selected.sprite, "the selected tab");
             Assert.IsTrue(appRoot.TabBar.IsLabelShown(LoopBlast.UI.MapTab.Map), "the selected tab has its label");
             Assert.IsFalse(appRoot.TabBar.IsLabelShown(LoopBlast.UI.MapTab.Shop), "the others show their icon only");
 
@@ -181,15 +182,15 @@ namespace LoopBlast.PlayModeTests
 
             Assert.IsTrue(bootstrap.IsResultShown, "the win result showed");
             Assert.AreEqual(LoopBlast.UI.ScreenId.WinResult, bootstrap.TopDialog, "Module 33: the win screen");
-            Assert.AreSame(icons.Coin, bootstrap.WinView.CoinCardIcon.sprite, "Module 39: the coin image on the win screen's coin card");
+            SpriteAssert.SameAsset(icons.Coin, bootstrap.WinView.CoinCardIcon.sprite, "Module 39: the coin image on the win screen's coin card");
             Assert.IsTrue(bootstrap.WinView.CoinCardGlow.gameObject.activeInHierarchy, "Module 39 follow-up: the coin sits on its glow");
 
             // Module 45 (D80): the win screen on the toy kit.
-            Assert.AreSame(kit.ToyPanelOf(DifficultyTier.Normal).Sprite, bootstrap.WinView.FrameSprite, "Module 45: the blue toy panel");
-            Assert.AreSame(kit.ToyTitlePlateOf(DifficultyTier.Normal).Sprite, bootstrap.WinView.TitlePlateSprite, "Module 45: the purple title plate");
-            Assert.AreSame(kit.ToyButtonYellow.Sprite, bootstrap.WinView.ContinueSprite, "Module 45: Continue is yellow");
-            Assert.AreSame(kit.ToyCardCream.Sprite, bootstrap.WinView.EventCard(0).CardSprite, "Module 45: the event card is cream");
-            Assert.AreSame(kit.ToyTrack.Sprite, bootstrap.WinView.EventCard(0).BarTrackSprite, "Module 45: the toy bar");
+            SpriteAssert.SameAsset(kit.ToyPanelOf(DifficultyTier.Normal).Sprite, bootstrap.WinView.FrameSprite, "Module 45: the blue toy panel");
+            SpriteAssert.SameAsset(kit.ToyTitlePlateOf(DifficultyTier.Normal).Sprite, bootstrap.WinView.TitlePlateSprite, "Module 45: the purple title plate");
+            SpriteAssert.SameAsset(kit.ToyButtonYellow.Sprite, bootstrap.WinView.ContinueSprite, "Module 45: Continue is yellow");
+            SpriteAssert.SameAsset(kit.ToyCardCream.Sprite, bootstrap.WinView.EventCard(0).CardSprite, "Module 45: the event card is cream");
+            SpriteAssert.SameAsset(kit.ToyTrack.Sprite, bootstrap.WinView.EventCard(0).BarTrackSprite, "Module 45: the toy bar");
             bootstrap.PressResultButton();
             while (appRoot.IsInLevel && frames < MaxFrames)
             {
@@ -203,12 +204,12 @@ namespace LoopBlast.PlayModeTests
             Assert.AreEqual(StartingCoins + WinCoins, appRoot.Session.State.Wallet.Coins, "Continue credits nothing more");
             Assert.AreEqual(2, appRoot.Map.ShownCurrentLevel, "level 2 is current on the map");
             yield return null;
-            Assert.AreSame(kit.ToyNodeOf(LoopBlast.UI.MapNodeState.Won, DifficultyTier.Normal).Sprite, appRoot.Map.NodeSprite(1), "Module 43: the won node");
+            SpriteAssert.SameAsset(kit.ToyNodeOf(LoopBlast.UI.MapNodeState.Won, DifficultyTier.Normal).Sprite, appRoot.Map.NodeSprite(1), "Module 43: the won node");
             Assert.IsTrue(appRoot.Map.IsNodeCheckShown(1), "Module 40: with its check");
-            Assert.AreSame(kit.ToyNodeOf(LoopBlast.UI.MapNodeState.Current, DifficultyTier.Normal).Sprite, appRoot.Map.NodeSprite(2), "Module 43: the new current node");
+            SpriteAssert.SameAsset(kit.ToyNodeOf(LoopBlast.UI.MapNodeState.Current, DifficultyTier.Normal).Sprite, appRoot.Map.NodeSprite(2), "Module 43: the new current node");
             Assert.AreEqual(2, appRoot.Map.GlowLevel, "Module 43: the glow moved to it");
-            Assert.AreSame(kit.ToyPathGold.Sprite, appRoot.Map.PathPiece(1).sprite, "Module 43: the path up to it is gold");
-            Assert.AreSame(kit.ToyPathCream.Sprite, appRoot.Map.PathPiece(2).sprite, "Module 43: cream beyond it");
+            SpriteAssert.SameAsset(kit.ToyPathGold.Sprite, appRoot.Map.PathPiece(1).sprite, "Module 43: the path up to it is gold");
+            SpriteAssert.SameAsset(kit.ToyPathCream.Sprite, appRoot.Map.PathPiece(2).sprite, "Module 43: cream beyond it");
 
             // Module 48: after the marker's 415 px move the new current node is in view, inside the pick band.
             while (appRoot.Map.IsMarkerMoving && frames < MaxFrames)
@@ -361,18 +362,18 @@ namespace LoopBlast.PlayModeTests
             // Module 44 (D79): the level screen on the toy kit; the fps readout stays hidden by default.
             var kitSet = appRoot.Kit;
             var view = bootstrap.View;
-            Assert.AreSame(kitSet.ToyButtonPause.Sprite, view.PauseButton.Face.sprite, "the toy pause button");
-            Assert.AreSame(kitSet.ToyTitlePlateOf(DifficultyTier.Normal).Sprite, view.Hud.Plate.sprite, "the purple title plate");
+            SpriteAssert.SameAsset(kitSet.ToyButtonPause.Sprite, view.PauseButton.Face.sprite, "the toy pause button");
+            SpriteAssert.SameAsset(kitSet.ToyTitlePlateOf(DifficultyTier.Normal).Sprite, view.Hud.Plate.sprite, "the purple title plate");
             Assert.AreSame(kitSet.DisplayFont, view.Hud.LevelLabelText.font, "Level N in the display font");
             Assert.AreEqual(Color.white, view.Hud.LevelLabelText.color, "white text");
-            Assert.AreSame(kitSet.ToySlot.Sprite, view.Slots.FrameSpriteOf(0), "the Slots are toy wells");
+            SpriteAssert.SameAsset(kitSet.ToySlot.Sprite, view.Slots.FrameSpriteOf(0), "the Slots are toy wells");
             // D79 as updated: the band and its edge shown, each booster's icon on a disc, the disc face the tap area.
             Assert.IsTrue(view.BoosterBar.Band.gameObject.activeInHierarchy, "the dark band behind the row");
             Assert.IsTrue(view.BoosterBar.BandEdge.gameObject.activeInHierarchy, "the band's light edge");
             for (var i = 0; i < BoosterKinds.Count; i++)
             {
                 var kind = (BoosterKind)i;
-                Assert.AreSame(kitSet.ToyDisc.Sprite, view.BoosterBar.DiscOf(kind).sprite, kind + " on its disc");
+                SpriteAssert.SameAsset(kitSet.ToyDisc.Sprite, view.BoosterBar.DiscOf(kind).sprite, kind + " on its disc");
                 Assert.AreEqual(1f, view.BoosterBar.DiscOf(kind).color.a, 0.0001f, kind + ": the disc is opaque in every state");
                 var face = view.BoosterBar.DiscFaceRect(kind);
                 Assert.AreEqual(face.center.y, view.BoosterBar.Band.bounds.max.y, 0.001f, "the band starts at the discs' centre line");
@@ -390,14 +391,14 @@ namespace LoopBlast.PlayModeTests
             // Module 45 (D80): the pause panel on the toy kit, with the kit the Game scene was given.
             var kit = appRoot.Kit;
             var pause = bootstrap.PauseView;
-            Assert.AreSame(kit.ToyPanelOf(DifficultyTier.Normal).Sprite, pause.FrameSprite, "the blue toy panel");
-            Assert.AreSame(kit.ToyTitlePlateOf(DifficultyTier.Normal).Sprite, pause.TitlePlateSprite, "the purple title plate");
-            Assert.AreSame(kit.ToyButtonClose.Sprite, pause.CloseSprite, "the toy close button");
-            Assert.AreSame(kit.ToyButtonYellow.Sprite, pause.ResumeSprite, "Resume is yellow");
-            Assert.AreSame(kit.ToyKnob.Sprite, pause.Music.KnobSprite, "the slider's toy knob");
+            SpriteAssert.SameAsset(kit.ToyPanelOf(DifficultyTier.Normal).Sprite, pause.FrameSprite, "the blue toy panel");
+            SpriteAssert.SameAsset(kit.ToyTitlePlateOf(DifficultyTier.Normal).Sprite, pause.TitlePlateSprite, "the purple title plate");
+            SpriteAssert.SameAsset(kit.ToyButtonClose.Sprite, pause.CloseSprite, "the toy close button");
+            SpriteAssert.SameAsset(kit.ToyButtonYellow.Sprite, pause.ResumeSprite, "Resume is yellow");
+            SpriteAssert.SameAsset(kit.ToyKnob.Sprite, pause.Music.KnobSprite, "the slider's toy knob");
             Assert.AreEqual(appRoot.UiConfig.CardIconColor, pause.MusicIconRenderer.color, "a row icon is navy on the cream card");
             Assert.IsTrue(pause.SoundIcon == kit.IconSound || pause.SoundIcon == kit.IconSoundOff, "the Sound toggle shows a speaker");
-            Assert.AreSame(kit.IconEffects, pause.EffectsIcon, "Module 42: the Effects row's sparkle");
+            SpriteAssert.SameAsset(kit.IconEffects, pause.EffectsIcon, "Module 42: the Effects row's sparkle");
             var pausedTick = driver.Sim.State.Tick;
             for (var i = 0; i < PausedFrames; i++)
             {
@@ -528,8 +529,8 @@ namespace LoopBlast.PlayModeTests
             }
 
             Assert.AreEqual(LoopBlast.UI.ScreenId.ContinueOffer, bootstrap.TopDialog, "the continue offer showed");
-            Assert.AreSame(appRoot.Kit.ToyButtonYellow.Sprite, bootstrap.ContinueView.ContinueSprite, "Module 45: a free continue is yellow");
-            Assert.AreSame(appRoot.Kit.ToySlot.Sprite, bootstrap.ContinueView.IconSprite, "Module 44: \"Out of space\" shows the toy Slot well");
+            SpriteAssert.SameAsset(appRoot.Kit.ToyButtonYellow.Sprite, bootstrap.ContinueView.ContinueSprite, "Module 45: a free continue is yellow");
+            SpriteAssert.SameAsset(appRoot.Kit.ToySlot.Sprite, bootstrap.ContinueView.IconSprite, "Module 44: \"Out of space\" shows the toy Slot well");
             Assert.IsTrue(bootstrap.PressContinueOffer(), "the first continue in the game is free");
 
             // One short frame (at most two ticks: the continue and one relaunch from the row), so the row's two
