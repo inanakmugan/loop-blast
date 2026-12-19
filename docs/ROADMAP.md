@@ -302,6 +302,9 @@ when its exit check passes in the Unity Editor.
   docs/Modules/50-release-check.md): an audit of what a player build
   contains, a release build command, an owner play-through of the
   release build, and a public Level Select with free play.
+- Open after Module 50: a tutorial step does not close on a tap; the
+  player must be able to close any tutorial step. WebGL Test leaves the
+  project on gzip after the build instead of restoring Brotli.
 - Module 51, portfolio media (D85): Unity Recorder with a scripted demo
   run for the gameplay video and GIF, and capture-tool screenshots of
   the map, a level, the Finale, the profile and the Level Editor.

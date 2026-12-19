@@ -147,3 +147,40 @@ with reasons.
   Select; a Free play tag beside the title plate. The tier tags on the
   Level Select nodes stay small by the owner's choice.
 - Edit Mode 4683 and Play Mode 26 tests green.
+
+## Device fixes after the itch.io test
+
+The release build was uploaded to itch.io as a draft and tested on a
+desktop browser, an iPhone 13 Pro (Safari) and a Samsung S24 FE
+(Chrome). The fixes were made on one branch.
+
+- Fullscreen: with Run In Background off, Unity paused the player on the
+  blur that itch.io's fullscreen button causes, and the resized canvas
+  stayed empty until a tap. The release and test builds now turn Run In
+  Background on. A page plugin suspends audio while the page is hidden,
+  and a running level opens the pause panel when the page becomes
+  hidden; there is no pause on blur.
+- Phone keyboard: Unity's mobile keyboard input sat at the bottom of the
+  page, so the browser scrolled the game up to show it and the name
+  field left the screen. The page template moves that input to the top,
+  transparent, with a 16 px font so iOS does not zoom; the name dialog
+  moves to the top of the safe area while the keyboard is open.
+- Generated sounds: launch, vanish and refill get short raised-cosine
+  fades, which remove the click at their start.
+- iOS audio: a general crackle remains in iOS Safari. Other Unity WebGL
+  games crackle on the same phone; Unity's audio context runs at the
+  device rate and Safari resamples the clips. No simple fix that is safe
+  on every platform exists, so it stays a known platform limit. Android
+  and desktop are clean.
+- Super bot: a looping jet (Kenney thrusterFire_000) plays on its own
+  source through the whole flight, rising over the launch and fading
+  over the exit, under the shots. It replaces the one-shot at the sweep
+  start.
+- Music: a 48-bar loop of "Midnight Drive" by congus-bongus (CC0)
+  replaces the previous track, loudness matched; the download grows by
+  about 0.27 MB.
+- Loop Blast > Build > WebGL Test builds without LTO and with gzip for
+  device testing only; the serve script can serve on the local network.
+- Tests compare sprites by asset identity through a shared helper, so
+  reimports and a Play Mode run on its own no longer fail them.
+- Edit Mode 4724 and Play Mode 26 tests green.
