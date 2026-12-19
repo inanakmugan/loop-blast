@@ -6,7 +6,8 @@ namespace LoopBlast.Tests
 {
     /// <summary>
     /// The forced tutorial steps (Module 35, D65, D69): which steps show for a progression and saved flags, their
-    /// order and ends, the input gate (only the target accepts a tap), the repeat after a restart and the win.
+    /// order and ends, the input gate (only the target accepts a tap), closing a step with a tap (D87), the repeat
+    /// after a restart and the win.
     /// </summary>
     public sealed class TutorialPresenterTests
     {
@@ -28,7 +29,236 @@ namespace LoopBlast.Tests
             Assert.AreEqual(StepTargetKind.QueueFront, presenter.Current.Target.Kind);
         }
 
-        // D65: during the first step only the target Shooter accepts input.
+        // D87: a tap away from a Tap step's target ends the whole chain; the later steps assume the skipped action.
+        [Test]
+        public void Close_TapStep_SkipsAndSavesTheWholeChain()
+        {
+            var test = new UiTestSession();
+            var presenter = Level(test, 1);
+            var shown = presenter.Revision;
+
+            Assert.IsTrue(presenter.Close());
+
+            Assert.IsFalse(presenter.IsShowing);
+            Assert.IsFalse(presenter.IsHoldingSim, "the level goes on");
+            Assert.AreNotEqual(shown, presenter.Revision);
+            Assert.IsTrue(presenter.IsComplete);
+            Assert.AreEqual(3, test.Session.Tutorials.StepsDone(1));
+            Assert.IsTrue(presenter.Accepts(StepTargetKind.QueueFront, 1));
+
+            presenter.NotifyEvent(TutorialEvent.ShooterParked, 329);
+            presenter.NotifyTick(TutorialScript.MaxStepTicks);
+            Assert.IsFalse(presenter.IsShowing, "no later step of the chain");
+            presenter.Begin(0);
+            Assert.IsFalse(presenter.IsShowing, "not after a restart");
+            var later = TutorialPresenter.ForLevel(TutorialFixtures.Valid(), test.NewSession(), 1);
+            later.Begin(0);
+            Assert.IsFalse(later.IsShowing, "not in a later session");
+        }
+
+        [Test]
+        public void Close_TapStepMidChain_SkipsTheRest()
+        {
+            var test = new UiTestSession();
+            test.WinLevels(1);
+            var presenter = Level(test, 2);
+            presenter.NotifyTapSent(StepTargetKind.QueueFront, 0, 0);
+
+            Assert.IsTrue(presenter.Close());
+
+            Assert.IsFalse(presenter.IsShowing);
+            Assert.IsTrue(presenter.IsComplete);
+            Assert.AreEqual(4, test.Session.Tutorials.StepsDone(2));
+        }
+
+        // The skip stops at the end of the chain: a later chain still begins on its own event.
+        [Test]
+        public void Close_TapStepBeforeAnotherChain_LeavesThatChain()
+        {
+            var tutorial = new LevelTutorial(Feature.TutorialPickShooter, new[]
+            {
+                TutorialFixtures.Tap(StepStart.LevelStart, StepTargetKind.QueueFront, 0),
+                TutorialFixtures.Wait(StepStart.AfterPrevious, StepTargetKind.TrayCounter, 150),
+                TutorialFixtures.TapOnEvent(TutorialEvent.ShooterParked, StepTargetKind.Slot, 0)
+            });
+            var test = new UiTestSession();
+            var presenter = TutorialPresenter.ForLevel(TutorialFixtures.With(tutorial), test.Session, 1);
+            presenter.Begin(0);
+
+            presenter.Close();
+
+            Assert.AreEqual(2, test.Session.Tutorials.StepsDone(1));
+            Assert.IsFalse(presenter.IsShowing);
+            presenter.NotifyEvent(TutorialEvent.ShooterParked, 329);
+            Assert.IsTrue(presenter.IsShowing);
+            Assert.AreEqual(2, presenter.StepIndex);
+        }
+
+        // D87: a closed wait step is gone at once, but the next step still waits for the closed step's own end.
+        [Test]
+        public void Close_EventStep_NextStepWaitsForTheEvent()
+        {
+            var test = new UiTestSession();
+            var presenter = Level(test, 1);
+            presenter.NotifyTapSent(StepTargetKind.QueueFront, 0, 0);
+            var shown = presenter.Revision;
+
+            Assert.IsTrue(presenter.Close());
+
+            Assert.IsFalse(presenter.IsShowing);
+            Assert.IsNull(presenter.Current);
+            Assert.AreNotEqual(shown, presenter.Revision);
+            Assert.AreEqual(2, test.Session.Tutorials.StepsDone(1), "saved as done");
+            Assert.IsFalse(presenter.IsGating);
+            Assert.IsTrue(presenter.Accepts(StepTargetKind.QueueFront, 1), "the player plays on");
+            Assert.IsFalse(presenter.Close(), "nothing shows, so nothing closes");
+
+            presenter.NotifyEvent(TutorialEvent.ShooterVanished, 100);
+            presenter.NotifyTick(328);
+            Assert.IsFalse(presenter.IsShowing, "the Slot is still empty");
+            presenter.NotifyEvent(TutorialEvent.ShooterParked, 329);
+
+            Assert.IsTrue(presenter.IsHoldingSim);
+            Assert.AreEqual(2, presenter.StepIndex);
+            Assert.AreEqual(StepTargetKind.Slot, presenter.Current.Target.Kind);
+        }
+
+        [Test]
+        public void Close_EventStepEventNeverComes_NextStepAtTheBound()
+        {
+            var presenter = Level(new UiTestSession(), 1);
+            presenter.NotifyTapSent(StepTargetKind.QueueFront, 0, 10);
+            presenter.Close();
+
+            presenter.NotifyTick(609);
+            Assert.IsFalse(presenter.IsShowing);
+            presenter.NotifyTick(610);
+
+            Assert.IsTrue(presenter.IsShowing);
+            Assert.AreEqual(2, presenter.StepIndex);
+        }
+
+        [Test]
+        public void Close_TicksStepWithANextStep_NextStepAtTheOriginalTick()
+        {
+            var tutorial = new LevelTutorial(Feature.TutorialPickShooter, new[]
+            {
+                TutorialFixtures.Wait(StepStart.LevelStart, StepTargetKind.TrayCounter, 150),
+                TutorialFixtures.Tap(StepStart.AfterPrevious, StepTargetKind.QueueFront, 0)
+            });
+            var presenter = TutorialPresenter.ForLevel(TutorialFixtures.With(tutorial), new UiTestSession().Session, 1);
+            presenter.Begin(0);
+            presenter.NotifyTick(40);
+
+            presenter.Close();
+
+            presenter.NotifyTick(149);
+            Assert.IsFalse(presenter.IsShowing);
+            presenter.NotifyTick(150);
+            Assert.IsTrue(presenter.IsShowing);
+            Assert.AreEqual(1, presenter.StepIndex);
+        }
+
+        [Test]
+        public void Close_LastWaitStep_TutorialComplete()
+        {
+            var test = new UiTestSession();
+            test.WinLevels(2);
+            var presenter = Level(test, 3);
+
+            Assert.IsTrue(presenter.Close());
+
+            Assert.IsFalse(presenter.IsShowing);
+            Assert.IsTrue(presenter.IsComplete);
+            Assert.AreEqual(1, test.Session.Tutorials.StepsDone(3));
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 60);
+            Assert.IsTrue(presenter.IsSlotsFullStepShowing, "no step of the level runs any more");
+        }
+
+        // Plan review answer A: an unfinished chain starts over after a restart, its closed step included.
+        [Test]
+        public void Close_WaitStepThenRestart_ChainStartsOver()
+        {
+            var test = new UiTestSession();
+            var presenter = Level(test, 1);
+            presenter.NotifyTapSent(StepTargetKind.QueueFront, 0, 0);
+            presenter.Close();
+
+            presenter.Begin(0);
+
+            Assert.AreEqual(0, presenter.StepIndex);
+            Assert.IsTrue(presenter.IsHoldingSim);
+            presenter.NotifyEvent(TutorialEvent.ShooterParked, 1);
+            Assert.AreEqual(0, presenter.StepIndex, "the closed step of the old run is forgotten");
+            presenter.Close();
+            Assert.IsTrue(presenter.IsComplete, "one tap ends it for good");
+        }
+
+        [Test]
+        public void Close_SlotsFullStep_SavedAsSeen()
+        {
+            var test = new UiTestSession();
+            test.WinLevels(4);
+            var presenter = Level(test, 5);
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+
+            Assert.IsTrue(presenter.Close());
+
+            Assert.IsFalse(presenter.IsShowing);
+            Assert.IsFalse(presenter.IsHoldingSim);
+            Assert.IsTrue(test.Session.Tutorials.IsSlotsFullStepFlagSet);
+            presenter.Begin(0);
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 900);
+            Assert.IsFalse(presenter.IsShowing, "once only");
+        }
+
+        [Test]
+        public void SlotsFullStep_ClosedStepStillWaiting_SkippedForThisAttempt()
+        {
+            var test = new UiTestSession();
+            var presenter = Level(test, 1);
+            presenter.NotifyTapSent(StepTargetKind.QueueFront, 0, 0);
+            presenter.Close();
+
+            presenter.NotifyEvent(TutorialEvent.SlotsFull, 100);
+
+            Assert.IsFalse(presenter.IsShowing);
+            Assert.IsFalse(test.Session.Tutorials.IsSlotsFullStepFlagSet, "still unseen");
+            presenter.NotifyEvent(TutorialEvent.ShooterParked, 329);
+            Assert.AreEqual(StepTargetKind.Slot, presenter.Current.Target.Kind, "the level's chain goes on");
+        }
+
+        [Test]
+        public void NotifyWon_ClosedStepStillWaiting_NothingShowsLater()
+        {
+            var test = new UiTestSession();
+            var presenter = Level(test, 1);
+            presenter.NotifyTapSent(StepTargetKind.QueueFront, 0, 0);
+            presenter.Close();
+
+            presenter.NotifyWon();
+            presenter.NotifyTick(600);
+
+            Assert.IsFalse(presenter.IsShowing);
+            Assert.AreEqual(3, test.Session.Tutorials.StepsDone(1));
+        }
+
+        [Test]
+        public void Close_NoStepShowing_ChangesNothing()
+        {
+            var test = new UiTestSession();
+            test.WinLevels(3);
+            var presenter = Level(test, 4);
+            var before = presenter.Revision;
+
+            Assert.IsFalse(presenter.Close());
+            Assert.IsFalse(TutorialPresenter.None().Close());
+
+            Assert.AreEqual(before, presenter.Revision);
+            Assert.AreEqual(0, test.Session.Tutorials.StepsDone(4));
+        }
+
+        // Only a Tap step's target takes a tap; the gate turns every other press into Close (D87).
         [Test]
         public void Accepts_TapStep_OnlyItsTarget()
         {

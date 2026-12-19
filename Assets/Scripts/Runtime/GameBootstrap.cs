@@ -67,7 +67,8 @@ namespace LoopBlast.Runtime
     /// Module 35: on a campaign level each start and restart opens the level's
     /// unseen New Feature and booster intro cards (dialogs, so they hold the
     /// level), then its forced tutorial steps. Gameplay taps pass
-    /// <see cref="TutorialTapGate"/> (the pause button stays usable); a Tap step
+    /// <see cref="TutorialTapGate"/> (the pause button stays usable; any press but
+    /// the one on a Tap step's target closes the step, D87); a Tap step
     /// holds the simulation through SimDriver.SetPaused while the view keeps
     /// animating; simulation events reach the steps through
     /// <see cref="TutorialEventTee"/>. After a booster card the hand rests on its
@@ -838,11 +839,7 @@ namespace LoopBlast.Runtime
             }
 
             var tap = tapInput.Poll(view.Mode);
-            if (!TutorialTapGate.Passes(tap, tutorial))
-            {
-                // Module 35: a forced step accepts a gameplay tap only on its target; anything else does nothing.
-                tap = Tap.None;
-            }
+            tap = RouteTutorialTap(tap, tapInput.IsNewPress);
 
             if (view.IsInputHeld && IsLevelTap(tap.Kind))
             {
@@ -1208,6 +1205,28 @@ namespace LoopBlast.Runtime
             if (!OpenNextIntroCard())
             {
                 tutorial?.Begin(driver.Sim.State.Tick);
+            }
+        }
+
+        // D87: the tap the game may act on this frame. During a step a press anywhere but a Tap step's target closes the
+        // step and is swallowed, also its later release in Hand mode. Only while the level runs: a lost level shows no step.
+        private Tap RouteTutorialTap(in Tap tap, bool isNewPress)
+        {
+            if (!driver.IsRunning)
+            {
+                return tap;
+            }
+
+            switch (TutorialTapGate.Route(tap, isNewPress, view.IsInputHeld, tutorial))
+            {
+                case TutorialTapRoute.Pass:
+                    return tap;
+                case TutorialTapRoute.Close:
+                    tutorial.Close();
+                    tapInput.CancelPress();
+                    return Tap.None;
+                default:
+                    return Tap.None;
             }
         }
 
@@ -1890,14 +1909,18 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// Test hook (Module 35): a tap on Queue column or Slot <paramref name="index"/> through the same tutorial gate
-        /// as a real tap, and the Super bot flight's input hold (Module 49). False, sending nothing, when a gate refuses
-        /// it or the level is not running.
+        /// as a real tap, and the Super bot flight's input hold (Module 49). False, sending nothing, when the tap closed
+        /// a tutorial step (D87), the flight holds input or the level is not running.
         /// </summary>
         internal bool PressGameplayTap(TapKind kind, int index)
         {
-            var tap = new Tap(kind, index);
-            if (driver == null || !driver.IsRunning || dialogs.IsOpen || !TutorialTapGate.Passes(tap, tutorial) ||
-                (view.IsInputHeld && IsLevelTap(kind)))
+            if (driver == null || !driver.IsRunning || dialogs.IsOpen)
+            {
+                return false;
+            }
+
+            var tap = RouteTutorialTap(new Tap(kind, index), true);
+            if (tap.Kind == TapKind.None || (view.IsInputHeld && IsLevelTap(kind)))
             {
                 return false;
             }

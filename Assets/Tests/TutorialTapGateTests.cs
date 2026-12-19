@@ -7,9 +7,9 @@ using NUnit.Framework;
 namespace LoopBlast.Tests
 {
     /// <summary>
-    /// The tutorial input gate of the Game scene (Module 35, D65): during a forced step only a tap on the target
-    /// reaches the game; the pause button (plan review answer 1), the development menu and the result overlay are
-    /// never gated. Also the simulation-to-tutorial event mapping of the tee.
+    /// The tutorial input gate of the Game scene (Module 35, D87): during a step only a tap on a Tap step's target
+    /// reaches the game and any other press closes the step; the pause button (plan review answer 1), the development
+    /// menu and the result overlay are never gated. Also the simulation-to-tutorial event mapping of the tee.
     /// </summary>
     public sealed class TutorialTapGateTests
     {
@@ -20,18 +20,63 @@ namespace LoopBlast.Tests
             return presenter;
         }
 
+        private static TutorialTapRoute Press(Tap tap, TutorialPresenter tutorial) => TutorialTapGate.Route(tap, true, false, tutorial);
+
         [Test]
-        public void Passes_TapStep_OnlyTheTargetColumn()
+        public void Route_TapStepTarget_Passes()
+        {
+            Assert.AreEqual(TutorialTapRoute.Pass, Press(new Tap(TapKind.Column, 0), Level1Started()));
+        }
+
+        // D87: anywhere else closes the step, a booster button and empty space (None with a press) included.
+        [TestCase(TapKind.Column, 1)]
+        [TestCase(TapKind.Slot, 0)]
+        [TestCase(TapKind.Booster, 0)]
+        [TestCase(TapKind.TemporarySlot, 0)]
+        [TestCase(TapKind.HandEntry, 0)]
+        [TestCase(TapKind.BoardCell, 3)]
+        [TestCase(TapKind.CloseMode, 0)]
+        [TestCase(TapKind.None, 0)]
+        public void Route_TapStepPressElsewhere_Closes(TapKind kind, int index)
+        {
+            Assert.AreEqual(TutorialTapRoute.Close, Press(new Tap(kind, index), Level1Started()));
+        }
+
+        [TestCase(TapKind.Column)]
+        [TestCase(TapKind.Slot)]
+        [TestCase(TapKind.None)]
+        public void Route_WaitStepPressAnywhere_Closes(TapKind kind)
         {
             var tutorial = Level1Started();
+            tutorial.NotifyTapSent(StepTargetKind.QueueFront, 0, 0);
 
-            Assert.IsTrue(TutorialTapGate.Passes(new Tap(TapKind.Column, 0), tutorial));
-            Assert.IsFalse(TutorialTapGate.Passes(new Tap(TapKind.Column, 1), tutorial));
-            Assert.IsFalse(TutorialTapGate.Passes(new Tap(TapKind.Slot, 0), tutorial));
-            Assert.IsFalse(TutorialTapGate.Passes(new Tap(TapKind.Booster, 0), tutorial));
-            Assert.IsFalse(TutorialTapGate.Passes(new Tap(TapKind.TemporarySlot, 0), tutorial));
-            Assert.IsFalse(TutorialTapGate.Passes(new Tap(TapKind.HandEntry, 0, 2), tutorial));
-            Assert.IsFalse(TutorialTapGate.Passes(new Tap(TapKind.BoardCell, 3, 4), tutorial));
+            Assert.AreEqual(TutorialTapRoute.Close, Press(new Tap(kind, 0), tutorial));
+        }
+
+        // A Hand press made before the step showed arrives as a tap on its release: it neither acts nor closes.
+        [TestCase(TapKind.HandEntry)]
+        [TestCase(TapKind.CloseMode)]
+        [TestCase(TapKind.None)]
+        public void Route_StepWithoutANewPress_Drops(TapKind kind)
+        {
+            Assert.AreEqual(TutorialTapRoute.Drop, TutorialTapGate.Route(new Tap(kind, 0), false, false, Level1Started()));
+        }
+
+        [Test]
+        public void Route_TargetWhileInputIsHeld_Closes()
+        {
+            Assert.AreEqual(TutorialTapRoute.Close, TutorialTapGate.Route(new Tap(TapKind.Column, 0), true, true, Level1Started()),
+                "the tap cannot reach the game, and one tap must be enough");
+        }
+
+        [Test]
+        public void Route_ClosedStep_EverythingPasses()
+        {
+            var tutorial = Level1Started();
+            tutorial.Close();
+
+            Assert.AreEqual(TutorialTapRoute.Pass, Press(new Tap(TapKind.Column, 1), tutorial));
+            Assert.AreEqual(TutorialTapRoute.Pass, Press(new Tap(TapKind.Booster, 0), tutorial));
         }
 
         [TestCase(TapKind.Pause)]
@@ -41,17 +86,20 @@ namespace LoopBlast.Tests
         [TestCase(TapKind.Map)]
         [TestCase(TapKind.Restart)]
         [TestCase(TapKind.ResultSecondary)]
-        [TestCase(TapKind.None)]
-        public void Passes_NonGameplayTap_AlwaysDuringAStep(TapKind kind)
+        public void Route_NonGameplayButton_PassesAndKeepsTheStep(TapKind kind)
         {
-            Assert.IsTrue(TutorialTapGate.Passes(new Tap(kind, 0), Level1Started()));
+            var tutorial = Level1Started();
+
+            Assert.AreEqual(TutorialTapRoute.Pass, Press(new Tap(kind, 0), tutorial));
+            Assert.IsTrue(tutorial.IsShowing);
         }
 
         [Test]
-        public void Passes_NoTutorial_Everything()
+        public void Route_NoTutorial_EverythingPasses()
         {
-            Assert.IsTrue(TutorialTapGate.Passes(new Tap(TapKind.Column, 1), null));
-            Assert.IsTrue(TutorialTapGate.Passes(new Tap(TapKind.Slot, 3), TutorialPresenter.None()));
+            Assert.AreEqual(TutorialTapRoute.Pass, Press(new Tap(TapKind.Column, 1), null));
+            Assert.AreEqual(TutorialTapRoute.Pass, Press(new Tap(TapKind.Slot, 3), TutorialPresenter.None()));
+            Assert.AreEqual(TutorialTapRoute.Pass, Press(Tap.None, TutorialPresenter.None()));
         }
 
         [Test]

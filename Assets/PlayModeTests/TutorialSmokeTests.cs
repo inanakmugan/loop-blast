@@ -12,10 +12,11 @@ using UnityEngine.TestTools;
 namespace LoopBlast.PlayModeTests
 {
     /// <summary>
-    /// The Module 35 smoke tests: from a fresh save, level 1 plays its forced steps (a tap off the target does
-    /// nothing, the simulation waits on a Tap step) and then on to the win; a restart in the middle of the tutorial
-    /// repeats the unfinished chain; the first Door level opens its New Feature card once; the Hand level opens
-    /// its booster card with the free booster and then the hand on the button. Any logged error fails a test. The
+    /// The Module 35 smoke tests: from a fresh save, level 1 plays its forced steps (the simulation waits on
+    /// a Tap step) and then on to the win; a tap away from the target closes them (D87);
+    /// a restart in the middle of the tutorial repeats the unfinished chain; the
+    /// first Door level opens its New Feature card once; the Hand level opens its
+    /// booster card with the free booster and then the hand on the button. Any logged error fails a test. The
     /// saved data keys are put aside and restored as in <see cref="MenuSmokeTests"/>. Unity only; not in the CI list.
     /// </summary>
     public sealed class TutorialSmokeTests
@@ -103,10 +104,6 @@ namespace LoopBlast.PlayModeTests
 
             Assert.AreEqual(0, driver.Sim.State.Tick, "no tick while the step waits");
             Assert.IsTrue(bootstrap.IsTutorialDimmed, "the dim shows");
-            Assert.IsFalse(bootstrap.PressGameplayTap(TapKind.Column, 1), "D65: a tap off the target does nothing");
-            yield return null;
-            Assert.AreEqual(driver.Sim.State.TrayCount, driver.Sim.State.FreeTrays, "nothing was launched");
-
             Assert.IsTrue(bootstrap.PressGameplayTap(TapKind.Column, 0), "the target column takes the tap");
             while (tutorial.StepIndex < 2 && frames < MaxFrames)
             {
@@ -125,7 +122,6 @@ namespace LoopBlast.PlayModeTests
             }
 
             Assert.AreEqual(heldTick, driver.Sim.State.Tick, "the Slot step holds the simulation");
-            Assert.IsFalse(bootstrap.PressGameplayTap(TapKind.Column, 1));
             Assert.IsTrue(bootstrap.PressGameplayTap(TapKind.Slot, 0));
             Assert.IsTrue(tutorial.IsComplete);
             Assert.AreEqual(3, appRoot.Session.Tutorials.StepsDone(1), "every step saved");
@@ -158,6 +154,47 @@ namespace LoopBlast.PlayModeTests
             }
 
             Assert.AreEqual(2, appRoot.Session.CurrentLevel);
+        }
+
+        // D87: one tap away from the target closes the first step with its chain, without acting, and the level goes on.
+        [UnityTest]
+        public IEnumerator Tutorial_TapAwayFromTheTarget_ClosesTheChainAndTheLevelGoesOn()
+        {
+            var appRoot = Object.FindAnyObjectByType<AppRoot>();
+            Assert.IsNotNull(appRoot);
+            var bootstrap = default(GameBootstrap);
+            yield return Play(appRoot, b => bootstrap = b);
+            var driver = bootstrap.Driver;
+            var tutorial = bootstrap.Tutorial;
+            Time.captureDeltaTime = (float)SimConfig.DefaultMaxStepsPerFrame / bootstrap.Config.TicksPerSecond;
+            Assert.IsTrue(bootstrap.IsTutorialDimmed, "the first step shows");
+            Assert.AreEqual(0, driver.Sim.State.Tick);
+
+            Assert.IsFalse(bootstrap.PressGameplayTap(TapKind.Column, 1), "the tap only closes the step");
+            for (var i = 0; i < HeldFrames; i++)
+            {
+                yield return null;
+            }
+
+            Assert.IsFalse(tutorial.IsShowing);
+            Assert.IsFalse(bootstrap.IsTutorialDimmed, "the dim is gone");
+            Assert.AreEqual(3, appRoot.Session.Tutorials.StepsDone(1), "the whole chain is saved as done");
+            Assert.Greater(driver.Sim.State.Tick, 0, "the simulation runs");
+            Assert.AreEqual(driver.Sim.State.TrayCount, driver.Sim.State.FreeTrays, "nothing was launched");
+
+            Assert.IsTrue(bootstrap.PressGameplayTap(TapKind.Column, 0), "the next tap plays");
+            var frames = 0;
+            while (!driver.Sim.State.CanRelaunch(0) && frames < MaxFrames)
+            {
+                frames++;
+                Assert.IsFalse(tutorial.IsShowing);
+                yield return null;
+            }
+
+            Assert.IsTrue(driver.Sim.State.CanRelaunch(0), "the Shooter parked");
+            yield return null;
+            Assert.IsFalse(tutorial.IsShowing, "the Slot step was skipped with its chain");
+            Assert.IsFalse(bootstrap.IsTutorialDimmed);
         }
 
         // D65: a forced step not finished repeats after a restart, from the start of its chain (plan review answer 3).
