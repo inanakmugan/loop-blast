@@ -139,7 +139,11 @@ namespace LoopBlast.EditorTools.Release
         /// <summary>The level files' folder.</summary>
         public const string LevelsFolder = "Assets/Resources/" + LevelLoader.LevelsFolder;
 
+        /// <summary>The first line of a WebGL Test report (Module 50 device fixes): the test build is never the public one.</summary>
+        public const string TestBuildWarning = "TEST BUILD FOR DEVICE TESTING ONLY. Never upload this as the public build.";
+
         private const string Title = "Loop Blast WebGL release build";
+        private const string TestTitle = "Loop Blast WebGL test build (no LTO)";
         private const double BytesPerMegabyte = 1024d * 1024d;
         private const string Indent = "  ";
 
@@ -158,8 +162,14 @@ namespace LoopBlast.EditorTools.Release
         public static bool IsDevLevel(string assetPath) =>
             assetPath != null && assetPath.Replace('\\', '/').StartsWith(LevelsFolder + RuntimeLevelCatalog.DevPrefix, StringComparison.Ordinal);
 
-        /// <summary>The report text.</summary>
-        public static string Format(ReleaseBuildFacts facts)
+        /// <summary>The release report text.</summary>
+        public static string Format(ReleaseBuildFacts facts) => Format(facts, false);
+
+        /// <summary>
+        /// The report text; a test build's (Module 50 device fixes) starts with <see cref="TestBuildWarning"/> and has its
+        /// own title.
+        /// </summary>
+        public static string Format(ReleaseBuildFacts facts, bool isTestBuild)
         {
             if (facts == null)
             {
@@ -167,7 +177,12 @@ namespace LoopBlast.EditorTools.Release
             }
 
             var text = new StringBuilder();
-            text.AppendLine(Title);
+            if (isTestBuild)
+            {
+                text.AppendLine(TestBuildWarning);
+            }
+
+            text.AppendLine(isTestBuild ? TestTitle : Title);
             text.Append("Built ").Append(facts.BuiltAtLocal.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
                 .Append(", Unity ").Append(facts.UnityVersion).Append(", version ").AppendLine(facts.BundleVersion);
             text.Append("Result ").Append(facts.Result).Append(", ").Append(facts.Errors.ToString(CultureInfo.InvariantCulture)).Append(" errors, ")

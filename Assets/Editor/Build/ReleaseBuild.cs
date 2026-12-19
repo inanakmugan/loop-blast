@@ -10,64 +10,113 @@ using UnityEngine;
 namespace LoopBlast.EditorTools.Release
 {
     /// <summary>
+    /// What differs between Loop Blast > Build > WebGL Release and WebGL Test (Module 50 device fixes): the command's name,
+    /// the code optimization and compression set for the build only, the output folder, the report path and whether the
+    /// report carries the test warning. Everything else is the release build.
+    /// </summary>
+    public readonly struct WebGLBuildKind
+    {
+        /// <summary>Creates a kind.</summary>
+        public WebGLBuildKind(string commandName, WasmCodeOptimization codeOptimization, WebGLCompressionFormat compression, string outputFolder,
+            string reportPath, bool isTestBuild)
+        {
+            CommandName = commandName;
+            CodeOptimization = codeOptimization;
+            Compression = compression;
+            OutputFolder = outputFolder;
+            ReportPath = reportPath;
+            IsTestBuild = isTestBuild;
+        }
+
+        /// <summary>The release build (Module 50, D85).</summary>
+        public static WebGLBuildKind Release => new WebGLBuildKind("WebGL Release", ReleaseBuildSettings.CodeOptimization,
+            ReleaseBuildSettings.Compression, ReleaseBuildSettings.OutputFolder, ReleaseBuildSettings.ReportPath, false);
+
+        /// <summary>The device test build: no LTO, gzip, its own folder and report.</summary>
+        public static WebGLBuildKind Test => new WebGLBuildKind("WebGL Test", ReleaseBuildSettings.TestCodeOptimization,
+            ReleaseBuildSettings.TestCompression, ReleaseBuildSettings.TestOutputFolder, ReleaseBuildSettings.TestReportPath, true);
+
+        /// <summary>The dialog and log name.</summary>
+        public string CommandName { get; }
+
+        /// <summary>The wasm code optimization, set for the build and restored after.</summary>
+        public WasmCodeOptimization CodeOptimization { get; }
+
+        /// <summary>The compression, set for the build and restored after (the project keeps the release value).</summary>
+        public WebGLCompressionFormat Compression { get; }
+
+        /// <summary>The build folder, relative to the project root.</summary>
+        public string OutputFolder { get; }
+
+        /// <summary>The report file, relative to the project root.</summary>
+        public string ReportPath { get; }
+
+        /// <summary>Whether the report starts with the test build warning.</summary>
+        public bool IsTestBuild { get; }
+    }
+
+    /// <summary>
     /// Loop Blast > Build > WebGL Release (Module 50, D85): applies the release settings of
     /// <see cref="ReleaseBuildSettings"/> and the page template (comparing first, saving only what differs), builds the
     /// release WebGL player with Development off into Builds/WebGL-Release (outside Assets, ignored by git), then writes
     /// Builds/WebGL-Release-report.txt. It never uploads. It refuses when the active build target is not Web, so it never
-    /// starts a platform switch by surprise.
+    /// starts a platform switch by surprise. Loop Blast > Build > WebGL Test (<see cref="TestBuild"/>) runs the same steps
+    /// with the <see cref="WebGLBuildKind.Test"/> differences.
     /// </summary>
     public static class ReleaseBuild
     {
         /// <summary>The menu path.</summary>
         public const string MenuPath = "Loop Blast/Build/WebGL Release";
 
-        private const string CommandName = "WebGL Release";
-
         private static string ProjectRoot => Path.GetDirectoryName(Application.dataPath);
 
         [MenuItem(MenuPath)]
-        private static void Run()
+        private static void Run() => Build(WebGLBuildKind.Release);
+
+        /// <summary>Checks, applies the release settings and template, builds <paramref name="kind"/> and writes its report.</summary>
+        internal static void Build(WebGLBuildKind kind)
         {
+            var commandName = kind.CommandName;
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                Fail("Exit Play mode first. Nothing was changed.");
+                Fail(commandName, "Exit Play mode first. Nothing was changed.");
                 return;
             }
 
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
             {
-                Fail($"The active build target is {EditorUserBuildSettings.activeBuildTarget}, not Web. Switch with File > Build Profiles > Web > "
+                Fail(commandName, $"The active build target is {EditorUserBuildSettings.activeBuildTarget}, not Web. Switch with File > Build Profiles > Web > "
                      + "Switch Platform, then run this command again. Nothing was changed.");
                 return;
             }
 
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
             {
-                Fail("Web Build Support is not installed for this Editor (Unity Hub > Installs > Add modules). Nothing was changed.");
+                Fail(commandName, "Web Build Support is not installed for this Editor (Unity Hub > Installs > Add modules). Nothing was changed.");
                 return;
             }
 
             var sceneError = CheckScenes();
             if (sceneError != null)
             {
-                Fail(sceneError);
+                Fail(commandName, sceneError);
                 return;
             }
 
             var changes = new List<string>();
             if (!WebGLTemplateSetup.Apply(changes, out var templateError))
             {
-                Fail(templateError);
+                Fail(commandName, templateError);
                 return;
             }
 
             changes.AddRange(ReleaseBuildSettings.ApplyToProject());
             foreach (var change in changes)
             {
-                Debug.Log($"{CommandName}: {change}");
+                Debug.Log($"{commandName}: {change}");
             }
 
-            var output = Path.Combine(ProjectRoot, ReleaseBuildSettings.OutputFolder);
+            var output = Path.Combine(ProjectRoot, kind.OutputFolder);
             if (Directory.Exists(output))
             {
                 // Only this folder: an old build of other settings would leave files the new one does not overwrite.
@@ -75,10 +124,13 @@ namespace LoopBlast.EditorTools.Release
             }
 
             var previousOptimization = UserBuildSettings.codeOptimization;
+            var previousCompression = PlayerSettings.WebGL.compressionFormat;
             BuildReport report;
+            ReleaseBuildFacts facts;
             try
             {
-                UserBuildSettings.codeOptimization = ReleaseBuildSettings.CodeOptimization;
+                UserBuildSettings.codeOptimization = kind.CodeOptimization;
+                PlayerSettings.WebGL.compressionFormat = kind.Compression;
                 var scenes = ReleaseBuildSettings.Scenes();
                 var scenePaths = new string[scenes.Count];
                 for (var i = 0; i < scenes.Count; i++)
@@ -94,29 +146,33 @@ namespace LoopBlast.EditorTools.Release
                     targetGroup = BuildTargetGroup.WebGL,
                     options = ReleaseBuildSettings.Options
                 });
+
+                // Read while the build's own values are still set, so the report states what was built.
+                facts = Facts(report, output, kind.CodeOptimization);
             }
             finally
             {
-                // Development builds keep their own (faster to build) code optimization.
+                // Development builds keep their own (faster to build) code optimization; the project keeps the release compression.
                 UserBuildSettings.codeOptimization = previousOptimization;
+                PlayerSettings.WebGL.compressionFormat = previousCompression;
             }
 
-            var text = ReleaseBuildReport.Format(Facts(report, output));
-            var reportPath = Path.Combine(ProjectRoot, ReleaseBuildSettings.ReportPath);
+            var text = ReleaseBuildReport.Format(facts, kind.IsTestBuild);
+            var reportPath = Path.Combine(ProjectRoot, kind.ReportPath);
             File.WriteAllText(reportPath, text);
             var isSucceeded = report.summary.result == BuildResult.Succeeded;
             if (isSucceeded)
             {
-                Debug.Log($"{CommandName}: built into {ReleaseBuildSettings.OutputFolder}; report at {ReleaseBuildSettings.ReportPath}.\n{text}");
+                Debug.Log($"{commandName}: built into {kind.OutputFolder}; report at {kind.ReportPath}.\n{text}");
             }
             else
             {
-                Debug.LogError($"{CommandName}: the build ended with {report.summary.result}; report at {ReleaseBuildSettings.ReportPath}.\n{text}");
+                Debug.LogError($"{commandName}: the build ended with {report.summary.result}; report at {kind.ReportPath}.\n{text}");
             }
 
-            EditorUtility.DisplayDialog(CommandName,
+            EditorUtility.DisplayDialog(commandName,
                 isSucceeded
-                    ? $"Built into {ReleaseBuildSettings.OutputFolder}.\nReport: {ReleaseBuildSettings.ReportPath}"
+                    ? $"Built into {kind.OutputFolder}.\nReport: {kind.ReportPath}"
                     : $"The build ended with {report.summary.result}; see the Console.",
                 "OK");
         }
@@ -146,7 +202,7 @@ namespace LoopBlast.EditorTools.Release
                   + "Nothing was changed.";
         }
 
-        private static ReleaseBuildFacts Facts(BuildReport report, string output)
+        private static ReleaseBuildFacts Facts(BuildReport report, string output, WasmCodeOptimization codeOptimization)
         {
             var resources = new PackedTotal(0, 0);
             var textMeshPro = new PackedTotal(0, 0);
@@ -178,16 +234,16 @@ namespace LoopBlast.EditorTools.Release
             var summary = report.summary;
             var files = Directory.Exists(output) ? ReleaseBuildReport.ReadFolder(output) : new BuildFileSize[0];
             var settings = ReleaseBuildSettings.Summary(ReleaseSettingsSnapshot.ReadProject(),
-                PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.WebGL), ReleaseBuildSettings.CodeOptimization, PlayerSettings.WebGL.template);
+                PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.WebGL), codeOptimization, PlayerSettings.WebGL.template);
             return new ReleaseBuildFacts(summary.buildEndedAt.ToLocalTime(), Application.unityVersion, PlayerSettings.bundleVersion,
                 summary.result.ToString(), summary.totalErrors, summary.totalWarnings, summary.totalTime, settings, files, resources, textMeshPro,
                 devLevels);
         }
 
-        private static void Fail(string message)
+        private static void Fail(string commandName, string message)
         {
-            Debug.LogError($"{CommandName}: {message}");
-            EditorUtility.DisplayDialog(CommandName, message, "OK");
+            Debug.LogError($"{commandName}: {message}");
+            EditorUtility.DisplayDialog(commandName, message, "OK");
         }
     }
 }
