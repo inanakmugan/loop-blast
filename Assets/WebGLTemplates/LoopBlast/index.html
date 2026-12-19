@@ -13,8 +13,11 @@
       canvas on the Web) stays correct. PAGE_COLOR and BAR_COLOR are custom
       template variables written by Loop Blast > Build > Use Page Template from
       Layout.BackgroundColor and UiConfig's button green.
+      Module 50 device fixes: interactive-widget=resizes-visual (Chrome's default, stated so it holds) keeps the canvas
+      its size while a phone keyboard is open; style.css moves Unity's keyboard input bar to the top so the browser
+      never pans the game away to show it.
     -->
-    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
     <title>{{{ PRODUCT_NAME }}}</title>
     <link rel="stylesheet" href="TemplateData/style.css">
     <style>

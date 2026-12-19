@@ -505,6 +505,8 @@ namespace LoopBlast.Runtime
         {
             try
             {
+                // Module 50 device fixes: the page's visibility listener (a hidden page is silent; a level pauses on it).
+                WebPage.Watch();
                 Initialize();
             }
             catch
@@ -810,6 +812,9 @@ namespace LoopBlast.Runtime
             {
                 nameView.Refresh(namePresenter);
             }
+
+            // Module 50 device fixes: above the phone keyboard while it is open, centred otherwise (never open on desktop).
+            nameView.SetKeyboardOpen(nameInput.IsScreenKeyboardOpen);
 
             nameView.Animate(deltaSeconds);
             levelSelectView.Animate(deltaSeconds);
