@@ -1846,6 +1846,9 @@ to check and to test.
 - A step closed by a tap counts as done and is saved like a finished
   step; it does not show again.
 - The pause button stays usable during a step and does not close it.
+- A restart with an unfinished chain starts it over, as before; one tap
+  away from the target then ends it for good (decided in the
+  implementation plan).
 
 **Rationale.** A step that stays until a timer runs out, or that only
 its target can end, holds the player when they already understand or do
