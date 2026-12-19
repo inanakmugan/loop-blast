@@ -123,14 +123,13 @@ namespace LoopBlast.EditorTools.Release
                 Directory.Delete(output, true);
             }
 
-            var previousOptimization = UserBuildSettings.codeOptimization;
-            var previousCompression = PlayerSettings.WebGL.compressionFormat;
             BuildReport report;
             ReleaseBuildFacts facts;
-            try
+
+            // Development builds keep their own (faster to build) code optimization; the project keeps the release
+            // compression, in memory and on disk, however the build ends.
+            using (new BuildOnlySettings(kind.CodeOptimization, kind.Compression))
             {
-                UserBuildSettings.codeOptimization = kind.CodeOptimization;
-                PlayerSettings.WebGL.compressionFormat = kind.Compression;
                 var scenes = ReleaseBuildSettings.Scenes();
                 var scenePaths = new string[scenes.Count];
                 for (var i = 0; i < scenes.Count; i++)
@@ -149,12 +148,6 @@ namespace LoopBlast.EditorTools.Release
 
                 // Read while the build's own values are still set, so the report states what was built.
                 facts = Facts(report, output, kind.CodeOptimization);
-            }
-            finally
-            {
-                // Development builds keep their own (faster to build) code optimization; the project keeps the release compression.
-                UserBuildSettings.codeOptimization = previousOptimization;
-                PlayerSettings.WebGL.compressionFormat = previousCompression;
             }
 
             var text = ReleaseBuildReport.Format(facts, kind.IsTestBuild);
