@@ -13,6 +13,7 @@
         "LoopBlast.Runtime",
         "LoopBlast.Editor",
         "LoopBlast.Editor.Testing",
+        "LoopBlast.TestSupport",
         "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

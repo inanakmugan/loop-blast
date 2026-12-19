@@ -35,7 +35,39 @@ namespace LoopBlast.Tests
             Assert.AreEqual(WebGLDebugSymbolMode.Off, expected.DebugSymbolMode);
             Assert.IsFalse(expected.IsThreadsSupport, "the WebGL rule: no threads");
             Assert.IsFalse(expected.IsNameFilesAsHashes);
+            Assert.IsTrue(expected.IsRunInBackground, "Module 50 device fixes: a blur (the itch.io fullscreen button) never stops drawing");
             Assert.AreEqual(WasmCodeOptimization.DiskSizeLTO, ReleaseBuildSettings.CodeOptimization);
+        }
+
+        // Module 50 device fixes: the test build differs from the release build only in code optimization, compression,
+        // folder, report and the report's warning line.
+        [Test]
+        public void TestKind_NoLtoGzipOwnFolderAndReport()
+        {
+            var test = WebGLBuildKind.Test;
+            var release = WebGLBuildKind.Release;
+
+            Assert.AreEqual(WasmCodeOptimization.BuildTimes, test.CodeOptimization);
+            Assert.AreEqual(WebGLCompressionFormat.Gzip, test.Compression);
+            Assert.AreEqual("Builds/WebGL-Test", test.OutputFolder);
+            Assert.AreEqual("Builds/WebGL-Test-report.txt", test.ReportPath);
+            Assert.IsTrue(test.IsTestBuild);
+            Assert.AreEqual(ReleaseBuildSettings.CodeOptimization, release.CodeOptimization);
+            Assert.AreEqual(ReleaseBuildSettings.Compression, release.Compression);
+            Assert.AreEqual(ReleaseBuildSettings.OutputFolder, release.OutputFolder);
+            Assert.AreEqual(ReleaseBuildSettings.ReportPath, release.ReportPath);
+            Assert.IsFalse(release.IsTestBuild);
+            Assert.IsFalse(test.ReportPath.StartsWith(test.OutputFolder + "/", StringComparison.Ordinal), "the report sits beside the folder");
+        }
+
+        [Test]
+        public void Differences_RunInBackgroundOff_NamesIt()
+        {
+            var e = ReleaseBuildSettings.Expected();
+            var off = new ReleaseSettingsSnapshot(e.CompanyName, e.ProductName, e.Compression, e.IsDecompressionFallback, e.ExceptionSupport,
+                e.IsDataCaching, e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes, false);
+
+            CollectionAssert.AreEqual(new[] { "Run In Background False -> True" }, ReleaseBuildSettings.Differences(off));
         }
 
         [Test]
@@ -56,11 +88,13 @@ namespace LoopBlast.Tests
         {
             var e = ReleaseBuildSettings.Expected();
             var fallbackOn = new ReleaseSettingsSnapshot(e.CompanyName, e.ProductName, e.Compression, true, e.ExceptionSupport, e.IsDataCaching,
-                e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes);
+                e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes, e.IsRunInBackground);
             var gzip = new ReleaseSettingsSnapshot(e.CompanyName, e.ProductName, WebGLCompressionFormat.Gzip, e.IsDecompressionFallback,
-                e.ExceptionSupport, e.IsDataCaching, e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes);
+                e.ExceptionSupport, e.IsDataCaching, e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes,
+                e.IsRunInBackground);
             var oldNames = new ReleaseSettingsSnapshot("DefaultCompany", "loop-blast", e.Compression, e.IsDecompressionFallback,
-                e.ExceptionSupport, e.IsDataCaching, e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes);
+                e.ExceptionSupport, e.IsDataCaching, e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes,
+                e.IsRunInBackground);
 
             CollectionAssert.AreEqual(new[] { "Decompression Fallback True -> False" }, ReleaseBuildSettings.Differences(fallbackOn));
             CollectionAssert.AreEqual(new[] { "Compression Format Gzip -> Brotli" }, ReleaseBuildSettings.Differences(gzip));
@@ -72,9 +106,9 @@ namespace LoopBlast.Tests
         public void Differences_EverySettingDiffers_OneLineEach()
         {
             var different = new ReleaseSettingsSnapshot("a", "b", WebGLCompressionFormat.Disabled, true, WebGLExceptionSupport.None, false, true,
-                WebGLDebugSymbolMode.External, true, true);
+                WebGLDebugSymbolMode.External, true, true, false);
 
-            Assert.AreEqual(10, ReleaseBuildSettings.Differences(different).Count);
+            Assert.AreEqual(11, ReleaseBuildSettings.Differences(different).Count);
         }
 
         [Test]

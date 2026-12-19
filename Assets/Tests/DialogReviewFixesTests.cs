@@ -3,6 +3,7 @@ using LoopBlast.Meta;
 using LoopBlast.Runtime;
 using LoopBlast.Serialization;
 using LoopBlast.Simulation;
+using LoopBlast.TestSupport;
 using LoopBlast.UI;
 using NUnit.Framework;
 using TMPro;
@@ -162,7 +163,7 @@ namespace LoopBlast.Tests
         [Test]
         public void SpriteOf_Gift_TheMapsDailyIcon()
         {
-            Assert.AreSame(sprites.Icons.Gift, IntroCardView.SpriteOf(sprites, PictureSprite.Gift, out var isTinted));
+            SpriteAssert.SameAsset(sprites.Icons.Gift, IntroCardView.SpriteOf(sprites, PictureSprite.Gift, out var isTinted));
             Assert.IsFalse(isTinted);
         }
 
@@ -274,7 +275,7 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual(config.CreditsFontSize, Text(view.Root, "Body").fontSize);
             Assert.AreEqual(config.CardTextColor, Text(view.Root, "Body").color, "Module 45: navy on its cream card");
-            Assert.AreSame(sprites.Kit.ToyCardCream.Sprite, view.Root.Find("TextCard").GetComponent<SpriteRenderer>().sprite, "Module 45: the card");
+            SpriteAssert.SameAsset(sprites.Kit.ToyCardCream.Sprite, view.Root.Find("TextCard").GetComponent<SpriteRenderer>().sprite, "Module 45: the card");
             Assert.GreaterOrEqual(view.PageCount, 1);
             Assert.AreEqual(view.PageCount > 1, view.Root.Find("Next").gameObject.activeSelf, "Next only when there is a second page");
         }
@@ -362,7 +363,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(line, Text(panel, "LossLine").text);
             Assert.IsTrue(panel.Find("LossIcon").gameObject.activeSelf);
             var icon = panel.Find("LossIcon");
-            Assert.AreSame(reason == LossReason.Stall ? sprites.Art.Lock : sprites.Kit.ToySlot.Sprite, icon.GetComponent<SpriteRenderer>().sprite,
+            SpriteAssert.SameAsset(reason == LossReason.Stall ? sprites.Art.Lock : sprites.Kit.ToySlot.Sprite, icon.GetComponent<SpriteRenderer>().sprite,
                 "Module 44: the toy Slot well for \"Out of space\"");
             if (reason != LossReason.Stall)
             {
@@ -372,7 +373,7 @@ namespace LoopBlast.Tests
             }
             Assert.Greater(panel.Find("LossLine").localPosition.y, panel.Find("Primary").localPosition.y, "the line above Retry");
             Assert.AreEqual(config.ButtonTextColor, Text(panel, "LossLine").color, "Module 45: white on the panel");
-            Assert.AreSame(sprites.Kit.ToyPanelOf(LoopBlast.Meta.DifficultyTier.Normal).Sprite, panel.Find("Frame").GetComponent<SpriteRenderer>().sprite,
+            SpriteAssert.SameAsset(sprites.Kit.ToyPanelOf(LoopBlast.Meta.DifficultyTier.Normal).Sprite, panel.Find("Frame").GetComponent<SpriteRenderer>().sprite,
                 "Module 45: the toy panel");
         }
 

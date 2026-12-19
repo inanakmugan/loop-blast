@@ -56,6 +56,23 @@ namespace LoopBlast.Tests
             StringAssert.Contains("dev levels 19 assets, 0.25 MB (shipped, unreachable in a release build)", text);
         }
 
+        // Module 50 device fixes: only the test build's report starts with the warning line.
+        [Test]
+        public void Format_TestBuild_FirstLineIsTheWarning()
+        {
+            var facts = new ReleaseBuildFacts(new DateTime(2026, 12, 8), "6000.3.25f1", "1.0", "Succeeded", 0, 0, TimeSpan.Zero, "s",
+                new BuildFileSize[0], new PackedTotal(0, 0), new PackedTotal(0, 0), new PackedTotal(0, 0));
+
+            var test = ReleaseBuildReport.Format(facts, true).Split(new[] { Environment.NewLine }, StringSplitOptions.None);
+            var release = ReleaseBuildReport.Format(facts).Split(new[] { Environment.NewLine }, StringSplitOptions.None);
+
+            Assert.AreEqual(ReleaseBuildReport.TestBuildWarning, test[0]);
+            StringAssert.Contains("Never upload", test[0]);
+            StringAssert.Contains("test build", test[1]);
+            Assert.AreEqual("Loop Blast WebGL release build", release[0]);
+            CollectionAssert.DoesNotContain(release, ReleaseBuildReport.TestBuildWarning);
+        }
+
         [Test]
         public void Format_FailedBuildWithoutFiles_SaysSoAndUnknownData()
         {

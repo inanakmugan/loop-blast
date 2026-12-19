@@ -105,11 +105,11 @@ MonoBehaviour:
     maxVoices: 2
     priority: 2
   - cue: 13
-    clip: {fileID: 8300000, guid: ac01319f1ab724b4bbaa1ac0ee193538, type: 3}
-    volume: 0.7
-    pitchSpread: 0.04
+    clip: {fileID: 8300000, guid: 34724142fc868744db59966610042225, type: 3}
+    volume: 0.3
+    pitchSpread: 0
     minIntervalSeconds: 0.05
-    maxVoices: 2
+    maxVoices: 1
     priority: 2
   - cue: 14
     clip: {fileID: 8300000, guid: 055dd66f57958634c94d7105ffa83e0b, type: 3}
@@ -147,8 +147,10 @@ MonoBehaviour:
     maxVoices: 1
     priority: 3
   voiceCount: 8
-  musicClip: {fileID: 8300000, guid: 0762e9ea0317b2740aa10a1b362a16d6, type: 3}
+  musicClip: {fileID: 8300000, guid: 567b6761dd77ebc4f914d9840b4923ff, type: 3}
   musicVolume: 0.35
   musicDuckVolume: 0.1
   musicDuckSeconds: 0.2
   musicRestoreSeconds: 0.5
+  generatedFadeInSeconds: 0.005
+  generatedFadeOutSeconds: 0.02

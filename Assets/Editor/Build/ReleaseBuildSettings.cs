@@ -13,8 +13,9 @@ namespace LoopBlast.EditorTools.Release
         /// <summary>Creates a snapshot from explicit values.</summary>
         public ReleaseSettingsSnapshot(string companyName, string productName, WebGLCompressionFormat compression, bool isDecompressionFallback,
             WebGLExceptionSupport exceptionSupport, bool isDataCaching, bool isDiagnosticsShown, WebGLDebugSymbolMode debugSymbolMode,
-            bool isThreadsSupport, bool isNameFilesAsHashes)
+            bool isThreadsSupport, bool isNameFilesAsHashes, bool isRunInBackground)
         {
+            IsRunInBackground = isRunInBackground;
             CompanyName = companyName;
             ProductName = productName;
             Compression = compression;
@@ -57,11 +58,14 @@ namespace LoopBlast.EditorTools.Release
         /// <summary>Publishing Settings > Name Files As Hashes.</summary>
         public bool IsNameFilesAsHashes { get; }
 
+        /// <summary>Player Settings > Resolution and Presentation > Run In Background.</summary>
+        public bool IsRunInBackground { get; }
+
         /// <summary>The project's values now.</summary>
         public static ReleaseSettingsSnapshot ReadProject() => new ReleaseSettingsSnapshot(PlayerSettings.companyName, PlayerSettings.productName,
             PlayerSettings.WebGL.compressionFormat, PlayerSettings.WebGL.decompressionFallback, PlayerSettings.WebGL.exceptionSupport,
             PlayerSettings.WebGL.dataCaching, PlayerSettings.WebGL.showDiagnostics, PlayerSettings.WebGL.debugSymbolMode,
-            PlayerSettings.WebGL.threadsSupport, PlayerSettings.WebGL.nameFilesAsHashes);
+            PlayerSettings.WebGL.threadsSupport, PlayerSettings.WebGL.nameFilesAsHashes, PlayerSettings.runInBackground);
     }
 
     /// <summary>
@@ -102,8 +106,33 @@ namespace LoopBlast.EditorTools.Release
         /// <summary>Off: plain file names (every itch.io upload is served from a new path anyway).</summary>
         public const bool IsNameFilesAsHashes = false;
 
+        /// <summary>
+        /// On (Module 50 device fixes): a blur no longer pauses the player, so the canvas is redrawn right after the itch.io
+        /// fullscreen button resizes the page. A hidden page stays silent and pauses a level through LoopBlastPage.jslib.
+        /// </summary>
+        public const bool IsRunInBackground = true;
+
         /// <summary>Smallest wasm for the release build only; restored after the build so development builds stay fast to make.</summary>
         public const WasmCodeOptimization CodeOptimization = WasmCodeOptimization.DiskSizeLTO;
+
+        /// <summary>
+        /// Module 50 device fixes, Loop Blast > Build > WebGL Test: the shortest build time, no LTO. Set for the test build and
+        /// restored after it.
+        /// </summary>
+        public const WasmCodeOptimization TestCodeOptimization = WasmCodeOptimization.BuildTimes;
+
+        /// <summary>
+        /// The test build's compression, set for the build and restored after it: a phone opens the test build by the
+        /// computer's LAN address over plain http, not a secure context, where browsers do not accept Brotli; gzip works
+        /// there and builds faster.
+        /// </summary>
+        public const WebGLCompressionFormat TestCompression = WebGLCompressionFormat.Gzip;
+
+        /// <summary>The test build folder, relative to the project root, beside the release one.</summary>
+        public const string TestOutputFolder = "Builds/WebGL-Test";
+
+        /// <summary>The test build report, beside its folder.</summary>
+        public const string TestReportPath = "Builds/WebGL-Test-report.txt";
 
         /// <summary>Development off and no auto-run: the release build.</summary>
         public const BuildOptions Options = BuildOptions.None;
@@ -119,7 +148,8 @@ namespace LoopBlast.EditorTools.Release
 
         /// <summary>The release values as a snapshot.</summary>
         public static ReleaseSettingsSnapshot Expected() => new ReleaseSettingsSnapshot(CompanyName, ProductName, Compression,
-            IsDecompressionFallback, ExceptionSupport, IsDataCaching, IsDiagnosticsShown, DebugSymbolMode, IsThreadsSupport, IsNameFilesAsHashes);
+            IsDecompressionFallback, ExceptionSupport, IsDataCaching, IsDiagnosticsShown, DebugSymbolMode, IsThreadsSupport, IsNameFilesAsHashes,
+            IsRunInBackground);
 
         /// <summary>One line per setting where <paramref name="current"/> differs from the release value: "Name current -> release".</summary>
         public static IReadOnlyList<string> Differences(ReleaseSettingsSnapshot current)
@@ -136,6 +166,7 @@ namespace LoopBlast.EditorTools.Release
             Compare(lines, "Debug Symbols", current.DebugSymbolMode, expected.DebugSymbolMode);
             Compare(lines, "Multithreading", current.IsThreadsSupport, expected.IsThreadsSupport);
             Compare(lines, "Name Files As Hashes", current.IsNameFilesAsHashes, expected.IsNameFilesAsHashes);
+            Compare(lines, "Run In Background", current.IsRunInBackground, expected.IsRunInBackground);
             return lines;
         }
 
@@ -161,6 +192,7 @@ namespace LoopBlast.EditorTools.Release
             PlayerSettings.WebGL.debugSymbolMode = DebugSymbolMode;
             PlayerSettings.WebGL.threadsSupport = IsThreadsSupport;
             PlayerSettings.WebGL.nameFilesAsHashes = IsNameFilesAsHashes;
+            PlayerSettings.runInBackground = IsRunInBackground;
             AssetDatabase.SaveAssets();
             return changes;
         }
@@ -170,7 +202,7 @@ namespace LoopBlast.EditorTools.Release
             string template) =>
             $"Development off; {settings.Compression}, decompression fallback {OnOff(settings.IsDecompressionFallback)}; "
             + $"exceptions {settings.ExceptionSupport}; stripping {stripping}; code optimization {codeOptimization}; "
-            + $"template {template}; data caching {OnOff(settings.IsDataCaching)}; "
+            + $"template {template}; data caching {OnOff(settings.IsDataCaching)}; run in background {OnOff(settings.IsRunInBackground)}; "
             + $"company \"{settings.CompanyName}\", product \"{settings.ProductName}\"";
 
         private static string OnOff(bool value) => value ? "on" : "off";

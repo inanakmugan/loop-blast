@@ -48,6 +48,24 @@ html, body {
   outline: none;
 }
 
+/* Module 50 device fixes: the bar Unity's MobileKeyboard.js adds to body for the phone keyboard (the "Your name"
+   dialog), the only div under body besides #game. Its inline style fixes it to the bottom, behind the keyboard, so the
+   browser panned the whole page up to show it and the dialog left the screen. !important beats the inline style: the
+   bar sits at the top, inside the visible area, so nothing pans; it is transparent and lets taps through, because the
+   dialog draws the typed name itself. Its input keeps the focus and the typing. A 16px font stops iOS Safari zooming
+   the page into the focused input. Desktop browsers never open this bar. */
+body > div:not(#game) {
+  top: 0 !important;
+  bottom: auto !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body > div:not(#game) input,
+body > div:not(#game) textarea {
+  font-size: 16px !important;
+}
+
 /* A plain bar centred on the canvas while the build loads: no logo, no footer. */
 #loading {
   position: absolute;

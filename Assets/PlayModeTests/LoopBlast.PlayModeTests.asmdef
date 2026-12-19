@@ -9,6 +9,7 @@
         "LoopBlast.Serialization",
         "LoopBlast.UI",
         "LoopBlast.Runtime",
+        "LoopBlast.TestSupport",
         "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

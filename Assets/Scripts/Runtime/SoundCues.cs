@@ -46,7 +46,7 @@ namespace LoopBlast.Runtime
         /// The cue played when <paramref name="simEvent"/> reaches the view, or
         /// <see cref="SoundCue.None"/>. The Finale has no sound and a rejected
         /// input plays nothing (D53); the Slots-full warning sounds only when it turns on. Super Shooter's use plays
-        /// nothing here: the Super bot flight plays launch and super_shooter itself (Module 49).
+        /// nothing here: the Super bot flight plays launch and the super_shooter jet itself (Module 49, Module 50 device fixes).
         /// </summary>
         public static SoundCue ForEvent(SimEvent simEvent)
         {

@@ -10,8 +10,9 @@ namespace LoopBlast.Runtime
     /// GameView collects the Cubes the use removed (<see cref="BeginCollect"/>, <see cref="AddCell"/>) and starts the
     /// flight once the use tick's events are all routed (<see cref="Launch"/>). The gold bot then follows
     /// <see cref="SuperBotSweep"/>, fires each <see cref="SuperBotShot"/> at its fire time from where it is, and each
-    /// Cube pops (Board.SweepCube) when its shot lands. Sounds: launch at the start, super_shooter at the sweep start
-    /// (alone, so two uses never overlap it), shot and cube_pop through rate gates at the fixed pitch steps. Time is
+    /// Cube pops (Board.SweepCube) when its shot lands. Sounds: launch at the start; the super_shooter jet loop under the
+    /// whole flight on its own source, faded by <see cref="SuperBotJet"/> (Module 50 device fixes: in over the launch, held
+    /// through the sweep, out over the exit); shot and cube_pop through rate gates at the fixed pitch steps. Time is
     /// the flight's own clock, advanced by <see cref="Advance"/> and capped per frame, so a hidden tab or a lost focus
     /// resumes the flight where it was. View only: it never reads or changes the simulation. Every object is made
     /// when the Game scene starts; nothing is created during a flight.
@@ -29,9 +30,9 @@ namespace LoopBlast.Runtime
         private readonly SoundRateGate shotGate = new SoundRateGate();
         private readonly SoundRateGate popGate = new SoundRateGate();
         private Color shotColor;
+        private SuperBotTiming flightTiming;
         private bool isCollecting;
         private bool isFlying;
-        private bool isSweepSounded;
         private bool isExitStarted;
         private float elapsed;
         private int nextFire;
@@ -113,16 +114,20 @@ namespace LoopBlast.Runtime
             }
 
             isCollecting = false;
-            sweep.Plan(cells, width, height, frame, config.SuperBotTiming);
+            flightTiming = config.SuperBotTiming;
+            sweep.Plan(cells, width, height, frame, flightTiming);
             SuperBotShotSchedule.Build(sweep, cells, schedule);
             isFlying = true;
             elapsed = 0f;
             nextFire = 0;
-            isSweepSounded = false;
             isExitStarted = false;
             shotGate.Reset();
             popGate.Reset();
             sound.Play(SoundCue.Launch);
+
+            // Module 50 device fixes: the jet runs under the whole flight, from level 0 (SuperBotJet's envelope).
+            sound.StartJet();
+            sound.SetJetLevel(SuperBotJet.Level(flightTiming, elapsed));
             PlaceBot();
         }
 
@@ -141,12 +146,7 @@ namespace LoopBlast.Runtime
             }
 
             elapsed += Mathf.Clamp(deltaSeconds, 0f, config.SuperBotMaxFrameSeconds);
-            if (!isSweepSounded && elapsed >= sweep.SweepStart)
-            {
-                isSweepSounded = true;
-                sound.PlayAlone(SoundCue.SuperShooter);
-            }
-
+            sound.SetJetLevel(SuperBotJet.Level(flightTiming, elapsed));
             FireDue();
             MoveShots();
             if (!isExitStarted && elapsed >= sweep.SweepEnd)
@@ -160,6 +160,7 @@ namespace LoopBlast.Runtime
                 // Every shot lands before the exit ends (ShotSeconds <= ExitSeconds); any still flying lands now.
                 LandAll();
                 bot.Hide();
+                sound.StopJet();
                 isFlying = false;
                 hasEnded = true;
                 if (!isExitStarted)
@@ -182,6 +183,12 @@ namespace LoopBlast.Runtime
             schedule.Clear();
             bot.ResetMotion();
             bot.Hide();
+            if (isFlying)
+            {
+                // Only a flight's own jet: a SoundPlayer shared with the map is not touched otherwise.
+                sound.StopJet();
+            }
+
             isCollecting = false;
             isFlying = false;
             isExitStarted = false;

@@ -1,18 +1,40 @@
-// Loop Blast: serves the release WebGL build (Builds/WebGL-Release) on this computer, for a check before the
-// itch.io upload (Module 50). The build is Brotli-compressed with the decompression fallback off, so every .br
-// file must come with "Content-Encoding: br" and the Content-Type of the file inside it, as a host like itch.io
-// sends them; the mapping is the one Unity 6000.3's own local server (WebGLSupport/BuildTools/SimpleWebServer.exe)
-// uses: .wasm.br application/wasm, .js.br application/javascript, .data.br application/octet-stream.
+// Loop Blast: serves a WebGL build on this computer, for a check before the itch.io upload (Module 50), or on the local
+// network so a phone on the same Wi-Fi can open it (Module 50 device fixes). Every .br and .gz file comes with
+// "Content-Encoding: br" or "gzip" and the Content-Type of the file inside it, as a host like itch.io sends them; the
+// mapping is the one Unity 6000.3's own local server (WebGLSupport/BuildTools/SimpleWebServer.exe) uses: .wasm
+// application/wasm, .js application/javascript, .data application/octet-stream.
 //
 // Run from the project root (Deno, no other dependency; nothing is written):
-//   deno run --allow-net=127.0.0.1:8000 --allow-read=Builds/WebGL-Release Tools/Serve/serve-webgl.ts
-// then open http://127.0.0.1:8000 in a private window (Chrome or Edge; Firefox may refuse Brotli over plain http).
-// Stop with Ctrl+C.
+//   Release build, this computer only (the default):
+//     deno run --allow-net=127.0.0.1:8000 --allow-read=Builds Tools/Serve/serve-webgl.ts
+//     then open http://127.0.0.1:8000 in a private window (Chrome or Edge; Firefox may refuse Brotli over plain http).
+//   Test build (Loop Blast > Build > WebGL Test) on the local network:
+//     deno run --allow-net=0.0.0.0:8000 --allow-read=Builds --allow-sys=networkInterfaces Tools/Serve/serve-webgl.ts --test --lan
+//     then open one of the printed http://<address>:8000 addresses on the phone. Windows may ask once to let Deno
+//     through the firewall: allow it on private networks only. The test build is gzip, which phones accept over plain
+//     http; the release build is Brotli, which browsers accept only from this computer (127.0.0.1) or over https.
+// Options: --test serves Builds/WebGL-Test instead of Builds/WebGL-Release; --lan listens on every network interface
+// instead of this computer only. Stop with Ctrl+C.
 
-const HOSTNAME = "127.0.0.1";
+const LOCAL_HOSTNAME = "127.0.0.1";
+const LAN_HOSTNAME = "0.0.0.0";
 const PORT = 8000;
-const BUILD_FOLDER = "Builds/WebGL-Release";
+const RELEASE_FOLDER = "Builds/WebGL-Release";
+const TEST_FOLDER = "Builds/WebGL-Test";
 const INDEX_FILE = "index.html";
+const TEST_OPTION = "--test";
+const LAN_OPTION = "--lan";
+
+const isTest = Deno.args.includes(TEST_OPTION);
+const isLan = Deno.args.includes(LAN_OPTION);
+const unknown = Deno.args.filter((arg) => arg !== TEST_OPTION && arg !== LAN_OPTION);
+if (unknown.length > 0) {
+  console.error(`Unknown option ${unknown.join(" ")}. Options: ${TEST_OPTION}, ${LAN_OPTION}.`);
+  Deno.exit(1);
+}
+
+const BUILD_FOLDER = isTest ? TEST_FOLDER : RELEASE_FOLDER;
+const HOSTNAME = isLan ? LAN_HOSTNAME : LOCAL_HOSTNAME;
 
 // Content-Type by extension of the file as it is before compression.
 const CONTENT_TYPES: Record<string, string> = {
@@ -94,12 +116,37 @@ async function handle(request: Request): Promise<Response> {
   }
 }
 
+// The addresses a phone on the same network can use: every IPv4 address of this computer except loopback.
+function lanAddresses(): string[] {
+  return Deno.networkInterfaces()
+    .filter((network) => network.family === "IPv4" && !network.address.startsWith("127."))
+    .map((network) => `http://${network.address}:${PORT}`);
+}
+
 try {
   await Deno.stat(`${BUILD_FOLDER}/${INDEX_FILE}`);
 } catch {
-  console.error(`${BUILD_FOLDER}/${INDEX_FILE} not found. Run Loop Blast > Build > WebGL Release first, and run this script from the project root.`);
+  const command = isTest ? "Loop Blast > Build > WebGL Test" : "Loop Blast > Build > WebGL Release";
+  console.error(`${BUILD_FOLDER}/${INDEX_FILE} not found. Run ${command} first, and run this script from the project root.`);
   Deno.exit(1);
 }
 
-console.log(`Serving ${BUILD_FOLDER} at http://${HOSTNAME}:${PORT} (Ctrl+C to stop).`);
+if (isLan) {
+  const addresses = lanAddresses();
+  console.log(`Serving ${BUILD_FOLDER} on the local network (Ctrl+C to stop). Open on a phone on the same Wi-Fi:`);
+  for (const address of addresses) {
+    console.log(`  ${address}`);
+  }
+
+  if (addresses.length === 0) {
+    console.log("  (no network address found; is this computer on Wi-Fi or Ethernet?)");
+  }
+
+  if (!isTest) {
+    console.log("Note: the release build is Brotli, which a phone refuses over plain http; use --test with the WebGL Test build.");
+  }
+} else {
+  console.log(`Serving ${BUILD_FOLDER} at http://${HOSTNAME}:${PORT} (Ctrl+C to stop).`);
+}
+
 Deno.serve({ hostname: HOSTNAME, port: PORT, onListen: () => {} }, handle);

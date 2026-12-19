@@ -1,5 +1,6 @@
 using LoopBlast.Meta;
 using LoopBlast.Runtime;
+using LoopBlast.TestSupport;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -50,11 +51,11 @@ namespace LoopBlast.Tests
         [Test]
         public void ToyButtonOf_EveryKind_TheStylesPart()
         {
-            Assert.AreSame(kit.ToyButtonYellow.Sprite, kit.ToyButtonOf(UiButtonKind.Main, true).Sprite);
-            Assert.AreSame(kit.ToyButtonYellow.Sprite, kit.ToyButtonOf(UiButtonKind.Special, true).Sprite);
+            SpriteAssert.SameAsset(kit.ToyButtonYellow.Sprite, kit.ToyButtonOf(UiButtonKind.Main, true).Sprite);
+            SpriteAssert.SameAsset(kit.ToyButtonYellow.Sprite, kit.ToyButtonOf(UiButtonKind.Special, true).Sprite);
             foreach (UiButtonKind kind in System.Enum.GetValues(typeof(UiButtonKind)))
             {
-                Assert.AreSame(kit.ToyButtonOf(UiButtonKind.Main, false).Sprite, kit.ToyButtonOf(kind, false).Sprite, kind + " disabled is grey");
+                SpriteAssert.SameAsset(kit.ToyButtonOf(UiButtonKind.Main, false).Sprite, kit.ToyButtonOf(kind, false).Sprite, kind + " disabled is grey");
             }
 
             CollectionAssert.AllItemsAreUnique(new[]
@@ -85,14 +86,14 @@ namespace LoopBlast.Tests
         public void MakeKit_DisabledGrey_EnabledItsKindAgain()
         {
             var button = UiButton.MakeKit(root.transform, "Button", sprites, config, UiButtonKind.Leave, Size, 0);
-            Assert.AreSame(kit.ToyButtonOf(UiButtonKind.Leave, true).Sprite, Face(button).sprite);
+            SpriteAssert.SameAsset(kit.ToyButtonOf(UiButtonKind.Leave, true).Sprite, Face(button).sprite);
 
             button.SetEnabled(false);
-            Assert.AreSame(kit.ToyButtonOf(UiButtonKind.Leave, false).Sprite, Face(button).sprite);
+            SpriteAssert.SameAsset(kit.ToyButtonOf(UiButtonKind.Leave, false).Sprite, Face(button).sprite);
             Assert.AreEqual(Color.white, Face(button).color, "the grey part, not a tint");
 
             button.SetEnabled(true);
-            Assert.AreSame(kit.ToyButtonOf(UiButtonKind.Leave, true).Sprite, Face(button).sprite);
+            SpriteAssert.SameAsset(kit.ToyButtonOf(UiButtonKind.Leave, true).Sprite, Face(button).sprite);
         }
 
         // The continue offer: Special while it costs coins, Main when free; both yellow (D80), the second blue.
@@ -100,13 +101,13 @@ namespace LoopBlast.Tests
         public void SetKind_SwapsThePart()
         {
             var button = UiButton.MakeKit(root.transform, "Button", sprites, config, UiButtonKind.Special, Size, 0);
-            Assert.AreSame(kit.ToyButtonYellow.Sprite, Face(button).sprite);
+            SpriteAssert.SameAsset(kit.ToyButtonYellow.Sprite, Face(button).sprite);
 
             button.SetKind(UiButtonKind.Main);
-            Assert.AreSame(kit.ToyButtonYellow.Sprite, Face(button).sprite);
+            SpriteAssert.SameAsset(kit.ToyButtonYellow.Sprite, Face(button).sprite);
 
             button.SetKind(UiButtonKind.Second);
-            Assert.AreSame(kit.ToyButtonOf(UiButtonKind.Second, true).Sprite, Face(button).sprite);
+            SpriteAssert.SameAsset(kit.ToyButtonOf(UiButtonKind.Second, true).Sprite, Face(button).sprite);
         }
 
         // Behaviour stays (Module 45 plan review): a kit button takes exactly the taps the drawn one took, its face and
@@ -151,8 +152,8 @@ namespace LoopBlast.Tests
             foreach (var tier in new[] { DifficultyTier.Hard, DifficultyTier.VeryHard, DifficultyTier.Normal })
             {
                 frame.SetTier(tier);
-                Assert.AreSame(kit.ToyPanelOf(tier).Sprite, panel.sprite, tier.ToString());
-                Assert.AreSame(kit.ToyTitlePlateOf(tier).Sprite, plate.sprite, tier.ToString());
+                SpriteAssert.SameAsset(kit.ToyPanelOf(tier).Sprite, panel.sprite, tier.ToString());
+                SpriteAssert.SameAsset(kit.ToyTitlePlateOf(tier).Sprite, plate.sprite, tier.ToString());
                 Assert.AreEqual(14f + 2f * room, panel.bounds.size.x, Epsilon, tier + ": the face stays 14 wide");
             }
 
@@ -214,7 +215,7 @@ namespace LoopBlast.Tests
             var part = kit.ToyCardCream;
             var ppu = part.Sprite.pixelsPerUnit;
 
-            Assert.AreSame(part.Sprite, renderer.sprite);
+            SpriteAssert.SameAsset(part.Sprite, renderer.sprite);
             Assert.AreEqual(rect.xMin - part.Room / ppu, renderer.bounds.min.x, Epsilon);
             Assert.AreEqual(rect.xMax + part.Room / ppu, renderer.bounds.max.x, Epsilon);
             Assert.AreEqual(rect.yMax + part.Room / ppu, renderer.bounds.max.y, Epsilon);
@@ -227,8 +228,8 @@ namespace LoopBlast.Tests
             var size = new Vector2(7f, 0.8f);
             var bar = new UiProgressBar(root.transform, "Bar", sprites, config, size, Color.red, 0);
             var fill = bar.Root.Find("Fill").GetComponent<SpriteRenderer>();
-            Assert.AreSame(kit.ToyTrack.Sprite, bar.Root.Find("Track").GetComponent<SpriteRenderer>().sprite);
-            Assert.AreSame(kit.ToyFill.Sprite, fill.sprite);
+            SpriteAssert.SameAsset(kit.ToyTrack.Sprite, bar.Root.Find("Track").GetComponent<SpriteRenderer>().sprite);
+            SpriteAssert.SameAsset(kit.ToyFill.Sprite, fill.sprite);
             Assert.IsFalse(fill.gameObject.activeSelf, "empty");
 
             bar.SetFraction(0.5f);
@@ -292,7 +293,7 @@ namespace LoopBlast.Tests
         {
             var notice = new NoticeDialogView(root.transform, sprites, config, 0);
             var close = notice.Root.Find("Close");
-            Assert.AreSame(kit.ToyButtonClose.Sprite, close.Find("Face").GetComponent<SpriteRenderer>().sprite);
+            SpriteAssert.SameAsset(kit.ToyButtonClose.Sprite, close.Find("Face").GetComponent<SpriteRenderer>().sprite);
             Assert.AreEqual(DialogLayout.CloseFaceCenter(UiLayout.NoticeSize, config.CloseFaceOffset), (Vector2)close.localPosition);
             Assert.AreEqual(config.CloseFaceWidth, FaceWidth(close.Find("Face").GetComponent<SpriteRenderer>(), kit.ToyButtonClose), Epsilon);
         }
@@ -305,7 +306,7 @@ namespace LoopBlast.Tests
             var knob = root.transform.Find("Switch/Knob");
             var fill = root.transform.Find("Switch/Fill");
 
-            Assert.AreSame(kit.ToyKnob.Sprite, knob.GetComponent<SpriteRenderer>().sprite, "Module 45: the toy knob");
+            SpriteAssert.SameAsset(kit.ToyKnob.Sprite, knob.GetComponent<SpriteRenderer>().sprite, "Module 45: the toy knob");
             Assert.IsFalse(sound.IsOn);
             Assert.Less(knob.localPosition.x, 0f, "off: knob left");
             Assert.IsFalse(fill.gameObject.activeSelf, "off: empty");

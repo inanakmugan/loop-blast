@@ -110,6 +110,9 @@ namespace LoopBlast.Runtime
 
         // Set when the pause panel left a campaign level: the host is unloading the scene, the level stays held.
         private bool isLeaving;
+
+        // Module 50 device fixes: the page's hide count seen last (WebPage); a change opens the pause panel.
+        private int seenPageHides;
         private LevelDialogs dialogs;
         private BoosterStripPresenter strip;
 
@@ -157,6 +160,9 @@ namespace LoopBlast.Runtime
         {
             try
             {
+                // Module 50 device fixes: a Game scene started on its own watches the page too (the call is once per page).
+                WebPage.Watch();
+                seenPageHides = WebPage.HideCount;
                 Initialize();
             }
             catch
@@ -748,6 +754,8 @@ namespace LoopBlast.Runtime
 
             fpsReadout?.AddFrame(Time.unscaledDeltaTime);
 
+            // Module 50 device fixes: read every frame, so a hide while no level runs (the level list) is not kept for later.
+            var wasPageHidden = TakePageHide();
             if (view == null)
             {
                 if (picker == null)
@@ -787,6 +795,15 @@ namespace LoopBlast.Runtime
             if (isLeaving)
             {
                 // Left from the pause panel: held until the host has unloaded the scene.
+                SyncPause();
+                view.RefreshContinuous(driver.Alpha);
+                return;
+            }
+
+            if (wasPageHidden && OpenPause())
+            {
+                // Module 50 device fixes: the page was hidden since the last frame. A running level shows the pause panel
+                // before any tick runs; the player resumes with Continue. Nothing else this frame.
                 SyncPause();
                 view.RefreshContinuous(driver.Alpha);
                 return;
@@ -1069,6 +1086,19 @@ namespace LoopBlast.Runtime
             {
                 PauseReturn();
             }
+        }
+
+        // Module 50 device fixes: true once per change of the page's hide count (WebPage, polled each frame, no allocation).
+        private bool TakePageHide()
+        {
+            var hides = WebPage.HideCount;
+            if (hides == seenPageHides)
+            {
+                return false;
+            }
+
+            seenPageHides = hides;
+            return true;
         }
 
         // Opens the pause panel while the level runs; false once it is won or lost (the result overlay rules then).
@@ -1656,6 +1686,9 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook: the running level's data, or null.</summary>
         internal LevelData Level => level;
+
+        /// <summary>Test hook (Module 50 device fixes): the sound player the level plays through (the jet).</summary>
+        internal SoundPlayer Sound => sound;
 
         /// <summary>Test hook: the simulation configuration the levels run with.</summary>
         internal SimConfigData Config => config;

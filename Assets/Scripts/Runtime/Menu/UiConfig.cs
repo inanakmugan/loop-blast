@@ -427,6 +427,10 @@ namespace LoopBlast.Runtime
         [SerializeField] private Color nameCaretColor = new Color32(0x16, 0x1C, 0x3A, 0xFF);
         [SerializeField] private float dialogButtonGap = 0.6f;
 
+        [Header("Name dialog over a phone keyboard (Module 50 device fixes)")]
+        [SerializeField] private float nameKeyboardTopGap = 1f;
+        [SerializeField] private float nameKeyboardFreeShare = 0.5f;
+
         [Header("Level Select and free play (Module 50)")]
         [SerializeField] private Vector2 levelSelectPanelSize = new Vector2(16f, 21f);
         [SerializeField] private int levelSelectColumns = 5;
@@ -522,6 +526,18 @@ namespace LoopBlast.Runtime
 
         /// <summary>The caret's colour (navy, as the text on cream).</summary>
         public Color NameCaretColor => nameCaretColor;
+
+        /// <summary>
+        /// Module 50 device fixes: while the phone keyboard is open, the name dialog's panel top sits this far below the
+        /// safe top (its title plate and close button reach above the panel into this gap).
+        /// </summary>
+        public float NameKeyboardTopGap => nameKeyboardTopGap;
+
+        /// <summary>
+        /// The share of the 9:16 reference height a phone keyboard leaves free at the top; the gap and the whole name dialog
+        /// must fit in it, so the typed name, Save and Cancel stay above the keyboard.
+        /// </summary>
+        public float NameKeyboardFreeShare => nameKeyboardFreeShare;
 
         /// <summary>
         /// The share of an avatar disc's face kept clear around the picture on each side (Module 47): every avatar, on the
@@ -1896,6 +1912,21 @@ namespace LoopBlast.Runtime
             if (layout.FieldRect.width <= 2f * nameFieldPadding + nameCaretGap + nameCaretWidth)
             {
                 errors.Add($"{nameof(nameFieldPadding)} {nameFieldPadding} leaves no room for the name and the caret in the name card.");
+            }
+
+            // Module 50 device fixes: over a phone keyboard the dialog moves up. The gap holds what reaches above the panel
+            // (the title plate's face, the close face, taken as square), and the gap plus the dialog fit the free share.
+            Within(errors, nameof(nameKeyboardFreeShare), nameKeyboardFreeShare, 0f, 1f);
+            var reachAbove = Mathf.Max(dialogTitleFaceHeight / 2f - dialogTitleDrop, closeFaceWidth / 2f + closeFaceOffset.y);
+            if (!(nameKeyboardTopGap >= reachAbove))
+            {
+                errors.Add($"{nameof(nameKeyboardTopGap)} {nameKeyboardTopGap} is less than the title plate or close button's reach above the panel ({reachAbove}).");
+            }
+
+            if (!NameEditPlacement.FitsAboveKeyboard(layout.Height, nameKeyboardTopGap, 2f * Layout.ReferenceHalfHeight, nameKeyboardFreeShare))
+            {
+                errors.Add($"The name dialog ({layout.Height} high) under a {nameof(nameKeyboardTopGap)} of {nameKeyboardTopGap} does not fit the top "
+                    + $"{nameof(nameKeyboardFreeShare)} {nameKeyboardFreeShare} of the reference height a phone keyboard leaves free.");
             }
         }
 

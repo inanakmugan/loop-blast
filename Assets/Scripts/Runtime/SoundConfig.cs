@@ -92,6 +92,19 @@ namespace LoopBlast.Runtime
         [SerializeField] private float musicDuckSeconds = 0.2f;
         [SerializeField] private float musicRestoreSeconds = 0.5f;
 
+        [Header("Generated sounds (Module 50 device fixes)")]
+        [SerializeField] private float generatedFadeInSeconds = 0.005f;
+        [SerializeField] private float generatedFadeOutSeconds = 0.02f;
+
+        /// <summary>
+        /// The fade-in from the onset of each generated sound (launch, vanish, refill), applied to its WAV file by
+        /// Loop Blast > Audio > Fade Generated Sounds: a sound that jumps from silence clicks, most audibly on iPhone.
+        /// </summary>
+        public float GeneratedFadeInSeconds => generatedFadeInSeconds;
+
+        /// <summary>The fade-out over the end of each generated sound, applied by the same command.</summary>
+        public float GeneratedFadeOutSeconds => generatedFadeOutSeconds;
+
         /// <summary>The cue table, one entry per cue in <see cref="SoundCue"/> order.</summary>
         public IReadOnlyList<CueSettings> Cues => cues;
 
@@ -136,6 +149,9 @@ namespace LoopBlast.Runtime
                 case SoundCue.Loss:
                     // The spec gives no interval for the jingles; the common 0.05 s keeps every interval positive.
                     return new CueSettings(cue, 0.9f, 0f, 0.05f, 1, ResultPriority);
+                case SoundCue.SuperShooter:
+                    // Module 50 device fixes: the jet loop under the Super bot's shots (0.5), at its own pitch, on its own source.
+                    return new CueSettings(cue, 0.3f, 0f, 0.05f, 1, DefaultPriority);
                 default:
                     return new CueSettings(cue, 0.7f, 0.04f, 0.05f, 2, DefaultPriority);
             }
@@ -204,6 +220,8 @@ namespace LoopBlast.Runtime
             Unit(errors, nameof(musicDuckVolume), musicDuckVolume);
             Positive(errors, nameof(musicDuckSeconds), musicDuckSeconds);
             Positive(errors, nameof(musicRestoreSeconds), musicRestoreSeconds);
+            Positive(errors, nameof(generatedFadeInSeconds), generatedFadeInSeconds);
+            Positive(errors, nameof(generatedFadeOutSeconds), generatedFadeOutSeconds);
             return errors;
         }
 

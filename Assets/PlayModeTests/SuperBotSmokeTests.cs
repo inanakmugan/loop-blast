@@ -136,10 +136,22 @@ namespace LoopBlast.PlayModeTests
             Assert.IsTrue(view.IsFlightPlaying, "the flight started");
             var useTick = driver.Sim.State.Tick;
 
-            // The flight: no tick runs, every level tap and booster is refused.
+            // The flight: no tick runs, every level tap and booster is refused. Module 50 device fixes: the jet plays
+            // through it, at full level in the middle of the sweep.
+            var sound = bootstrap.Sound;
+            var jetCue = Resources.Load<SoundConfig>("SoundConfig").Cue(SoundCue.SuperShooter);
+            var midSweep = effects.SuperBotLaunchSeconds + effects.SuperBotSweepSeconds / 2f;
+            var isJetHeardMidSweep = false;
             var flightFrames = 0;
             while (view.IsFlightPlaying && flightFrames < MaxFrames)
             {
+                Assert.IsTrue(sound.IsJetPlaying, "the jet plays through the flight");
+                if (!isJetHeardMidSweep && (flightFrames + 1) * FrameSeconds >= midSweep)
+                {
+                    isJetHeardMidSweep = true;
+                    Assert.AreEqual(jetCue.Volume * sound.EffectsVolume, sound.JetVolume, 1e-4f, "full level mid-sweep");
+                }
+
                 Assert.AreEqual(useTick, driver.Sim.State.Tick, "no tick runs during the flight");
                 Assert.IsTrue(view.IsInputHeld);
                 Assert.IsFalse(bootstrap.PressGameplayTap(TapKind.Column, 0), "a Queue tap is refused during the flight");
@@ -151,6 +163,9 @@ namespace LoopBlast.PlayModeTests
             }
 
             Assert.IsFalse(view.IsFlightPlaying, $"the flight ended within {MaxFrames} frames");
+            Assert.IsTrue(isJetHeardMidSweep, "the flight reached the middle of its sweep");
+            Assert.IsFalse(sound.IsJetPlaying, "the jet stops with the flight");
+            Assert.AreEqual(0f, sound.JetVolume);
 
             // The launch frame advanced one frame too; the flight lasts the total within one frame.
             var flightSeconds = (flightFrames + 1) * FrameSeconds;

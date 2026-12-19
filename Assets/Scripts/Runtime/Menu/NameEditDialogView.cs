@@ -41,6 +41,10 @@ namespace LoopBlast.Runtime
         private int shownRevision = -1;
         private float blinkElapsed;
 
+        // Module 50 device fixes: the safe rect of the last layout and whether the phone keyboard is open.
+        private Rect safe;
+        private bool isKeyboardOpen;
+
         /// <summary>Creates the hidden dialog under <paramref name="parent"/>, sorted from <paramref name="baseOrder"/>.</summary>
         public NameEditDialogView(Transform parent, SpriteLibrary sprites, UiConfig config, int baseOrder)
             : base(parent, "NameEdit", sprites, config, NameEditLayout.From(config.NameEditSizes).Size, NameEditPresenter.Title, baseOrder)
@@ -107,6 +111,32 @@ namespace LoopBlast.Runtime
             blinkElapsed = 0f;
             SetCaret(true);
         }
+
+        /// <summary>Centres the dialog on <paramref name="layout"/>'s safe rect, or puts it at the top while the keyboard is open.</summary>
+        public new void ApplyLayout(in MenuLayout layout)
+        {
+            safe = layout.Safe;
+            Place();
+        }
+
+        /// <summary>
+        /// Module 50 device fixes: while the phone keyboard is open the dialog sits at the top of the safe rect, above the
+        /// keyboard (<see cref="NameEditPlacement"/>); it is centred again once the keyboard closes. Called every frame;
+        /// moves only when the state changed.
+        /// </summary>
+        public void SetKeyboardOpen(bool isOpen)
+        {
+            if (isOpen == isKeyboardOpen)
+            {
+                return;
+            }
+
+            isKeyboardOpen = isOpen;
+            Place();
+        }
+
+        private void Place() =>
+            Root.localPosition = NameEditPlacement.Center(safe, layout.Height, Config.NameKeyboardTopGap, isKeyboardOpen);
 
         /// <summary>Forgets what is shown, so the next <see cref="Refresh"/> redraws (a new edit).</summary>
         public void Invalidate() => shownRevision = -1;

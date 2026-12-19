@@ -24,6 +24,7 @@ namespace LoopBlast.Runtime
         private readonly GameObject root;
         private readonly AudioSource[] voices;
         private readonly AudioSource music;
+        private readonly AudioSource jet;
         private readonly SoundLimiter limiter;
         private readonly MusicDuck duck = new MusicDuck();
         private readonly System.Random random = new System.Random();
@@ -59,6 +60,9 @@ namespace LoopBlast.Runtime
 
             music = MakeSource(true);
             music.priority = MusicSourcePriority;
+
+            // Module 50 device fixes: the Super bot's jet loop, made here with the rest, so a flight creates nothing.
+            jet = MakeSource(true);
 
             // Sound on until the owner applies the saved setting (SetMuted, Module 31), also after a Play session muted it.
             AudioListener.volume = 1f;
@@ -105,32 +109,55 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Stops every voice still playing <paramref name="cue"/>, then plays it (Module 49: the long super_shooter
-        /// clip of one use never overlaps the next use's).
+        /// Module 50 device fixes: starts the Super bot's jet, the SuperShooter cue's clip looping on its own source at
+        /// level 0; <see cref="SetJetLevel"/> brings it in. The jet never takes a cue voice and is never stolen. A use while
+        /// it plays restarts it.
         /// </summary>
-        public void PlayAlone(SoundCue cue)
+        public void StartJet()
         {
-            if (cue == SoundCue.None)
+            var clip = config.Cue(SoundCue.SuperShooter).Clip;
+            if (jet == null || clip == null)
             {
                 return;
             }
 
-            var now = Time.unscaledTimeAsDouble;
-            for (var i = 0; i < voices.Length; i++)
-            {
-                if (limiter.IsBusy(i, now) && limiter.CueAt(i) == cue)
-                {
-                    if (voices[i] != null)
-                    {
-                        voices[i].Stop();
-                    }
+            jet.Stop();
+            jet.clip = clip;
+            jet.volume = 0f;
+            jet.Play();
+        }
 
-                    limiter.Free(i);
-                }
+        /// <summary>
+        /// The jet's level, 0..1 and clamped, through the flight's envelope (SuperBotJet): its volume is the cue's volume
+        /// times the effects volume times the level.
+        /// </summary>
+        public void SetJetLevel(float level01)
+        {
+            if (jet == null)
+            {
+                return;
             }
 
-            Play(cue);
+            jet.volume = config.Cue(SoundCue.SuperShooter).Volume * effectsVolume * Mathf.Clamp01(level01);
         }
+
+        /// <summary>Stops the jet (the flight ended, a restart, leaving the level).</summary>
+        public void StopJet()
+        {
+            if (jet == null)
+            {
+                return;
+            }
+
+            jet.Stop();
+            jet.volume = 0f;
+        }
+
+        /// <summary>Test hook: whether the jet is playing.</summary>
+        internal bool IsJetPlaying => jet != null && jet.isPlaying;
+
+        /// <summary>Test hook: the jet source's volume now.</summary>
+        internal float JetVolume => jet != null ? jet.volume : 0f;
 
         private void Start(SoundCue cue, float pitch)
         {
@@ -160,7 +187,7 @@ namespace LoopBlast.Runtime
             source.Play();
         }
 
-        /// <summary>Stops every sound-effect voice; the music keeps playing (restart, back to the level list).</summary>
+        /// <summary>Stops every sound-effect voice and the jet; the music keeps playing (restart, back to the level list).</summary>
         public void StopEffects()
         {
             for (var i = 0; i < voices.Length; i++)
@@ -173,6 +200,7 @@ namespace LoopBlast.Runtime
             }
 
             limiter.StopAll();
+            StopJet();
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using LoopBlast.Runtime;
+using LoopBlast.TestSupport;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
@@ -73,17 +74,17 @@ namespace LoopBlast.Tests
             new LeaderboardPageView(root.transform, sprites, config, LeaderboardRows);
             var page = root.transform.Find("Leaderboard");
 
-            Assert.AreSame(kit.ToyPanelOf(LoopBlast.Meta.DifficultyTier.Normal).Sprite, page.Find("Frame").GetComponent<SpriteRenderer>().sprite);
-            Assert.AreSame(kit.ToyTitlePlateOf(LoopBlast.Meta.DifficultyTier.Normal).Sprite, page.Find("TitlePlate").GetComponent<SpriteRenderer>().sprite);
+            SpriteAssert.SameAsset(kit.ToyPanelOf(LoopBlast.Meta.DifficultyTier.Normal).Sprite, page.Find("Frame").GetComponent<SpriteRenderer>().sprite);
+            SpriteAssert.SameAsset(kit.ToyTitlePlateOf(LoopBlast.Meta.DifficultyTier.Normal).Sprite, page.Find("TitlePlate").GetComponent<SpriteRenderer>().sprite);
             Assert.IsNull(page.Find("Ribbon"));
             Assert.IsNull(page.Find("Header"));
             // Module 47 (D82): the slot is an AvatarBadgeView: the white disc, untinted, and a kit avatar on it.
             var disc = page.Find("Rows/Row0/Avatar/Disc").GetComponent<SpriteRenderer>();
-            Assert.AreSame(kit.ToyAvatarDisc.Sprite, disc.sprite);
+            SpriteAssert.SameAsset(kit.ToyAvatarDisc.Sprite, disc.sprite);
             Assert.AreEqual(Color.white, disc.color, "untinted");
             var picture = page.Find("Rows/Row0/Avatar/Picture").GetComponent<SpriteRenderer>().sprite;
             Assert.IsTrue(IsKitAvatar(picture), "a kit avatar on the disc");
-            Assert.AreSame(kit.ToyCardOf(ToyCardImage.Cream).Sprite, page.Find("Rows/Row0/Card").GetComponent<SpriteRenderer>().sprite);
+            SpriteAssert.SameAsset(kit.ToyCardOf(ToyCardImage.Cream).Sprite, page.Find("Rows/Row0/Card").GetComponent<SpriteRenderer>().sprite);
         }
 
         private bool IsKitAvatar(Sprite sprite)
@@ -137,7 +138,7 @@ namespace LoopBlast.Tests
         {
             var shop = new ShopDialogView(root.transform, sprites, config, 0, ShopPacks).Root;
 
-            Assert.AreSame(kit.ToyPlate.Sprite, shop.Find("Pack0/Tag").GetComponent<SpriteRenderer>().sprite);
+            SpriteAssert.SameAsset(kit.ToyPlate.Sprite, shop.Find("Pack0/Tag").GetComponent<SpriteRenderer>().sprite);
             var tag = shop.Find("Pack0/TagText").GetComponent<TextMeshPro>();
             Assert.AreSame(kit.DisplayFont, tag.font);
             Assert.AreEqual(Color.white, tag.color);

@@ -75,7 +75,8 @@ namespace LoopBlast.Tests
         public void ForEvent_SlotsFullWarningOff_None() =>
             Assert.AreEqual(SoundCue.None, SoundCues.ForEvent(new SlotsFullWarning(1, false)));
 
-        // Module 49: the Super bot flight plays launch and super_shooter itself, at the launch and the sweep start.
+        // Module 49: the Super bot flight plays launch and the super_shooter jet itself (the jet through the whole flight since
+        // the Module 50 device fixes).
         [Test]
         public void ForEvent_SuperShooterUsed_None() =>
             Assert.AreEqual(SoundCue.None, SoundCues.ForEvent(new SuperShooterUsed(1, Red)));
