@@ -1828,3 +1828,33 @@ to check and to test.
 - A hidden unlock for the level list.
 - Free play counting as normal play.
 - A free play flag stored in the save.
+
+## D87: A tutorial step closes with a tap
+
+**Decision.**
+- Every tutorial step can be closed with a single tap, the once-only
+  Slots-full step included. This replaces "during the first step only
+  the target Shooter accepts input" in D65.
+- A tap on a Tap step's target works as before: the step ends and the
+  tap reaches the game.
+- A tap anywhere else during a Tap step closes the step without acting.
+  The rest of its chain is skipped, because the later steps assume the
+  action that was not taken.
+- A tap anywhere during a Ticks or Event step closes its text at once
+  and does not reach the game. The next step of the chain still begins
+  only when the closed step's own end would have come.
+- A step closed by a tap counts as done and is saved like a finished
+  step; it does not show again.
+- The pause button stays usable during a step and does not close it.
+
+**Rationale.** A step that stays until a timer runs out, or that only
+its target can end, holds the player when they already understand or do
+not want the hint. One tap must always be enough; the arrow and the text
+still teach anyone who follows them.
+
+**Rejected.**
+- A separate Skip button: one more control, and a tap anywhere is the
+  rule players expect.
+- Closing a wait step early starting the next step at once: the next
+  step could point at something that is not there yet, such as an empty
+  slot.
