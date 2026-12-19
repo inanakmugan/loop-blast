@@ -114,6 +114,9 @@ namespace LoopBlast.Runtime
         /// <summary>World units the Hand-mode Queue should scroll this frame (positive moves rows up).</summary>
         public float ScrollDelta { get; private set; }
 
+        /// <summary>Whether a press began this frame, wherever it landed (D87: any press can close a tutorial step).</summary>
+        public bool IsNewPress { get; private set; }
+
         /// <summary>
         /// Creates the input reader for the given camera and tappable views. Every
         /// view hit-tests against its own current layout, so taps follow a screen
@@ -147,11 +150,14 @@ namespace LoopBlast.Runtime
         public Tap Poll(BoosterMode mode)
         {
             ScrollDelta = 0f;
+            IsNewPress = false;
             var pointer = Pointer.current;
             if (pointer == null)
             {
                 return Tap.None;
             }
+
+            IsNewPress = pointer.press.wasPressedThisFrame;
 
             var world = ToWorld(pointer.position.ReadValue());
             if (devMenu != null && pointer.press.wasPressedThisFrame)
@@ -233,6 +239,12 @@ namespace LoopBlast.Runtime
             var column = queue.HitTest(world);
             return column.HasValue ? new Tap(TapKind.Column, column.Value) : Tap.None;
         }
+
+        /// <summary>
+        /// Forgets the press in progress. A Hand-mode press counts on release, so one that closed a tutorial step (D87)
+        /// must not pick a Queue entry when the finger lifts.
+        /// </summary>
+        public void CancelPress() => isHandPress = false;
 
         private Tap PollHand(Pointer pointer, Vector2 world)
         {

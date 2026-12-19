@@ -3,12 +3,27 @@ using LoopBlast.UI;
 
 namespace LoopBlast.Runtime
 {
+    /// <summary>What a tap does while a tutorial may show (D87).</summary>
+    public enum TutorialTapRoute
+    {
+        /// <summary>The tap goes on as usual.</summary>
+        Pass,
+
+        /// <summary>The tap closes the shown step and does nothing else.</summary>
+        Close,
+
+        /// <summary>The tap does nothing: no new press, for example the release of one made before the step showed.</summary>
+        Drop
+    }
+
     /// <summary>
-    /// The input gate of a tutorial step (Module 35, D65): maps a <see cref="Tap"/>
+    /// The input gate of a tutorial step (Module 35, D87): maps a <see cref="Tap"/>
     /// onto a tutorial target and asks the <see cref="TutorialPresenter"/> whether
-    /// it may reach the game. Only gameplay taps are gated: the pause button stays
-    /// usable during a step (the owner's choice in the plan review), as do the
-    /// development menu and the result overlay. Pure; no state.
+    /// it may reach the game; any other press closes the step. Only gameplay taps
+    /// and presses on nothing are gated: the pause button stays usable during a step
+    /// and does not close it, as do the development menu and the result overlay.
+    /// Booster taps act on the game, so they close a step without using the booster.
+    /// Pure; no state.
     /// </summary>
     public static class TutorialTapGate
     {
@@ -53,17 +68,29 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Whether <paramref name="tap"/> may go on to the game while <paramref name="tutorial"/> runs: every
-        /// non-gameplay tap, every tap while no step shows, and during a Tap step only a tap on its target.
+        /// Where this frame's <paramref name="tap"/> goes while <paramref name="tutorial"/> runs. Every tap passes while
+        /// no step shows; a non-gameplay button always passes; during a Tap step a tap on its target passes, unless
+        /// <paramref name="isInputHeld"/> keeps it from the game (the Super bot flight). Any other new press
+        /// (<paramref name="isNewPress"/>), also one on nothing tappable, closes the step.
         /// </summary>
-        public static bool Passes(in Tap tap, TutorialPresenter tutorial)
+        public static TutorialTapRoute Route(in Tap tap, bool isNewPress, bool isInputHeld, TutorialPresenter tutorial)
         {
-            if (tutorial == null || !tutorial.IsGating || !IsGameplay(tap.Kind))
+            if (tutorial == null || !tutorial.IsGating)
             {
-                return true;
+                return TutorialTapRoute.Pass;
             }
 
-            return TryTarget(tap, out var kind, out var index) && tutorial.Accepts(kind, index);
+            if (tap.Kind != TapKind.None && !IsGameplay(tap.Kind))
+            {
+                return TutorialTapRoute.Pass;
+            }
+
+            if (!isInputHeld && TryTarget(tap, out var kind, out var index) && tutorial.Accepts(kind, index))
+            {
+                return TutorialTapRoute.Pass;
+            }
+
+            return isNewPress ? TutorialTapRoute.Close : TutorialTapRoute.Drop;
         }
     }
 }
