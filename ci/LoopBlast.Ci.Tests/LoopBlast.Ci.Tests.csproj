@@ -213,6 +213,7 @@
     <Compile Include="$(AssetsDir)Tests/UI/ScreenStackTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/ShopPresenterTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/SoundRateGateTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/UI/SuperBotJetTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/SuperBotShotScheduleTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/SuperBotSweepTests.cs" />
     <Compile Include="$(AssetsDir)Tests/UI/TopBarPresenterTests.cs" />

@@ -51,12 +51,41 @@ namespace LoopBlast.Tests
             var others = new[]
             {
                 SoundCue.Launch, SoundCue.Park, SoundCue.Vanish, SoundCue.IceBreak, SoundCue.KeyFly, SoundCue.Unlock, SoundCue.SurpriseFlip,
-                SoundCue.TubeAdvance, SoundCue.SlotsFull, SoundCue.SuperShooter, SoundCue.TrayAdded, SoundCue.Booster, SoundCue.UiTap
+                SoundCue.TubeAdvance, SoundCue.SlotsFull, SoundCue.TrayAdded, SoundCue.Booster, SoundCue.UiTap
             };
             foreach (var cue in others)
             {
                 AssertCue(cue, 0.7f, 0.04f, 0.05f, 2, SoundConfig.DefaultPriority);
             }
+        }
+
+        // Module 50 device fixes: super_shooter is the Super bot's jet loop, under the shots, at its own pitch.
+        [Test]
+        public void Defaults_SuperShooterJet_UnderTheShotsNoSpread()
+        {
+            AssertCue(SoundCue.SuperShooter, 0.3f, 0f, 0.05f, 1, SoundConfig.DefaultPriority);
+            Assert.Less(SoundConfig.DefaultFor(SoundCue.SuperShooter).Volume, SoundConfig.DefaultFor(SoundCue.Shot).Volume);
+        }
+
+        [Test]
+        public void Defaults_GeneratedSoundFades_FromConfig()
+        {
+            Assert.AreEqual(0.005f, config.GeneratedFadeInSeconds, Tolerance);
+            Assert.AreEqual(0.02f, config.GeneratedFadeOutSeconds, Tolerance);
+        }
+
+        [Test]
+        public void Validate_FadeNotAboveZero_Named()
+        {
+            var serialized = new UnityEditor.SerializedObject(config);
+            serialized.FindProperty("generatedFadeInSeconds").floatValue = 0f;
+            serialized.FindProperty("generatedFadeOutSeconds").floatValue = -1f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var errors = string.Join(" ", config.Validate());
+
+            StringAssert.Contains("generatedFadeInSeconds", errors);
+            StringAssert.Contains("generatedFadeOutSeconds", errors);
         }
 
         [Test]

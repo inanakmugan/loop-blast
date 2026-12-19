@@ -50,7 +50,10 @@ namespace LoopBlast.Runtime
         /// <summary>The Slots-full warning turned on.</summary>
         SlotsFull,
 
-        /// <summary>The Super bot's sweep started (Module 49).</summary>
+        /// <summary>
+        /// The Super bot's jet (Module 50 device fixes; Module 49's sweep start sound before): a loop played through the
+        /// whole flight on its own source (SoundPlayer.StartJet), with this cue's clip and volume.
+        /// </summary>
         SuperShooter,
 
         /// <summary>The Add Tray flight landed.</summary>
