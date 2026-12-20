@@ -89,3 +89,42 @@ twice gives the same files.
 - The six shots and the cover are in media/, checked by the owner and
   by the planning chat.
 - media/screens/07_level_editor.png is added by the owner.
+
+## Resolved during implementation
+
+- The command starts from Edit Mode and refuses while Play Mode runs,
+  as the capture tool always did, because the save must be set aside
+  before the game loads it; the capture half refuses outside Play Mode
+  or without a verified save backup. This replaces "refuses to run
+  outside Play mode" above.
+- The play shots replay a recorded run of level 39 by the solver's
+  RandomPolicy at a fixed seed, chosen from about 110,000 headless runs
+  because it wins and enters the Finale with the most Cubes left. The
+  level runs at one tick per rendered frame and time is frozen at the
+  chosen moment; the runner checks that the tick did not move during
+  the image and skips the shot otherwise.
+- Moments in DialogCaptureConfig: the level shot at tick 705, the
+  Finale shot 50 ticks after the Finale starts, the Super Shooter used
+  on red at tick 480 and shot 1.0 s into its flight; the map is centred
+  on level 39, as a player sees it on opening. A later Finale moment
+  shows almost no more of the picture, because the Finale starts with
+  only 93 Cubes, and loses the shots on screen.
+- 01_map is a new player with level 39 current; the Pixel Pass clock is
+  moved to the start of a season so its text is the same on every run.
+- One development hook, DevPrepareMapShot, hides the Dev button, holds
+  the node pulse and centres the map; it is inside the development
+  guard and absent from release builds.
+- The capture tool's shared parts moved to CaptureRun (Edit Mode) and
+  CaptureRunner (Play Mode); Capture All Dialogs keeps its behaviour,
+  and a scenario's cleanup now runs after a timeout too.
+- Images are written first to Library and copied to media/screens only
+  when they are complete 1080x1920 PNGs.
+- The cover: font size 130 in the 1260x1000 copy, outline 11 px, a
+  24 px gap between "Blast" and the nearest robot or track; 630x500 and
+  1260x1000 files.
+- The Level Editor shot is level 18 (Penguin), by the owner's choice:
+  it shows the validator, the live panel and the solver's warning on a
+  level no policy wins.
+- Edit Mode 4784 and Play Mode 27 tests green. ImportUiKitTests failed
+  twice on a Windows file lock on a .meta in its temporary folder and
+  passed on a rerun; it is to be made robust in Module 52.

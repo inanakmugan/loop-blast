@@ -304,7 +304,7 @@ when its exit check passes in the Unity Editor.
   release build, and a public Level Select with free play.
 - After Module 50 (Done): a tutorial step closes with a tap (D87), and
   the WebGL builds save the settings they restore.
-- Module 51, portfolio media (D85, spec:
+- Module 51 (Done), portfolio media (D85, spec:
   docs/Modules/51-portfolio-media.md): a GIF from the owner's own play
   (no video, no scripted demo), capture-tool screenshots of the map,
   level 39, the Finale, the Super bot, the profile and Level Select, a
