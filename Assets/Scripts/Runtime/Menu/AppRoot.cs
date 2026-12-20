@@ -490,6 +490,14 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 41 capture): the Dev panel's Clear Saved Data; a new player starts, settings kept.</summary>
         internal void DevClearSavedData() => ClearSavedData();
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>
+        /// Development only (Module 51 portfolio shots): the map as a player's build shows it and the same on every run: no
+        /// Dev button, the current node's pulse held at its start, centred on <paramref name="scrollLevel"/>. Lasts for the run.
+        /// </summary>
+        internal void DevPrepareMapShot(int scrollLevel) => mapView.PrepareForShot(scrollLevel);
+#endif
+
         /// <summary>The Dev panel's fps option (Module 42): whether levels started from now on show the fps readout.</summary>
         internal bool IsDevFpsOn => isFpsOn;
 

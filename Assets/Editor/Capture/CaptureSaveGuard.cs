@@ -156,6 +156,19 @@ namespace LoopBlast.EditorTools.Capture
             return true;
         }
 
+        /// <summary>Whether a readable backup waits at <paramref name="backupPath"/>; the capture half refuses to run without one.</summary>
+        public static bool HasVerifiedBackup(string backupPath)
+        {
+            try
+            {
+                return File.Exists(backupPath) && TryParse(File.ReadAllText(backupPath, Encoding.UTF8), out _, out _);
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
         /// <summary>Deletes <paramref name="keys"/> and flushes; false when any key is still there afterwards.</summary>
         public static bool TryClear(ITextStorage storage, IReadOnlyList<string> keys, out string error)
         {
