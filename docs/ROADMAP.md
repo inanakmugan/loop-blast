@@ -310,6 +310,8 @@ when its exit check passes in the Unity Editor.
   level 39, the Finale, the Super bot, the profile and Level Select, a
   hand-taken Level Editor shot, and the itch.io cover with its title
   set by a script.
-- Module 52, README and the itch.io page: the play link, the media, an
-  updated status and a technical highlights section; the page text.
+- Module 52, README, itch.io page and public repository (D85, spec:
+  docs/Modules/52-readme-and-release.md): a scan of every file, the MIT
+  licence, the README for reviewers, the itch.io text, and making the
+  page and the repository public.
 - Exit: public link live; portfolio material ready.
