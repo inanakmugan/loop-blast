@@ -304,9 +304,12 @@ when its exit check passes in the Unity Editor.
   release build, and a public Level Select with free play.
 - After Module 50 (Done): a tutorial step closes with a tap (D87), and
   the WebGL builds save the settings they restore.
-- Module 51, portfolio media (D85): Unity Recorder with a scripted demo
-  run for the gameplay video and GIF, and capture-tool screenshots of
-  the map, a level, the Finale, the profile and the Level Editor.
+- Module 51, portfolio media (D85, spec:
+  docs/Modules/51-portfolio-media.md): a GIF from the owner's own play
+  (no video, no scripted demo), capture-tool screenshots of the map,
+  level 39, the Finale, the Super bot, the profile and Level Select, a
+  hand-taken Level Editor shot, and the itch.io cover with its title
+  set by a script.
 - Module 52, README and the itch.io page: the play link, the media, an
   updated status and a technical highlights section; the page text.
 - Exit: public link live; portfolio material ready.
