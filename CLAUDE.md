@@ -105,8 +105,6 @@ to understand. Module specifications live in `docs/Modules/` once written.
 - **Never write `.meta` files.** Unity generates them on import and assigns each
   a GUID; a hand-written GUID can be malformed or collide with another asset.
   Create the asset file and let the open Editor generate its `.meta`.
-- **Never name the reference game** or its studio in code, comments, docs,
-  assets or commit messages.
 
 ## Project layout
 

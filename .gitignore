@@ -85,3 +85,6 @@ crashlytics-build.properties
 
 # Files saved by the Claude app
 Claude outputs/
+
+# Local Claude Code instructions
+CLAUDE.local.md

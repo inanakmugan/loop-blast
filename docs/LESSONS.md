@@ -105,7 +105,6 @@ file keeps the reasons.
 - Page: cover 630x500, 3-5 portrait screenshots, how to play, controls,
   what is new, credits, privacy text identical to the in-game one,
   release status, pricing, AI disclosure, tags.
-- Public text never names the reference game or its studio.
 
 ## Learned here (Loop Blast)
 
