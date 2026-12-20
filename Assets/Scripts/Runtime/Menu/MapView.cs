@@ -117,6 +117,9 @@ namespace LoopBlast.Runtime
         private float scrollFrom;
         private float scrollTo;
         private float pulseTime;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private bool isPulseHeld;
+#endif
 
         /// <summary>
         /// Creates the screen under <paramref name="parent"/> for <paramref name="mapPresenter"/>; the Dev button
@@ -539,6 +542,18 @@ namespace LoopBlast.Runtime
             return MapAction.Node;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Development only (Module 51): hides the Dev button, holds the pulse at its start and centres on <paramref name="level"/>.</summary>
+        internal void PrepareForShot(int level)
+        {
+            devButton?.SetVisible(false);
+            isPulseHeld = true;
+            pulseTime = 0f;
+            CenterOn(level);
+            ScaleNodes();
+        }
+#endif
+
         /// <summary>Advances the scroll inertia, the marker move, the current node's pulse and the press squash.</summary>
         public void Animate(float deltaSeconds)
         {
@@ -548,6 +563,12 @@ namespace LoopBlast.Runtime
             playButton.Animate(deltaSeconds);
             Medallions.Animate(deltaSeconds);
             pulseTime += deltaSeconds;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (isPulseHeld)
+            {
+                pulseTime = 0f;
+            }
+#endif
 
             if (markerElapsed < config.MarkerMoveSeconds)
             {

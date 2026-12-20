@@ -7,297 +7,63 @@ using LoopBlast.Meta;
 using LoopBlast.Runtime;
 using LoopBlast.Simulation;
 using LoopBlast.UI;
-using UnityEditor;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace LoopBlast.EditorTools.Capture
 {
     /// <summary>
-    /// The Play Mode half of Loop Blast > Dev > Capture All Dialogs (Module 41 review tooling). Created by
-    /// <see cref="CaptureAllDialogs"/> when Play Mode has started from the Menu scene on a cleared save; advances one
-    /// step per <see cref="EditorApplication.update"/>. Each scenario starts a new player through the Dev tools (Clear
-    /// Saved Data, Set Current Level), reaches its states through the game's own taps and test hooks, waits for the
-    /// motion with UiConfig's durations, and saves the Game view. A state that does not appear within the config's
-    /// timeout skips the rest of its scenario with the reason; the next scenario starts clean. At the end it writes
-    /// latest/index.txt, leaves the summary for the Editor side and exits Play Mode. Nothing of this exists in a player
-    /// build or during normal play: the object lives only from that update subscription.
+    /// The Play Mode half of Loop Blast > Dev > Capture All Dialogs (Module 41 review tooling) on the shared
+    /// <see cref="CaptureRunner"/>: every dialog's scenario, waiting for the motion with UiConfig's durations, and
+    /// latest/index.txt at the end.
     /// </summary>
-    internal sealed class DialogCaptureRunner
+    internal sealed class DialogCaptureRunner : CaptureRunner
     {
-        private const string Startup = "startup";
-
         // The longest headless run the temporary row capture plays looking for "Out of space" (Module 44), as the
         // Module 33 Play Mode test does; a level that has not overflowed by then is skipped.
         private const int TemporaryRowRecordSeconds = 600;
 
         private readonly DialogCaptureConfig config;
-        private readonly string latestFolder;
-        private readonly Stack<IEnumerator> stack = new Stack<IEnumerator>();
-        private readonly List<CaptureShot> saved = new List<CaptureShot>();
-        private readonly List<SkippedCapture> skipped = new List<SkippedCapture>();
-        private readonly List<Scenario> scenarios = new List<Scenario>();
-        private readonly List<string> notes = new List<string>();
 
         private AppRoot appRoot;
         private UiConfig ui;
         private DialogCaptureList list;
-        private Wait wait;
-        private Scenario current;
-        private int nextScenario;
         private int width;
         private int height;
-        private bool isDone;
 
         /// <summary>A runner writing into <paramref name="latestFolder"/>.</summary>
-        public DialogCaptureRunner(DialogCaptureConfig config, string latestFolder)
+        public DialogCaptureRunner(DialogCaptureConfig config, string latestFolder) : base("Capture All Dialogs", config, latestFolder)
         {
-            this.config = config ? config : throw new ArgumentNullException(nameof(config));
-            this.latestFolder = latestFolder ?? throw new ArgumentNullException(nameof(latestFolder));
+            this.config = config;
         }
 
-        /// <summary>Starts stepping on every editor update until the list is done or Play Mode ends.</summary>
-        public void Begin()
+        /// <inheritdoc />
+        protected override IReadOnlyList<CaptureShot> AllShots => list?.Shots;
+
+        /// <inheritdoc />
+        protected override void WriteIndex(StringBuilder summary)
         {
-            current = new Scenario(Startup, Array.Empty<string>(), FindApp);
-            stack.Push(current.Body());
-            EditorApplication.update += Tick;
-            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
-        }
-
-        private void End()
-        {
-            EditorApplication.update -= Tick;
-            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
-        }
-
-        // The owner pressed Stop (or something else ended Play Mode): what was saved is kept and listed.
-        private void OnPlayModeStateChanged(PlayModeStateChange change)
-        {
-            if (change == PlayModeStateChange.ExitingPlayMode && !isDone)
-            {
-                Finish("The run was stopped before it finished.");
-            }
-        }
-
-        private void Tick()
-        {
-            if (isDone)
-            {
-                End();
-                return;
-            }
-
-            if (!EditorApplication.isPlaying)
-            {
-                Finish("Play Mode ended before the run finished.");
-                return;
-            }
-
-            if (EditorApplication.isPaused)
-            {
-                return;
-            }
-
             try
             {
-                while (true)
-                {
-                    if (wait != null)
-                    {
-                        if (!wait.IsDone())
-                        {
-                            if (wait.IsTimedOut())
-                            {
-                                FailScenario($"timed out after {config.TimeoutSeconds} s waiting for {wait.What}");
-                            }
-
-                            return;
-                        }
-
-                        wait = null;
-                    }
-
-                    if (stack.Count == 0)
-                    {
-                        if (!StartNextScenario())
-                        {
-                            Finish(null);
-                            return;
-                        }
-
-                        continue;
-                    }
-
-                    var top = stack.Peek();
-                    if (!top.MoveNext())
-                    {
-                        stack.Pop();
-                        continue;
-                    }
-
-                    switch (top.Current)
-                    {
-                        case Wait next:
-                            wait = next;
-                            break;
-                        case IEnumerator routine:
-                            stack.Push(routine);
-                            break;
-                    }
-                }
-            }
-            catch (CaptureSkip skip)
-            {
-                FailScenario(skip.Message);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogException(exception);
-                FailScenario($"{exception.GetType().Name}: {exception.Message}");
-            }
-        }
-
-        private bool StartNextScenario()
-        {
-            if (list == null || nextScenario >= scenarios.Count)
-            {
-                return false;
-            }
-
-            current = scenarios[nextScenario++];
-            stack.Push(current.Body());
-            return true;
-        }
-
-        // The rest of the scenario's images are skipped with the reason; the next scenario starts from a new player.
-        private void FailScenario(string reason)
-        {
-            stack.Clear();
-            wait = null;
-            if (current == null)
-            {
-                return;
-            }
-
-            if (current.Name == Startup)
-            {
-                Finish("The game did not start: " + reason);
-                return;
-            }
-
-            foreach (var name in current.Shots)
-            {
-                if (!IsAccounted(name))
-                {
-                    skipped.Add(new SkippedCapture(name, reason));
-                }
-            }
-
-            Debug.LogWarning($"Capture All Dialogs: {current.Name}: {reason}.");
-        }
-
-        private bool IsAccounted(string name)
-        {
-            foreach (var shot in saved)
-            {
-                if (shot.Name == name)
-                {
-                    return true;
-                }
-            }
-
-            foreach (var entry in skipped)
-            {
-                if (entry.Name == name)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        // Writes index.txt, leaves the summary for the Editor side and leaves Play Mode. Runs once.
-        private void Finish(string problem)
-        {
-            if (isDone)
-            {
-                return;
-            }
-
-            isDone = true;
-            End();
-            if (list != null)
-            {
-                foreach (var shot in list.Shots)
-                {
-                    if (!IsAccounted(shot.Name))
-                    {
-                        skipped.Add(new SkippedCapture(shot.Name, problem ?? "the run ended before this capture"));
-                    }
-                }
-            }
-
-            var summary = new StringBuilder();
-            if (problem != null)
-            {
-                summary.Append(problem).Append("\n\n");
-            }
-
-            summary.Append($"Saved {saved.Count} images to {latestFolder}.");
-            try
-            {
-                Directory.CreateDirectory(latestFolder);
-                var lines = CaptureIndex.Lines(saved, skipped, width > 0 ? width : Screen.width, height > 0 ? height : Screen.height, DateTime.Now,
-                    notes);
-                File.WriteAllLines(Path.Combine(latestFolder, CaptureIndex.FileName), lines, new UTF8Encoding(false));
+                Directory.CreateDirectory(OutputFolder);
+                var lines = CaptureIndex.Lines(Saved, Skipped, width > 0 ? width : Screen.width, height > 0 ? height : Screen.height, DateTime.Now,
+                    Notes);
+                File.WriteAllLines(Path.Combine(OutputFolder, CaptureIndex.FileName), lines, new UTF8Encoding(false));
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
                 summary.Append($"\n\n{CaptureIndex.FileName} could not be written: {exception.Message}");
             }
-
-            summary.Append("\n\n");
-            foreach (var line in CaptureIndex.SkippedLines(skipped))
-            {
-                summary.Append(line).Append('\n');
-            }
-
-            CaptureAllDialogs.LeaveSummary(summary.ToString().TrimEnd());
-            if (EditorApplication.isPlaying)
-            {
-                EditorApplication.ExitPlaymode();
-            }
         }
 
-        // ---- startup -------------------------------------------------------------------------------------------
-
-        private IEnumerator FindApp()
+        /// <inheritdoc />
+        protected override void BuildScenarios()
         {
-            yield return Until("the Menu scene's AppRoot", () =>
-            {
-                appRoot = Object.FindAnyObjectByType<AppRoot>();
-                return appRoot != null && appRoot.Session != null && appRoot.UiConfig != null && appRoot.TopScreen == ScreenId.Map;
-            });
-
-            ui = appRoot.UiConfig;
-
-            // Module 42: no capture shows the fps readout; the option is checked once, turned off and noted if it was on.
-            if (appRoot.IsDevFpsOn)
-            {
-                appRoot.DevSetFps(false);
-                notes.Add(CaptureIndex.FpsTurnedOffNote);
-            }
-
+            appRoot = App;
+            ui = Ui;
             var script = TutorialScriptLoader.Load(appRoot.Session.Schedule, ui);
             list = new DialogCaptureList(script, appRoot.Session.Schedule, appRoot.Session.Tiers);
-            skipped.AddRange(list.Unreachable);
-            BuildScenarios();
-        }
+            Skip(list.Unreachable);
 
-        private void BuildScenarios()
-        {
             Add("map screens", MapScreens, DialogCaptureList.Names.Map, DialogCaptureList.Names.Settings, DialogCaptureList.Names.Credits,
                 DialogCaptureList.Names.Shop, DialogCaptureList.Names.Leaderboard, DialogCaptureList.Names.LeaderboardTop, DialogCaptureList.Names.Notice);
             Add("credits last page", CreditsLastPage, DialogCaptureList.Names.CreditsPage2);
@@ -346,8 +112,6 @@ namespace LoopBlast.EditorTools.Capture
                 Add("intro cards of level " + level.Level, () => IntroCards(intro), names);
             }
         }
-
-        private void Add(string name, Func<IEnumerator> body, params string[] shots) => scenarios.Add(new Scenario(name, shots, body));
 
         // ---- Menu scene ----------------------------------------------------------------------------------------
 
@@ -848,58 +612,6 @@ namespace LoopBlast.EditorTools.Capture
 
         // ---- shared steps ----------------------------------------------------------------------------------------
 
-        // Out of any level, every menu dialog closed, then a new player at level (tutorials of earlier levels seen).
-        private IEnumerator NewPlayer(int level, bool isArrivalDismissed, bool isTutorialSeen)
-        {
-            if (level <= 0)
-            {
-                throw new CaptureSkip("no level in the schedule and tier table fits this state");
-            }
-
-            if (appRoot.IsInLevel)
-            {
-                yield return Until("the running level to finish loading", () => FindGame() != null || !appRoot.IsInLevel);
-                if (appRoot.IsInLevel)
-                {
-                    appRoot.LeaveLevel();
-                }
-
-                yield return Until("the Game scene to unload", () => !appRoot.IsInLevel);
-            }
-
-            yield return BackToMap();
-            appRoot.DevClearSavedData();
-            if (level > 1)
-            {
-                appRoot.DevSetCurrentLevel(level);
-            }
-
-            if (isTutorialSeen)
-            {
-                appRoot.DevSetTutorialsSeen(true);
-            }
-
-            if (isArrivalDismissed)
-            {
-                appRoot.DismissMapArrivals();
-            }
-
-            yield return Motion(ui.DialogOutSeconds);
-        }
-
-        private IEnumerator BackToMap()
-        {
-            var presses = Enum.GetValues(typeof(ScreenId)).Length;
-            while (appRoot.TopScreen != ScreenId.Map && presses-- > 0)
-            {
-                appRoot.PressBack();
-                yield return Frames(1);
-            }
-
-            yield return Until("the map", () => appRoot.TopScreen == ScreenId.Map && !appRoot.IsTabSliding);
-            yield return Motion(ui.DialogOutSeconds);
-        }
-
         private IEnumerator Tab(MapTab tab, ScreenId screen)
         {
             appRoot.PressTab(tab);
@@ -907,27 +619,10 @@ namespace LoopBlast.EditorTools.Capture
             yield return Frames(config.SettleFrames);
         }
 
-        private IEnumerator MenuDialog(ScreenId screen)
-        {
-            yield return Until(screen.ToString(), () => appRoot.TopScreen == screen);
-            yield return Motion(ui.DialogInSeconds);
-        }
-
         private IEnumerator GameDialog(ScreenId screen)
         {
             yield return Until(screen.ToString(), () => FindGame() != null && FindGame().TopDialog == screen);
             yield return Motion(ui.DialogInSeconds);
-        }
-
-        private IEnumerator StartLevel(int level)
-        {
-            appRoot.PressNode(level);
-            yield return Until($"level {level} to start", () =>
-            {
-                var game = FindGame();
-                return game != null && game.Driver != null && game.Level != null;
-            });
-            yield return Frames(config.SettleFrames);
         }
 
         // Event points through the Dev tools, one win or star at a time, so the event's own rule applies.
@@ -1008,7 +703,7 @@ namespace LoopBlast.EditorTools.Capture
         {
             var shot = list.Get(name);
             yield return Frames(config.SettleFrames);
-            var path = Path.Combine(latestFolder, shot.FileName);
+            var path = Path.Combine(OutputFolder, shot.FileName);
             if (width == 0)
             {
                 width = Screen.width;
@@ -1018,44 +713,7 @@ namespace LoopBlast.EditorTools.Capture
             ScreenCapture.CaptureScreenshot(path);
             yield return Until(shot.FileName + " to be written", () => File.Exists(path) && new FileInfo(path).Length > 0);
             yield return Frames(1);
-            saved.Add(shot);
-            CaptureAllDialogs.LeaveProgress(saved.Count);
-        }
-
-        private GameBootstrap FindGame() => Object.FindAnyObjectByType<GameBootstrap>();
-
-        private GameBootstrap Game()
-        {
-            var game = FindGame();
-            if (game == null)
-            {
-                throw new CaptureSkip("the Game scene is not loaded");
-            }
-
-            return game;
-        }
-
-        private static double Now => EditorApplication.timeSinceStartup;
-
-        // A dialog's motion: its duration, then the settle frames.
-        private IEnumerator Motion(float seconds)
-        {
-            yield return Seconds(seconds);
-            yield return Frames(config.SettleFrames);
-        }
-
-        private Wait Until(string what, Func<bool> isDone) => new Wait(what, isDone, Now + config.TimeoutSeconds);
-
-        private static Wait Seconds(double seconds)
-        {
-            var end = Now + Math.Max(0.0, seconds);
-            return new Wait("time", () => Now >= end, double.MaxValue);
-        }
-
-        private static Wait Frames(int count)
-        {
-            var end = Time.frameCount + Math.Max(0, count);
-            return new Wait("frames", () => Time.frameCount >= end, double.MaxValue);
+            MarkSaved(shot);
         }
 
         private enum EventSetup
@@ -1064,51 +722,6 @@ namespace LoopBlast.EditorTools.Capture
             Chest,
             Tier,
             TwoTiers
-        }
-
-        private sealed class Scenario
-        {
-            private readonly Func<IEnumerator> body;
-
-            public Scenario(string name, IReadOnlyList<string> shots, Func<IEnumerator> body)
-            {
-                Name = name;
-                Shots = shots;
-                this.body = body;
-            }
-
-            public string Name { get; }
-
-            public IReadOnlyList<string> Shots { get; }
-
-            public IEnumerator Body() => body();
-        }
-
-        private sealed class Wait
-        {
-            private readonly Func<bool> isDone;
-            private readonly double deadline;
-
-            public Wait(string what, Func<bool> isDone, double deadline)
-            {
-                What = what;
-                this.isDone = isDone;
-                this.deadline = deadline;
-            }
-
-            public string What { get; }
-
-            public bool IsDone() => isDone();
-
-            public bool IsTimedOut() => Now > deadline;
-        }
-
-        // A state that cannot be reached on this data; its scenario is skipped with the message.
-        private sealed class CaptureSkip : Exception
-        {
-            public CaptureSkip(string message) : base(message)
-            {
-            }
         }
     }
 }
