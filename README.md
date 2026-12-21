@@ -102,7 +102,10 @@ up".
   removal, cleanup, Queue generation and a solver loop until Lookahead wins
   inside the wanted difficulty band, or a clear reason why the image is
   unsuitable.
-- **Tests and CI.** 4,784 Edit Mode tests and 27 Play Mode tests (NUnit,
+
+  ![Four images and the level boards Image to Level made from them](media/image_to_level.png)
+
+- **Tests and CI.** 4,787 Edit Mode tests and 27 Play Mode tests (NUnit,
   Unity Test Framework), all passing in the last run. The `Tests` workflow
   on GitHub Actions builds the engine-free assemblies under .NET 8 and runs
   their tests on every push and pull request, with line coverage in the job
