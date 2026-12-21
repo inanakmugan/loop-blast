@@ -290,7 +290,7 @@ when its exit check passes in the Unity Editor.
   board and fires at the cubes it clears. View only: it follows the simulation
   events and never changes the outcome.
 
-## Phase 9 - Content and release
+## Phase 9 - Content and release (Done)
 
 - 50 levels (D60): drafted in cloud sessions (Module 26, D57), 10-40
   revised and 41-50 added against the Lookahead measure, all played by
@@ -310,7 +310,7 @@ when its exit check passes in the Unity Editor.
   level 39, the Finale, the Super bot, the profile and Level Select, a
   hand-taken Level Editor shot, and the itch.io cover with its title
   set by a script.
-- Module 52, README, itch.io page and public repository (D85, spec:
+- Module 52 (Done), README, itch.io page and public repository (D85, spec:
   docs/Modules/52-readme-and-release.md): a scan of every file, the MIT
   licence, the README for reviewers, the itch.io text, and making the
   page and the repository public.

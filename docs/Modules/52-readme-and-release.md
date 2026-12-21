@@ -79,3 +79,36 @@ and the credits line. Tags and genre stay as set.
 - LICENSE, the README and the itch.io text are in the repository.
 - ImportUiKitTests passes three runs in a row.
 - The owner has made the itch.io page and the repository public.
+
+## Resolved during implementation
+
+- The scan covered every tracked file and found no e-mail address,
+  token or key. Its approved fixes: comments that called parts
+  placeholders or pointed at finished modules now describe them as they
+  are; names are consistent (Super bot, Finale, Level Select); CLAUDE.md,
+  ARCHITECTURE and the CI project list every assembly; tools and docs
+  use no local paths; STRINGS.md is dropped, the game ships its own
+  wording.
+- Files under Claude outputs/ that were added before its ignore rule
+  are no longer tracked; they stay on disk.
+- Removed as unused: Unity's 2D scene template, the sample scene, and the
+  EmojiOne sprite sheet (Loop Blast > Config > Turn Off TMP Emoji clears
+  it from TMP Settings; nothing in the game uses TMP sprites or emoji).
+  The original gameplay source images that code now draws stay in
+  Assets/Art/Source as the record of the art.
+- icon_close and icon_pause have no reader in the game; they stay in the
+  kit for now.
+- ImportUiKitTests runs an import again, up to three times, when the
+  only errors it logs are a Windows lock on a fresh .meta in the case's
+  own folder; any other error still fails the case. The same lock can
+  hit Import UI Kit itself, rarely; it is left as it is.
+- LICENSE: MIT. CREDITS.md has an Art section (which art is
+  AI-generated, which is drawn by code), Liberation Sans and the Unity
+  packages; the in-game credits were regenerated.
+- README rewritten for reviewers; media/itch-page.md holds the page text.
+- The itch.io page is public with the cover (media/cover@2x.png), five
+  screenshots and the page text. The uploaded build is the release build
+  made after D87; its in-game credits predate the Art section.
+- The repository is public, with its description, website link and
+  topics set.
+- Edit Mode 4787 and Play Mode 27 tests green.
