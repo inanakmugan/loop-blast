@@ -136,7 +136,7 @@ namespace LoopBlast.Runtime
         {
             var places = config.CoinCardStack(packs.Length);
             // Module 45 follow-up: the missing line in the panel line size, the amounts in the card text size, the demo
-            // note in the note size (the Shop page keeps its own sizes until Module 46).
+            // note in the note size.
             missing = Line("Missing", places.MissingY, config.PanelLineFontSize);
             var rowSize = new Vector2(CardWidth, config.CoinCardRowHeight);
             var parts = ShopLayout.RowParts(rowSize, config.PackSizes(config.CoinCardPriceWidth));

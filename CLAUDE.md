@@ -14,7 +14,7 @@ WebGL (Android deferred until a studio asks, D54).
 @./docs/MECHANICS.md
 @./docs/CONVENTIONS.md
 
-`docs/DECISIONS.md`, `docs/ROADMAP.md`, `docs/STRINGS.md` and
+`docs/DECISIONS.md`, `docs/ROADMAP.md` and
 `docs/LESSONS.md` are not auto-loaded. Read them on request or when a task touches a decision you want
 to understand. Module specifications live in `docs/Modules/` once written.
 
@@ -73,7 +73,8 @@ to understand. Module specifications live in `docs/Modules/` once written.
 ## Hard rules
 
 - `LoopBlast.Core`, `LoopBlast.Simulation`, `LoopBlast.Solver`,
-  `LoopBlast.Meta`, `LoopBlast.Platform` and `LoopBlast.UI` must not
+  `LoopBlast.ImageToLevel`, `LoopBlast.Meta`, `LoopBlast.Platform` and
+  `LoopBlast.UI` must not
   reference `UnityEngine`
   in any form — including `Vector2Int`, `Mathf`, `Random`, `Debug`, and
   `[SerializeField]`. Their assembly definitions have `noEngineReferences`
@@ -113,6 +114,7 @@ Assets/Scripts/
   Core/            pure C# — level data, board, queue, validator
   Simulation/      pure C# — deterministic game loop and events
   Solver/          pure C#, editor-only — policies and pressure metrics
+  ImageToLevel/    pure C#, editor-only — image to level pipeline
   Meta/            pure C# — hearts, coins, boosters, progression
   Platform/        pure C# — platform service interfaces
   Serialization/   references UnityEngine (JsonUtility) — DTOs only
@@ -120,9 +122,14 @@ Assets/Scripts/
   Runtime/Menu/    menu views, app root, save store (part of Runtime)
   Runtime/UI/      pure C# (LoopBlast.UI) — screen stack and presenters
 Assets/Editor/     Level Editor window, editor tooling
+Assets/Editor/Testing/  Run Tests And Save Results (LoopBlast.Editor.Testing)
 Assets/Tests/      Edit Mode tests
 Assets/PlayModeTests/  Play Mode smoke tests (Unity only)
+Assets/TestSupport/    helpers shared by both test assemblies
 Assets/Resources/Levels/   level JSON files
+Tools/             scripts outside Unity (toy kit, fonts, cover, WebGL server)
+ci/                Unity-free .NET test project for GitHub Actions
+media/             cover, GIF and screenshots for the README and itch.io
 docs/              design record (do not edit)
 ```
 

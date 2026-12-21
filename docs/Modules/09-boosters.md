@@ -185,5 +185,4 @@ count, owner steps in order, deviations with reasons.
   ColorPickZoom 1.12, ShuffleLerpSeconds 0.5, SuperSweepSeconds 2.0,
   RemovedFlashSeconds 0.3, reject shake 0.3 s, Hand pulse 0.8 s.
 - One test ignored on purpose until Module 12 (Locks). WebGL build
-  checked. Build output: C:\Users\inan\Loop Blast Builds (outside the
-  repository).
+  checked. Build output: a folder outside the repository.

@@ -19,7 +19,7 @@ namespace LoopBlast.Runtime
     /// the Queue, a TubePocket part is the Queue's Tube pocket and label
     /// (<see cref="QueueView.PlaceTubeSleeve"/>), both in Queue units under a root
     /// scaled to the card's Bots; a Snake part is a <see cref="SnakeView"/> as on
-    /// the Board. Placeholder art otherwise until the image pass.
+    /// the Board. Every other part is a game sprite (<see cref="SpriteOf"/>).
     /// Module 41 review fixes: the card sizes itself to its content (title, art card, line, "1 free", "Got it") with
     /// one even gap (<see cref="DialogLayout.Stack"/>); the title is larger, in the display font; a green "Got it"
     /// button replaces "Tap to continue" (a press anywhere still closes the card); the art is scaled as one picture to

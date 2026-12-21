@@ -6,7 +6,7 @@ with each part's size and slice border. Loop Blast > Art > Import UI Kit
 then imports them.
 
 Usage:
-    python toy_kit.py --out "C:/Users/inan/Pictures/Loop Blast UI Kit"
+    python toy_kit.py --out "<your folder>/Loop Blast UI Kit"
 
 Needs Pillow and numpy. Output is deterministic: the same script gives
 the same bytes on every run.

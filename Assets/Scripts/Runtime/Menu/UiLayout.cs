@@ -141,7 +141,7 @@ namespace LoopBlast.Runtime
         /// <summary>The heart of the Defeated card.</summary>
         public const float DefeatedHeartSize = 3.6f;
 
-        /// <summary>The placeholder icon of the continue offer (D65: images come later).</summary>
+        /// <summary>The continue offer's icon (the Slot or the Lock image; the toy Slot well since Module 44).</summary>
         public const float ContinueIconSize = 3.4f;
 
         /// <summary>Lines the loss warning can list (the heart, and event lines from Module 36).</summary>

@@ -8,9 +8,8 @@ reasoning.
 
 ## 1. Layers
 
-Five assemblies, dependencies point downward only. Core, Simulation and
-Meta reference no Unity namespaces; they compile in a plain .NET test
-project.
+Dependencies point downward only. The engine-free assemblies reference
+no Unity namespaces; they compile in a plain .NET test project.
 
 ```
 Runtime       (Unity: MonoBehaviours, views, VFX, audio, input, UI)
@@ -44,13 +43,19 @@ Assembly definitions (folder names under Assets/Scripts match):
                              Meta, Platform.
 - LoopBlast.Runtime        - MonoBehaviours, presentation, input, UI
                              views (Runtime/Menu); refs UI.
+- LoopBlast.ImageToLevel   - pure C#, turns an image into a level draft
+                             (Assets/Scripts/ImageToLevel); refs Core.
 - LoopBlast.Editor         - Assets/Editor: Level Editor window and
                              tooling (no in-game editor, D6).
+- LoopBlast.Editor.Testing - Assets/Editor/Testing: Run Tests And Save
+                             Results.
+- LoopBlast.TestSupport    - Assets/TestSupport: shared test helpers
+                             (SpriteAssert).
 - LoopBlast.Tests          - Assets/Tests, Edit Mode.
 - LoopBlast.PlayModeTests  - Assets/PlayModeTests, Play Mode smoke
                              tests.
 
-Rule: Core, Simulation, Solver, Meta, Platform and UI have
+Rule: Core, Simulation, Solver, Meta, Platform, UI and ImageToLevel have
 `noEngineReferences` enabled; `using UnityEngine` is a compile error.
 Use the project's own `Coord` struct and `System.*` types.
 

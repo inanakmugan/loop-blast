@@ -61,13 +61,13 @@ namespace LoopBlast.Runtime
                     return SoundCue.Vanish;
                 case IceBroken _:
                 case PlankBroken _:
-                    // Module 25: the Plank's own clips come later; it breaks like Ice for now.
+                    // Module 25: a Plank breaks with the Ice sound; it has no clip of its own, and that is final.
                     return SoundCue.IceBreak;
                 case HammerLaunched _:
-                    // A Hammer flies like a Key (placeholder).
+                    // A Hammer flies with the Key sound (final).
                     return SoundCue.KeyFly;
                 case PlankCountChanged _:
-                    // The Hammer lands on the Plank as a hit does (placeholder); the event comes on the landing tick.
+                    // The Hammer lands on the Plank with the hit sound (final); the event comes on the landing tick.
                     return SoundCue.ElementHit;
                 case KeyFlying _:
                     return SoundCue.KeyFly;

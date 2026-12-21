@@ -491,7 +491,7 @@ namespace LoopBlast.Runtime
                 ? SpriteLibrary.FitInside(body.sprite, size * Layout.LockSizeFraction)
                 : SpriteLibrary.FitScale(body.sprite, canvas, canvas);
 
-            // Only the Colour Bot is a tinted sprite; the hidden and Super Bots and the Lock are fixed art.
+            // Only the Colour Bot is a tinted sprite; the hidden Bot, the Super bot and the Lock are fixed art.
             body.sharedMaterial = look == Look.Colored ? sprites.TintedMaterial : sprites.SpriteMaterial;
             SpriteLibrary.SyncShadow(shadow, body);
             PlaceAnchor(antennaLeft, Layout.BotAntennaLeft, canvas);

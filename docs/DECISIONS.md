@@ -1239,7 +1239,7 @@ the event screens.
   unlimited), Retry through the heart check (Heart refill when empty)
   and Map.
 - Loss dialogs use a placeholder icon and our own wording, one title
-  and one line per loss reason, in the tone of STRINGS.md.
+  and one line per loss reason, short and friendly.
 
 **Rationale.** One place shows what a win gave, so later rewards slot in
 without a new screen. Continue before the loss warning and the warning

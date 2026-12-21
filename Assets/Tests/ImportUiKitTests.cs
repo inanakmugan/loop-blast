@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using LoopBlast.EditorTools.Art;
 using LoopBlast.EditorTools.LevelEditing;
 using LoopBlast.Meta;
@@ -10,6 +12,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.U2D;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.U2D;
 
 namespace LoopBlast.Tests
@@ -36,7 +39,7 @@ namespace LoopBlast.Tests
         private const int Margin = 6;
         private const byte HazeAlpha = 10;
 
-        // Module 46: an old kit source the owner has not deleted yet.
+        // Module 46: an old kit source left in the folder.
         private const string OldKitSource = "menu_bg.png";
 
         // Module 43: the toy background's size in the fixture, so the test stays small.
@@ -440,7 +443,80 @@ namespace LoopBlast.Tests
         private static byte[] ShadowedPng(int width, int height) => Png(width, height, (x, y) =>
             x >= 2 && x < width - 2 && y >= 2 && y < height - 2 ? (byte)255 : HazeAlpha, TextureFormat.RGBA32);
 
-        private UiImportResult Run() => ImportUiKit.Run(sourceFolder, OutputFolder, KitSetPath, AtlasPath, ToyAtlasPath, config);
+        // Module 52: the import writes each new PNG's .meta on ImportAsset and again a moment later on SaveAndReimport; on
+        // Windows a scanner (antivirus, indexer) can still hold the fresh .meta, and Unity logs "Cannot open file '...meta'
+        // for write". The run compares before it saves, so running it again is what the owner would do with the menu
+        // command: when the only errors logged are that lock on this case's own folder, wait and run again. Any other error
+        // logged fails the case. The changes of every attempt are returned together, so the first run still reports them.
+        private const int MaxRunAttempts = 3;
+        private const int LockedMetaRetryMilliseconds = 500;
+        private const string LockedMetaMessageStart = "Cannot open file '";
+        private const string LockedMetaMessageEnd = ".meta' for write";
+
+        private UiImportResult Run()
+        {
+            var changes = new List<string>();
+            for (var attempt = 1; ; attempt++)
+            {
+                var result = RunCollectingErrorLogs(out var loggedErrors);
+                changes.AddRange(result.Changes);
+                if (loggedErrors.Count == 0)
+                {
+                    return new UiImportResult(changes, result.Errors);
+                }
+
+                var log = string.Join("\n", loggedErrors);
+                if (!loggedErrors.All(IsLockedMetaInThisCase))
+                {
+                    Assert.Fail($"The import logged errors (attempt {attempt}):\n{log}");
+                }
+
+                if (attempt == MaxRunAttempts)
+                {
+                    Assert.Fail($"A .meta in {OutputRoot} stayed locked for {MaxRunAttempts} runs:\n{log}");
+                }
+
+                Thread.Sleep(LockedMetaRetryMilliseconds);
+            }
+        }
+
+        // The run with the test framework's failing-log check off, so this helper decides which logged errors fail the case.
+        private UiImportResult RunCollectingErrorLogs(out IReadOnlyList<string> loggedErrors)
+        {
+            var errors = new List<string>();
+            var gate = new object();
+
+            void Collect(string message, string stackTrace, LogType type)
+            {
+                if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+                {
+                    lock (gate)
+                    {
+                        errors.Add(message);
+                    }
+                }
+            }
+
+            LogAssert.ignoreFailingMessages = true;
+            Application.logMessageReceivedThreaded += Collect;
+            try
+            {
+                return ImportUiKit.Run(sourceFolder, OutputFolder, KitSetPath, AtlasPath, ToyAtlasPath, config);
+            }
+            finally
+            {
+                Application.logMessageReceivedThreaded -= Collect;
+                LogAssert.ignoreFailingMessages = false;
+                lock (gate)
+                {
+                    loggedErrors = errors.ToArray();
+                }
+            }
+        }
+
+        private bool IsLockedMetaInThisCase(string message) =>
+            message.StartsWith(LockedMetaMessageStart + OutputRoot + "/", StringComparison.Ordinal)
+            && message.Contains(LockedMetaMessageEnd);
 
         private void AssertRefused(UiImportResult result, string file)
         {

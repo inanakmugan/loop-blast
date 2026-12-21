@@ -23,7 +23,7 @@ namespace LoopBlast.PlayModeTests
     /// (<see cref="AutoplayRule"/>), then replayed through the scene's driver
     /// tick by tick (SimDriver.SetScript), so the scene must reach Won on the
     /// same tick. Every static it touches (Time.captureDeltaTime, the Editor's
-    /// level selection in SessionState) is restored, so it passes when run again
+    /// chosen level in SessionState) is restored, so it passes when run again
     /// in the same session. Unity only; not in the CI list.
     /// </summary>
     public sealed class GameSmokeTests

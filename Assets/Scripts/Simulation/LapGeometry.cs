@@ -12,7 +12,7 @@ namespace LoopBlast.Simulation
     /// </summary>
     public sealed class LapGeometry
     {
-        /// <summary>Position units a Shooter moves per tick at normal speed; sub-units let non-integer finale multipliers stay integer.</summary>
+        /// <summary>Position units a Shooter moves per tick at normal speed; sub-units let non-integer Finale multipliers stay integer.</summary>
         public const int UnitsPerTick = 10;
 
         // Cell weights are fixed point in thousandths of a cell, so the boundary

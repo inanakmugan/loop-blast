@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Runs the Edit Mode tests of Core, Simulation, Solver, Serialization, Meta
-    and Platform on plain .NET, for CI. The assembly is named LoopBlast.Tests
+    Runs the Edit Mode tests of Core, Simulation, Solver, ImageToLevel,
+    Serialization, Meta, Platform and UI on plain .NET, for CI (with
+    UnityEngine.CiShim standing in for JsonUtility). The assembly is named LoopBlast.Tests
     like the Unity test assembly, so InternalsVisibleTo("LoopBlast.Tests")
     applies here too. Nothing here is part of the Unity project (Unity ignores
     folders outside Assets).
