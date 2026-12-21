@@ -129,7 +129,7 @@ when its exit check passes in the Unity Editor.
 - Exit: owner signs off on feel against the reference; measured numbers
   recorded in DECISIONS.
 
-## Phase 8 - Meta and menus
+## Phase 8 - Meta and menus (Done)
 
 - Before the phase: Module 25, Plank and Hammer (Done, D56), an element
   module in the Phase 6 pattern, added so the cloud level drafts can

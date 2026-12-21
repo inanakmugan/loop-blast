@@ -14,7 +14,7 @@ WebGL (Android deferred until a studio asks, D54).
 @./docs/MECHANICS.md
 @./docs/CONVENTIONS.md
 
-`docs/DECISIONS.md`, `docs/ROADMAP.md`, `docs/STRINGS.md` and
+`docs/DECISIONS.md`, `docs/ROADMAP.md` and
 `docs/LESSONS.md` are not auto-loaded. Read them on request or when a task touches a decision you want
 to understand. Module specifications live in `docs/Modules/` once written.
 

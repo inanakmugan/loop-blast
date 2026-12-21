@@ -209,8 +209,8 @@ exact menu paths, deviations with reasons.
   the face only.
 - Map: toy_menu_bg behind every menu tab. Both top bar pills carry the
   orange plus. Side buttons keep their content on navy plates (Win
-  Streak count; Pixel Pass stars and time), with a new "Daily" plate
-  (STRINGS daily_map). Nodes 164 px, the current node x 1.22 with
+  Streak count; Pixel Pass stars and time), with a new "Daily" plate.
+  Nodes 164 px, the current node x 1.22 with
   toy_glow behind it; tier plates overlap the node's lower edge (drop
   1.45, spacing 3.65, about six nodes on 9:16; nodeFaceHeight 2.57 for
   the clearance rule). The PLAY pill, the node shadow and the path

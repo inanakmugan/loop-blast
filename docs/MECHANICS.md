@@ -441,87 +441,41 @@ What the reference has; the Loop Blast scope is D24.
 
 In level:
 - HUD: pause, "Level N", coins with "+" (opens the shop).
-- Difficulty tiers: normal (blue), Hard (purple, first Level 24), Very
-  Hard (red, first Level 29). The tier recolours the whole level UI:
-  pause button, level label, booster bar, every dialog, the loss dialogs
-  (with a skull pattern). Rewards do not change (40 coins). VERIFIED.
+- Difficulty tiers: normal, Hard and Very Hard. The tier recolours the
+  whole level UI: pause button, level label, booster bar, every dialog.
+  Rewards do not change. VERIFIED.
 - Tutorials are of two kinds: forced steps (dim overlay with a cut-out
-  around the target, pointing hand, mascot speech bubble, only the
-  target is tappable) and info cards (dim overlay, tap anywhere to
-  continue). VERIFIED. Level 1: pick a Shooter; ammo left, use it from
-  the Slot. Level 2: five Shooters at once (Tray counter highlighted).
-  Level 4: Slots full bubble. Boosters: claim then "Tap the booster!".
-- New element or Queue feature: "New Feature" card with a big render,
-  name, "unlocked!", one line, "Continue". VERIFIED.
-- Level-start offer: a booster bundle (e.g. Hand x3 for 1900 coins) can
-  pop up when a level opens; the level waits behind it. VERIFIED.
-- Win: "Level N Completed! Rewards: 40 coins. Continue." From about Level
-  10 a second button doubles the reward for an ad. VERIFIED.
-- Pause menu (Settings): sound slider, vibration toggle, privacy,
-  contact, Restart, Return to main menu, version and user id. VERIFIED.
-
-Economy:
-- Starting coins 500; 40 per win. Hearts: 5 max, one every 30 minutes;
-  refill dialog: +1 for an ad or full refill for 900 coins; below max a
-  red "+" and a countdown show next to the heart. Unlimited hearts for a
-  period come from rewards (15 min, 30 min, 1 h, 3 h seen). VERIFIED.
-- Leaderboard score: +1 per level won. VERIFIED (~17 after ~18 levels).
-
-Main screen:
-- Vertical path of hexagon level nodes, "Play" button, bottom tabs Shop /
-  Play / Leaderboard, profile avatar, hearts, coins, settings.
-- Side medallions preview upcoming features with their unlock level and,
-  once active, show a timer or a counter. VERIFIED.
-- Rewards from events and side screens are handed out on the main screen
-  in a dim overlay: "Congratulations! Rewards ... Tap to collect".
+  around the target, pointing hand, speech bubble, only the target is
+  tappable) and info cards (dim overlay, tap anywhere to continue).
+  VERIFIED.
+- New element or Queue feature: a "New Feature" card with a big render,
+  name, one line and "Continue". VERIFIED.
+- Win: a completed card with the coin reward; from about Level 10 a
+  second button doubles the reward for an ad. VERIFIED.
+- Pause menu: sound settings, Restart, return to the main screen.
   VERIFIED.
 
-Profile and social:
-- Avatar grid (costumed mascots and game items), username with a
-  confirmation step; the username prompt reappears when an event needs
-  it. VERIFIED.
-- Leaderboard: intro card, Monthly / Master tabs, World / Turkey filter,
-  podium of 3, own row pinned at the bottom, monthly reset timer.
+Economy:
+- Starting coins, a fixed reward per win, hearts that refill over time
+  with a refill offer, and timed unlimited hearts as rewards. VERIFIED.
+  Loop Blast's values are in D25 and D65.
+- Leaderboard score: +1 per level won. VERIFIED.
 
-Shop and offers:
-- Coin packs 1,000 / 5,000 / 10,000 / 25,000 / 50,000 / 100,000 (99,99 ..
-  4999,99 TRY). Later the shop adds a "Popular" no-ads banner at the top
-  and no-ads bundles at the bottom (no-ads + coins + boosters + unlimited
-  hearts). The shop content grows with progress. VERIFIED.
-- No-ads (399,99 TRY): removes interstitials (shown after every level
-  otherwise), allows offline play, keeps rewarded ads; also a map
-  medallion. VERIFIED.
-- Defeat Offer after a loss (2,700 coins + 1 of each booster, 299,99
-  TRY). VERIFIED.
+Main screen:
+- A vertical path of level nodes, a Play button, bottom tabs Shop / Play
+  / Leaderboard, profile avatar, hearts, coins, settings.
+- Side medallions preview upcoming features with their unlock level and,
+  once active, show a timer or a counter. VERIFIED.
 
-Daily rewards (map "Bonus" medallion, shown while unclaimed): intro card,
-7-day calendar with hidden rewards, a cumulative-days track with
-milestones at 8 / 15 / 23. VERIFIED.
-
-Events (each opens with an intro card and has a map medallion with a
-timer):
-- Pixel Arena (Level 31): ~5-player group, short timer, shields per win,
-  streak multiplier x1 / x2 / x3 / x5 / x10, prizes for the top 5.
-- Pixel Pass (Level 36): season pass; keys per win fill tiers; a free
-  track and a paid track (499,99 TRY) with avatar, frame, coins,
-  boosters, unlimited hearts.
-- Cosmic Journey (Level 41): win streak with checkpoints; a loss resets
-  progress to the last checkpoint; chests at checkpoints.
-- Fairy Forest: side puzzle; each win grants Fairy Shots; a shot breaks a
-  tile of a 5x5 grid revealing gems, flowers (clear a row and a column)
-  or nothing; all gems complete a stage; stage and grand rewards.
-- Pixel Race: 5 racers (simulated), be first to win 3 levels (stage II:
-  5); a loss drops you out; grants 15 minutes of unlimited hearts once
-  per day on joining.
-- Fire Mission: 100 players, win 7 levels without a loss; survivors
-  share 10,000 coins; player count shrinks as others fail.
-- Temple Mission: 5 stages of tasks tied to other events (collect a
-  shield, win a race stage, finish a Fairy stage, destroy 1000 pixels);
-  each stage fills a chest.
-- Medal Rush: 1-hour race of 5; medals per win; first-try wins raise a
-  x1 / x25 / x100 multiplier; a loss resets it.
-Every streak-based event adds its own warning to the give-up and continue
-dialogs. VERIFIED.
+Profile, shop and events:
+- An avatar grid and an editable user name. VERIFIED.
+- A coin shop with packs and bundles. VERIFIED.
+- Daily rewards on a calendar. VERIFIED.
+- Several timed events, each with an intro card and a map medallion:
+  win streaks with checkpoints, a season pass with reward tiers, and
+  races against simulated players. Every streak-based event adds its own
+  warning to the give-up and continue dialogs. VERIFIED. Loop Blast
+  keeps a win streak and a season pass (D65).
 
 ## 11. Measured Reference Values
 
@@ -536,33 +490,16 @@ All from the 576x1280 @ 30 fps walkthrough video unless noted.
 - Fire cadence: one shot per cell passed (~20 cells/s at normal speed).
 - Projectile flight: ~0.1-0.15 s, visual only.
 
-## 12. Level Progression Reference (0.36.3)
+## 12. Level Progression Reference
 
 Reference only; the Loop Blast unlock schedule is D27.
 
-- L1: 2 colors, 2-column queue, tutorial. L2: 3-column queue.
-- L4: Slots-full tutorial; first continue (free).
-- L7: Add Tray. L8: Surprise Shooter. L10: ad-doubled reward.
-- L12: Hand. L14: Linked Shooter. L15: Shuffle. L18: Super Shooter.
-- L19: hidden linked chains. L24: first Hard. L28: 5-column queue.
-- L29: first Very Hard.
-- L30: Hard Pixel. L31: Pixel Arena. L36: Pixel Pass.
-- L40: Key and Lock. L41: Cosmic Journey.
-- L54: diagonal links blocking most of the front row.
-- L55: Door. L69: continue with the temporary Slot row.
-- L70: Pixel Pipe; Fire Mission around this level.
-- L82: three stacked Doors. L85: Surprise Pixel.
-- L99: 5-member linked group; two Pipes of 70.
-- L100: Snake. L112: "Locked" loss.
-- L119: Pipe of 110 inside the picture. L120: Wall.
-- L125: the hardest level the owner played (Very Hard, Surprise Pixel
-  clusters, white majority).
-- L140: Egg Box (corner box of four coloured eggs, two hits each; a
-  front egg does not block the egg behind it, and of two eggs of the
-  same Colour in line the back one is hit first). Recorded only; not in
-  Loop Blast (D33).
-- L230: Plank and Hammer.
-- Map previews at 23, 71, 76 not yet matched to a feature.
+- New boosters, Queue features and elements arrive one at a time over
+  the first 120 levels or so, each introduced by its own card, with
+  quieter levels between them.
+- The first Hard level comes in the twenties and the first Very Hard
+  level soon after; the hardest levels mix several elements with many
+  colours.
 
 ## 13. Level Design Patterns
 
