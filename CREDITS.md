@@ -1,6 +1,23 @@
 # Credits
 
-Third-party assets used in Loop Blast. Everything listed here is either public domain (CC0) or used under its own free licence.
+Third-party assets used in Loop Blast. Everything listed here is either public domain (CC0) or used under its own free licence. The project's own code is under the MIT licence (LICENSE).
+
+## Art
+
+AI-generated (images made with ChatGPT by the owner, then cut, cleaned and processed in the project):
+
+- The gameplay source images in Assets/Art/Source (Bots, elements, conveyor, trays, booster pictures).
+- The UI icons, the coin pack and medal illustrations.
+- The 12 robot avatars, cut from one generated sheet.
+- The cover illustration (media/cover_source.png); its title is set in the game's display font by Tools/Media/make_cover.py.
+
+Drawn by code:
+
+- The UI parts (panels, buttons, plates, nodes, bars, tab bar): Tools/ToyKit/toy_kit.py.
+- The Cube, Hard Pixel and Pipe sprites: LitShapes, in the Loop Blast > Art > Build Gameplay Sprites command.
+- The sprite recipes (GameplaySpriteRecipe, UiIconRecipe, UiKitRecipe) crop and clean the images above and prepare them for tinting and packing; effects, outlines and marks are drawn at runtime.
+
+The level pictures were first drafted as text grids in AI coding sessions, then played and tuned by hand.
 
 ## Music
 
@@ -24,7 +41,9 @@ Made for this project (procedurally generated): launch, vanish, refill.
 
 - Loop Blast Display, a modified version of Lilita One by Juan Montoreano with the Turkish letters added, SIL Open Font License 1.1. https://fonts.google.com/specimen/Lilita+One
 - Fredoka by The Fredoka Project Authors, with the Turkish letters added, SIL Open Font License 1.1. https://github.com/hafontia/Fredoka-One
+- Liberation Sans, TextMesh Pro's default font, SIL Open Font License 1.1. Ships through TextMesh Pro's Resources folder.
 
 ## Code
 
 - DOTween (free version) by Demigiant, used under its own licence. http://dotween.demigiant.com
+- Unity packages (TextMesh Pro, Universal Render Pipeline, Input System and the WebGL template parts) are used under their own licences.
