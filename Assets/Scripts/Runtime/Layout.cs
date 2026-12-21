@@ -3,8 +3,8 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// Every placeholder layout, color, alpha, font size and sorting value of the
-    /// MVP view, in world units for the 9:16 reference area (18 x 32). Views read
+    /// Every layout, color, alpha, font size and sorting value of the game
+    /// view, in world units for the 9:16 reference area (18 x 32). Views read
     /// these instead of literals so the layout can be tuned in one place.
     /// </summary>
     public static class Layout
@@ -192,7 +192,7 @@ namespace LoopBlast.Runtime
         /// <summary>The track's lane, where Bots ride (was 6268A0).</summary>
         public static readonly Color TrackLaneColor = new Color32(0x6A, 0x7A, 0xDA, 0xFF);
 
-        /// <summary>The chevrons on the lane, pointing the way Bots travel (was 787EB9); the finale wave colour is unchanged.</summary>
+        /// <summary>The chevrons on the lane, pointing the way Bots travel (was 787EB9); the Finale wave colour is unchanged.</summary>
         public static readonly Color ChevronColor = new Color32(0x86, 0x97, 0xEC, 0xFF);
 
         /// <summary>
@@ -371,7 +371,7 @@ namespace LoopBlast.Runtime
         /// <summary>Font size of a Bot's number, per world unit of Bot size; two digits fit the screen.</summary>
         public const float BotFontSizePerUnit = 3.6f;
 
-        /// <summary>Width of a text box; long enough for every MVP string.</summary>
+        /// <summary>Width of a text box; long enough for every string it shows.</summary>
         public const float TextBoxWidth = 16f;
 
         /// <summary>Height of a text box.</summary>

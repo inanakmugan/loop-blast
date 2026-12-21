@@ -298,8 +298,8 @@ namespace LoopBlast.Runtime
     }
 
     /// <summary>
-    /// The continue offer (Module 33, D25, D67): title and line per loss reason, a
-    /// placeholder icon (the Slot or the Lock image; since Module 44 the toy Slot well), Continue with its price, the
+    /// The continue offer (Module 33, D25, D67): title and line per loss reason,
+    /// an icon (the Slot or the Lock image; the toy Slot well since Module 44), Continue with its price, the
     /// coin balance, "Show the game" and close (decline). While "Show the game" is
     /// held the dialog hides, and with it the backdrop, so the Board shows;
     /// releasing brings it back.

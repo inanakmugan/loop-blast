@@ -39,7 +39,7 @@ namespace LoopBlast.Tests
         private const int Margin = 6;
         private const byte HazeAlpha = 10;
 
-        // Module 46: an old kit source the owner has not deleted yet.
+        // Module 46: an old kit source left in the folder.
         private const string OldKitSource = "menu_bg.png";
 
         // Module 43: the toy background's size in the fixture, so the test stays small.

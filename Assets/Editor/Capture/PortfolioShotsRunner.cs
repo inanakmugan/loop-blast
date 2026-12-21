@@ -73,10 +73,10 @@ namespace LoopBlast.EditorTools.Capture
         {
             Add("map", MapShot, PortfolioShotList.Map);
             Add("level", LevelShot, PortfolioShotList.Level);
-            Add("finale", FinaleShot, PortfolioShotList.Finale);
-            Add("super bot", SuperBotShot, PortfolioShotList.SuperBot);
+            Add("Finale", FinaleShot, PortfolioShotList.Finale);
+            Add("Super bot", SuperBotShot, PortfolioShotList.SuperBot);
             Add("profile", ProfileShot, PortfolioShotList.Profile);
-            Add("level select", LevelSelectShot, PortfolioShotList.LevelSelect);
+            Add("Level Select", LevelSelectShot, PortfolioShotList.LevelSelect);
         }
 
         // ---- Menu scene ----------------------------------------------------------------------------------------

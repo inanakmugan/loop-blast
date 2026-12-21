@@ -7,8 +7,8 @@ namespace LoopBlast.Runtime
     /// The look of a forced tutorial step and of the booster hint (Module 35, D69):
     /// a dim with a hole over the target (four dim quads framing it and a thin
     /// ring), a text panel above or below the hole, and a pointing hand that bobs
-    /// toward the target. The hand is a code-drawn placeholder (a chevron head on a
-    /// rounded stem) until the image pass. Built once per Game scene and hidden;
+    /// toward the target. The hand is drawn by code (a chevron head on a rounded
+    /// stem); that is its final look. Built once per Game scene and hidden;
     /// showing a step only moves, sizes, recolours and toggles these objects.
     /// Every size, colour and timing is a UiConfig value. Holds no tutorial rules.
     /// </summary>
