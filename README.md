@@ -60,7 +60,8 @@ up".
 - Meta screens: level map, hearts, coins, continue offer, tutorials and
   feature cards, daily rewards, Win Streak and Pixel Pass events, a demo
   shop, a leaderboard, a profile with 12 avatars, settings, and Level
-  Select for free play of any level. Saves live in the browser.
+  Select for free play of any level. Saves live in the browser and are
+  kept when the game is updated.
 - Feel: pooled DOTween effects, cube pops and debris, Bot squash, the
   Finale speed-up, the Super bot flight and 19 sound cues. No particle
   systems or post-processing, to stay light on WebGL.
@@ -114,11 +115,16 @@ up".
 
       dotnet test ci/LoopBlast.Ci.Tests
 
-- **WebGL release.** Brotli, a portrait page template, a release build
-  command with a build report; the release download is about 16 MB.
+- **WebGL release.** Gzip, a portrait page template, a release build
+  command with a build report; the download is about 15 MB, measured on
+  the live page.
   Measured at 60 fps on desktop and about 60 fps on a mid-range Android
   phone in Chrome during heavy firing, with no per-frame allocations in
   view code.
+- **Measured rendering.** A menu command records frame times and draw
+  calls in fixed situations and compares them with the run before. The
+  busiest level went from 1082 to 110 draw calls standing still and from
+  990 to 128 while playing.
 - **Capture and release tooling.** Menu commands capture every dialog and
   the portfolio screenshots from the real scenes, run all tests and save
   the results to a file, and make the release build.
@@ -170,7 +176,8 @@ Top folders:
     ci/          .NET 8 test project for GitHub Actions
     docs/        design record: rules, architecture, decisions, module specs
     media/       GIF, screenshots and cover
-    Tools/       scripts outside Unity (UI kit drawing, font patch, cover, local WebGL server)
+    Tools/       scripts outside Unity (UI kit drawing, font patch, cover and
+                 loading page title, local WebGL server)
 
 ## How to open and run
 
@@ -180,12 +187,13 @@ Top folders:
 3. The main menu commands, under **Loop Blast**:
    - Level Editor
    - Dev > Play Level..., Validate All Levels, Solver Report All Levels,
-     Difficulty Report All Levels, Run Tests And Save Results
+     Difficulty Report All Levels, Run Tests And Save Results,
+     Measure Performance
    - Levels > Image Folder to Levels
    - Setup Game Scene and Setup Menu Scene (rebuild the scenes, safe to
      rerun)
    - Capture > Portfolio Shots, Dev > Capture All Dialogs
-   - Build > WebGL Release
+   - Build > WebGL Release, WebGL Test (a faster build for device tests)
 4. Tests: Window > General > Test Runner, or Loop Blast > Dev > Run Tests
    And Save Results.
 

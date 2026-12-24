@@ -7,12 +7,14 @@
 // Run from the project root (Deno, no other dependency; nothing is written):
 //   Release build, this computer only (the default):
 //     deno run --allow-net=127.0.0.1:8000 --allow-read=Builds Tools/Serve/serve-webgl.ts
-//     then open http://127.0.0.1:8000 in a private window (Chrome or Edge; Firefox may refuse Brotli over plain http).
+//     then open http://127.0.0.1:8000 in a private window (any browser, Firefox too: gzip works over plain http).
+//   Release build on the local network:
+//     deno run --allow-net=0.0.0.0:8000 --allow-read=Builds --allow-sys=networkInterfaces Tools/Serve/serve-webgl.ts --lan
 //   Test build (Loop Blast > Build > WebGL Test) on the local network:
 //     deno run --allow-net=0.0.0.0:8000 --allow-read=Builds --allow-sys=networkInterfaces Tools/Serve/serve-webgl.ts --test --lan
-//     then open one of the printed http://<address>:8000 addresses on the phone. Windows may ask once to let Deno
-//     through the firewall: allow it on private networks only. The test build is gzip, which phones accept over plain
-//     http; the release build is Brotli, which browsers accept only from this computer (127.0.0.1) or over https.
+//     For either one, open one of the printed http://<address>:8000 addresses on the phone. Windows may ask once to let
+//     Deno through the firewall: allow it on private networks only. Both builds are gzip (D94), which phones accept over
+//     plain http. An older Brotli build (.br files) is still served, but browsers may refuse it over plain http.
 // Options: --test serves Builds/WebGL-Test instead of Builds/WebGL-Release; --lan listens on every network interface
 // instead of this computer only. Stop with Ctrl+C.
 
@@ -140,10 +142,6 @@ if (isLan) {
 
   if (addresses.length === 0) {
     console.log("  (no network address found; is this computer on Wi-Fi or Ethernet?)");
-  }
-
-  if (!isTest) {
-    console.log("Note: the release build is Brotli, which a phone refuses over plain http; use --test with the WebGL Test build.");
   }
 } else {
   console.log(`Serving ${BUILD_FOLDER} at http://${HOSTNAME}:${PORT} (Ctrl+C to stop).`);

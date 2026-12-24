@@ -12,7 +12,7 @@ namespace LoopBlast.Tests
 {
     /// <summary>
     /// Module 50 (D85): the release build profile, defined in code, holds the values the audit settled: Development off,
-    /// Brotli with the decompression fallback off (answer 2), explicitly thrown exceptions, the Module 32 page template,
+    /// gzip (D94) with the decompression fallback off (answer 2), explicitly thrown exceptions, the Module 32 page template,
     /// data caching on, no diagnostics, symbols or threads, Disk Size with LTO, "Loop Blast" by "Inan Akmugan" (answer 4);
     /// it builds Menu then Game into a git-ignored folder outside Assets. Nothing here changes the project.
     /// </summary>
@@ -27,8 +27,8 @@ namespace LoopBlast.Tests
 
             Assert.AreEqual("Inan Akmugan", expected.CompanyName);
             Assert.AreEqual("Loop Blast", expected.ProductName);
-            Assert.AreEqual(WebGLCompressionFormat.Brotli, expected.Compression);
-            Assert.IsFalse(expected.IsDecompressionFallback, "answer 2: .br files, the host sends Content-Encoding: br");
+            Assert.AreEqual(WebGLCompressionFormat.Gzip, expected.Compression, "D94: itch.io does not send Brotli files on as they are");
+            Assert.IsFalse(expected.IsDecompressionFallback, "answer 2: .gz files, the host sends Content-Encoding: gzip");
             Assert.AreEqual(WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly, expected.ExceptionSupport);
             Assert.IsTrue(expected.IsDataCaching);
             Assert.IsFalse(expected.IsDiagnosticsShown);
@@ -40,8 +40,8 @@ namespace LoopBlast.Tests
             Assert.AreEqual(ManagedStrippingLevel.Medium, expected.Stripping, "Module 54 (D93); both build commands apply it");
         }
 
-        // Module 50 device fixes: the test build differs from the release build only in code optimization, compression,
-        // folder, report and the report's warning line.
+        // Module 50 device fixes: the test build differs from the release build only in code optimization, folder, report
+        // and the report's warning line. Both are gzip (D94), the test build by its own constant.
         [Test]
         public void TestKind_NoLtoGzipOwnFolderAndReport()
         {
@@ -90,7 +90,7 @@ namespace LoopBlast.Tests
             var e = ReleaseBuildSettings.Expected();
             var fallbackOn = new ReleaseSettingsSnapshot(e.CompanyName, e.ProductName, e.Compression, true, e.ExceptionSupport, e.IsDataCaching,
                 e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes, e.IsRunInBackground, e.Stripping);
-            var gzip = new ReleaseSettingsSnapshot(e.CompanyName, e.ProductName, WebGLCompressionFormat.Gzip, e.IsDecompressionFallback,
+            var brotli = new ReleaseSettingsSnapshot(e.CompanyName, e.ProductName, WebGLCompressionFormat.Brotli, e.IsDecompressionFallback,
                 e.ExceptionSupport, e.IsDataCaching, e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes,
                 e.IsRunInBackground, e.Stripping);
             var oldNames = new ReleaseSettingsSnapshot("DefaultCompany", "loop-blast", e.Compression, e.IsDecompressionFallback,
@@ -98,7 +98,7 @@ namespace LoopBlast.Tests
                 e.IsRunInBackground, e.Stripping);
 
             CollectionAssert.AreEqual(new[] { "Decompression Fallback True -> False" }, ReleaseBuildSettings.Differences(fallbackOn));
-            CollectionAssert.AreEqual(new[] { "Compression Format Gzip -> Brotli" }, ReleaseBuildSettings.Differences(gzip));
+            CollectionAssert.AreEqual(new[] { "Compression Format Brotli -> Gzip" }, ReleaseBuildSettings.Differences(brotli));
             CollectionAssert.AreEqual(new[] { "Company Name DefaultCompany -> Inan Akmugan", "Product Name loop-blast -> Loop Blast" },
                 ReleaseBuildSettings.Differences(oldNames));
         }

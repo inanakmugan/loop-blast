@@ -271,8 +271,8 @@ Live panel (updates on every edit):
 
 ## 10. Platform Targets
 
-- WebGL: itch.io build, main public link. Compression Brotli, 2D
-  renderer, no threads.
+- WebGL: itch.io build, main public link. Compression gzip
+  (D94), 2D renderer, no threads.
 - Android: deferred (D54); built, with haptics and on-device profiling,
   only if a studio asks. Min API per Unity default, portrait locked,
   60 fps target on mid-range devices. Until then feel and performance

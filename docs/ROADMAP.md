@@ -324,11 +324,12 @@ when its exit check passes in the Unity Editor.
   loading fails, free leaving on levels 1 to 3, HDR off, and small fixes
   to interrupted input, the volume sliders and a level that fails to
   start. Its release comes with Module 54.
-- Module 54, a lighter web build (D93, spec:
+- Module 54 (Done), a lighter web build (D93, D94, spec:
   docs/Modules/54-lighter-web-build.md): a command that measures frame
   times and draw calls, the SRP Batcher chosen by it, and unused
-  packages, engine modules, code and textures out of the build. Ends
-  with a full play-through and a new build on itch.io.
+  packages, engine modules, code and textures out of the build, and a
+  gzip release build. Live on itch.io since 24 December 2026; a second
+  upload kept the progress made in the first.
 - Not scheduled: splitting UiConfig, AppRoot and GameBootstrap; removing
   members only their own file names.
 - Exit: the new build is live, and a second upload keeps the progress

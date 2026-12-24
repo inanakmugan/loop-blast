@@ -1969,3 +1969,17 @@ rest. Adding a package back is one line in the manifest.
 - Changing the atlases: the web build already compresses all four, and
   uncompressed ones would need more memory for a difference nobody asked
   for.
+
+## D94: The release build is gzip (amends D85)
+
+**Decision.** The WebGL release build is compressed with gzip instead of
+Brotli. The decompression fallback stays off.
+
+**Rationale.** itch.io does not send Brotli files on as they are.
+Measured on the page on 24 December 2026, the 5.20 MB data file arrives
+uncompressed at 11.77 MB and the code recompressed as gzip, so a player
+downloads about 22 MB of a 12.22 MB build. The data file of a gzip build
+arrives compressed.
+
+**Rejected.** Keeping Brotli: its files are the smallest on disk, not on
+the way to the player.

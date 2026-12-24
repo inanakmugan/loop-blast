@@ -7,7 +7,7 @@ namespace LoopBlast.EditorTools.Release
     /// <summary>
     /// The project values one WebGL build borrows: code optimization and compression. Creating it sets the build's values;
     /// disposing it puts the project's back and saves them. The save matters: the build itself writes the project settings
-    /// to disk while the borrowed values are set, so a restore in memory alone leaves the test build's Gzip in
+    /// to disk while the borrowed values are set, so a restore in memory alone leaves a borrowed compression in
     /// ProjectSettings.asset. Use it in a using block, so a build that succeeds, fails, is cancelled or throws restores alike.
     /// </summary>
     public sealed class BuildOnlySettings : IDisposable

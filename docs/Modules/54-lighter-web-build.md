@@ -82,6 +82,16 @@ download, of which the code is 8.1 MB and the data 7.9 MB.
 - Settings that live in assets or project settings are set by a menu
   command that compares before it saves.
 
+## Addition: gzip for the release build (D94)
+
+- The release build is compressed with gzip, like the test build. The
+  decompression fallback stays off and the code optimization stays Disk
+  Size with LTO.
+- Tools/Serve serves the release build to a phone on the local network
+  too: browsers accept gzip over plain http.
+- The downloaded size is read on the live page after the upload, not
+  only in the build report.
+
 ## What must not change
 
 - Every capture looks as before. The text of the two booster banners is
@@ -117,7 +127,7 @@ little more and its faults show only in the web build.
    with every board element, all four boosters, the Shop, the Leaderboard,
    the events, a name change and an avatar change, sound, and a reload
    that keeps the progress.
-5. The release build is on itch.io and a second upload keeps the progress
+5. The gzip release build is on itch.io, its files arrive compressed, and a second upload keeps the progress
    made in the first (D88). Only then does the page say so.
 6. The Level Editor shot of Module 53 is retaken.
 
@@ -148,3 +158,12 @@ deviations with reasons.
   and 10.23, data 8.73 and 5.80). It was played on a desktop and a
   phone.
 - Edit Mode 4897 and Play Mode 32 tests green.
+- Release build with Brotli: 12.22 MB on disk (code 6.82, data 5.20),
+  16.16 MB before the module. On itch.io it arrived as about 22 MB,
+  because the data file was sent uncompressed. This led to D94.
+- Release build with gzip: 15.29 MB on disk. Measured on the live page,
+  15.3 MB arrive (code 9.37, data 5.80), each file compressed.
+- The gzip build was the second upload with the save in localStorage:
+  coins and progress were kept (D88), so the page says so.
+- The Level Editor shot stays as it is: it shows the live panel marking a
+  level in red that no solver policy wins.
