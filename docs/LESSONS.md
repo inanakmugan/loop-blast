@@ -100,8 +100,9 @@ file keeps the reasons.
   root. Brotli, decompression fallback off, viewport equal to the
   build's default canvas, mobile friendly, portrait, fullscreen button
   on, autostart off, SharedArrayBuffer off.
-- Every new upload is served from a new path, so browser saves reset;
-  say so in the README and on the page.
+- Every new upload is served from a new path, and PlayerPrefs is kept per
+  path, so a save there resets with each update. Keep the save in
+  localStorage under prefixed keys (D88).
 - Page: cover 630x500, 3-5 portrait screenshots, how to play, controls,
   what is new, credits, privacy text identical to the in-game one,
   release status, pricing, AI disclosure, tags.

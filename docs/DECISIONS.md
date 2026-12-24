@@ -1861,3 +1861,76 @@ still teach anyone who follows them.
 - Closing a wait step early starting the next step at once: the next
   step could point at something that is not there yet, such as an empty
   slot.
+
+## D88: The web save lives in localStorage (Module 53)
+
+**Decision.**
+- In a WebGL build the progress and the settings are kept in the
+  browser's localStorage. PlayerPrefs stays behind it for a browser that
+  has no localStorage, blocks it or is full.
+- The Editor, its tools and the tests keep using PlayerPrefs.
+- The keys keep their "LoopBlast." prefix, the storage's own marker keys
+  included, because pages on the same host share one localStorage.
+- The save format does not change. Saves of the first published build
+  are not carried over.
+
+**Rationale.** Unity keeps PlayerPrefs in a folder named after the
+page's address, and itch.io gives every upload a new address, so every
+update reset the player's progress. localStorage belongs to the host,
+not to the upload. The first upload with this change still starts from
+an empty save; the ones after it do not.
+
+**Rejected.**
+- Carrying the old saves over: the new build would have to find the old
+  folder and read Unity's undocumented PlayerPrefs file, for a game
+  that had been public for two days.
+- A fixed folder in Unity's browser file system: it needs file writes in
+  the web build.
+
+## D89: The page's loading screen (Module 53, amends D66)
+
+**Decision.**
+- The loading screen shows the game's title above the bar. This replaces
+  "a plain loading bar with no logo" in D66. The title is set by a
+  script in the look of the cover's title.
+- Unity's splash screen is off.
+- A build that cannot be loaded says so on the page, in one plain
+  sentence, instead of leaving an empty bar.
+
+**Rationale.** Without the splash screen the loading page is the first
+thing a player sees, so it should name the game. A failed download has
+to be told apart from a slow one.
+
+**Rejected.** The cover picture on the loading page: a larger download
+before the download.
+
+## D90: Leaving levels 1 to 3 is always free (Module 53, amends D65)
+
+**Decision.** An attempt left over on levels 1 to 3 (a reloaded or
+closed page) is dropped when the next session starts: no heart, no
+recorded loss. From level 4 on it still counts as a loss.
+
+**Rationale.** Restarting, losing and returning to the map are free on
+these levels, so a reload must not be the one way that costs a heart.
+
+**Rejected.** Dropping every leftover attempt: a reload would then avoid
+any loss.
+
+## D91: HDR is off (Module 53)
+
+**Decision.** The render pipeline draws without HDR.
+
+**Rationale.** The game has no post-processing and every glow is a
+sprite, so HDR brings nothing to the picture and may cost phones an
+extra screen-sized buffer. An effect that needs values above white would
+first need HDR back.
+
+## D92: The name is typed in the game (amends D82)
+
+**Decision.** The player's name is typed in the game's own dialog, with
+the browser's on-screen keyboard on a phone. This replaces "asked for
+through the browser's prompt on WebGL, behind a Platform interface" in
+D82 and records what Module 47 shipped.
+
+**Rationale.** The dialog keeps the game's look and applies the name
+rules while the player types.

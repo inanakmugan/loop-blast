@@ -17,7 +17,7 @@ Editor        (Unity Editor: Level Editor window and tooling)
     |               |
     v               v
 Solver        (pure C#, editor/test only: policies and metrics)
-Platform      (service interfaces: save, ads, haptics, clock)
+Platform      (service interfaces: save, clock)
     |
     v
 Meta          (hearts, coins, boosters, progression, economy rules)
@@ -189,12 +189,14 @@ proven playable it is too hard for a player, which is itself the answer.
 
 ## 6. Platform
 
-Interfaces in Platform, implementations per target:
-- `ISaveStore` : PlayerPrefs/JSON on WebGL, file on Android.
-- `IAds` : stub on WebGL, placeholder/mediation-ready on Android.
-- `IHaptics` : no-op on WebGL, vibration on Android (deferred, D54).
-- `IAnalytics` : log-only.
-- `IClock`.
+Interfaces in Platform:
+- `ISaveStore`: the Meta snapshot as JSON (`TextSaveStore` in
+  Serialization). The snapshot and the settings record sit on
+  `ITextStorage`: localStorage with PlayerPrefs behind it in a WebGL
+  build, PlayerPrefs in the Editor (D88).
+- `IClock`: the device clock, with the browser's time zone on WebGL.
+
+There are no ads, haptics or analytics; the ad buttons are a demo wait.
 
 ## 7. Runtime (Presentation)
 
