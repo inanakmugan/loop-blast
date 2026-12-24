@@ -37,6 +37,7 @@ namespace LoopBlast.Tests
             Assert.IsFalse(expected.IsNameFilesAsHashes);
             Assert.IsTrue(expected.IsRunInBackground, "Module 50 device fixes: a blur (the itch.io fullscreen button) never stops drawing");
             Assert.AreEqual(WasmCodeOptimization.DiskSizeLTO, ReleaseBuildSettings.CodeOptimization);
+            Assert.AreEqual(ManagedStrippingLevel.Medium, expected.Stripping, "Module 54 (D93); both build commands apply it");
         }
 
         // Module 50 device fixes: the test build differs from the release build only in code optimization, compression,
@@ -65,7 +66,7 @@ namespace LoopBlast.Tests
         {
             var e = ReleaseBuildSettings.Expected();
             var off = new ReleaseSettingsSnapshot(e.CompanyName, e.ProductName, e.Compression, e.IsDecompressionFallback, e.ExceptionSupport,
-                e.IsDataCaching, e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes, false);
+                e.IsDataCaching, e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes, false, e.Stripping);
 
             CollectionAssert.AreEqual(new[] { "Run In Background False -> True" }, ReleaseBuildSettings.Differences(off));
         }
@@ -88,13 +89,13 @@ namespace LoopBlast.Tests
         {
             var e = ReleaseBuildSettings.Expected();
             var fallbackOn = new ReleaseSettingsSnapshot(e.CompanyName, e.ProductName, e.Compression, true, e.ExceptionSupport, e.IsDataCaching,
-                e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes, e.IsRunInBackground);
+                e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes, e.IsRunInBackground, e.Stripping);
             var gzip = new ReleaseSettingsSnapshot(e.CompanyName, e.ProductName, WebGLCompressionFormat.Gzip, e.IsDecompressionFallback,
                 e.ExceptionSupport, e.IsDataCaching, e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes,
-                e.IsRunInBackground);
+                e.IsRunInBackground, e.Stripping);
             var oldNames = new ReleaseSettingsSnapshot("DefaultCompany", "loop-blast", e.Compression, e.IsDecompressionFallback,
                 e.ExceptionSupport, e.IsDataCaching, e.IsDiagnosticsShown, e.DebugSymbolMode, e.IsThreadsSupport, e.IsNameFilesAsHashes,
-                e.IsRunInBackground);
+                e.IsRunInBackground, e.Stripping);
 
             CollectionAssert.AreEqual(new[] { "Decompression Fallback True -> False" }, ReleaseBuildSettings.Differences(fallbackOn));
             CollectionAssert.AreEqual(new[] { "Compression Format Gzip -> Brotli" }, ReleaseBuildSettings.Differences(gzip));
@@ -106,9 +107,9 @@ namespace LoopBlast.Tests
         public void Differences_EverySettingDiffers_OneLineEach()
         {
             var different = new ReleaseSettingsSnapshot("a", "b", WebGLCompressionFormat.Disabled, true, WebGLExceptionSupport.None, false, true,
-                WebGLDebugSymbolMode.External, true, true, false);
+                WebGLDebugSymbolMode.External, true, true, false, ManagedStrippingLevel.Minimal);
 
-            Assert.AreEqual(11, ReleaseBuildSettings.Differences(different).Count);
+            Assert.AreEqual(12, ReleaseBuildSettings.Differences(different).Count);
         }
 
         [Test]

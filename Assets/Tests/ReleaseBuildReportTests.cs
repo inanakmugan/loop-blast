@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using LoopBlast.EditorTools.Release;
 using NUnit.Framework;
 using UnityEditor;
@@ -94,6 +96,47 @@ namespace LoopBlast.Tests
 
             StringAssert.Contains("uncompressed total: unknown", ReleaseBuildReport.Format(facts));
         }
+
+        // Module 54: the assets that take the most room, largest first, no more than thirty.
+        [Test]
+        public void Format_LargestAssets_ListsThirtyBySize()
+        {
+            var assets = Enumerable.Range(1, ReleaseBuildReport.LargestAssetCount + 1).ToDictionary(i => $"Assets/a{i:00}.png", i => i * Megabyte);
+
+            var lines = Lines(FactsWith(assets, null));
+
+            var first = Array.IndexOf(lines, "Largest assets in the data (uncompressed), 30 of 31:");
+            Assert.GreaterOrEqual(first, 0);
+            Assert.AreEqual("  Assets/a31.png 31.00 MB", lines[first + 1]);
+            Assert.AreEqual("  Assets/a02.png 2.00 MB", lines[first + ReleaseBuildReport.LargestAssetCount]);
+            Assert.IsFalse(lines.Any(line => line.Contains("a01.png")), "the smallest is left out");
+        }
+
+        [Test]
+        public void Format_MissingClass_Warns()
+        {
+            var lines = Lines(FactsWith(null, new[] { new CodeMadeClass("SortingGroup", "Core", "BotView.DrawAsOneUnit") }));
+
+            var warning = lines.Single(line => line.StartsWith("WARNING", StringComparison.Ordinal));
+            StringAssert.Contains("SortingGroup", warning);
+            StringAssert.Contains("BotView.DrawAsOneUnit", warning);
+        }
+
+        // "Not checked" is never reported as "fine".
+        [Test]
+        public void Format_NoClassList_SaysNotChecked()
+        {
+            StringAssert.Contains("Engine classes the code makes: not checked", ReleaseBuildReport.Format(FactsWith(null, null)));
+            StringAssert.Contains("Engine classes the code makes: all in the build",
+                ReleaseBuildReport.Format(FactsWith(null, new CodeMadeClass[0])));
+        }
+
+        private static ReleaseBuildFacts FactsWith(IReadOnlyDictionary<string, long> assets, IReadOnlyList<CodeMadeClass> missing) =>
+            new ReleaseBuildFacts(new DateTime(2026, 12, 24), "v", "1.0", "Succeeded", 0, 0, TimeSpan.Zero, "s", new BuildFileSize[0],
+                new PackedTotal(0, 0), new PackedTotal(0, 0), new PackedTotal(0, 0), assets, missing);
+
+        private static string[] Lines(ReleaseBuildFacts facts) =>
+            ReleaseBuildReport.Format(facts).Split(new[] { Environment.NewLine }, StringSplitOptions.None);
 
         [Test]
         public void ReadFolder_BrotliGzipAndPlainFiles_DecompressedSizes()
