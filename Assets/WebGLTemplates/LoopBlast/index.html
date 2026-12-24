@@ -16,6 +16,9 @@
       Module 50 device fixes: interactive-widget=resizes-visual (Chrome's default, stated so it holds) keeps the canvas
       its size while a phone keyboard is open; style.css moves Unity's keyboard input bar to the top so the browser
       never pans the game away to show it.
+      Module 53: the game's title over the loading bar (TemplateData/logo.png, drawn by Tools/Media/make_logo.py); one
+      plain sentence in the bar's place when the game cannot be loaded, the technical text only in the console; and the
+      page scrolled back when the phone keyboard closes.
     -->
     <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
     <title>{{{ PRODUCT_NAME }}}</title>
@@ -37,7 +40,9 @@
       <div id="frame">
         <canvas id="game-canvas" tabindex="-1"></canvas>
         <div id="loading">
+          <img id="logo" src="TemplateData/logo.png" width="782" height="612" alt="Loop Blast">
           <div id="loading-track"><div id="loading-fill"></div></div>
+          <div id="failure" role="alert"></div>
         </div>
         <div id="banner"></div>
 #if DEVELOPMENT_PLAYER
@@ -64,15 +69,38 @@
       // Seconds a loader warning stays on screen; errors stay.
       var BANNER_WARNING_MS = 5000;
 
+      // What the player reads when the game could not be loaded; the technical text goes to the console.
+      var FAILURE_TEXT = "The game could not be loaded. Check your connection, then reload the page.";
+
       var canvas = document.querySelector("#game-canvas");
       var banner = document.querySelector("#banner");
+
+      // True once the game runs: from then on errors are shown as the loader always showed them.
+      var isStarted = false;
 
       function cappedPixelRatio() {
         return Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PIXEL_RATIO);
       }
 
-      // Loader warnings and errors (the development console overlay inside the canvas is Unity's own and untouched).
+      // The load failed for good: the sentence takes the bar's place under the title. Several reports of one failure (the
+      // loader's banner, a rejected promise, a script error) show it once.
+      function showFailure(detail) {
+        console.error(detail);
+        document.querySelector("#loading-track").style.display = "none";
+        var failure = document.querySelector("#failure");
+        if (!failure.textContent) {
+          failure.textContent = FAILURE_TEXT;
+        }
+      }
+
+      // Loader warnings and errors (the development console overlay inside the canvas is Unity's own and untouched). An
+      // error before the game runs means it will not: the player gets the sentence instead.
       function showBanner(message, type) {
+        if (type == "error" && !isStarted) {
+          showFailure(message);
+          return;
+        }
+
         var line = document.createElement("div");
         line.className = "banner-line " + (type == "error" ? "banner-error" : "banner-warning");
         line.textContent = message;
@@ -105,6 +133,15 @@
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
         showBanner: showBanner,
+        // Unity asks this before its own alert box; true means handled.
+        errorHandler: function (message) {
+          if (isStarted) {
+            return false;
+          }
+
+          showFailure(message);
+          return true;
+        },
         devicePixelRatio: cappedPixelRatio()
       };
 
@@ -121,13 +158,44 @@
       window.addEventListener("resize", followPixelRatio);
       window.addEventListener("orientationchange", followPixelRatio);
 
+      // A phone browser may scroll the page to a focused input although nothing here scrolls, and leave it there when the
+      // keyboard closes. Back to the top once no input has the focus.
+      function restorePlace() {
+        var active = document.activeElement;
+        var isTyping = active && (active.tagName == "INPUT" || active.tagName == "TEXTAREA");
+        if (!isTyping && (window.scrollX != 0 || window.scrollY != 0)) {
+          window.scrollTo(0, 0);
+        }
+      }
+
+      // After the event, when document.activeElement is already the next element.
+      document.addEventListener("focusout", function () { setTimeout(restorePlace, 0); });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", restorePlace);
+      }
+
+      function showProgress(progress) {
+        document.querySelector("#loading-fill").style.width = 100 * progress + "%";
+      }
+
       document.querySelector("#loading").style.display = "flex";
       var script = document.createElement("script");
       script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      script.onerror = function () {
+        showFailure("Could not load " + script.src);
+      };
       script.onload = function () {
-        createUnityInstance(canvas, config, function (progress) {
-          document.querySelector("#loading-fill").style.width = 100 * progress + "%";
-        }).then(function (unityInstance) {
+        var starting;
+        try {
+          starting = createUnityInstance(canvas, config, showProgress);
+        } catch (error) {
+          // A server may answer a missing file with a page of its own: the script "loads" and defines nothing.
+          showFailure(error);
+          return;
+        }
+
+        starting.then(function (unityInstance) {
+          isStarted = true;
           instance = unityInstance;
           followPixelRatio();
           document.querySelector("#loading").style.display = "none";

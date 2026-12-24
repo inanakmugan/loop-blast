@@ -141,16 +141,14 @@ namespace LoopBlast.EditorTools.Art
             new UiKitSpriteEntry(UiKitRecipe.Files.IconGear, 96),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconPlus, 96),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconCheck, 160),
-            new UiKitSpriteEntry(UiKitRecipe.Files.IconClose, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconResume, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconRestart, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconHome, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconSound, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconSoundOff, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconMusic, 128),
-            new UiKitSpriteEntry(UiKitRecipe.Files.IconVibration, 128),
 
-            // Module 42 (D76): the shop's pack art, the leaderboard medals, the pause and effects icons.
+            // Module 42 (D76): the shop's pack art, the leaderboard medals and the effects icon.
             new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack1, 256),
             new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack2, 256),
             new UiKitSpriteEntry(UiKitRecipe.Files.CoinPack3, 256),
@@ -160,7 +158,6 @@ namespace LoopBlast.EditorTools.Art
             new UiKitSpriteEntry(UiKitRecipe.Files.MedalGold, 192),
             new UiKitSpriteEntry(UiKitRecipe.Files.MedalSilver, 192),
             new UiKitSpriteEntry(UiKitRecipe.Files.MedalBronze, 192),
-            new UiKitSpriteEntry(UiKitRecipe.Files.IconPause, 128),
             new UiKitSpriteEntry(UiKitRecipe.Files.IconEffects, 128),
 
             // Module 47 (D82): the avatars, cut at 256 x 256; shown up to 240 px on the profile.

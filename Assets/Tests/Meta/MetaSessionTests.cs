@@ -386,19 +386,40 @@ namespace LoopBlast.Tests
         [Test]
         public void Constructor_LeftoverPendingAttempt_CostsExactlyOneHeart()
         {
-            // The tab was closed during a level (or on its loss result): the next launch records that loss once.
+            // The tab was closed during a level (or on its loss result): the next launch records that loss once. Level 4 is
+            // the first level where leaving costs a heart (D90).
             var first = NewSession();
-            first.TryStartLevel(1);
+            WinLevels(first, 3);
+            Assert.IsTrue(first.TryStartLevel(4));
 
             var second = NewSession();
             var third = NewSession();
 
             Assert.AreEqual(4, second.HeartCount);
-            Assert.AreEqual(1, second.RecoveredLossLevel);
-            Assert.AreEqual(1, second.State.Progression.RecordOf(1).Attempts);
+            Assert.AreEqual(4, second.RecoveredLossLevel);
+            Assert.AreEqual(1, second.State.Progression.RecordOf(4).Attempts);
             Assert.AreEqual(MetaState.NoPendingAttempt, second.State.PendingAttempt);
             Assert.AreEqual(4, third.HeartCount, "a third launch costs nothing more");
             Assert.AreEqual(MetaState.NoPendingAttempt, third.RecoveredLossLevel);
+        }
+
+        // Module 53 (D90): on levels 1 to 3, where Restart and Map are free, closing the game is free too.
+        [Test]
+        public void Constructor_LeftoverAttemptOnLevel3_DroppedForFree()
+        {
+            var first = NewSession();
+            WinLevels(first, 2);
+            Assert.IsTrue(first.TryStartLevel(3));
+            var attempts = first.State.Progression.RecordOf(3).Attempts;
+
+            var second = NewSession();
+
+            Assert.AreEqual(first.HeartCount, second.HeartCount);
+            Assert.AreEqual(MetaState.NoPendingAttempt, second.RecoveredLossLevel);
+            Assert.AreEqual(MetaState.NoPendingAttempt, second.State.PendingAttempt);
+            Assert.AreEqual(attempts, second.State.Progression.RecordOf(3).Attempts, "no loss is recorded");
+            Assert.IsTrue(store.TryLoad(out var saved));
+            Assert.AreEqual(MetaState.NoPendingAttempt, saved.PendingAttempt, "the save no longer holds it");
         }
 
         [Test]

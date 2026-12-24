@@ -12,7 +12,7 @@ namespace LoopBlast.EditorTools.Art
     /// the repository; the last choice is remembered in EditorPrefs), runs <see cref="UiKitRecipe"/> on each, writes
     /// them to Assets/Art/UI/Kit, sets their importers (slice borders included), packs the sprites into their own
     /// atlas, leaves the opaque background outside any atlas, and fills the sprite fields of the
-    /// <see cref="UiKitSet"/> asset. Module 42 (D76): the coin pack pictures, the medals, the pause and effects icons,
+    /// <see cref="UiKitSet"/> asset. Module 42 (D76): the coin pack pictures, the medals and the effects icon,
     /// none sliced, in the kit atlas. Module 43 (D78): the toy_ parts drawn by Tools/ToyKit/toy_kit.py, imported as drawn
     /// (no haze clearing, crop or resample; a source of another size than its config entry is refused), at their own
     /// pixels per unit, with their borders, the background outside any atlas and the rest in their own atlas; the kit
@@ -49,14 +49,12 @@ namespace LoopBlast.EditorTools.Art
             { UiKitRecipe.Files.IconGear, "iconGear" },
             { UiKitRecipe.Files.IconPlus, "iconPlus" },
             { UiKitRecipe.Files.IconCheck, "iconCheck" },
-            { UiKitRecipe.Files.IconClose, "iconClose" },
             { UiKitRecipe.Files.IconResume, "iconResume" },
             { UiKitRecipe.Files.IconRestart, "iconRestart" },
             { UiKitRecipe.Files.IconHome, "iconHome" },
             { UiKitRecipe.Files.IconSound, "iconSound" },
             { UiKitRecipe.Files.IconSoundOff, "iconSoundOff" },
             { UiKitRecipe.Files.IconMusic, "iconMusic" },
-            { UiKitRecipe.Files.IconVibration, "iconVibration" },
             { UiKitRecipe.Files.CoinPack1, "coinPack1" },
             { UiKitRecipe.Files.CoinPack2, "coinPack2" },
             { UiKitRecipe.Files.CoinPack3, "coinPack3" },
@@ -66,7 +64,6 @@ namespace LoopBlast.EditorTools.Art
             { UiKitRecipe.Files.MedalGold, "medalGold" },
             { UiKitRecipe.Files.MedalSilver, "medalSilver" },
             { UiKitRecipe.Files.MedalBronze, "medalBronze" },
-            { UiKitRecipe.Files.IconPause, "iconPause" },
             { UiKitRecipe.Files.IconEffects, "iconEffects" },
 
             // Module 47 (D82): the avatars.

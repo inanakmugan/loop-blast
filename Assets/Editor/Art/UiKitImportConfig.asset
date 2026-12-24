@@ -40,12 +40,6 @@ MonoBehaviour:
     bottom: 0
     right: 0
     top: 0
-  - file: icon_close.png
-    longestSide: 128
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
   - file: icon_resume.png
     longestSide: 128
     left: 0
@@ -77,12 +71,6 @@ MonoBehaviour:
     right: 0
     top: 0
   - file: icon_music.png
-    longestSide: 128
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-  - file: icon_vibration.png
     longestSide: 128
     left: 0
     bottom: 0
@@ -138,12 +126,6 @@ MonoBehaviour:
     top: 0
   - file: medal_bronze.png
     longestSide: 192
-    left: 0
-    bottom: 0
-    right: 0
-    top: 0
-  - file: icon_pause.png
-    longestSide: 128
     left: 0
     bottom: 0
     right: 0

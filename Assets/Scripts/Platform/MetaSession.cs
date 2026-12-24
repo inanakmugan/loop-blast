@@ -38,7 +38,9 @@ namespace LoopBlast.Platform
         /// definitions at any moment come from <paramref name="events"/> (Module 37): the
         /// Win Streak and the Pixel Pass season running then. Progress of past seasons
         /// is dropped from the save, and an attempt left unfinished last time is
-        /// settled as a loss (a heart and every active event's loss rule).
+        /// settled as a loss (a heart and every active event's loss rule), except on a
+        /// level where leaving is free (<see cref="IsRestartFree"/>, D90): there it is
+        /// dropped and costs nothing.
         /// </summary>
         public MetaSession(IClock clock, ISaveStore store, MetaConfig config, UnlockSchedule schedule,
             LevelTierTable tiers, EventCatalog events)
@@ -72,7 +74,7 @@ namespace LoopBlast.Platform
         /// <summary>
         /// The level whose unfinished attempt this session recorded as a loss when it
         /// loaded the save (the game was closed during a level or on its loss result),
-        /// or <see cref="MetaState.NoPendingAttempt"/>.
+        /// or <see cref="MetaState.NoPendingAttempt"/>; never a level whose restart is free.
         /// </summary>
         public int RecoveredLossLevel { get; private set; }
 
@@ -212,7 +214,10 @@ namespace LoopBlast.Platform
             return true;
         }
 
-        /// <summary>Whether an in-level restart of <paramref name="level"/> is free (levels 1 to <see cref="MetaConfig.FreeRestartLevels"/>, D65).</summary>
+        /// <summary>
+        /// Whether an in-level restart of <paramref name="level"/> is free (levels 1 to <see cref="MetaConfig.FreeRestartLevels"/>,
+        /// D65); an attempt there that the closed game left unfinished is free too (D90).
+        /// </summary>
         public bool IsRestartFree(int level) => level >= 1 && level <= Config.FreeRestartLevels;
 
         /// <summary>
@@ -704,7 +709,8 @@ namespace LoopBlast.Platform
         }
 
         // A saved attempt that never ended (the game closed in a level or on its loss result) costs its heart once now.
-        // A level the campaign no longer offers is dropped without a loss.
+        // A level the campaign no longer offers is dropped without a loss, and so is a level where Restart and Map are free
+        // (D90): closing the game costs no more there than leaving through the pause panel.
         private void SettleLeftoverAttempt()
         {
             var level = State.PendingAttempt;
@@ -713,7 +719,7 @@ namespace LoopBlast.Platform
                 return;
             }
 
-            if (!State.Progression.CanPlay(level))
+            if (!State.Progression.CanPlay(level) || IsRestartFree(level))
             {
                 Commit(State.WithPendingAttempt(MetaState.NoPendingAttempt), null, false);
                 return;

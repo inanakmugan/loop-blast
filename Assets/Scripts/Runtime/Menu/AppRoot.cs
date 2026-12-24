@@ -40,6 +40,8 @@ namespace LoopBlast.Runtime
     /// <see cref="LevelMode.FreePlay"/> request; every meta write of the level path asks <see cref="LevelModeRules"/>, so
     /// free play never starts an attempt, records a result or touches the economy. Leaving it brings the map back with
     /// Settings and Level Select open, the map's scroll and marker exactly as they were.
+    /// Module 53: the save and the settings are in <see cref="GameTextStorage"/>'s storage; a level that cannot start for any
+    /// reason brings the map back with the notice.
     /// </summary>
     public sealed class AppRoot : MonoBehaviour, ILevelHost
     {
@@ -424,6 +426,9 @@ namespace LoopBlast.Runtime
         /// <summary>Test hook (Module 50): the settings panel.</summary>
         internal SettingsPanelView SettingsView => settingsView;
 
+        /// <summary>Test hook (Module 53): the settings panel's volumes while it is open, or null.</summary>
+        internal PausePresenter SettingsPanel => settingsPresenter;
+
         /// <summary>Test hook (Module 50): the Level Select dialog.</summary>
         internal LevelSelectDialogView LevelSelectView => levelSelectView;
 
@@ -577,7 +582,7 @@ namespace LoopBlast.Runtime
             devClock = new DevClock(systemClock);
             clock = devClock;
 #endif
-            var storage = new PlayerPrefsTextStorage();
+            var storage = GameTextStorage.Create();
             store = new TextSaveStore(storage, SaveKeys.MetaState, SaveKeys.MetaStateBackup, MetaConfig.Default, LevelTierTable.Default, clock,
                 Debug.LogWarning);
             settingsStore = new SettingsStore(storage, SaveKeys.Settings, Debug.LogWarning);
@@ -1851,20 +1856,23 @@ namespace LoopBlast.Runtime
             }
         }
 
-        // Live while a slider is dragged; saved once when it is let go (Module 32).
+        // Live while a slider is dragged; saved once when it is let go (Module 32) or the panel closes (Module 53).
         private void ApplyVolumes(bool isReleased)
         {
             settingsView.Refresh(settingsPresenter);
             sound.SetVolumes(settingsPresenter.MusicVolume, settingsPresenter.EffectsVolume);
-            if (!isReleased)
+            if (isReleased)
             {
-                return;
+                SaveMovedVolumes();
             }
+        }
 
-            var changed = settings.WithMusicVolume(settingsPresenter.MusicVolume).WithEffectsVolume(settingsPresenter.EffectsVolume);
-            if (!changed.SameAs(settings))
+        private void SaveMovedVolumes()
+        {
+            var moved = SliderVolumes.Apply(settings, settingsPresenter);
+            if (!moved.SameAs(settings))
             {
-                SaveSettings(changed);
+                SaveSettings(moved);
             }
         }
 
@@ -1951,6 +1959,12 @@ namespace LoopBlast.Runtime
 
         private void CloseSettings()
         {
+            if (settingsPresenter != null)
+            {
+                // Closed in the middle of a drag (Escape): the slider never reports its release (Module 53).
+                SaveMovedVolumes();
+            }
+
             stack.Close(ScreenId.Settings);
             settingsPresenter = null;
             settingsView.Close();
@@ -2146,9 +2160,12 @@ namespace LoopBlast.Runtime
                 }
             }
 
-            if (bootstrap == null)
+            // Module 53: a GameBootstrap whose Awake failed has switched itself off, and its Start never runs; the map stays.
+            if (bootstrap == null || !bootstrap.enabled)
             {
-                Debug.LogError($"The {GameSceneName} scene has no GameBootstrap; run Loop Blast > Setup Game Scene.");
+                Debug.LogError(bootstrap == null
+                    ? $"The {GameSceneName} scene has no GameBootstrap; run Loop Blast > Setup Game Scene."
+                    : $"The {GameSceneName} scene's GameBootstrap could not be set up (see the exception before this); level '{request.LevelName}' does not start.");
                 if (LevelModeRules.IsHostedResult(request.Mode))
                 {
                     LevelFailedToLoad();

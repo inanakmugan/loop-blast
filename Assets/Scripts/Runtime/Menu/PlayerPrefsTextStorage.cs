@@ -4,11 +4,12 @@ using UnityEngine;
 namespace LoopBlast.Runtime
 {
     /// <summary>
-    /// <see cref="ITextStorage"/> on PlayerPrefs (Module 31): IndexedDB in a
-    /// WebGL build, the registry in the Windows Editor. The one place the game
-    /// touches PlayerPrefs (CONVENTIONS: persistence goes through the save
-    /// stores). Flush is PlayerPrefs.Save, which WebGL needs for the data to
-    /// reach IndexedDB.
+    /// <see cref="ITextStorage"/> on PlayerPrefs (Module 31): the save in the
+    /// Editor (the registry on Windows), and in a WebGL build the fallback for a
+    /// browser without localStorage (Module 53, <see cref="GameTextStorage"/>),
+    /// where it is IndexedDB. The one place the game touches PlayerPrefs
+    /// (CONVENTIONS: persistence goes through the save stores). Flush is
+    /// PlayerPrefs.Save, which WebGL needs for the data to reach IndexedDB.
     /// </summary>
     public sealed class PlayerPrefsTextStorage : ITextStorage
     {

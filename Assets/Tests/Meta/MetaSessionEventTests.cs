@@ -232,6 +232,22 @@ namespace LoopBlast.Tests
             Assert.AreEqual(MetaConfig.Default.MaxHearts - 1, next.HeartCount);
         }
 
+        // Module 53 (D90): a leftover attempt on a level where leaving is free costs neither the heart nor the streak.
+        [Test]
+        public void Load_LeftoverAttemptOnAFreeLevel_StreakKept()
+        {
+            var session = NewSession();
+            WinLevels(session, 13);
+            Assert.AreEqual(5, Streak(session));
+            Assert.IsTrue(session.TryStartLevel(1));
+
+            var next = NewSession();
+
+            Assert.AreEqual(MetaState.NoPendingAttempt, next.RecoveredLossLevel);
+            Assert.AreEqual(5, Streak(next));
+            Assert.AreEqual(MetaConfig.Default.MaxHearts, next.HeartCount);
+        }
+
         // D71: the paid track is representative; Unlock pays every paid reward already reached, once.
         [Test]
         public void TryUnlockPaidTrack_PaysReachedTiersOnceAndLaterTiersPayBoth()

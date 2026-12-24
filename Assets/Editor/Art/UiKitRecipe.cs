@@ -29,9 +29,6 @@ namespace LoopBlast.EditorTools.Art
             /// <summary>The check of a won node, a claimed day or a reached tier.</summary>
             public const string IconCheck = "icon_check.png";
 
-            /// <summary>The close "X" (no reader since Module 45; kept until Module 47 with the other icons).</summary>
-            public const string IconClose = "icon_close.png";
-
             /// <summary>Resume.</summary>
             public const string IconResume = "icon_resume.png";
 
@@ -49,9 +46,6 @@ namespace LoopBlast.EditorTools.Art
 
             /// <summary>The music row.</summary>
             public const string IconMusic = "icon_music.png";
-
-            /// <summary>Haptics (no row shows it yet, D54).</summary>
-            public const string IconVibration = "icon_vibration.png";
 
             /// <summary>The smallest coin pack's art (Module 42, D76): a small stack of coins.</summary>
             public const string CoinPack1 = "coin_pack_1.png";
@@ -79,9 +73,6 @@ namespace LoopBlast.EditorTools.Art
 
             /// <summary>The leaderboard's third place.</summary>
             public const string MedalBronze = "medal_bronze.png";
-
-            /// <summary>The pause icon (no reader since Module 44; kept until Module 47 with the other icons).</summary>
-            public const string IconPause = "icon_pause.png";
 
             /// <summary>The effects row's sparkle.</summary>
             public const string IconEffects = "icon_effects.png";
@@ -291,10 +282,10 @@ namespace LoopBlast.EditorTools.Art
         /// <summary>The files that become sprites of the kit atlas, in the order they are reported.</summary>
         public static IReadOnlyList<string> SpriteFiles { get; } = new[]
         {
-            Files.IconGear, Files.IconPlus, Files.IconCheck, Files.IconClose, Files.IconResume, Files.IconRestart, Files.IconHome,
-            Files.IconSound, Files.IconSoundOff, Files.IconMusic, Files.IconVibration,
+            Files.IconGear, Files.IconPlus, Files.IconCheck, Files.IconResume, Files.IconRestart, Files.IconHome,
+            Files.IconSound, Files.IconSoundOff, Files.IconMusic,
             Files.CoinPack1, Files.CoinPack2, Files.CoinPack3, Files.CoinPack4, Files.CoinPack5, Files.CoinPack6, Files.MedalGold,
-            Files.MedalSilver, Files.MedalBronze, Files.IconPause, Files.IconEffects,
+            Files.MedalSilver, Files.MedalBronze, Files.IconEffects,
             Files.Avatar01, Files.Avatar02, Files.Avatar03, Files.Avatar04, Files.Avatar05, Files.Avatar06, Files.Avatar07, Files.Avatar08,
             Files.Avatar09, Files.Avatar10, Files.Avatar11, Files.Avatar12
         };

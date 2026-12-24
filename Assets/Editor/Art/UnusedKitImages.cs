@@ -6,9 +6,10 @@ namespace LoopBlast.EditorTools.Art
     /// <summary>
     /// Which old kit images nothing needs any more (Module 46, D81), pure so it runs in tests without Unity. A candidate
     /// is a PNG directly in <see cref="KitFolder"/>, or <see cref="SlotImage"/>. It is kept when its name starts with a
-    /// protected prefix (toy parts, icons, coin packs, medals: Module 47 replaces those), when some asset other than a
-    /// sprite atlas references it, or when the kit config lists it. Anything else is returned, sorted, for
-    /// Loop Blast > Art > Remove Unused Kit Images to list and, on the owner's yes, move to the trash.
+    /// protected prefix (toy parts, coin packs, medals, avatars), when some asset other than a sprite atlas references
+    /// it, or when the kit config lists it. Icons have no protected prefix (Module 53): one in use is listed and
+    /// referenced, one that is neither is found. Anything else is returned, sorted, for Loop Blast > Art > Remove Unused
+    /// Kit Images to list and, on the owner's yes, move to the trash.
     /// </summary>
     public static class UnusedKitImages
     {
@@ -20,8 +21,8 @@ namespace LoopBlast.EditorTools.Art
 
         private const string PngExtension = ".png";
 
-        /// <summary>Name prefixes never removed: the toy parts, the icons, the coin pack pictures, the medals and (Module 47) the avatars.</summary>
-        public static IReadOnlyList<string> ProtectedPrefixes { get; } = new[] { UiKitRecipe.ToyPrefix, "icon_", "coin_pack_", "medal_", "avatar_" };
+        /// <summary>Name prefixes never removed: the toy parts, the coin pack pictures, the medals and (Module 47) the avatars.</summary>
+        public static IReadOnlyList<string> ProtectedPrefixes { get; } = new[] { UiKitRecipe.ToyPrefix, "coin_pack_", "medal_", "avatar_" };
 
         /// <summary>Whether <paramref name="path"/> is a candidate at all: a PNG directly in the kit folder, or the Slot image.</summary>
         public static bool IsCandidate(string path)

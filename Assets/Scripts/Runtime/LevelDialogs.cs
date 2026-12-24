@@ -92,6 +92,7 @@ namespace LoopBlast.Runtime
         private readonly DefeatedCardView defeatedView;
         private readonly IntroCardView introView;
         private readonly FreePlayResultView freePlayView;
+        private readonly Action<PausePresenter> pauseClosing;
         private BoosterPurchasePresenter purchase;
         private CoinPackCardPresenter card;
         private WinScreenPresenter win;
@@ -101,9 +102,13 @@ namespace LoopBlast.Runtime
         /// <summary>
         /// Creates the hidden dialogs under <paramref name="parent"/>; taps play UiTap through <paramref name="sound"/>.
         /// <paramref name="effects"/> sizes the game pieces the intro card draws (link bolts, the Snake).
+        /// <paramref name="pauseClosing"/> gets the pause panel's logic just before the panel closes, whichever way it
+        /// does (Resume, Escape, Restart, leaving), so a volume still being dragged is saved (Module 53).
         /// </summary>
-        public LevelDialogs(Transform parent, SpriteLibrary sprites, UiConfig config, EffectsConfig effects, SoundPlayer sound)
+        public LevelDialogs(Transform parent, SpriteLibrary sprites, UiConfig config, EffectsConfig effects, SoundPlayer sound,
+            Action<PausePresenter> pauseClosing)
         {
+            this.pauseClosing = pauseClosing ?? throw new ArgumentNullException(nameof(pauseClosing));
             if (sprites == null)
             {
                 throw new ArgumentNullException(nameof(sprites));
@@ -743,6 +748,7 @@ namespace LoopBlast.Runtime
             switch (top)
             {
                 case ScreenId.Pause:
+                    pauseClosing(Pause);
                     pauseView.Close();
                     Pause = null;
                     break;

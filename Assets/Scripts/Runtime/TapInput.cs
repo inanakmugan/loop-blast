@@ -197,7 +197,8 @@ namespace LoopBlast.Runtime
 
             if (mode == BoosterMode.Hand)
             {
-                return PollHand(pointer, world);
+                ScrollByWheel();
+                return PollHand(world, pointer.press.wasPressedThisFrame, pointer.press.isPressed);
             }
 
             isHandPress = false;
@@ -241,25 +242,34 @@ namespace LoopBlast.Runtime
         }
 
         /// <summary>
-        /// Forgets the press in progress. A Hand-mode press counts on release, so one that closed a tutorial step (D87)
-        /// must not pick a Queue entry when the finger lifts.
+        /// Forgets the press in progress. A Hand-mode press counts on release, so one that closed a tutorial step (D87) or
+        /// was held as a dialog opened (Module 53) must not pick a Queue entry when the finger lifts.
         /// </summary>
         public void CancelPress() => isHandPress = false;
 
-        private Tap PollHand(Pointer pointer, Vector2 world)
+        private void ScrollByWheel()
         {
             var mouse = Mouse.current;
-            if (mouse != null)
+            if (mouse == null)
             {
-                var wheel = mouse.scroll.ReadValue().y;
-                if (wheel != 0f)
-                {
-                    // Wheel up shows the rows above: scroll content down.
-                    ScrollDelta -= Mathf.Sign(wheel) * Layout.HandScrollPerWheelNotch;
-                }
+                return;
             }
 
-            if (pointer.press.wasPressedThisFrame)
+            var wheel = mouse.scroll.ReadValue().y;
+            if (wheel != 0f)
+            {
+                // Wheel up shows the rows above: scroll content down.
+                ScrollDelta -= Mathf.Sign(wheel) * Layout.HandScrollPerWheelNotch;
+            }
+        }
+
+        /// <summary>
+        /// One frame of the Hand-mode press: a drag scrolls, a release without a drag is the tap. Takes the pointer's
+        /// state as plain values, so a test can hold and release it (Module 53).
+        /// </summary>
+        internal Tap PollHand(Vector2 world, bool wasPressed, bool isPressed)
+        {
+            if (wasPressed)
             {
                 isHandPress = true;
                 isDragging = false;
@@ -273,7 +283,7 @@ namespace LoopBlast.Runtime
                 return Tap.None;
             }
 
-            if (pointer.press.isPressed)
+            if (isPressed)
             {
                 if (!isDragging && Mathf.Abs(world.y - pressWorld.y) > Layout.HandDragThreshold)
                 {

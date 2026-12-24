@@ -315,3 +315,18 @@ when its exit check passes in the Unity Editor.
   licence, the README for reviewers, the itch.io text, and making the
   page and the repository public.
 - Exit: public link live; portfolio material ready.
+
+## Phase 10 - Updates after release
+
+- Module 53, web save and update round (D88 to D91, spec:
+  docs/Modules/53-web-save-and-update.md): the save in localStorage so
+  an update keeps it, the title on the loading page and a message when
+  loading fails, free leaving on levels 1 to 3, HDR off, and small fixes
+  to interrupted input, the volume sliders and a level that fails to
+  start. Ends with a new build on itch.io.
+- Not scheduled: measuring the draw calls with the SRP Batcher off;
+  splitting UiConfig, AppRoot and GameBootstrap; removing members only
+  their own file names; unused packages and code stripping, which need
+  a full play-through of a web build.
+- Exit: the new build is live, and a second upload keeps the progress
+  made in the first.

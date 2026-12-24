@@ -12,8 +12,8 @@ namespace LoopBlast.EditorTools.Art
     /// <summary>
     /// Loop Blast > Art > Remove Unused Kit Images (Module 46, D81): finds the old kit images nothing needs any more
     /// (<see cref="UnusedKitImages"/>: PNGs in Assets/Art/UI/Kit plus Assets/Art/Sprites/slot.png that no asset other than
-    /// a sprite atlas references and the kit config does not list; toy parts, icons, coin packs and medals are never
-    /// touched), lists them in one confirmation dialog and, on yes, takes them out of every sprite atlas, drops any kit
+    /// a sprite atlas references and the kit config does not list; toy parts, coin packs, medals and avatars are
+    /// never touched, an icon only when nothing uses it, Module 53), lists them in one confirmation dialog and, on yes, takes them out of every sprite atlas, drops any kit
     /// config entry still naming them, and moves them to the trash with AssetDatabase.MoveAssetsToTrash, together with
     /// any atlas the run left empty. Every name is logged. A second run finds nothing and changes nothing. This is the
     /// only place the old images are removed; nothing else deletes them.

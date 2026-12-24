@@ -73,6 +73,9 @@ namespace LoopBlast.Runtime
     /// animating; simulation events reach the steps through
     /// <see cref="TutorialEventTee"/>. After a booster card the hand rests on its
     /// button. Level list and direct runs teach nothing.
+    /// Module 53: whatever goes wrong while a hosted level starts, the half-built level is torn down and the host told, so
+    /// the player is back on the map; an open dialog forgets a held Hand-mode press; the volumes are saved whichever way
+    /// the pause panel closes.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -185,11 +188,36 @@ namespace LoopBlast.Runtime
             {
                 StartRun();
             }
-            catch
+            catch (Exception exception)
             {
+                // Something before the level itself broke (sound, dialogs, tutorial data): no Update may run without them.
                 enabled = false;
-                throw;
+                if (host == null)
+                {
+                    throw;
+                }
+
+                FailLevelStart(request.LevelName, exception);
             }
+        }
+
+        // A level that could not be started (Module 53): one log line with the whole exception, then the half-built level is
+        // torn down before the host hears of it; the host cancels the attempt without a loss and brings the map back with a
+        // notice. A teardown that throws is logged too and never keeps the host from being told. Without a host the scene
+        // stays empty: Update does nothing without a view.
+        private void FailLevelStart(string failedLevel, Exception exception)
+        {
+            Debug.LogError($"Level '{failedLevel}' could not be started: {exception}");
+            try
+            {
+                DestroyGame();
+            }
+            catch (Exception teardownException)
+            {
+                Debug.LogError($"Level '{failedLevel}' could not be torn down cleanly: {teardownException}");
+            }
+
+            host?.LevelFailedToLoad();
         }
 
         /// <summary>
@@ -309,7 +337,7 @@ namespace LoopBlast.Runtime
 
             settings = host != null ? host.Settings : LoadLocalSettings();
             ApplySoundSettings(settings);
-            dialogs = new LevelDialogs(transform, sprites, uiConfig, effectsConfig, sound);
+            dialogs = new LevelDialogs(transform, sprites, uiConfig, effectsConfig, sound, SaveMovedVolumes);
 
             // Module 35: built once, hidden; only campaign levels (hosted, not the level list) teach (D69).
             tutorialOverlay = new TutorialOverlayView(transform, sprites, uiConfig);
@@ -340,19 +368,16 @@ namespace LoopBlast.Runtime
                 return;
             }
 
-            // A malformed or invalid level file (Loop Blast > Dev > Play Level..., Module 29) is reported as a
-            // failed level with its message; Update does nothing without a view. Hosted, the map takes over again.
+            // A malformed or invalid level file (Loop Blast > Dev > Play Level..., Module 29) or any other failure while the
+            // level is built (Module 53) is reported as a failed level. Hosted, the map takes over again.
             var levelToStart = host != null ? request.LevelName : ResolveLevelName();
             try
             {
                 StartLevel(levelToStart);
             }
-            catch (Exception exception) when (exception is ArgumentException || exception is FormatException
-                || exception is InvalidOperationException || exception is System.IO.FileNotFoundException)
+            catch (Exception exception)
             {
-                // The one log line of the failure; the host cancels the attempt without a loss and tells the player.
-                Debug.LogError($"Level '{levelToStart}' could not be started: {exception.Message}");
-                host?.LevelFailedToLoad();
+                FailLevelStart(levelToStart, exception);
             }
         }
 
@@ -365,8 +390,25 @@ namespace LoopBlast.Runtime
         // Without the Menu scene: the settings record from the same storage, so mute is kept between levels too.
         private GameSettings LoadLocalSettings()
         {
-            localSettings = new SettingsStore(new PlayerPrefsTextStorage(), SaveKeys.Settings, Debug.LogWarning);
+            localSettings = new SettingsStore(GameTextStorage.Create(), SaveKeys.Settings, Debug.LogWarning);
             return localSettings.Load();
+        }
+
+        // Saves the pause panel's volumes when the player moved one: on a slider's release, and as the panel closes, which
+        // may be in the middle of a drag (Module 53). Nothing when the host is already gone (leaving Play mode destroys
+        // the scenes in no fixed order).
+        private void SaveMovedVolumes(PausePresenter pause)
+        {
+            if (pause == null || (host != null && !IsHostAlive))
+            {
+                return;
+            }
+
+            var moved = SliderVolumes.Apply(settings, pause);
+            if (!moved.SameAs(settings))
+            {
+                SaveSettings(moved);
+            }
         }
 
         private void SaveSettings(GameSettings value)
@@ -576,7 +618,8 @@ namespace LoopBlast.Runtime
         // driver and input; the view is built again for the new level (pools only grow when it needs more), then the level
         // context (title, tier, Free play tag, the free booster set at the new level's unlocks) and a restart, which brings
         // that level's intro cards and steps. No frame renders without a camera. After the last level the host leaves for
-        // Level Select instead. A level file that fails to load goes to the host as a failed load, as at the scene start.
+        // Level Select instead. A level that fails to load or build is torn down and goes to the host as a failed load, as at
+        // the scene start (Module 53).
         private void PlayNextFreeLevel()
         {
             if (!host.TryNextFreeLevel(request.Level, out var next))
@@ -586,29 +629,23 @@ namespace LoopBlast.Runtime
             }
 
             request = next;
-            LevelData nextLevel;
             try
             {
-                nextLevel = LevelLoader.Load(request.LevelName);
+                level = LevelLoader.Load(request.LevelName);
+                strip = MakeBoosterStrip();
+                view.Build(level, strip);
+                var tier = TierOf(request.LevelName);
+                view.SetLevelContext(tier, IsHosted);
+                view.Hud.SetFreePlay(LevelModeRules.IsFreePlay(Mode));
+                dialogs.SetTier(tier);
+                UpdateScreenLayout(true);
+                Restart();
             }
-            catch (Exception exception) when (exception is ArgumentException || exception is FormatException
-                || exception is InvalidOperationException || exception is System.IO.FileNotFoundException)
+            catch (Exception exception)
             {
-                Debug.LogError($"Level '{request.LevelName}' could not be started: {exception.Message}");
                 isLeaving = true;
-                host.LevelFailedToLoad();
-                return;
+                FailLevelStart(request.LevelName, exception);
             }
-
-            level = nextLevel;
-            strip = MakeBoosterStrip();
-            view.Build(level, strip);
-            var tier = TierOf(request.LevelName);
-            view.SetLevelContext(tier, IsHosted);
-            view.Hud.SetFreePlay(LevelModeRules.IsFreePlay(Mode));
-            dialogs.SetTier(tier);
-            UpdateScreenLayout(true);
-            Restart();
         }
 
         // The tier that tints the level UI: the request's on a campaign level; otherwise the campaign table's for a
@@ -636,17 +673,15 @@ namespace LoopBlast.Runtime
         /// object, and the view, driver and input hold no subscriptions, so
         /// destroying it and dropping the references releases everything. The
         /// view's effect tweens are killed first, so none outlives its target.
+        /// The fields are cleared before that, so nothing uses a half-built
+        /// level again even if its disposal throws (Module 53). Does nothing
+        /// when no level is up.
         /// </summary>
         private void DestroyGame()
         {
-            view?.Dispose();
-            if (gameRoot != null)
-            {
-                // Destroy runs at the end of the frame; inactive now, so nothing renders or is hit-tested meanwhile.
-                gameRoot.gameObject.SetActive(false);
-                Destroy(gameRoot.gameObject);
-            }
-
+            var oldView = view;
+            var oldRoot = gameRoot;
+            EndIntro();
             gameRoot = null;
             view = null;
             driver = null;
@@ -654,7 +689,19 @@ namespace LoopBlast.Runtime
             tapInput = null;
             level = null;
             isEffectsPaused = false;
-            EndIntro();
+            try
+            {
+                oldView?.Dispose();
+            }
+            finally
+            {
+                if (oldRoot != null)
+                {
+                    // Destroy runs at the end of the frame; inactive now, so nothing renders or is hit-tested meanwhile.
+                    oldRoot.gameObject.SetActive(false);
+                    Destroy(oldRoot.gameObject);
+                }
+            }
         }
 
         private void ReturnToList()
@@ -814,6 +861,8 @@ namespace LoopBlast.Runtime
             {
                 // Paused (D66): only the top dialog takes input; no tick, no view animation, tweens held. Bots keep
                 // the pose of the last frame (the clock's alpha does not move). Nothing here allocates.
+                // A Hand-mode press held as the dialog opened is forgotten: its release must pick nothing (Module 53).
+                tapInput.CancelPress();
                 UpdateDialogs();
                 if (view == null)
                 {
@@ -1466,12 +1515,7 @@ namespace LoopBlast.Runtime
                     break;
                 case LevelDialogEvent.VolumeReleased:
                     sound.SetVolumes(dialogs.Pause.MusicVolume, dialogs.Pause.EffectsVolume);
-                    var changed = settings.WithMusicVolume(dialogs.Pause.MusicVolume).WithEffectsVolume(dialogs.Pause.EffectsVolume);
-                    if (!changed.SameAs(settings))
-                    {
-                        SaveSettings(changed);
-                    }
-
+                    SaveMovedVolumes(dialogs.Pause);
                     break;
                 case LevelDialogEvent.BoosterBought:
                     var id = dialogs.BoughtBooster;
@@ -1628,6 +1672,16 @@ namespace LoopBlast.Runtime
 
         /// <summary>Test hook: the pause panel's back action (Resume).</summary>
         internal void PressResume() => dialogs.Back();
+
+        /// <summary>Test hook (Module 53): the pause panel's volumes while it is open, or null.</summary>
+        internal PausePresenter PausePanel => dialogs.Pause;
+
+        /// <summary>
+        /// Test hook (Module 53): one frame of a Hand-mode press at <paramref name="world"/>, as the pointer would give it;
+        /// returns the tap it made, which is not acted on. None without a running level.
+        /// </summary>
+        internal Tap FeedHandPress(Vector2 world, bool wasPressed, bool isPressed) =>
+            tapInput != null ? tapInput.PollHand(world, wasPressed, isPressed) : Tap.None;
 
         /// <summary>Test hook: whether the level is held by an open dialog.</summary>
         internal bool IsPaused => driver != null && driver.IsPaused;

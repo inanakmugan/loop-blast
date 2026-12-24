@@ -1,9 +1,10 @@
 namespace LoopBlast.Serialization
 {
     /// <summary>
-    /// Key-value text storage under the save stores (Module 31). The game's
-    /// implementation is PlayerPrefs (IndexedDB on WebGL, the registry in the
-    /// Windows Editor); tests use a dictionary. No file writes in runtime code.
+    /// Key-value text storage under the save stores (Module 31). A WebGL build
+    /// uses <see cref="LocalStorageTextStorage"/> (the browser's localStorage with
+    /// PlayerPrefs behind it, D88), the Editor PlayerPrefs (the registry on
+    /// Windows); tests use a dictionary. No file writes in runtime code.
     /// </summary>
     public interface ITextStorage
     {
