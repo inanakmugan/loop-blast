@@ -158,3 +158,12 @@ deviations with reasons.
   and 10.23, data 8.73 and 5.80). It was played on a desktop and a
   phone.
 - Edit Mode 4897 and Play Mode 32 tests green.
+- Release build with Brotli: 12.22 MB on disk (code 6.82, data 5.20),
+  16.16 MB before the module. On itch.io it arrived as about 22 MB,
+  because the data file was sent uncompressed. This led to D94.
+- Release build with gzip: 15.29 MB on disk. Measured on the live page,
+  15.3 MB arrive (code 9.37, data 5.80), each file compressed.
+- The gzip build was the second upload with the save in localStorage:
+  coins and progress were kept (D88), so the page says so.
+- The Level Editor shot stays as it is: it shows the live panel marking a
+  level in red that no solver policy wins.

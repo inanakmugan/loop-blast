@@ -25,7 +25,7 @@ Mouse or touch: tap a Shooter in the Queue or in a Slot to launch it, tap a boos
 NOTES
 
 - Level Select in Settings opens every level in free play.
-- Saves live in your browser: clearing the site data for this page starts a new game.
+- Saves live in your browser and are kept when the game is updated. Clearing the site data for this page starts a new game.
 - Loop Blast is a portfolio project. The source code, under the MIT licence, is at https://github.com/inanakmugan/loop-blast
 
 CREDITS
