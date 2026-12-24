@@ -37,6 +37,7 @@ MonoBehaviour:
   pipeHoleCenter: {x: 0.5, y: 0.5}
   numberFont: {fileID: 11400000, guid: ff5322ae0bca56649a86b210074b5324, type: 2}
   tintedMaterial: {fileID: 2100000, guid: 9489bbcaf7442004c9c6828a5e721ae2, type: 2}
+  tintedMeshMaterial: {fileID: 2100000, guid: 7a2262cfe13ee24479968178e71a0f01, type: 2}
   snakeNestHoleCenter: {x: 0.484375, y: 0.4919355}
   doorHousingSlotCenter: {x: 0.89453125, y: 0.491453}
   snakeHeadBackFraction: 0.7089552

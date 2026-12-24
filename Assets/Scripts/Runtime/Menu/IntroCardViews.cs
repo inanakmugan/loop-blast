@@ -47,6 +47,10 @@ namespace LoopBlast.Runtime
         private const int LabelFillLayer = 7;
         private const int LabelTextLayer = 8;
 
+        // The Door's housing lies under its bar, as on the Board (Module 54). Links, Tubes and Snakes use this layer on
+        // other cards only.
+        private const int DoorHousingLayer = UnderTopLayer;
+
         // Snake parts use the Board's look: shadow, nest, body strip, head.
         private const int SnakeShadowLayer = UnderRimLayer;
         private const int SnakeNestLayer = UnderFillLayer;
@@ -376,6 +380,7 @@ namespace LoopBlast.Runtime
             renderer.sprite = sprite;
             renderer.sharedMaterial = isTinted ? Sprites.TintedMaterial : Sprites.SpriteMaterial;
             renderer.color = ColorOf(part);
+            renderer.sortingOrder = BaseOrder + (part.Sprite == PictureSprite.DoorHousing ? DoorHousingLayer : PartLayer);
             var box = Config.FeaturePictureBox;
             var position = PositionOf(part);
             renderer.transform.localPosition = position;

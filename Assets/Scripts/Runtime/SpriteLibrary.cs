@@ -32,6 +32,9 @@ namespace LoopBlast.Runtime
         // World radius of RoundedSquare's corners at scale 1 (border pixels over pixels per unit).
         private const float RoundedCornerUnits = (float)RoundedCornerPixels / RoundedTextureSize;
 
+        // TintedMesh.shader's share of the gloss mask: 1 as made, 0 for a shadow, which has no gloss.
+        private const string MeshGlossProperty = "_Gloss";
+
         // The circle texture's side in pixels.
         private const int CircleTextureSize = 128;
 
@@ -110,10 +113,10 @@ namespace LoopBlast.Runtime
         /// <summary>The sprite material (Sprite-Unlit-Default) assigned on GameBootstrap.</summary>
         public Material SpriteMaterial { get; private set; }
 
-        /// <summary>A copy of the sprite material showing the Snake body texture (Repeat), for the Snake strips.</summary>
+        /// <summary>A copy of the tinted mesh material showing the Snake body texture (Repeat), for the Snake strips.</summary>
         public Material SnakeMaterial { get; private set; }
 
-        /// <summary>A plain sprite material showing the Snake body texture, for its dark offset shadow strip.</summary>
+        /// <summary>The same without gloss, for the body's dark offset shadow strip.</summary>
         public Material SnakeShadowMaterial { get; private set; }
 
         /// <summary>The tinted sprite material (packed shade map and gloss mask) every tinted sprite uses.</summary>
@@ -263,8 +266,9 @@ namespace LoopBlast.Runtime
 
             SpriteMaterial = spriteMaterial;
             Art = art;
-            SnakeMaterial = new Material(art.TintedMaterial) { name = "LoopBlastSnakeBody", mainTexture = art.SnakeBody };
-            SnakeShadowMaterial = new Material(spriteMaterial) { name = "LoopBlastSnakeShadow", mainTexture = art.SnakeBody };
+            SnakeMaterial = new Material(art.TintedMeshMaterial) { name = "LoopBlastSnakeBody", mainTexture = art.SnakeBody };
+            SnakeShadowMaterial = new Material(art.TintedMeshMaterial) { name = "LoopBlastSnakeShadow", mainTexture = art.SnakeBody };
+            SnakeShadowMaterial.SetFloat(MeshGlossProperty, 0f);
 
             texture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
             {
