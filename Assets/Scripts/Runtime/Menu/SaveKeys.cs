@@ -5,7 +5,10 @@ namespace LoopBlast.Runtime
     /// <summary>
     /// The storage keys of the saved data (Module 31), shared by the app root,
     /// the Game scene, Loop Blast > Dev > Clear Saved Data and the Play Mode
-    /// tests that set them aside.
+    /// tests that set them aside. The markers a WebGL player's storage may add
+    /// (LocalStorageTextStorage, Module 53) are not listed: it clears them itself,
+    /// and the users of these lists work on the Editor's PlayerPrefs, which never
+    /// holds one.
     /// </summary>
     public static class SaveKeys
     {

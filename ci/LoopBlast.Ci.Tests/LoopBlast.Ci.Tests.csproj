@@ -83,6 +83,7 @@
     <Compile Include="$(AssetsDir)Tests/LevelMapperTests.cs" />
     <Compile Include="$(AssetsDir)Tests/LevelSolverTests.cs" />
     <Compile Include="$(AssetsDir)Tests/LevelValidatorTests.cs" />
+    <Compile Include="$(AssetsDir)Tests/LocalStorageTextStorageTests.cs" />
     <Compile Include="$(AssetsDir)Tests/LookaheadPolicyTests.cs" />
     <Compile Include="$(AssetsDir)Tests/MalformedLevelTests.cs" />
     <Compile Include="$(AssetsDir)Tests/MetaSmokeTests.cs" />
