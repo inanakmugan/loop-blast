@@ -66,7 +66,7 @@ body > div:not(#game) textarea {
   font-size: 16px !important;
 }
 
-/* A plain bar centred on the canvas while the build loads: no logo, no footer. */
+/* While the build loads: the game's title over a plain bar, centred on the canvas (Module 53). No footer. */
 #loading {
   position: absolute;
   top: 0;
@@ -74,9 +74,31 @@ body > div:not(#game) textarea {
   bottom: 0;
   left: 0;
   display: none;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   pointer-events: none;
+}
+
+/* The picture is about 800 pixels wide, so 400 stays sharp at the highest rendering ratio (2). The font is for the
+   alternative text, when the picture itself could not be loaded. */
+#logo {
+  width: 62%;
+  max-width: 400px;
+  height: auto;
+  margin-bottom: 28px;
+  color: #fff;
+  font: bold 32px sans-serif;
+  text-align: center;
+}
+
+/* Takes the bar's place when the game cannot be loaded; empty until then. */
+#failure {
+  width: 80%;
+  max-width: 400px;
+  color: #fff;
+  font: 18px/1.4 sans-serif;
+  text-align: center;
 }
 
 #loading-track {
