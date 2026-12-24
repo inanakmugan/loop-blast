@@ -105,6 +105,14 @@ namespace LoopBlast.EditorTools.Capture
         {
         }
 
+        /// <summary>The first line of the summary: how many images were saved, unless the runner measures instead (Module 54).</summary>
+        protected virtual string ResultLine() => $"Saved {saved.Count} images to {OutputFolder}.";
+
+        /// <summary>The scenario <paramref name="name"/> failed and its steps were left; for a runner that keeps results of its own. Nothing by default.</summary>
+        protected virtual void OnScenarioFailed(string name, string reason)
+        {
+        }
+
         /// <summary>Adds a scenario and the names of its images.</summary>
         protected void Add(string name, Func<IEnumerator> body, params string[] shots) => scenarios.Add(new Scenario(name, shots, body));
 
@@ -256,6 +264,7 @@ namespace LoopBlast.EditorTools.Capture
                 }
             }
 
+            OnScenarioFailed(current.Name, reason);
             Debug.LogWarning($"{commandName}: {current.Name}: {reason}.");
         }
 
@@ -308,7 +317,7 @@ namespace LoopBlast.EditorTools.Capture
                 summary.Append(problem).Append("\n\n");
             }
 
-            summary.Append($"Saved {saved.Count} images to {OutputFolder}.");
+            summary.Append(ResultLine());
             WriteIndex(summary);
             summary.Append("\n\n");
             foreach (var line in CaptureIndex.SkippedLines(skipped))

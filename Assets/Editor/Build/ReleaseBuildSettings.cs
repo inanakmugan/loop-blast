@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.WebGL;
 
 namespace LoopBlast.EditorTools.Release
@@ -13,8 +14,9 @@ namespace LoopBlast.EditorTools.Release
         /// <summary>Creates a snapshot from explicit values.</summary>
         public ReleaseSettingsSnapshot(string companyName, string productName, WebGLCompressionFormat compression, bool isDecompressionFallback,
             WebGLExceptionSupport exceptionSupport, bool isDataCaching, bool isDiagnosticsShown, WebGLDebugSymbolMode debugSymbolMode,
-            bool isThreadsSupport, bool isNameFilesAsHashes, bool isRunInBackground)
+            bool isThreadsSupport, bool isNameFilesAsHashes, bool isRunInBackground, ManagedStrippingLevel stripping)
         {
+            Stripping = stripping;
             IsRunInBackground = isRunInBackground;
             CompanyName = companyName;
             ProductName = productName;
@@ -61,11 +63,15 @@ namespace LoopBlast.EditorTools.Release
         /// <summary>Player Settings > Resolution and Presentation > Run In Background.</summary>
         public bool IsRunInBackground { get; }
 
+        /// <summary>Player Settings > Other Settings > Managed Stripping Level (Module 54).</summary>
+        public ManagedStrippingLevel Stripping { get; }
+
         /// <summary>The project's values now.</summary>
         public static ReleaseSettingsSnapshot ReadProject() => new ReleaseSettingsSnapshot(PlayerSettings.companyName, PlayerSettings.productName,
             PlayerSettings.WebGL.compressionFormat, PlayerSettings.WebGL.decompressionFallback, PlayerSettings.WebGL.exceptionSupport,
             PlayerSettings.WebGL.dataCaching, PlayerSettings.WebGL.showDiagnostics, PlayerSettings.WebGL.debugSymbolMode,
-            PlayerSettings.WebGL.threadsSupport, PlayerSettings.WebGL.nameFilesAsHashes, PlayerSettings.runInBackground);
+            PlayerSettings.WebGL.threadsSupport, PlayerSettings.WebGL.nameFilesAsHashes, PlayerSettings.runInBackground,
+            PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.WebGL));
     }
 
     /// <summary>
@@ -112,6 +118,12 @@ namespace LoopBlast.EditorTools.Release
         /// </summary>
         public const bool IsRunInBackground = true;
 
+        /// <summary>
+        /// Medium (Module 54, D93): leaves out engine, package and .NET code nothing reaches. What only works by name is kept
+        /// by Assets/link.xml.
+        /// </summary>
+        public const ManagedStrippingLevel Stripping = ManagedStrippingLevel.Medium;
+
         /// <summary>Smallest wasm for the release build only; restored after the build so development builds stay fast to make.</summary>
         public const WasmCodeOptimization CodeOptimization = WasmCodeOptimization.DiskSizeLTO;
 
@@ -149,7 +161,7 @@ namespace LoopBlast.EditorTools.Release
         /// <summary>The release values as a snapshot.</summary>
         public static ReleaseSettingsSnapshot Expected() => new ReleaseSettingsSnapshot(CompanyName, ProductName, Compression,
             IsDecompressionFallback, ExceptionSupport, IsDataCaching, IsDiagnosticsShown, DebugSymbolMode, IsThreadsSupport, IsNameFilesAsHashes,
-            IsRunInBackground);
+            IsRunInBackground, Stripping);
 
         /// <summary>One line per setting where <paramref name="current"/> differs from the release value: "Name current -> release".</summary>
         public static IReadOnlyList<string> Differences(ReleaseSettingsSnapshot current)
@@ -167,6 +179,7 @@ namespace LoopBlast.EditorTools.Release
             Compare(lines, "Multithreading", current.IsThreadsSupport, expected.IsThreadsSupport);
             Compare(lines, "Name Files As Hashes", current.IsNameFilesAsHashes, expected.IsNameFilesAsHashes);
             Compare(lines, "Run In Background", current.IsRunInBackground, expected.IsRunInBackground);
+            Compare(lines, "Managed Stripping Level", current.Stripping, expected.Stripping);
             return lines;
         }
 
@@ -193,15 +206,15 @@ namespace LoopBlast.EditorTools.Release
             PlayerSettings.WebGL.threadsSupport = IsThreadsSupport;
             PlayerSettings.WebGL.nameFilesAsHashes = IsNameFilesAsHashes;
             PlayerSettings.runInBackground = IsRunInBackground;
+            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, Stripping);
             AssetDatabase.SaveAssets();
             return changes;
         }
 
         /// <summary>The one-line settings summary the build report prints.</summary>
-        public static string Summary(ReleaseSettingsSnapshot settings, ManagedStrippingLevel stripping, WasmCodeOptimization codeOptimization,
-            string template) =>
+        public static string Summary(ReleaseSettingsSnapshot settings, WasmCodeOptimization codeOptimization, string template) =>
             $"Development off; {settings.Compression}, decompression fallback {OnOff(settings.IsDecompressionFallback)}; "
-            + $"exceptions {settings.ExceptionSupport}; stripping {stripping}; code optimization {codeOptimization}; "
+            + $"exceptions {settings.ExceptionSupport}; stripping {settings.Stripping}; code optimization {codeOptimization}; "
             + $"template {template}; data caching {OnOff(settings.IsDataCaching)}; run in background {OnOff(settings.IsRunInBackground)}; "
             + $"company \"{settings.CompanyName}\", product \"{settings.ProductName}\"";
 

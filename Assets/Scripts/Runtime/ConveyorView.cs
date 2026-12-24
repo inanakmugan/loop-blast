@@ -63,7 +63,10 @@ namespace LoopBlast.Runtime
             for (var i = 0; i < Layout.GateTrayStackCount; i++)
             {
                 var tray = sprites.MakeTinted(root, "GateTray" + i, sprites.Art.Tray, Layout.TrayTint, Layout.Sorting.GateTrays);
-                tray.transform.localPosition = Layout.GatePosition + Layout.GateTrayStackStep * i;
+                var position = Layout.GatePosition + Layout.GateTrayStackStep * i;
+
+                // One sorting order for the stack; each Tray is a step nearer the camera than the one under it.
+                tray.transform.localPosition = new Vector3(position.x, position.y, -i * Layout.SharedOrderDepthStep);
                 tray.transform.localScale = SpriteLibrary.FitScale(tray.sprite, traySize, traySize);
                 gateTrays[i] = tray;
             }

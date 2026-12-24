@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What managed stripping must keep although no code names it (Module 54, D93). Unity itself keeps the scripts used by
+  scenes and assets; the Input System writes its own list. Every entry here has a comment that says who needs it.
+  LinkXmlTests holds this file to the code.
+-->
+<linker>
+  <!-- JsonUtility fills the save, settings, level, event, leaderboard and tutorial records by field name, nested and array types included. -->
+  <assembly fullname="LoopBlast.Serialization" preserve="all" />
+
+  <!-- DOTween.dll finds its module start-up class by these two names, written as text, not by a reference. -->
+  <assembly fullname="DOTween.Modules">
+    <type fullname="DG.Tweening.DOTweenModuleUtils" preserve="all" />
+    <type fullname="DG.Tweening.DOTweenModuleUtils/Physics" preserve="all" />
+  </assembly>
+</linker>

@@ -560,6 +560,9 @@ namespace LoopBlast.Runtime
         private const float CardY = FixedDialogRows.Defeated.CardY;
         private const float CardHeight = FixedDialogRows.Defeated.CardHeight;
 
+        // One under the leaving heart; the button faces that use this layer are never near it.
+        private const int StayingHeartLayer = UiLayout.DialogLayer.ButtonFace;
+
         private readonly TextMeshPro subtitle;
         private readonly SpriteRenderer heart;
         private readonly SpriteRenderer leavingHeart;
@@ -580,7 +583,8 @@ namespace LoopBlast.Runtime
             subtitle = Headline("Subtitle", new Vector2(0f, SubtitleY), config.PanelHeadlineFontSize);
             subtitle.SetText(DefeatedCardPresenter.SubtitleText);
             Card("HeartCard", CardY, CardWidth, CardHeight);
-            heart = sprites.MakeSprite(Root, "Heart", sprites.Icons.Heart, Color.white, baseOrder + UiLayout.DialogLayer.Icon);
+            // Module 54: the leaving heart in front of the one that stays, so its whole shape is seen rising.
+            heart = sprites.MakeSprite(Root, "Heart", sprites.Icons.Heart, Color.white, baseOrder + StayingHeartLayer);
             heart.transform.localPosition = new Vector2(0f, HeartY);
             heart.transform.localScale = SpriteLibrary.FitInside(heart.sprite, UiLayout.DefeatedHeartSize);
             leavingHeart = sprites.MakeSprite(Root, "LeavingHeart", sprites.Icons.Heart, Color.white, baseOrder + UiLayout.DialogLayer.Icon);

@@ -48,9 +48,9 @@ download, of which the code is 8.1 MB and the data 7.9 MB.
 
 ## 2. The SRP Batcher
 
-- Chosen by the owner from the file of section 1. Off only when it
-  lowers the draw calls clearly and the frame time does not get worse
-  beyond the spread between runs.
+- Off, chosen by the owner from the first file of section 1: 112 instead
+  of 1082 draw calls on level 50 standing still, 129 instead of 990 with
+  the Trays busy, and no worse frame time.
 - TintedSprite.shader must draw the same picture both ways, flips and
   tints included.
 
@@ -64,18 +64,19 @@ download, of which the code is 8.1 MB and the data 7.9 MB.
   collab-proxy, ide.visualstudio.
 - Engine modules that nothing refers to leave the manifest. The plan
   proves for each one that no code, scene, asset or kept package needs
-  it, and that no kept module depends on it.
+  it, and that no kept module depends on it. Tilemap stays: the render
+  pipeline needs SpriteMask, which depends on it. Physics and Physics 2D
+  stay: DOTween's module files use them.
 - Managed code stripping goes from Minimal to Medium for the web build.
   A link.xml keeps what is reached only by name: the types JsonUtility
   fills and the DOTween modules. Every entry has its reason in the file.
-- Liberation Sans no longer ships: one of the game's own fonts becomes
-  TextMesh Pro's default. CREDITS.md and the in-game credits follow.
-- The atlas of the illustrations (avatars, coin packs, medals, icons) is
-  compressed for the web. The atlases of the gameplay sprites and of the
-  toy parts stay uncompressed, because compression draws bands on their
-  ramps. If the compressed atlas makes the level start or the first
-  screen slower on the phone, or a difference shows at the size the
-  pictures have on screen, it stays uncompressed too.
+- Liberation Sans no longer ships: Fredoka becomes TextMesh Pro's default.
+  The Hand and "Pick a color" banners and the development tools are drawn
+  in it from then on. CREDITS.md and the in-game credits follow.
+- The four atlases stay as they are. The web build already compresses
+  them (DXT5, 9 MB together before the download's own compression).
+- Unity's logo no longer ships: the splash screen is off, but its image
+  is still in the build.
 - The build report also lists the 30 largest assets and names an engine
   class the code uses that is missing from the build.
 - Settings that live in assets or project settings are set by a menu
@@ -83,8 +84,8 @@ download, of which the code is 8.1 MB and the data 7.9 MB.
 
 ## What must not change
 
-- Every capture looks as before, apart from what section 3 allows for the
-  illustrations.
+- Every capture looks as before. The text of the two booster banners is
+  the only thing that may look different.
 - Rules, timing, sounds, levels, saves and the page.
 
 ## Not in scope
@@ -125,3 +126,25 @@ little more and its faults show only in the web build.
 Plain text, also written to Claude outputs/report.md: files changed,
 test counts, the owner's Unity steps in order with exact menu paths,
 deviations with reasons.
+
+## Resolved during implementation
+
+- The four atlases were already compressed in the web build, so nothing
+  about them changed.
+- Liberation Sans also drew the infinity sign of unlimited hearts. The
+  owner chose the display font's 8 lying on its side.
+- The first captures with the SRP Batcher off showed the Snake without
+  its body and the Door's bar under its housing on their feature cards.
+  The body is a mesh and its shader read values Unity sets for sprites
+  only; TintedMesh.shader does without them. The housing now has a lower
+  order. The Tray stack at the Gate, flying Cubes against the "?" of a
+  Surprise Pixel and the two hearts of the Defeated card also no longer
+  depend on a tie.
+- Drawing level 50 with the batcher on and off, in turn within one run:
+  1082 and 110 draw calls standing still, 990 and 128 with the Trays
+  busy, and no worse frame time. Building it took 142 and 146 ms; the
+  ranges of the runs overlap (136 to 151 and 141 to 149).
+- WebGL Test build, before and after: 21.24 MB and 16.24 MB (code 12.30
+  and 10.23, data 8.73 and 5.80). It was played on a desktop and a
+  phone.
+- Edit Mode 4897 and Play Mode 32 tests green.

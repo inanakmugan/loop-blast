@@ -41,7 +41,6 @@ Made for this project (procedurally generated): launch, vanish, refill.
 
 - Loop Blast Display, a modified version of Lilita One by Juan Montoreano with the Turkish letters added, SIL Open Font License 1.1. https://fonts.google.com/specimen/Lilita+One
 - Fredoka by The Fredoka Project Authors, with the Turkish letters added, SIL Open Font License 1.1. https://github.com/hafontia/Fredoka-One
-- Liberation Sans, TextMesh Pro's default font, SIL Open Font License 1.1. Ships through TextMesh Pro's Resources folder.
 
 ## Code
 

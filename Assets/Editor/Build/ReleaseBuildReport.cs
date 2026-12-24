@@ -59,11 +59,16 @@ namespace LoopBlast.EditorTools.Release
     /// <summary>Everything the release build report states (Module 50), gathered by the build command.</summary>
     public sealed class ReleaseBuildFacts
     {
-        /// <summary>Creates the facts of one build.</summary>
+        /// <summary>
+        /// Creates the facts of one build. <paramref name="assetBytes"/> is every packed asset's size by path (null: none
+        /// known); <paramref name="missingClasses"/> is null when the engine classes could not be checked.
+        /// </summary>
         public ReleaseBuildFacts(DateTime builtAtLocal, string unityVersion, string bundleVersion, string result, int errors, int warnings,
             TimeSpan duration, string settingsSummary, IReadOnlyList<BuildFileSize> files, PackedTotal resources, PackedTotal textMeshProResources,
-            PackedTotal devLevels)
+            PackedTotal devLevels, IReadOnlyDictionary<string, long> assetBytes = null, IReadOnlyList<CodeMadeClass> missingClasses = null)
         {
+            AssetBytes = assetBytes ?? new Dictionary<string, long>();
+            MissingClasses = missingClasses;
             BuiltAtLocal = builtAtLocal;
             UnityVersion = unityVersion;
             BundleVersion = bundleVersion;
@@ -113,6 +118,12 @@ namespace LoopBlast.EditorTools.Release
 
         /// <summary>The part of <see cref="Resources"/> that is development levels (shipped, unreachable in a release build).</summary>
         public PackedTotal DevLevels { get; }
+
+        /// <summary>Every packed asset's size in the data, by path (Module 54).</summary>
+        public IReadOnlyDictionary<string, long> AssetBytes { get; }
+
+        /// <summary>Engine classes the game makes in code that the build left out (Module 54); null when not checked.</summary>
+        public IReadOnlyList<CodeMadeClass> MissingClasses { get; }
     }
 
     /// <summary>
@@ -141,6 +152,9 @@ namespace LoopBlast.EditorTools.Release
 
         /// <summary>The first line of a WebGL Test report (Module 50 device fixes): the test build is never the public one.</summary>
         public const string TestBuildWarning = "TEST BUILD FOR DEVICE TESTING ONLY. Never upload this as the public build.";
+
+        /// <summary>How many of the largest assets the report lists (Module 54).</summary>
+        public const int LargestAssetCount = 30;
 
         private const string Title = "Loop Blast WebGL release build";
         private const string TestTitle = "Loop Blast WebGL test build (no LTO)";
@@ -226,7 +240,44 @@ namespace LoopBlast.EditorTools.Release
             text.Append("Resources in the data: ").Append(Total(facts.Resources)).Append("; TextMesh Pro Resources ")
                 .Append(Total(facts.TextMeshProResources)).Append("; dev levels ").Append(Total(facts.DevLevels))
                 .AppendLine(" (shipped, unreachable in a release build)");
+            AppendClasses(text, facts.MissingClasses);
+            AppendLargestAssets(text, facts.AssetBytes);
             return text.ToString();
+        }
+
+        // A class left out would only fail in the player, when the code first makes one.
+        private static void AppendClasses(StringBuilder text, IReadOnlyList<CodeMadeClass> missing)
+        {
+            if (missing == null)
+            {
+                text.AppendLine("Engine classes the code makes: not checked (no class list from this build)");
+                return;
+            }
+
+            if (missing.Count == 0)
+            {
+                text.AppendLine("Engine classes the code makes: all in the build");
+                return;
+            }
+
+            foreach (var entry in missing)
+            {
+                text.Append("WARNING: the build left out ").Append(entry.ClassName).Append(" (module ").Append(entry.Module).Append("), which ")
+                    .Append(entry.MadeBy).AppendLine(" makes. Do not upload this build.");
+            }
+        }
+
+        private static void AppendLargestAssets(StringBuilder text, IReadOnlyDictionary<string, long> assetBytes)
+        {
+            var assets = new List<KeyValuePair<string, long>>(assetBytes);
+            assets.Sort((a, b) => a.Value != b.Value ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key));
+            var count = Math.Min(assets.Count, LargestAssetCount);
+            text.Append("Largest assets in the data (uncompressed), ").Append(count.ToString(CultureInfo.InvariantCulture)).Append(" of ")
+                .Append(assets.Count.ToString(CultureInfo.InvariantCulture)).AppendLine(":");
+            for (var i = 0; i < count; i++)
+            {
+                text.Append(Indent).Append(assets[i].Key).Append(' ').AppendLine(Megabytes(assets[i].Value));
+            }
         }
 
         /// <summary>

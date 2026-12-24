@@ -180,6 +180,13 @@ namespace LoopBlast.Runtime
         /// <summary>Offset from one gate Tray to the next one up the stack.</summary>
         public static readonly Vector2 GateTrayStackStep = new Vector2(0f, 0.12f);
 
+        /// <summary>
+        /// Camera-distance step between overlapping parts that share a sorting order (Module 54), as
+        /// <see cref="DoorStackDepthStep"/> for Doors: the nearer part draws on top. Without it Unity breaks the tie
+        /// itself, and differently with the SRP Batcher on and off. Orthographic, so nothing moves.
+        /// </summary>
+        public const float SharedOrderDepthStep = 0.001f;
+
         // Module 44 (D79): the level colours below take the indigo night of docs/ART-STYLE.md (the approved draft's
         // mapping); Hard and Very Hard levels use the same ones. Cubes, Bots and elements keep their look.
 

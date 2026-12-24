@@ -59,8 +59,11 @@ namespace LoopBlast.UI
         /// <summary>Shown next to full hearts (STRINGS hearts_max).</summary>
         public const string MaxText = "MAX";
 
-        /// <summary>Shown on the heart while unlimited hearts run.</summary>
-        public const string UnlimitedSign = "∞";
+        /// <summary>
+        /// Shown on the heart while unlimited hearts run: the display font's own 8 lying on its side (a TextMesh Pro tag),
+        /// because no font of the game has an infinity character (Module 54).
+        /// </summary>
+        public const string UnlimitedSign = "<rotate=90>8</rotate>";
 
         private const int SecondsPerMinute = 60;
         private const int SecondsPerHour = 3600;

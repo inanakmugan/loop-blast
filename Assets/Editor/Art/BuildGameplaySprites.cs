@@ -41,6 +41,12 @@ namespace LoopBlast.EditorTools.Art
         /// <summary>The one material every tinted sprite uses, so the Board batches.</summary>
         public const string TintedMaterialPath = "Assets/Art/TintedSprite.mat";
 
+        /// <summary>The shader of meshes made in code (Module 54): the tinted look without the values only SpriteRenderers get.</summary>
+        public const string TintedMeshShaderPath = "Assets/Shaders/TintedMesh.shader";
+
+        /// <summary>The material the Snake strips' materials are copied from; it also takes the shader into the build.</summary>
+        public const string TintedMeshMaterialPath = "Assets/Art/TintedMesh.mat";
+
         /// <summary>The owner's number font; never written.</summary>
         public const string NumberFontSource = "Assets/Fonts/Fredoka-Bold.ttf";
 
@@ -57,9 +63,8 @@ namespace LoopBlast.EditorTools.Art
         private const int NumberFontPadding = 9;
         private const int NumberFontAtlasSize = 512;
 
-        // The UI font: printable ASCII (space to tilde), a smaller sampling so it fits one 1024 atlas; the infinity sign
-        // of unlimited hearts is added when the source has it, else TMP's default font supplies it as a fallback.
-        private const string UiOptionalCharacters = "∞";
+        // The UI font: printable ASCII (space to tilde), a smaller sampling so it fits one 1024 atlas. It is also TMP's
+        // default font (Module 54), so nothing stands behind it: a character it lacks is not drawn.
         private const int UiFontSamplingSize = 64;
         private const int UiFontPadding = 6;
         private const int UiFontAtlasSize = 1024;
@@ -70,7 +75,7 @@ namespace LoopBlast.EditorTools.Art
 
         // Module 47 (D82): with the Latin letters of player names, the Turkish ones added to Fredoka included; no fallback font.
         private static readonly StaticFontSpec UiFontSpec =
-            new StaticFontSpec("UI font", NumberFontSource, UiFontPath, StaticFontSpec.PrintableAscii() + NameCharacters.UiFont(), UiOptionalCharacters,
+            new StaticFontSpec("UI font", NumberFontSource, UiFontPath, StaticFontSpec.PrintableAscii() + NameCharacters.UiFont(), string.Empty,
                 UiFontSamplingSize, UiFontPadding, UiFontAtlasSize);
 
         private const string CommandName = "Build Gameplay Sprites";
@@ -154,13 +159,19 @@ namespace LoopBlast.EditorTools.Art
 
             StaticFontBuilder.EnsureNoFallbacks(uiFont, changes);
 
-            var tintedMaterial = EnsureTintedMaterial(changes);
+            var tintedMaterial = EnsureMaterial(TintedShaderPath, TintedMaterialPath, changes);
             if (tintedMaterial == null)
             {
                 return;
             }
 
-            EnsureAsset(images, measurements, numberFont, uiFont, tintedMaterial, changes);
+            var tintedMeshMaterial = EnsureMaterial(TintedMeshShaderPath, TintedMeshMaterialPath, changes);
+            if (tintedMeshMaterial == null)
+            {
+                return;
+            }
+
+            EnsureAsset(images, measurements, numberFont, uiFont, tintedMaterial, tintedMeshMaterial, changes);
 
             // After the atlas no longer lists them, so it never points at a deleted texture.
             DeleteStaleOutputs(images, changes);
@@ -502,23 +513,23 @@ namespace LoopBlast.EditorTools.Art
             return font;
         }
 
-        // The one material every tinted sprite and the Snake body use: LoopBlast/Tinted Sprite. Created once and
-        // compared on every run; returns null (after a dialog) when the shader is missing.
-        private static Material EnsureTintedMaterial(List<string> changes)
+        // The material at materialPath with the shader at shaderPath: the one every tinted sprite uses, and the one for
+        // meshes. Created once and compared on every run; returns null (after a dialog) when the shader is missing.
+        private static Material EnsureMaterial(string shaderPath, string materialPath, List<string> changes)
         {
-            var shader = AssetDatabase.LoadAssetAtPath<Shader>(TintedShaderPath);
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPath);
             if (shader == null)
             {
-                EditorUtility.DisplayDialog(CommandName, $"Shader not found: {TintedShaderPath}. The sprites were built; the asset was not.", "OK");
+                EditorUtility.DisplayDialog(CommandName, $"Shader not found: {shaderPath}. The sprites were built; the asset was not.", "OK");
                 return null;
             }
 
-            var material = AssetDatabase.LoadAssetAtPath<Material>(TintedMaterialPath);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
             if (material == null)
             {
-                material = new Material(shader) { name = Path.GetFileNameWithoutExtension(TintedMaterialPath) };
-                AssetDatabase.CreateAsset(material, TintedMaterialPath);
-                changes.Add($"created {TintedMaterialPath}");
+                material = new Material(shader) { name = Path.GetFileNameWithoutExtension(materialPath) };
+                AssetDatabase.CreateAsset(material, materialPath);
+                changes.Add($"created {materialPath}");
                 return material;
             }
 
@@ -526,7 +537,7 @@ namespace LoopBlast.EditorTools.Art
             {
                 material.shader = shader;
                 EditorUtility.SetDirty(material);
-                changes.Add($"{TintedMaterialPath}: shader set to {shader.name}");
+                changes.Add($"{materialPath}: shader set to {shader.name}");
             }
 
             return material;
@@ -534,7 +545,7 @@ namespace LoopBlast.EditorTools.Art
 
         private static void EnsureAsset(
             IReadOnlyList<ProcessedImage> images, RecipeMeasurements measurements, TMP_FontAsset numberFont, TMP_FontAsset uiFont,
-            Material tintedMaterial, List<string> changes)
+            Material tintedMaterial, Material tintedMeshMaterial, List<string> changes)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameplaySprites>(AssetPath);
             if (asset == null)
@@ -580,6 +591,14 @@ namespace LoopBlast.EditorTools.Art
                 materialProperty.objectReferenceValue = tintedMaterial;
                 changes.Add($"GameplaySprites.tintedMaterial set to {TintedMaterialPath}");
             }
+
+            var meshMaterialProperty = RequireProperty(serialized, "tintedMeshMaterial");
+            if (meshMaterialProperty.objectReferenceValue != tintedMeshMaterial)
+            {
+                meshMaterialProperty.objectReferenceValue = tintedMeshMaterial;
+                changes.Add($"GameplaySprites.tintedMeshMaterial set to {TintedMeshMaterialPath}");
+            }
+
             SetFloat(serialized, "snakeHeadBackFraction", (float)measurements.SnakeHeadBackFraction, changes);
             SetFloat(serialized, "botBodyWidthFraction", (float)measurements.BotBodyWidthFraction, changes);
 

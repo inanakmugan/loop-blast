@@ -1,7 +1,7 @@
 // Loop Blast tinted sprite (Module 21, round 4): a copy of URP 17.3's 2D Sprite-Unlit-Default whose fragment
 // reads a packed texture instead of a colour image. R is the shade map (faces 1, edges darker), G the specular
-// mask with the sprite's gloss strength baked in, A the alpha. The vertex colour is the tint (already linear
-// for SpriteRenderers; meshes convert it in ViewColor). Output: tint x shade, mixed toward white by the mask.
+// mask with the sprite's gloss strength baked in, A the alpha. The vertex colour is the tint (already linear).
+// For SpriteRenderers only: a mesh draws with TintedMesh.shader. Output: tint x shade, mixed toward white by the mask.
 // One material serves every tinted sprite, so the Board keeps batching.
 Shader "LoopBlast/Tinted Sprite"
 {

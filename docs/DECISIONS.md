@@ -1946,7 +1946,16 @@ rules while the player types.
 - A change that makes the build smaller or the drawing cheaper stays
   only when it costs neither speed nor looks: the frame time, the level
   start and the captures are compared before and after.
-- Whether the SRP Batcher stays on is decided by that measurement.
+- The SRP Batcher is off. On level 50, the busiest, that takes the draw
+  calls from 1082 to 112 with the Board standing still and from 990 to
+  129 with the Trays busy, and the frame time in the Editor does not get
+  worse.
+- The text of the Hand and "Pick a color" banners is drawn in Fredoka,
+  like the rest of the game, so Liberation Sans can leave. The infinity
+  sign on the heart is the display font's 8 lying on its side.
+- Parts that overlap get an order of their own, and meshes made in code
+  draw with a shader that reads no per-sprite value: with the batcher
+  off, neither a tie nor such a value is sure.
 - Code reached only by name is listed in link.xml with its reason, and
   every web build is played through before it is uploaded.
 
@@ -1957,5 +1966,6 @@ rest. Adding a package back is one line in the manifest.
 
 **Rejected.**
 - High stripping: little more saved for faults that are hard to find.
-- Compressing every atlas: the ramps of the Cubes, panels and buttons
-  would show bands.
+- Changing the atlases: the web build already compresses all four, and
+  uncompressed ones would need more memory for a difference nobody asked
+  for.

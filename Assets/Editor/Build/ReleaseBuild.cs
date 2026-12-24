@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
-using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.WebGL;
 using UnityEngine;
@@ -200,17 +199,26 @@ namespace LoopBlast.EditorTools.Release
             var resources = new PackedTotal(0, 0);
             var textMeshPro = new PackedTotal(0, 0);
             var devLevels = new PackedTotal(0, 0);
+
+            // One asset can be packed as several objects (a texture and its sprites); the report states them together.
+            var assets = new Dictionary<string, long>(StringComparer.Ordinal);
             foreach (var packed in report.packedAssets)
             {
                 foreach (var asset in packed.contents)
                 {
                     var path = asset.sourceAssetPath;
+                    var bytes = (long)asset.packedSize;
+                    if (!string.IsNullOrEmpty(path))
+                    {
+                        assets.TryGetValue(path, out var known);
+                        assets[path] = known + bytes;
+                    }
+
                     if (!ReleaseBuildReport.IsResource(path))
                     {
                         continue;
                     }
 
-                    var bytes = (long)asset.packedSize;
                     resources = resources.Plus(bytes);
                     if (ReleaseBuildReport.IsTextMeshProResource(path))
                     {
@@ -226,11 +234,13 @@ namespace LoopBlast.EditorTools.Release
 
             var summary = report.summary;
             var files = Directory.Exists(output) ? ReleaseBuildReport.ReadFolder(output) : new BuildFileSize[0];
-            var settings = ReleaseBuildSettings.Summary(ReleaseSettingsSnapshot.ReadProject(),
-                PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.WebGL), codeOptimization, PlayerSettings.WebGL.template);
+            var settings = ReleaseBuildSettings.Summary(ReleaseSettingsSnapshot.ReadProject(), codeOptimization, PlayerSettings.WebGL.template);
+
+            // A build that failed leaves the class list of an earlier one behind.
+            var missingClasses = summary.result == BuildResult.Succeeded ? CodeMadeClasses.MissingFromBuild() : null;
             return new ReleaseBuildFacts(summary.buildEndedAt.ToLocalTime(), Application.unityVersion, PlayerSettings.bundleVersion,
                 summary.result.ToString(), summary.totalErrors, summary.totalWarnings, summary.totalTime, settings, files, resources, textMeshPro,
-                devLevels);
+                devLevels, assets, missingClasses);
         }
 
         private static void Fail(string commandName, string message)

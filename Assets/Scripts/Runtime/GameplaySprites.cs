@@ -38,6 +38,7 @@ namespace LoopBlast.Runtime
         [SerializeField] private Vector2 pipeHoleCenter = new Vector2(0.5f, 0.5f);
         [SerializeField] private TMP_FontAsset numberFont;
         [SerializeField] private Material tintedMaterial;
+        [SerializeField] private Material tintedMeshMaterial;
         [SerializeField] private Vector2 snakeNestHoleCenter = new Vector2(0.5f, 0.5f);
         [SerializeField] private Vector2 doorHousingSlotCenter = new Vector2(1f, 0.5f);
         [SerializeField] private float snakeHeadBackFraction = 1f;
@@ -128,15 +129,22 @@ namespace LoopBlast.Runtime
 
         /// <summary>
         /// The static Fredoka font asset for words (Module 31, D51): menus, buttons, dialog and level labels; the
-        /// printable ASCII set. Characters it lacks (the infinity sign) come from TMP's default font as fallback.
+        /// printable ASCII set and the letters of player names. It is also TMP's default font (Module 54), so a character
+        /// it lacks has no other font to come from.
         /// </summary>
         public TMP_FontAsset UiFont => uiFont;
 
         /// <summary>
-        /// The LoopBlast/Tinted Sprite material: every tinted sprite (packed shade map and gloss mask) and the
-        /// Snake body draw with it; fixed-colour sprites keep the plain sprite material.
+        /// The LoopBlast/Tinted Sprite material: every tinted sprite (packed shade map and gloss mask) draws with it;
+        /// fixed-colour sprites keep the plain sprite material. Never for a MeshRenderer: see <see cref="TintedMeshMaterial"/>.
         /// </summary>
         public Material TintedMaterial => tintedMaterial;
+
+        /// <summary>
+        /// The LoopBlast/Tinted Mesh material (Module 54), which the Snake strips' materials are copied from: the same
+        /// picture without the per-sprite tint and flip, which Unity fills for SpriteRenderers only.
+        /// </summary>
+        public Material TintedMeshMaterial => tintedMeshMaterial;
 
         /// <summary>Centre of the Snake nest's hole as a fraction of the sprite, from its top-left corner; the body ends there.</summary>
         public Vector2 SnakeNestHoleCenter => snakeNestHoleCenter;
@@ -172,6 +180,7 @@ namespace LoopBlast.Runtime
             Check(missing, numberFont, nameof(numberFont));
             Check(missing, uiFont, nameof(uiFont));
             Check(missing, tintedMaterial, nameof(tintedMaterial));
+            Check(missing, tintedMeshMaterial, nameof(tintedMeshMaterial));
             Check(missing, boosterAddTray, nameof(boosterAddTray));
             Check(missing, boosterHand, nameof(boosterHand));
             Check(missing, boosterShuffle, nameof(boosterShuffle));

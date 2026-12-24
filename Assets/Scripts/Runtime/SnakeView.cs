@@ -12,7 +12,8 @@ namespace LoopBlast.Runtime
     /// to the strip's tangent there, its faded back edge over the strip; the nest
     /// sprite, in the same Colour, sits under the body with its opening toward it and its measured
     /// hole on the last Cell's centre, where the body ends after darkening into the hole. Head, nest
-    /// and body cast soft drop shadows; all tinted parts use the tinted material.
+    /// and body cast soft drop shadows. The strips are meshes and draw with the tinted mesh material, the sprites with
+    /// the tinted sprite material (Module 54).
     /// The length always comes from the simulation (start, restart,
     /// SnakeRetracted); the head then moves along the path over
     /// EffectsConfig.SnakeRetractSeconds, easing out, and the strip is rebuilt only

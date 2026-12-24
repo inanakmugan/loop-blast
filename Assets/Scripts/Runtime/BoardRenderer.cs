@@ -852,7 +852,7 @@ namespace LoopBlast.Runtime
             var mark = markAt[cell.X, cell.Y];
             if (mark != null)
             {
-                mark.transform.localPosition = position;
+                mark.transform.localPosition = MarkPosition(position);
             }
         }
 
@@ -871,9 +871,13 @@ namespace LoopBlast.Runtime
             var mark = markAt[cell.X, cell.Y];
             if (mark != null)
             {
-                mark.transform.localPosition = home;
+                mark.transform.localPosition = MarkPosition(home);
             }
         }
+
+        // Refilled Cubes in flight and debris share the marks' sorting order; the marks are a step farther from the
+        // camera, so what flies passes over the "?" (Module 54).
+        private static Vector3 MarkPosition(Vector2 position) => new Vector3(position.x, position.y, Layout.SharedOrderDepthStep);
 
         // Puts a pooled "?" on the hidden Surprise Cube at (x, y).
         private void ShowMark(int x, int y)
@@ -891,7 +895,7 @@ namespace LoopBlast.Runtime
 
             var mark = freeMarks.Pop();
 
-            mark.transform.localPosition = CellToWorld(x, y);
+            mark.transform.localPosition = MarkPosition(CellToWorld(x, y));
             mark.transform.localScale = new Vector3(markSize, markSize, 1f);
             mark.gameObject.SetActive(true);
             markAt[x, y] = mark;

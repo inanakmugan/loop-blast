@@ -167,8 +167,18 @@ namespace LoopBlast.EditorTools.Capture
         }
 
         // The job of the run in progress: entering Play Mode reloads the scripts, so only its id survives.
-        private static CaptureJob PendingJob() =>
-            SessionState.GetString(JobKey, string.Empty) == PortfolioShots.JobId ? PortfolioShots.CreateJob() : CaptureAllDialogs.CreateJob();
+        private static CaptureJob PendingJob()
+        {
+            switch (SessionState.GetString(JobKey, string.Empty))
+            {
+                case PortfolioShots.JobId:
+                    return PortfolioShots.CreateJob();
+                case MeasurePerformance.JobId:
+                    return MeasurePerformance.CreateJob();
+                default:
+                    return CaptureAllDialogs.CreateJob();
+            }
+        }
 
         // Play Mode refused to start (compile errors, for example): the save goes back at once.
         private static void CheckPlayModeStarted()
