@@ -61,7 +61,9 @@ namespace LoopBlast.Runtime
                     rows[i], "Back", Layout.PickerRowColor, new Vector2(Layout.PickerRowWidth, Layout.PickerRowHeight), Layout.Sorting.PickerRow);
 
                 labels[i] = sprites.MakeText(rows[i], "Label", Layout.PickerRowFontSize, Layout.Sorting.PickerText);
-                labels[i].overflowMode = TextOverflowModes.Ellipsis;
+
+                // Cut, not dotted: the game's font has no ellipsis character (Module 54).
+                labels[i].overflowMode = TextOverflowModes.Truncate;
                 labels[i].rectTransform.sizeDelta = new Vector2(Layout.PickerRowTextWidth, Layout.PickerRowHeight);
                 labels[i].SetText(levels[i]);
             }
