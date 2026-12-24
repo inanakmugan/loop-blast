@@ -105,7 +105,7 @@ up".
 
   ![Four images and the level boards Image to Level made from them](media/image_to_level.png)
 
-- **Tests and CI.** 4,816 Edit Mode tests and 32 Play Mode tests (NUnit,
+- **Tests and CI.** 4,897 Edit Mode tests and 32 Play Mode tests (NUnit,
   Unity Test Framework), all passing in the last run. The `Tests` workflow
   on GitHub Actions builds the engine-free assemblies under .NET 8 and runs
   their tests on every push and pull request, with line coverage in the job
@@ -191,7 +191,7 @@ Top folders:
 
 ## Design record
 
-Code comments cite design decisions as D1 to D92 and module specifications
+Code comments cite design decisions as D1 to D93 and module specifications
 by number; both are in `docs/`.
 
 - [`docs/MECHANICS.md`](docs/MECHANICS.md): the rules, each marked verified,

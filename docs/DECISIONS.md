@@ -1951,7 +1951,11 @@ rules while the player types.
   129 with the Trays busy, and the frame time in the Editor does not get
   worse.
 - The text of the Hand and "Pick a color" banners is drawn in Fredoka,
-  like the rest of the game, so Liberation Sans can leave.
+  like the rest of the game, so Liberation Sans can leave. The infinity
+  sign on the heart is the display font's 8 lying on its side.
+- Parts that overlap get an order of their own, and meshes made in code
+  draw with a shader that reads no per-sprite value: with the batcher
+  off, neither a tie nor such a value is sure.
 - Code reached only by name is listed in link.xml with its reason, and
   every web build is played through before it is uploaded.
 

@@ -138,3 +138,14 @@ file keeps the reasons.
 - Phones taller than 9:16 (20:9) show the camera's reference area with
   empty bands; check the layout on a real phone, not only the 9:16 Game
   view.
+- With the SRP Batcher off Unity joins neighbouring sprites, which took
+  the busiest level from 1082 draw calls to 110. Two things break with
+  it: a MeshRenderer whose shader reads unity_SpriteColor or
+  unity_SpriteProps gets no sure value for them, and overlapping sprites
+  with equal order and depth may change places. Compare captures before
+  and after.
+- A frame time from another run says little: the same project was 17
+  percent slower half an hour later. Measure both ways in turn within
+  one run.
+- A WebGL Release build takes 45 minutes when little is cached. WebGL
+  Test strips the same way in about six, so try changes there.

@@ -126,3 +126,25 @@ little more and its faults show only in the web build.
 Plain text, also written to Claude outputs/report.md: files changed,
 test counts, the owner's Unity steps in order with exact menu paths,
 deviations with reasons.
+
+## Resolved during implementation
+
+- The four atlases were already compressed in the web build, so nothing
+  about them changed.
+- Liberation Sans also drew the infinity sign of unlimited hearts. The
+  owner chose the display font's 8 lying on its side.
+- The first captures with the SRP Batcher off showed the Snake without
+  its body and the Door's bar under its housing on their feature cards.
+  The body is a mesh and its shader read values Unity sets for sprites
+  only; TintedMesh.shader does without them. The housing now has a lower
+  order. The Tray stack at the Gate, flying Cubes against the "?" of a
+  Surprise Pixel and the two hearts of the Defeated card also no longer
+  depend on a tie.
+- Drawing level 50 with the batcher on and off, in turn within one run:
+  1082 and 110 draw calls standing still, 990 and 128 with the Trays
+  busy, and no worse frame time. Building it took 142 and 146 ms; the
+  ranges of the runs overlap (136 to 151 and 141 to 149).
+- WebGL Test build, before and after: 21.24 MB and 16.24 MB (code 12.30
+  and 10.23, data 8.73 and 5.80). It was played on a desktop and a
+  phone.
+- Edit Mode 4897 and Play Mode 32 tests green.
