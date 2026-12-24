@@ -10,10 +10,10 @@ using UnityEngine;
 namespace LoopBlast.Tests
 {
     /// <summary>
-    /// Regression: Loop Blast > Build > WebGL Test left Gzip in ProjectSettings.asset, because the values were restored in
-    /// memory only, after the build had saved the project. These tests run the apply and restore without a build, saving in
-    /// between as the build does, and check the project's values in memory and on disk. They restore the project themselves
-    /// if the class under test does not. Unity only; not in the CI list.
+    /// Regression: Loop Blast > Build > WebGL Test left its compression in ProjectSettings.asset (gzip, while the release
+    /// was Brotli), because the values were restored in memory only, after the build had saved the project. These tests run
+    /// the apply and restore without a build, saving in between as the build does, and check the project's values in memory
+    /// and on disk. They restore the project themselves if the class under test does not. Unity only; not in the CI list.
     /// </summary>
     public sealed class BuildOnlySettingsTests
     {
@@ -90,14 +90,15 @@ namespace LoopBlast.Tests
             Assert.AreEqual(isRunInBackground, PlayerSettings.runInBackground, "not a build-only value");
         }
 
-        // The test build's values, or the release ones when the project happens to hold the test build's already.
+        // The test build's value, or the release one when the project happens to hold the test build's already.
         private WasmCodeOptimization OtherOptimization() =>
             projectOptimization != ReleaseBuildSettings.TestCodeOptimization
                 ? ReleaseBuildSettings.TestCodeOptimization
                 : ReleaseBuildSettings.CodeOptimization;
 
+        // Always a value the project does not hold: both builds are gzip (D94), so the release value would not differ.
         private WebGLCompressionFormat OtherCompression() =>
-            projectCompression != ReleaseBuildSettings.TestCompression ? ReleaseBuildSettings.TestCompression : ReleaseBuildSettings.Compression;
+            projectCompression != ReleaseBuildSettings.TestCompression ? ReleaseBuildSettings.TestCompression : WebGLCompressionFormat.Brotli;
 
         private static int CompressionOnDisk()
         {

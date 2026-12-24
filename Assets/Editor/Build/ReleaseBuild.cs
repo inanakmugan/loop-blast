@@ -9,9 +9,10 @@ using UnityEngine;
 namespace LoopBlast.EditorTools.Release
 {
     /// <summary>
-    /// What differs between Loop Blast > Build > WebGL Release and WebGL Test (Module 50 device fixes): the command's name,
-    /// the code optimization and compression set for the build only, the output folder, the report path and whether the
-    /// report carries the test warning. Everything else is the release build.
+    /// What Loop Blast > Build > WebGL Release and WebGL Test (Module 50 device fixes) each set for themselves: the
+    /// command's name, the code optimization and compression set for the build only, the output folder, the report path and
+    /// whether the report carries the test warning. The compression is gzip in both (D94), each from its own constant.
+    /// Everything else is the release build.
     /// </summary>
     public readonly struct WebGLBuildKind
     {
@@ -31,7 +32,7 @@ namespace LoopBlast.EditorTools.Release
         public static WebGLBuildKind Release => new WebGLBuildKind("WebGL Release", ReleaseBuildSettings.CodeOptimization,
             ReleaseBuildSettings.Compression, ReleaseBuildSettings.OutputFolder, ReleaseBuildSettings.ReportPath, false);
 
-        /// <summary>The device test build: no LTO, gzip, its own folder and report.</summary>
+        /// <summary>The device test build: no LTO, its own folder and report; gzip whatever the release build uses.</summary>
         public static WebGLBuildKind Test => new WebGLBuildKind("WebGL Test", ReleaseBuildSettings.TestCodeOptimization,
             ReleaseBuildSettings.TestCompression, ReleaseBuildSettings.TestOutputFolder, ReleaseBuildSettings.TestReportPath, true);
 

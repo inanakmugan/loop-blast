@@ -88,10 +88,13 @@ namespace LoopBlast.EditorTools.Release
         /// <summary>Owner's choice (Module 50 answer 4); also the browser tab title.</summary>
         public const string ProductName = "Loop Blast";
 
-        /// <summary>Brotli: the smallest download.</summary>
-        public const WebGLCompressionFormat Compression = WebGLCompressionFormat.Brotli;
+        /// <summary>
+        /// Gzip (D94): itch.io does not send Brotli files on as they are, the data file arrives uncompressed; the data file
+        /// of a gzip build arrives compressed.
+        /// </summary>
+        public const WebGLCompressionFormat Compression = WebGLCompressionFormat.Gzip;
 
-        /// <summary>Off (Module 50 answer 2, as Gate Rush shipped on itch.io): .br files the browser decompresses on Content-Encoding: br.</summary>
+        /// <summary>Off (Module 50 answer 2, as Gate Rush shipped on itch.io): .gz files the browser decompresses on Content-Encoding: gzip.</summary>
         public const bool IsDecompressionFallback = false;
 
         /// <summary>Explicitly thrown only: the level-load failure path and the save store rely on catch blocks.</summary>
@@ -136,7 +139,7 @@ namespace LoopBlast.EditorTools.Release
         /// <summary>
         /// The test build's compression, set for the build and restored after it: a phone opens the test build by the
         /// computer's LAN address over plain http, not a secure context, where browsers do not accept Brotli; gzip works
-        /// there and builds faster.
+        /// there. Its own constant, so the test build does not depend on the release choice.
         /// </summary>
         public const WebGLCompressionFormat TestCompression = WebGLCompressionFormat.Gzip;
 
