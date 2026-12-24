@@ -333,15 +333,24 @@ namespace LoopBlast.EditorTools.Capture
 
         /// <summary>
         /// The dialog's line for a situation measured both ways, for example "Level 50, standing still: 60 draw calls and
-        /// 1.21 ms with the SRP Batcher on, 24 draw calls and 1.05 ms with it off."
+        /// 1.21 ms with the SRP Batcher on, 24 draw calls and 1.05 ms with it off." A level build has no draw calls to
+        /// name, only its time.
         /// </summary>
         public static string BatcherLine(string title, SituationResult on, SituationResult off) =>
             $"{title}: {CostText(on)} with the SRP Batcher on, {CostText(off)} with it off.";
 
-        private static string CostText(SituationResult result) =>
-            result.IsMeasured
+        private static string CostText(SituationResult result)
+        {
+            if (!result.IsMeasured)
+            {
+                return NotMeasured;
+            }
+
+            var buildTime = result.ValueOf(BuildTime);
+            return double.IsNaN(buildTime)
                 ? $"{Number(result.ValueOf(MedianDrawCalls))} draw calls and {Number(result.ValueOf(MedianTime))} ms"
-                : NotMeasured;
+                : $"{Number(buildTime)} ms";
+        }
 
         private static PerformanceFile FirstWith(string situation, IReadOnlyList<PerformanceFile> files)
         {

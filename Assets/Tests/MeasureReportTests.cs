@@ -172,6 +172,12 @@ namespace LoopBlast.Tests
         }
 
         [Test]
+        public void BatcherLine_LevelBuild_NamesOnlyTheTime() =>
+            Assert.AreEqual(
+                "Level 50, being built: 11 ms with the SRP Batcher on, 22 ms with it off.",
+                MeasureReport.BatcherLine("Level 50, being built", MeasureReport.OfBuilds("on", new[] { Run(1, 10) }), MeasureReport.OfBuilds("off", new[] { Run(2, 20) })));
+
+        [Test]
         public void BatcherLine_OneWayFailed_SaysNotMeasured() =>
             StringAssert.EndsWith("not measured with it off.",
                 MeasureReport.BatcherLine("Level 50", Frames("on", 1.21), new SituationResult("off", "it timed out")));

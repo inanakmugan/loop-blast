@@ -15,7 +15,7 @@ namespace LoopBlast.EditorTools.Capture
     /// The Play Mode half of Loop Blast > Dev > Measure Performance (Module 54). Every situation is played several times,
     /// each time from a new player, and its frames are read with Unity's own counters (<see cref="FrameRecorders"/>). Game
     /// time advances one simulation tick per frame, so every run draws the same frames however fast the computer is. The
-    /// two situations that draw the Board are played with the SRP Batcher on and off, run by run in turn, so that slow
+    /// three situations that load the level are played with the SRP Batcher on and off, run by run in turn, so that slow
     /// drift of the computer reaches both alike; the switch is turned before the level is loaded. Only the running
     /// pipeline's switch is turned, which no file holds, and both changed settings go back at the end of every run
     /// (<see cref="TemporaryValue{T}"/>). A run in which the Game view loses focus is thrown away and played again.
@@ -59,6 +59,8 @@ namespace LoopBlast.EditorTools.Capture
         private string StillTitle => $"Level {busiest.Number}, standing still";
 
         private string BusyTitle => $"Level {busiest.Number}, Trays busy";
+
+        private string BuildTitle => $"Level {busiest.Number}, being built";
 
         // The game and Unity mean the Game view by focus; the Editor itself must be in front as well.
         private static bool HasFocus => EditorApplication.isFocused && Application.isFocused;
@@ -106,10 +108,9 @@ namespace LoopBlast.EditorTools.Capture
         {
             const string map = "Map, standing still";
             AddSituation(map, () => MeasureOneWay(map, MapStill, MeasureReport.OfFrames), map);
-            AddSituation(StillTitle, () => MeasureBothWays(StillTitle, LevelStill), Section(StillTitle, true), Section(StillTitle, false));
-            AddSituation(BusyTitle, () => MeasureBothWays(BusyTitle, LevelBusy), Section(BusyTitle, true), Section(BusyTitle, false));
-            var build = $"Level {busiest.Number}, being built";
-            AddSituation(build, () => MeasureOneWay(build, LevelBuilt, MeasureReport.OfBuilds), build);
+            AddSituation(StillTitle, () => MeasureBothWays(StillTitle, LevelStill, MeasureReport.OfFrames), Section(StillTitle, true), Section(StillTitle, false));
+            AddSituation(BusyTitle, () => MeasureBothWays(BusyTitle, LevelBusy, MeasureReport.OfFrames), Section(BusyTitle, true), Section(BusyTitle, false));
+            AddSituation(BuildTitle, () => MeasureBothWays(BuildTitle, LevelBuilt, MeasureReport.OfBuilds), Section(BuildTitle, true), Section(BuildTitle, false));
         }
 
         /// <inheritdoc />
@@ -157,7 +158,7 @@ namespace LoopBlast.EditorTools.Capture
                 summary.Append("\nThe file could not be written: ").Append(exception.Message);
             }
 
-            summary.Append('\n').Append(BatcherLine(StillTitle)).Append('\n').Append(BatcherLine(BusyTitle));
+            summary.Append('\n').Append(BatcherLine(StillTitle)).Append('\n').Append(BatcherLine(BusyTitle)).Append('\n').Append(BatcherLine(BuildTitle));
             foreach (var note in Notes)
             {
                 summary.Append('\n').Append(note);
@@ -251,7 +252,8 @@ namespace LoopBlast.EditorTools.Capture
             results[section] = report(section, runs);
         }
 
-        private IEnumerator MeasureBothWays(string title, Func<List<FrameSample>, IEnumerator> play)
+        private IEnumerator MeasureBothWays(string title, Func<List<FrameSample>, IEnumerator> play,
+            Func<string, IReadOnlyList<IReadOnlyList<FrameSample>>, SituationResult> report)
         {
             var on = new List<List<FrameSample>>();
             var off = new List<List<FrameSample>>();
@@ -265,8 +267,8 @@ namespace LoopBlast.EditorTools.Capture
                 yield return PlayRun(false, play, off, discards);
             }
 
-            results[Section(title, true)] = MeasureReport.OfFrames(Section(title, true), on);
-            results[Section(title, false)] = MeasureReport.OfFrames(Section(title, false), off);
+            results[Section(title, true)] = report(Section(title, true), on);
+            results[Section(title, false)] = report(Section(title, false), off);
         }
 
         // One run from a new player, played again while the Game view loses focus during it, and added to runs.
