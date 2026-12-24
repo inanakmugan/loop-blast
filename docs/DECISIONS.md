@@ -1936,3 +1936,26 @@ D82 and records what Module 47 shipped.
 
 **Rationale.** The dialog keeps the game's look and applies the name
 rules while the player types.
+
+## D93: What the game does not use does not ship (Module 54)
+
+**Decision.**
+- Packages, engine modules, default fonts and post-processing textures
+  the game does not use leave the project, and managed code stripping
+  for the web build is Medium.
+- A change that makes the build smaller or the drawing cheaper stays
+  only when it costs neither speed nor looks: the frame time, the level
+  start and the captures are compared before and after.
+- Whether the SRP Batcher stays on is decided by that measurement.
+- Code reached only by name is listed in link.xml with its reason, and
+  every web build is played through before it is uploaded.
+
+**Rationale.** The web build is downloaded before the first screen, and
+part of its 16 MB is never used. Stripping faults show only in the web
+build, so the tests check what they can and the play-through does the
+rest. Adding a package back is one line in the manifest.
+
+**Rejected.**
+- High stripping: little more saved for faults that are hard to find.
+- Compressing every atlas: the ramps of the Cubes, panels and buttons
+  would show bands.

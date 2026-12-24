@@ -146,3 +146,6 @@ deviations with reasons.
   .meta ("Failed to write meta file"), so that case is tried again too.
 - Edit Mode 4816 and Play Mode 32 tests green. The WebGL Test build was
   checked in a desktop browser and on a phone.
+- The release, the check with a second upload and the new Level Editor
+  shot move to the end of Module 54, so the game is built, played
+  through and uploaded once for both modules.
