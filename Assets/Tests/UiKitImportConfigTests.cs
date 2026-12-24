@@ -34,8 +34,8 @@ namespace LoopBlast.Tests
                 (UiKitRecipe.Files.CoinPack1, 256), (UiKitRecipe.Files.CoinPack2, 256), (UiKitRecipe.Files.CoinPack3, 256),
                 (UiKitRecipe.Files.CoinPack4, 256), (UiKitRecipe.Files.CoinPack5, 256), (UiKitRecipe.Files.CoinPack6, 256),
                 (UiKitRecipe.Files.MedalGold, 192), (UiKitRecipe.Files.MedalSilver, 192), (UiKitRecipe.Files.MedalBronze, 192),
-                (UiKitRecipe.Files.IconPause, 128), (UiKitRecipe.Files.IconEffects, 128), (UiKitRecipe.Files.IconGear, 96),
-                (UiKitRecipe.Files.IconPlus, 96), (UiKitRecipe.Files.IconCheck, 160), (UiKitRecipe.Files.IconClose, 128)
+                (UiKitRecipe.Files.IconEffects, 128), (UiKitRecipe.Files.IconGear, 96), (UiKitRecipe.Files.IconPlus, 96),
+                (UiKitRecipe.Files.IconCheck, 160)
             };
             foreach (var (file, side) in sizes)
             {
@@ -64,13 +64,13 @@ namespace LoopBlast.Tests
             Assert.AreEqual((float)entry.Lip / face, LoopBlast.Runtime.UiConfig.AvatarDiscLipFraction, 1e-6f);
         }
 
-        // Module 46 (D81): the import reads only the names the config lists: the 34 kit sprites (Module 47: with the 12
-        // avatars) and the 39 toy parts, no old kit name.
+        // Module 46 (D81): the import reads only the names the config lists: the 31 kit sprites (Module 47: with the 12
+        // avatars; Module 53: without the three unused icons) and the 39 toy parts, no old kit name.
         [Test]
         public void FileNames_ListedNamesOnly_NoOldKitName()
         {
             CollectionAssert.AreEquivalent(UiKitRecipe.FileNames, config.FileNames);
-            Assert.AreEqual(73, config.FileNames.Count);
+            Assert.AreEqual(70, config.FileNames.Count);
             foreach (var old in new[] { "menu_bg.png", "node_current.png", "path.png", "button_play.png", "topbar_pill.png", "dialog_panel.png",
                          "dialog_title.png", "card_inner.png", "slider_knob.png", "badge_green.png", "medallion_frame.png" })
             {
@@ -221,9 +221,9 @@ namespace LoopBlast.Tests
         {
             var serialized = new SerializedObject(config);
             var sprites = serialized.FindProperty("sprites");
-            sprites.GetArrayElementAtIndex(0).FindPropertyRelative("file").stringValue = UiKitRecipe.Files.IconPlus;
-            sprites.GetArrayElementAtIndex(6).FindPropertyRelative("longestSide").intValue = 5000;
-            sprites.GetArrayElementAtIndex(7).FindPropertyRelative("file").stringValue = "menu_bg.png";
+            EntryNamed(sprites, UiKitRecipe.Files.IconGear).FindPropertyRelative("file").stringValue = UiKitRecipe.Files.IconPlus;
+            EntryNamed(sprites, UiKitRecipe.Files.IconHome).FindPropertyRelative("longestSide").intValue = 5000;
+            EntryNamed(sprites, UiKitRecipe.Files.IconSound).FindPropertyRelative("file").stringValue = "menu_bg.png";
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var errors = string.Join(" ", config.Validate());
@@ -233,6 +233,21 @@ namespace LoopBlast.Tests
             StringAssert.Contains("Apply UI Kit Import Defaults", errors);
             StringAssert.Contains(UiKitRecipe.Files.IconHome, errors);
             StringAssert.Contains("'menu_bg.png', which is unknown", errors, "an old kit name is refused (Module 46)");
+        }
+
+        // Module 53: an entry by its file name, so a change of the list cannot shift which entry a test edits.
+        private static SerializedProperty EntryNamed(SerializedProperty entries, string file)
+        {
+            for (var i = 0; i < entries.arraySize; i++)
+            {
+                var entry = entries.GetArrayElementAtIndex(i);
+                if (entry.FindPropertyRelative("file").stringValue == file)
+                {
+                    return entry;
+                }
+            }
+
+            throw new AssertionException($"{entries.name} has no entry for {file}.");
         }
     }
 }

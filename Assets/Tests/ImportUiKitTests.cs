@@ -204,7 +204,7 @@ namespace LoopBlast.Tests
             Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.MedalSilver, AssetDatabase.GetAssetPath(kit.MedalOf(2)));
             Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.MedalBronze, AssetDatabase.GetAssetPath(kit.MedalOf(3)));
             Assert.IsNull(kit.MedalOf(4));
-            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.IconPause, AssetDatabase.GetAssetPath(kit.IconPause));
+            Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.IconGear, AssetDatabase.GetAssetPath(kit.IconGear));
             Assert.AreEqual(OutputFolder + "/" + UiKitRecipe.Files.IconEffects, AssetDatabase.GetAssetPath(kit.IconEffects));
         }
 
@@ -445,13 +445,16 @@ namespace LoopBlast.Tests
 
         // Module 52: the import writes each new PNG's .meta on ImportAsset and again a moment later on SaveAndReimport; on
         // Windows a scanner (antivirus, indexer) can still hold the fresh .meta, and Unity logs "Cannot open file '...meta'
-        // for write". The run compares before it saves, so running it again is what the owner would do with the menu
-        // command: when the only errors logged are that lock on this case's own folder, wait and run again. Any other error
-        // logged fails the case. The changes of every attempt are returned together, so the first run still reports them.
+        // for write", sometimes followed by "Failed to write meta file '...meta'" for the same lock (Module 53). The run
+        // compares before it saves, so running it again is what the owner would do with the menu command: when the only
+        // errors logged are these two lines on this case's own folder, wait and run again. Any other error logged fails the
+        // case. The changes of every attempt are returned together, so the first run still reports them.
         private const int MaxRunAttempts = 3;
         private const int LockedMetaRetryMilliseconds = 500;
-        private const string LockedMetaMessageStart = "Cannot open file '";
-        private const string LockedMetaMessageEnd = ".meta' for write";
+        private const string LockedMetaOpenStart = "Cannot open file '";
+        private const string LockedMetaOpenEnd = ".meta' for write";
+        private const string LockedMetaWriteStart = "Failed to write meta file '";
+        private const string LockedMetaWriteEnd = ".meta'";
 
         private UiImportResult Run()
         {
@@ -515,8 +518,11 @@ namespace LoopBlast.Tests
         }
 
         private bool IsLockedMetaInThisCase(string message) =>
-            message.StartsWith(LockedMetaMessageStart + OutputRoot + "/", StringComparison.Ordinal)
-            && message.Contains(LockedMetaMessageEnd);
+            IsMetaMessageInThisCase(message, LockedMetaOpenStart, LockedMetaOpenEnd)
+            || IsMetaMessageInThisCase(message, LockedMetaWriteStart, LockedMetaWriteEnd);
+
+        private bool IsMetaMessageInThisCase(string message, string start, string end) =>
+            message.StartsWith(start + OutputRoot + "/", StringComparison.Ordinal) && message.Contains(end);
 
         private void AssertRefused(UiImportResult result, string file)
         {

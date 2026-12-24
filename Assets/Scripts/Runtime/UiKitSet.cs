@@ -13,7 +13,7 @@ namespace LoopBlast.Runtime
     /// the set to AppRoot, which hands it to <see cref="SpriteLibrary"/>; Setup Game Scene assigns it to GameBootstrap.
     /// Nothing loads it during play, and both scenes refuse to start while any entry is missing. Module 41 (D75): the
     /// dialog kit, with the frame and ribbon images of the Hard and Very Hard tiers (D67). Module 42 (D76): the coin
-    /// pack pictures, the leaderboard medals, the pause and effects icons and the booster badges. Module 43 (D78): the
+    /// pack pictures, the leaderboard medals, the effects icon and the booster badges. Module 43 (D78): the
     /// toy parts drawn by Tools/ToyKit/toy_kit.py, each with its face (<see cref="ToySprite"/>); the map uses them, the
     /// other screens keep the older images until their module. Module 44 (D79): the level screen's toy parts (pause,
     /// tier title plates, Slot well, the booster disc and its navy and green count badges). Module 45 (D80): the dialog
@@ -27,14 +27,12 @@ namespace LoopBlast.Runtime
         [SerializeField] private Sprite iconGear;
         [SerializeField] private Sprite iconPlus;
         [SerializeField] private Sprite iconCheck;
-        [SerializeField] private Sprite iconClose;
         [SerializeField] private Sprite iconResume;
         [SerializeField] private Sprite iconRestart;
         [SerializeField] private Sprite iconHome;
         [SerializeField] private Sprite iconSound;
         [SerializeField] private Sprite iconSoundOff;
         [SerializeField] private Sprite iconMusic;
-        [SerializeField] private Sprite iconVibration;
 
         // Module 42 (D76).
         [SerializeField] private Sprite coinPack1;
@@ -46,7 +44,6 @@ namespace LoopBlast.Runtime
         [SerializeField] private Sprite medalGold;
         [SerializeField] private Sprite medalSilver;
         [SerializeField] private Sprite medalBronze;
-        [SerializeField] private Sprite iconPause;
         [SerializeField] private Sprite iconEffects;
 
         // Module 47 (D82): the 12 robot avatars, in the order of AvatarOf.
@@ -244,9 +241,6 @@ namespace LoopBlast.Runtime
         /// <summary>The check of a won node.</summary>
         public Sprite IconCheck => iconCheck;
 
-        /// <summary>The white "X" of the close button.</summary>
-        public Sprite IconClose => iconClose;
-
         /// <summary>The Resume icon.</summary>
         public Sprite IconResume => iconResume;
 
@@ -261,9 +255,6 @@ namespace LoopBlast.Runtime
 
         /// <summary>The effects row's sparkle (Module 42).</summary>
         public Sprite IconEffects => iconEffects;
-
-        /// <summary>The pause icon (Module 42); no reader since Module 44, kept with the other icons until Module 47.</summary>
-        public Sprite IconPause => iconPause;
 
         /// <summary>How many coin pack pictures the kit has (Module 42): the shop shows at most this many packs.</summary>
         public const int CoinPackArtCount = 6;
@@ -357,9 +348,6 @@ namespace LoopBlast.Runtime
         /// <summary>The music row's icon.</summary>
         public Sprite IconMusic => iconMusic;
 
-        /// <summary>The haptics row's icon; no row exists yet (D54).</summary>
-        public Sprite IconVibration => iconVibration;
-
         /// <summary>The display font (Lilita One).</summary>
         public TMP_FontAsset DisplayFont => displayFont;
 
@@ -373,14 +361,12 @@ namespace LoopBlast.Runtime
             Check(missing, iconGear, nameof(iconGear));
             Check(missing, iconPlus, nameof(iconPlus));
             Check(missing, iconCheck, nameof(iconCheck));
-            Check(missing, iconClose, nameof(iconClose));
             Check(missing, iconResume, nameof(iconResume));
             Check(missing, iconRestart, nameof(iconRestart));
             Check(missing, iconHome, nameof(iconHome));
             Check(missing, iconSound, nameof(iconSound));
             Check(missing, iconSoundOff, nameof(iconSoundOff));
             Check(missing, iconMusic, nameof(iconMusic));
-            Check(missing, iconVibration, nameof(iconVibration));
             Check(missing, coinPack1, nameof(coinPack1));
             Check(missing, coinPack2, nameof(coinPack2));
             Check(missing, coinPack3, nameof(coinPack3));
@@ -390,7 +376,6 @@ namespace LoopBlast.Runtime
             Check(missing, medalGold, nameof(medalGold));
             Check(missing, medalSilver, nameof(medalSilver));
             Check(missing, medalBronze, nameof(medalBronze));
-            Check(missing, iconPause, nameof(iconPause));
             Check(missing, iconEffects, nameof(iconEffects));
             Check(missing, avatar01, nameof(avatar01));
             Check(missing, avatar02, nameof(avatar02));

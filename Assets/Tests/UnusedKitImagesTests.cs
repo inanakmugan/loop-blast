@@ -6,9 +6,9 @@ using NUnit.Framework;
 namespace LoopBlast.Tests
 {
     /// <summary>
-    /// Module 46 (D81): the candidate finder of Loop Blast > Art > Remove Unused Kit Images. It keeps the toy parts, icons,
-    /// coin packs and medals, anything an asset references and anything the kit config lists; it finds the old kit
-    /// images and the old Slot pad; a second run on what is left finds nothing.
+    /// Module 46 (D81): the candidate finder of Loop Blast > Art > Remove Unused Kit Images. It keeps the toy parts, coin
+    /// packs and medals, anything an asset references and anything the kit config lists; it finds the old kit images,
+    /// the old Slot pad and (Module 53) an icon nothing uses; a second run on what is left finds nothing.
     /// </summary>
     public sealed class UnusedKitImagesTests
     {
@@ -17,14 +17,15 @@ namespace LoopBlast.Tests
         private static readonly string[] Project =
         {
             Kit + "menu_bg.png", Kit + "dialog_panel.png", Kit + "dialog_panel_hard.png", Kit + "topbar_pill.png", Kit + "badge_blue.png",
-            Kit + "toy_card_cream.png", Kit + "toy_avatar_disc.png", Kit + "icon_close.png", Kit + "icon_gear.png", Kit + "coin_pack_3.png",
-            Kit + "medal_gold.png", Kit + "referenced.png", Kit + "listed.png",
+            Kit + "toy_card_cream.png", Kit + "toy_avatar_disc.png", Kit + "icon_close.png", Kit + "icon_gear.png", Kit + "icon_home.png",
+            Kit + "coin_pack_3.png", Kit + "medal_gold.png", Kit + "referenced.png", Kit + "listed.png",
             UnusedKitImages.SlotImage, "Assets/Art/Sprites/tray.png", "Assets/Art/UI/Icons/coin.png", "Assets/Art/UI/Kit/Sub/old.png",
             "Assets/Art/UI/UiKit.asset", Kit + "notes.txt"
         };
 
         private static IReadOnlyList<string> FindIn(IEnumerable<string> paths) =>
-            UnusedKitImages.Find(paths, new HashSet<string> { Kit + "referenced.png" }, new HashSet<string> { "listed.png" });
+            UnusedKitImages.Find(paths, new HashSet<string> { Kit + "referenced.png", Kit + "icon_home.png" },
+                new HashSet<string> { "listed.png", "icon_gear.png" });
 
         [Test]
         public void Find_OldKitImagesAndTheSlotPad_Sorted()
@@ -33,12 +34,13 @@ namespace LoopBlast.Tests
 
             CollectionAssert.AreEqual(new[]
             {
-                Kit + "badge_blue.png", Kit + "dialog_panel.png", Kit + "dialog_panel_hard.png", Kit + "menu_bg.png", Kit + "topbar_pill.png",
-                UnusedKitImages.SlotImage
+                Kit + "badge_blue.png", Kit + "dialog_panel.png", Kit + "dialog_panel_hard.png", Kit + "icon_close.png", Kit + "menu_bg.png",
+                Kit + "topbar_pill.png", UnusedKitImages.SlotImage
             }.OrderBy(path => path, System.StringComparer.Ordinal).ToArray(), found);
         }
 
-        // Never touched: toy parts, icons (even unread ones), coin packs, medals, other gameplay art, the icon folder, sub-folders.
+        // Never touched: toy parts, coin packs, medals, an icon the config lists (gear) or an asset references (home), other
+        // gameplay art, the icon folder, sub-folders.
         [Test]
         public void Find_KeepsProtectedReferencedListedAndOutsidePaths()
         {
@@ -46,7 +48,7 @@ namespace LoopBlast.Tests
 
             foreach (var kept in new[]
                      {
-                         Kit + "toy_card_cream.png", Kit + "toy_avatar_disc.png", Kit + "icon_close.png", Kit + "icon_gear.png", Kit + "coin_pack_3.png",
+                         Kit + "toy_card_cream.png", Kit + "toy_avatar_disc.png", Kit + "icon_gear.png", Kit + "icon_home.png", Kit + "coin_pack_3.png",
                          Kit + "medal_gold.png", Kit + "referenced.png", Kit + "listed.png", "Assets/Art/Sprites/tray.png",
                          "Assets/Art/UI/Icons/coin.png", "Assets/Art/UI/Kit/Sub/old.png", "Assets/Art/UI/UiKit.asset", Kit + "notes.txt"
                      })

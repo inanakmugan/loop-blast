@@ -99,15 +99,15 @@ namespace LoopBlast.Tests
             Assert.AreEqual(expected, UiKitRecipe.PowerOfTwoFor(side, 32));
         }
 
-        // Module 46 (D81): the 22 icons, pack pictures and medals left of the old kit, and the 39 toy parts (Module 43's
-        // eighteen, Module 44's eight, Module 45's eleven and Module 46's two). Module 47 (D82): the 12 avatars join the kit
-        // sprites.
+        // Module 46 (D81): the icons, pack pictures and medals left of the old kit (19 since Module 53 dropped the three
+        // unused icons), and the 39 toy parts (Module 43's eighteen, Module 44's eight, Module 45's eleven and Module 46's
+        // two). Module 47 (D82): the 12 avatars join the kit sprites.
         [Test]
-        public void FileNames_SeventyThreeDistinct_ThirtyFourKitSprites()
+        public void FileNames_SeventyDistinct_ThirtyOneKitSprites()
         {
-            Assert.AreEqual(73, UiKitRecipe.FileNames.Count);
-            Assert.AreEqual(73, UiKitRecipe.FileNames.Distinct().Count());
-            Assert.AreEqual(34, UiKitRecipe.SpriteFiles.Count);
+            Assert.AreEqual(70, UiKitRecipe.FileNames.Count);
+            Assert.AreEqual(70, UiKitRecipe.FileNames.Distinct().Count());
+            Assert.AreEqual(31, UiKitRecipe.SpriteFiles.Count);
             Assert.AreEqual(39, UiKitRecipe.ToyFiles.Count);
             CollectionAssert.DoesNotContain(UiKitRecipe.ToySpriteFiles, UiKitRecipe.Files.ToyMenuBg);
         }
@@ -186,14 +186,14 @@ namespace LoopBlast.Tests
             StringAssert.Contains("128 x 134", exception.Message);
         }
 
-        // Module 42 (D76): the pack pictures, medals, pause and effects icons are kit sprites.
+        // Module 42 (D76): the pack pictures, medals and the effects icon are kit sprites.
         [Test]
         public void SpriteFiles_Module42Images()
         {
             CollectionAssert.IsSubsetOf(new[]
             {
                 "coin_pack_1.png", "coin_pack_2.png", "coin_pack_3.png", "coin_pack_4.png", "coin_pack_5.png", "coin_pack_6.png",
-                "medal_gold.png", "medal_silver.png", "medal_bronze.png", "icon_pause.png", "icon_effects.png"
+                "medal_gold.png", "medal_silver.png", "medal_bronze.png", "icon_effects.png"
             }, UiKitRecipe.SpriteFiles);
         }
     }
