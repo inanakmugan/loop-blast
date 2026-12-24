@@ -97,9 +97,13 @@ file keeps the reasons.
 ## itch.io (Phase 9 here)
 
 - Upload the ZIP with `index.html`, `Build` and `TemplateData` at its
-  root. Brotli, decompression fallback off, viewport equal to the
+  root. Gzip, decompression fallback off, viewport equal to the
   build's default canvas, mobile friendly, portrait, fullscreen button
   on, autostart off, SharedArrayBuffer off.
+- itch.io sends the data file of a Brotli build uncompressed and its
+  code as gzip; a gzip build arrives compressed (D94). The size on disk
+  is not the download: read the transferred sizes in the browser's
+  Network tab on the live page.
 - Every new upload is served from a new path, and PlayerPrefs is kept per
   path, so a save there resets with each update. Keep the save in
   localStorage under prefixed keys (D88).

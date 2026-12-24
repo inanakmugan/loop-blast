@@ -82,6 +82,16 @@ download, of which the code is 8.1 MB and the data 7.9 MB.
 - Settings that live in assets or project settings are set by a menu
   command that compares before it saves.
 
+## Addition: gzip for the release build (D94)
+
+- The release build is compressed with gzip, like the test build. The
+  decompression fallback stays off and the code optimization stays Disk
+  Size with LTO.
+- Tools/Serve serves the release build to a phone on the local network
+  too: browsers accept gzip over plain http.
+- The downloaded size is read on the live page after the upload, not
+  only in the build report.
+
 ## What must not change
 
 - Every capture looks as before. The text of the two booster banners is
@@ -117,7 +127,7 @@ little more and its faults show only in the web build.
    with every board element, all four boosters, the Shop, the Leaderboard,
    the events, a name change and an avatar change, sound, and a reload
    that keeps the progress.
-5. The release build is on itch.io and a second upload keeps the progress
+5. The gzip release build is on itch.io, its files arrive compressed, and a second upload keeps the progress
    made in the first (D88). Only then does the page say so.
 6. The Level Editor shot of Module 53 is retaken.
 
