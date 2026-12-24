@@ -1891,8 +1891,10 @@ an empty save; the ones after it do not.
 
 **Decision.**
 - The loading screen shows the game's title above the bar. This replaces
-  "a plain loading bar with no logo" in D66. The title is set by a
-  script in the look of the cover's title.
+  "a plain loading bar with no logo" in D66. The title is drawn
+  by a script with the font, outline and shadow of the cover's title;
+  each letter has its own colour, like the cubes of the game. The title
+  on the cover stays white.
 - Unity's splash screen is off.
 - A build that cannot be loaded says so on the page, in one plain
   sentence, instead of leaving an empty bar.
